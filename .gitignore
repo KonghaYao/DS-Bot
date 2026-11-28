@@ -1,0 +1,5 @@
+/target/
+/.peri/
+/.claude/
+.DS_Store
+*.log
