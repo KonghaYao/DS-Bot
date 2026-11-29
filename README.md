@@ -15,6 +15,63 @@ anything that reacts to changes does so by polling.
 - A Unix-like system for the daemon lock and detached background process
   (macOS and Linux are supported)
 
+## Installation
+
+Prebuilt binaries are published on
+[GitHub Releases](https://github.com/KonghaYao/lightflow/releases). Each
+archive contains one executable named `lightflow`.
+
+| Asset | Platform |
+| --- | --- |
+| `lightflow-0.1.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
+| `lightflow-0.1.0-x86_64-apple-darwin.tar.gz` | macOS, Intel |
+| `lightflow-0.1.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
+| `lightflow-0.1.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
+
+### mise
+
+mise installs the prebuilt binary from GitHub Releases:
+
+```bash
+mise use -g github:KonghaYao/lightflow@0.1.0
+lightflow --version
+```
+
+Use the same version in a project `mise.toml`:
+
+```toml
+[tools]
+lightflow = "github:KonghaYao/lightflow@0.1.0"
+```
+
+The Linux assets are built with `cross` against an older glibc, so they run on
+glibc-based distributions without a local Rust toolchain.
+
+### Manual download
+
+Download the archive for the target and `SHA256SUMS` from the same release,
+verify the checksum, and unpack:
+
+```bash
+VERSION=0.1.0
+TARGET=aarch64-apple-darwin
+BASE="https://github.com/KonghaYao/lightflow/releases/download/v${VERSION}"
+
+curl -LO "${BASE}/lightflow-${VERSION}-${TARGET}.tar.gz"
+curl -LO "${BASE}/SHA256SUMS"
+
+# macOS
+shasum -a 256 -c --ignore-missing SHA256SUMS
+# Linux
+sha256sum --check --ignore-missing SHA256SUMS
+
+tar -xzf "lightflow-${VERSION}-${TARGET}.tar.gz"
+./lightflow --version
+```
+
+Move the extracted `lightflow` onto `PATH` to use the commands below. To
+build from source instead, see [Build and test](#build-and-test).
+
 ## Build and test
 
 ```bash
