@@ -24,9 +24,11 @@ archive contains one executable named `lightflow`.
 | Asset | Platform |
 | --- | --- |
 | `lightflow-0.1.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
-| `lightflow-0.1.0-x86_64-apple-darwin.tar.gz` | macOS, Intel |
 | `lightflow-0.1.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
 | `lightflow-0.1.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
+
+macOS prebuilt binaries are only provided for Apple Silicon (arm64). Intel
+Macs are not a release target; build from source instead.
 
 ### mise
 

@@ -37,10 +37,6 @@ jobs:
             os: macos-latest
             builder: cargo
             deployment_target: "11.0"
-          - target: x86_64-apple-darwin
-            os: macos-latest
-            builder: cargo
-            deployment_target: "11.0"
     env:
       MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
     steps:
