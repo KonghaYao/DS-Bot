@@ -9,7 +9,7 @@ it to agents and to the right-sidebar **Workflows** panel.
 With [mise](https://mise.jdx.dev/):
 
 ```bash
-mise use -g github:KonghaYao/lightflow@0.1.1
+mise use -g github:KonghaYao/lightflow@0.2.0
 lightflow --version
 ```
 
@@ -116,8 +116,8 @@ For a per-process override instead, start DSH with `LIGHTFLOW_BIN` and/or
 - Open the right-sidebar **Workflows** tab (or the conversation header button).
   The panel reads the same-origin routes `/lightflow/summary` and
   `/lightflow/graph`.
-- `lightflow --version` should report 0.1.1 or newer. The plugin requires a CLI
-  with node `content` support (0.1.1+ in this repository).
+- `lightflow --version` should report 0.2.0 or newer. The plugin requires a CLI
+  with node `content` support (0.2.0+ in this repository).
 
 After installing or updating the bundle, reload the DSH page so the browser
 loads the client half of the plugin.
@@ -139,4 +139,4 @@ loads the client half of the plugin.
   browser-side external requests.
 - The plugin version and the CLI version are independent. The plugin talks to
   the CLI, so upgrading either side is safe as long as the CLI is at least
-  0.1.1.
+  0.2.0.

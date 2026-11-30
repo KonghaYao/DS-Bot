@@ -19,7 +19,7 @@ and enable the bundle in **Plugins**. A local checkout can also be installed by
 choosing the `integrations/dsh-lightflow` directory. The bundle inserts a
 `lightflow` plugin row; no build step or npm dependency is required.
 
-The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.1.1`)
+The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.2.0`)
 and is discovered from the config, `LIGHTFLOW_BIN`, common install locations,
 or `PATH`. See [`docs/install-dsh-plugin.md`](../../docs/install-dsh-plugin.md).
 
@@ -39,7 +39,7 @@ or `PATH`. See [`docs/install-dsh-plugin.md`](../../docs/install-dsh-plugin.md).
 | `binary` | `LIGHTFLOW_BIN`, common install locations (`~/.local/bin`, mise shims, Cargo, Homebrew, `/usr/local/bin`), then `lightflow` on `PATH` |
 | `dataDir` | `LIGHTFLOW_HOME`, then `~/.lightflow` |
 
-`binary` must point at a Lightflow 0.1.1 or newer executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
+`binary` must point at a Lightflow 0.2.0 or newer executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
 
 ## Use
 

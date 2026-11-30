@@ -68,7 +68,7 @@ Running daemon:
   "running": true,
   "generated_at": "2026-11-30T01:00:00.000Z",
   "daemon": {
-    "version": "0.1.1",
+    "version": "0.2.0",
     "pid": 12345,
     "port": 8787,
     "started_at": "2026-11-30T00:59:00.000Z",
