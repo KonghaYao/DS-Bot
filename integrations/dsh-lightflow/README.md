@@ -21,7 +21,7 @@ choosing the `integrations/dsh-lightflow` directory. The bundle inserts a
 
 The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.2.0`)
 and is discovered from the config, `LIGHTFLOW_BIN`, common install locations,
-or `PATH`. See [`docs/install-dsh-plugin.md`](../../docs/install-dsh-plugin.md).
+or `PATH`. See [`INSTALL.md`](../../INSTALL.md).
 
 ## Bundled skill
 

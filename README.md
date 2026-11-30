@@ -688,6 +688,9 @@ CLI: define and inspect workflows, start and follow runs, list and read waiting
 agent tasks, and complete them with a validated decision and output. On the web
 surface it also adds a **Workflows** panel to the right sidebar.
 
+> **New to this stack?** Follow the zero-to-running guide in
+> [`INSTALL.md`](INSTALL.md) (DSH, Lightflow CLI, plugin, herdr, verification).
+
 | Tool | CLI command |
 | --- | --- |
 | `lightflow_workflow_define` | `workflow define -` |
@@ -729,7 +732,7 @@ then `PATH`; `dataDir` falls back to `LIGHTFLOW_HOME` and `~/.lightflow`. The
 first call auto-starts the daemon, and the plugin never starts or stops it
 directly. Lightflow has no push channel, so agents poll
 `lightflow_task_list` again after each completion. See
-[`docs/install-dsh-plugin.md`](docs/install-dsh-plugin.md) for configuration,
+[`INSTALL.md`](INSTALL.md) for configuration,
 verification, update, and uninstall details.
 
 ### Dispatch skill: `use-lightflow`

@@ -75,4 +75,4 @@ lightflow_run_start(workflow, input)
 
 - [references/worker-prompt.md](references/worker-prompt.md) — 发给 herdr worker 的短 prompt 模板
 - [references/workflow-template.yaml](references/workflow-template.yaml) — 带 content 和依赖的最小 workflow
-- `docs/install-dsh-plugin.md` (repo) — 安装 Lightflow CLI 和 DSH 插件
+- `INSTALL.md` (repo) — 安装 Lightflow CLI 和 DSH 插件
