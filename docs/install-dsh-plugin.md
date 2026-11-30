@@ -122,7 +122,22 @@ For a per-process override instead, start DSH with `LIGHTFLOW_BIN` and/or
 After installing or updating the bundle, reload the DSH page so the browser
 loads the client half of the plugin.
 
-## 5. Update and uninstall
+## 5. Optional: install the dispatch skill
+
+This repository also ships a DSH skill for orchestrating Lightflow runs across
+herdr agents. It is independent of the bundle install:
+
+```bash
+mkdir -p ~/.agents/skills
+cp -R skills/use-lightflow ~/.agents/skills/use-lightflow
+```
+
+The skill is model-invoked: ask for “use-lightflow”, “Lightflow + herdr”, or a
+DAG split across several herdr terminals. It documents the preflight, dispatch
+loop, worker prompt, completion shape, parallel dispatch, and failure handling.
+Restart or reload DSH if the skill does not appear in the next session.
+
+## 6. Update and uninstall
 
 - **Update**: reinstall the same Git spec from **Plugins → Add plugin**, or use
   the bundle's update action when DSH offers it.

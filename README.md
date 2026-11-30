@@ -732,6 +732,22 @@ directly. Lightflow has no push channel, so agents poll
 [`docs/install-dsh-plugin.md`](docs/install-dsh-plugin.md) for configuration,
 verification, update, and uninstall details.
 
+### Dispatch skill: `use-lightflow`
+
+`skills/use-lightflow` packages the orchestrator loop used in the dogfood runs:
+start a Lightflow run, hand each waiting task to a herdr agent through
+`hc send --wait`, validate the worker's JSON, and complete the task with its
+`output`/`content`. Install it as a DSH skill:
+
+```bash
+cp -R skills/use-lightflow ~/.agents/skills/
+```
+
+It triggers on “use-lightflow”, “Lightflow + herdr”, or a request to divide a
+DAG's tasks among several herdr terminals. The skill keeps large payloads on
+the shared filesystem, one task per terminal at a time, and rejects rather than
+fabricates when a worker fails.
+
 ### Right-sidebar panel
 
 In the DSH web GUI the bundle registers a **Workflows** tab in the right
