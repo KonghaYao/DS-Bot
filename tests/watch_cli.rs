@@ -171,6 +171,7 @@ async fn watch_streams_waiting_tasks_and_exits_after_success() {
                                 decision: Decision::Approve,
                                 summary: "watch-test approved".to_string(),
                                 output: json!({}),
+                                content: None,
                                 actor: Some("watch-test".to_string()),
                             },
                         )
@@ -392,6 +393,7 @@ async fn watch_skip_initial_waiting_only_reports_new_waiting_tasks() {
         decision: Decision::Approve,
         summary: "skip-initial approved".to_string(),
         output: json!({}),
+        content: None,
         actor: Some("skip-initial-test".to_string()),
     };
 

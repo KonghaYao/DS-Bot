@@ -34,8 +34,10 @@ Start with `lightflow_workflow_define` (YAML), then `lightflow_run_start`, then 
 
 In the DSH web GUI (where the `webServer` service exists), the bundle contributes a graph-first **Workflows** tab to the right sidebar. Open it from the nodes button in the conversation header, from the right sidebar's guide, or let it open itself once per Session.
 
-- **Graph** (default): pick a workflow and a run, then read the DAG top to bottom — node cards colored by the run's per-node status, Bézier edges with arrowheads drawn from every `needs` dependency, join nodes with several incoming edges, and click a node for a compact inspector (type, status, needs, decision, summary, and a waiting hint for agent tasks).
+- **Graph** (default): pick a workflow and a run, then read the DAG top to bottom — node cards colored by the run's per-node status, Bézier edges with arrowheads drawn from every `needs` dependency, join nodes with several incoming edges, and click a node for a compact inspector (type, status, needs, decision, summary, submitted text with a copy button, and a waiting hint for agent tasks).
 - **Runs**: the same tab behind the small `Graph | Runs` toggle, listing that workflow's runs with status, progress, and a waiting badge; clicking a row selects that run and shows it in the graph.
+
+Completed nodes that stored a free-form `content` body carry a tiny **TXT** chip on their card; selecting one shows a **Submitted text** block under the inspector with a **Copy** button (which flips to **Copied**) and a monospace, pre-wrapped body capped at 180 px with its own scroll. Nodes without content render no block, and running or waiting nodes never have any.
 
 Both views keep the daemon status dot, refresh button, workflow/run selectors, summary chips, and the offline/error states. Nothing in the panel opens an external page. The canvas fits the sidebar width by default; `−`, the percentage/fit button, and `+` zoom the whole canvas between 70% and 200%, scrolling horizontally only when a rank is wider than the panel. A workflow with no runs still draws its definition with neutral nodes and a "no runs yet" note, and a stopped daemon shows the offline card.
 

@@ -10,6 +10,7 @@ use crate::model::field::FieldSpec;
 use crate::model::run::{NodeStatus, RunStatus};
 
 pub const SUMMARY_MAX_LEN: usize = 4000;
+pub const CONTENT_MAX_LEN: usize = 50_000;
 pub const ACTOR_MAX_LEN: usize = 128;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,6 +45,8 @@ pub struct CompleteTaskRequest {
     pub summary: String,
     #[serde(default = "empty_object")]
     pub output: Value,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub actor: Option<String>,
 }
@@ -93,6 +96,7 @@ pub struct UpstreamNode {
     pub status: NodeStatus,
     pub decision: Option<Decision>,
     pub summary: Option<String>,
+    pub content: Option<String>,
     pub output: Option<Value>,
 }
 
@@ -155,6 +159,7 @@ impl ReplySpec {
 pub struct TaskCompletion {
     pub decision: Option<Decision>,
     pub summary: Option<String>,
+    pub content: Option<String>,
     pub output: Option<Value>,
     pub actor: Option<String>,
     pub completed_at: Option<String>,

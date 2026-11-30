@@ -1,0 +1,44 @@
+name: content-demo
+description: Store free-form text on completed agent nodes and read it downstream.
+
+policy:
+  join: all
+  on_failure: fail_run
+
+input:
+  fields:
+    topic:
+      type: string
+      required: true
+      description: Subject for the note.
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: draft
+    type: agent
+    title: Write a note
+    needs: [start]
+    instructions: |
+      Write a short note (2-4 sentences) about the run input `topic`.
+      Complete the task with decision `approve`, a one-line summary, and the
+      note itself in `content`. No structured output is required; `content` is
+      the deliverable and is stored on this completed node for the user to read
+      and for downstream nodes to consume.
+
+  - id: review
+    type: agent
+    title: Review the note
+    needs: [draft]
+    instructions: |
+      Read `upstream.draft.content` from this task detail. Write a short review
+      of that note (2-3 sentences: one strength, one improvement), then complete
+      the task with decision `approve`, a one-line summary, and the review in
+      `content`.
+
+  - id: finish
+    type: noop
+    title: Done
+    needs: [review]

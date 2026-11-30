@@ -76,6 +76,7 @@ nodes:
 struct TestServer {
     _dir: TempDir,
     client: LightflowClient,
+    base_url: String,
     shutdown: CancellationToken,
     tasks: Vec<JoinHandle<()>>,
 }
@@ -117,6 +118,7 @@ impl TestServer {
         Self {
             _dir: dir,
             client,
+            base_url: format!("http://127.0.0.1:{}", address.port()),
             shutdown,
             tasks: vec![scheduler_task, server_task],
         }
@@ -171,6 +173,7 @@ fn reply(decision: Decision, summary: &str, output: Value) -> CompleteTaskReques
         decision,
         summary: summary.to_string(),
         output,
+        content: None,
         actor: Some("api-test".to_string()),
     }
 }
@@ -296,6 +299,62 @@ async fn api_happy_path() {
         .expect("workflow version");
     assert_eq!(version.version, 1);
     assert!(version.yaml.contains("api-happy"));
+
+    server.stop().await;
+}
+
+#[tokio::test]
+async fn api_complete_with_content_returns_200_and_get_task_exposes_it() {
+    let server = TestServer::start().await;
+    let client = &server.client;
+
+    client
+        .define_workflow(CONFLICT_YAML)
+        .await
+        .expect("define content workflow");
+    let run = client
+        .start_run("api-conflict", StartRunRequest::default())
+        .await
+        .expect("start run");
+    let tasks = client
+        .list_tasks(TaskFilter {
+            run_id: Some(run.id.clone()),
+            ..TaskFilter::default()
+        })
+        .await
+        .expect("list tasks");
+    assert_eq!(tasks.len(), 1);
+    let task_id = &tasks[0].task_id;
+
+    let response = reqwest::Client::new()
+        .post(format!("{}/api/tasks/{task_id}/complete", server.base_url))
+        .json(&json!({
+            "decision": "approve",
+            "summary": "api content",
+            "output": {},
+            "content": "  API body\nline two  "
+        }))
+        .send()
+        .await
+        .expect("post completion");
+    assert_eq!(response.status(), reqwest::StatusCode::OK);
+
+    let detail = client.get_task(task_id).await.expect("get task");
+    assert_eq!(
+        detail.completion.expect("completion").content.as_deref(),
+        Some("API body\nline two")
+    );
+    let run_detail = client.get_run(&run.id).await.expect("run detail");
+    assert_eq!(
+        run_detail
+            .nodes
+            .iter()
+            .find(|node| node.node_id == "work")
+            .expect("work node")
+            .content
+            .as_deref(),
+        Some("API body\nline two")
+    );
 
     server.stop().await;
 }

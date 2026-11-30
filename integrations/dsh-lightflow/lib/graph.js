@@ -210,6 +210,7 @@ function runDetailOf(detail, fallbackId) {
       status: textOf(node?.status),
       decision: node?.decision ?? null,
       summary: node?.summary ?? null,
+      content: typeof node?.content === 'string' ? node.content : null,
       needs: stringList(node?.needs),
     })),
   };

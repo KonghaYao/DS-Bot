@@ -179,6 +179,7 @@ pub struct RunNode {
     pub output_fields: BTreeMap<String, FieldSpec>,
     pub decision: Option<Decision>,
     pub summary: Option<String>,
+    pub content: Option<String>,
     pub output: Option<Value>,
     pub actor: Option<String>,
     pub error: Option<String>,

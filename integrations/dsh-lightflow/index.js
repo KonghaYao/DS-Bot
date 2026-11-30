@@ -23,8 +23,10 @@ const RUN_STATUSES = ['running', 'succeeded', 'failed', 'cancelled'];
 const SUMMARY_PATH = '/lightflow/summary';
 const GRAPH_PATH = '/lightflow/graph';
 
-export function apply(ctx, config) {
-  const client = createClient(config);
+export function apply(ctx, config, options = {}) {
+  // `options.client` is a test seam for exercising argument handling without
+  // spawning the CLI; DSH itself invokes apply(ctx, config).
+  const client = options.client ?? createClient(config);
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
@@ -190,6 +192,8 @@ export function apply(ctx, config) {
       description:
         'Complete a waiting task after doing its work outside Lightflow. Send decision approve or reject plus a summary; '
         + 'include output only when reply_spec declares output fields, because the daemon validates it against the node schema. '
+        + 'Optionally send free-form content as a note stored on the completed node, visible to the user in the Workflows panel '
+        + 'and to downstream tasks through their upstream results. '
         + 'Completion is first-write-wins. Returns the task, run, and node ids with updated node_status and run_status.',
       parameters: objectSchema({
         task_id: { type: 'string', description: 'Task id from lightflow_task_list.' },
@@ -204,6 +208,10 @@ export function apply(ctx, config) {
           additionalProperties: true,
           description: 'Structured result matching reply_spec.output.fields; omit when the task declares no output.',
         },
+        content: {
+          type: 'string',
+          description: 'Optional free-form text to store on the completed node; use it for notes, findings, or a report the user can inspect later. Max 50,000 characters.',
+        },
         actor: { type: 'string', description: 'Optional actor label recorded on the completion, e.g. review-agent.' },
       }, ['task_id', 'decision', 'summary']),
       async execute(args) {
@@ -213,18 +221,12 @@ export function apply(ctx, config) {
           throw new Error('decision must be "approve" or "reject"');
         }
         const summary = requiredText(args, 'summary');
-        const command = ['task', 'complete', taskId, '--decision', decision, '--summary', summary];
-
+        const payload = { decision, summary };
+        if (args?.output !== undefined) payload.output = optionalObject(args, 'output');
+        if (args?.content !== undefined) payload.content = requiredText(args, 'content');
         const actor = optionalText(args, 'actor');
-        if (actor) command.push('--actor', actor);
-
-        let input;
-        if (args?.output !== undefined) {
-          const output = optionalObject(args, 'output');
-          command.push('--output', '-');
-          input = JSON.stringify(output);
-        }
-        return client.run(command, input);
+        if (actor) payload.actor = actor;
+        return client.run(['task', 'complete', taskId, '--reply', '-'], JSON.stringify(payload));
       },
     }),
   ];

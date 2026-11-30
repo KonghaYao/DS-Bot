@@ -97,6 +97,10 @@ window.__ModuleLoader__.load({
       'inspector.needs': 'Needs',
       'inspector.decision': 'Decision',
       'inspector.summary': 'Summary',
+      'inspector.content': 'Submitted text',
+      'inspector.copy': 'Copy',
+      'inspector.copied': 'Copied',
+      'inspector.txt': 'TXT',
       'inspector.none': '—',
       'inspector.waitingHint': 'Waiting for an agent',
     };
@@ -163,6 +167,10 @@ window.__ModuleLoader__.load({
       'inspector.needs': '依赖',
       'inspector.decision': '结论',
       'inspector.summary': '摘要',
+      'inspector.content': '提交的文本',
+      'inspector.copy': '复制',
+      'inspector.copied': '已复制',
+      'inspector.txt': '文本',
       'inspector.none': '—',
       'inspector.waitingHint': '正在等待 Agent 执行',
     };
@@ -340,6 +348,29 @@ window.__ModuleLoader__.load({
       waitingHint: {
         marginTop: 2, padding: '3px 6px', borderRadius: 6, fontSize: 10.5,
         border: '1px solid rgba(245,166,35,0.4)', background: 'rgba(245,166,35,0.14)',
+      },
+      txtChip: {
+        fontSize: 7.5, fontWeight: 700, letterSpacing: 0.3, lineHeight: '11px',
+        padding: '0 3px', borderRadius: 3, flex: '0 0 auto', opacity: 0.7,
+        border: '1px solid rgba(127,127,127,0.25)', color: 'inherit',
+      },
+      contentBlock: {
+        display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2, paddingTop: 4,
+        borderTop: '1px solid rgba(127,127,127,0.14)',
+      },
+      contentHead: { display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'space-between' },
+      contentLabel: { fontSize: 9.5, opacity: 0.55 },
+      copyButton: {
+        fontSize: 9.5, padding: '1px 6px', borderRadius: 5, cursor: 'pointer',
+        border: '1px solid rgba(127,127,127,0.22)', background: 'transparent',
+        color: 'inherit', font: 'inherit', lineHeight: '14px',
+      },
+      contentBody: {
+        margin: 0, padding: '6px 7px', maxHeight: 180, overflow: 'auto',
+        whiteSpace: 'pre-wrap', wordBreak: 'break-word',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+        fontSize: 10, lineHeight: 1.5, border: '1px solid rgba(127,127,127,0.18)',
+        borderRadius: 6, background: 'rgba(127,127,127,0.06)',
       },
     };
 
@@ -536,6 +567,7 @@ window.__ModuleLoader__.load({
             status: typeof runtime?.status === 'string' ? runtime.status : null,
             decision: runtime?.decision ?? null,
             summary: runtime?.summary ?? null,
+            content: typeof runtime?.content === 'string' ? runtime.content : null,
           };
         });
       return { nodes, layout: layoutGraph(nodes), run: graph?.run ?? null };
@@ -650,6 +682,7 @@ window.__ModuleLoader__.load({
 
     function NodeCard({ t, node, selected, onSelect }) {
       const hasStatus = typeof node.status === 'string' && node.status !== '';
+      const hasContent = typeof node.content === 'string' && node.content.trim() !== '';
       const tone = toneOf(node.status);
       const statusLabel = hasStatus ? t(`status.${statusKey(node.status)}`) : t('graph.nodeNoStatus');
       return h('button', {
@@ -670,8 +703,9 @@ window.__ModuleLoader__.load({
             background: tone, opacity: hasStatus ? 1 : 0.45, borderRadius: '8px 0 0 8px',
           },
         }),
-        h('span', { style: { display: 'flex', alignItems: 'center', gap: 4 } },
+        h('span', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 } },
           h('span', { style: S.typeBadge }, t(`node.type.${nodeTypeKey(node.type)}`)),
+          hasContent && h('span', { style: S.txtChip, title: t('inspector.content') }, t('inspector.txt')),
           h('span', {
             style: { ...S.nodeDot, background: tone, opacity: hasStatus ? 1 : 0.5 },
             className: hasStatus && node.status === 'running' ? 'lf-node-pulse' : undefined,
@@ -682,7 +716,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function NodeInspector({ t, node }) {
+    function NodeInspector({ t, node, copied, onCopy }) {
       const status = typeof node.status === 'string' && node.status !== '' ? node.status : null;
       const rows = [
         [t('inspector.type'), t(`node.type.${nodeTypeKey(node.type)}`)],
@@ -693,6 +727,9 @@ window.__ModuleLoader__.load({
         rows.push([t('inspector.decision'), String(node.decision)]);
       }
       const summary = node.summary === null || node.summary === undefined ? '' : String(node.summary);
+      const content = typeof node.content === 'string' ? node.content : '';
+      const hasContent = content.trim() !== '';
+      const copyLabel = copied === true ? t('inspector.copied') : t('inspector.copy');
       return h('div', { style: S.inspector, 'data-inspector': '' },
         h('div', { style: S.inspectorHead },
           h('span', { style: S.inspectorTitle }, node.title),
@@ -706,6 +743,19 @@ window.__ModuleLoader__.load({
           h('div', { style: { opacity: 0.55, fontSize: 9.5, marginBottom: 2 } }, t('inspector.summary')),
           summary,
         ),
+        hasContent && h('div', { style: S.contentBlock, 'data-node-content': '' },
+          h('div', { style: S.contentHead },
+            h('span', { style: S.contentLabel }, t('inspector.content')),
+            h('button', {
+              type: 'button',
+              style: S.copyButton,
+              title: copyLabel,
+              'aria-label': copyLabel,
+              onClick: () => { if (typeof onCopy === 'function') onCopy(node); },
+            }, copyLabel),
+          ),
+          h('pre', { style: S.contentBody }, content),
+        ),
         status === 'waiting' && h('div', { style: S.waitingHint }, t('inspector.waitingHint')),
       );
     }
@@ -714,7 +764,7 @@ window.__ModuleLoader__.load({
      * The graph canvas: an SVG edge layer behind absolutely positioned node
      * cards, scaled by a transform so the scroll box keeps the real size.
      */
-    function GraphCanvas({ t, model, scale, selectedNodeId, onSelect }) {
+    function GraphCanvas({ t, model, scale, selectedNodeId, onSelect, copied, onCopy }) {
       if (model === null) return null;
       const { nodes, layout } = model;
       const selected = selectedNodeId === null ? null : nodes.find((node) => node.id === selectedNodeId);
@@ -762,7 +812,7 @@ window.__ModuleLoader__.load({
             })),
           ),
         ),
-        selected ? h(NodeInspector, { t, node: selected }) : null,
+        selected ? h(NodeInspector, { t, node: selected, copied, onCopy }) : null,
       );
     }
 
@@ -866,6 +916,8 @@ window.__ModuleLoader__.load({
       const [selectedNode, setSelectedNode] = React.useState(null);
       const [zoom, setZoom] = React.useState({ mode: 'fit', value: 1 });
       const [viewportWidth, setViewportWidth] = React.useState(0);
+      const [copied, setCopied] = React.useState(false);
+      const copyToken = React.useRef(0);
       const viewportRef = React.useRef(null);
       const alive = React.useRef(true);
       const summaryTicket = React.useRef(0);
@@ -1034,11 +1086,45 @@ window.__ModuleLoader__.load({
       const changeView = (next) => {
         if (next === 'graph' || next === 'runs') setView(next);
       };
+      const selectNode = (id) => {
+        copyToken.current += 1;
+        setSelectedNode(id);
+        setCopied(false);
+      };
+      const copyNodeContent = (node) => {
+        const text = typeof node?.content === 'string' ? node.content : '';
+        if (text === '') return;
+        let clipboard;
+        try {
+          clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+        } catch (_unavailable) {
+          return;
+        }
+        if (clipboard === undefined || clipboard === null || typeof clipboard.writeText !== 'function') return;
+        try {
+          const token = copyToken.current + 1;
+          copyToken.current = token;
+          const pending = clipboard.writeText(text);
+          if (pending !== null && typeof pending?.then === 'function') {
+            // Only confirm after the browser accepts the write, and only while
+            // the same node is still selected; a refusal stays silent.
+            pending.then(() => {
+              if (copyToken.current === token) setCopied(true);
+            }, () => undefined);
+          } else {
+            setCopied(true);
+          }
+        } catch (_failure) {
+          // Clipboard permission failures stay silent; the panel keeps its state.
+        }
+      };
       const changeWorkflow = (name) => {
         if (name === effectiveWorkflow) return;
         setWorkflowChoice(name);
         setRunChoice('');
         setSelectedNode(null);
+        copyToken.current += 1;
+        setCopied(false);
         setZoom({ mode: 'fit', value: 1 });
         setGraph(null);
         setGraphError(null);
@@ -1047,6 +1133,8 @@ window.__ModuleLoader__.load({
       const changeRun = (id) => {
         setRunChoice(id);
         setSelectedNode(null);
+        copyToken.current += 1;
+        setCopied(false);
       };
       const refreshAll = () => {
         void loadSummary();
@@ -1067,7 +1155,9 @@ window.__ModuleLoader__.load({
             model,
             scale,
             selectedNodeId: selectedNode,
-            onSelect: setSelectedNode,
+            onSelect: selectNode,
+            copied,
+            onCopy: copyNodeContent,
           }),
         );
       } else if (graphLoading || (graph === null && loading)) {

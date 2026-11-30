@@ -171,7 +171,7 @@ impl Engine {
     ) -> Result<Vec<RunNode>> {
         let rows = sqlx::query(
             "SELECT node_id, task_id, node_type, title, status, needs_json, join_mode, \
-                    on_failure, instructions, output_fields_json, decision, summary, \
+                    on_failure, instructions, output_fields_json, decision, summary, content, \
                     output_json, actor, error, ready_at, not_before, completed_at \
              FROM run_nodes WHERE run_id = ?",
         )
@@ -224,6 +224,7 @@ impl Engine {
                         None => None,
                     },
                     summary: row.try_get("summary")?,
+                    content: row.try_get("content")?,
                     output: parse_optional_json(output_json.as_deref())?,
                     actor: row.try_get("actor")?,
                     error: row.try_get("error")?,
@@ -505,7 +506,7 @@ impl Engine {
     pub async fn get_task(&self, task_id: &str) -> Result<TaskDetail> {
         let row = sqlx::query(
             "SELECT n.task_id, n.run_id, n.node_id, n.node_type, n.title, n.status, \
-                    n.instructions, n.ready_at, n.decision, n.summary, n.output_json, \
+                    n.instructions, n.ready_at, n.decision, n.summary, n.content, n.output_json, \
                     n.actor, n.completed_at, n.output_fields_json, r.workflow_name, \
                     r.workflow_version, r.status AS run_status, r.input_json, \
                     r.created_at AS run_created_at, r.workflow_version_id \
@@ -567,7 +568,7 @@ impl Engine {
 
         let ancestors = transitive_ancestors(&definition, &definition_node.id);
         let node_rows = sqlx::query(
-            "SELECT node_id, node_type, status, decision, summary, output_json \
+            "SELECT node_id, node_type, status, decision, summary, content, output_json \
              FROM run_nodes WHERE run_id = ?",
         )
         .bind(&run_id)
@@ -594,6 +595,7 @@ impl Engine {
                         None => None,
                     },
                     summary: ancestor_row.try_get("summary")?,
+                    content: ancestor_row.try_get("content")?,
                     output: parse_optional_json(ancestor_output_raw.as_deref())?,
                 },
             );
@@ -603,6 +605,7 @@ impl Engine {
             Some(TaskCompletion {
                 decision,
                 summary: row.try_get("summary")?,
+                content: row.try_get("content")?,
                 output,
                 actor: row.try_get("actor")?,
                 completed_at: format_ms_opt(completed_at),

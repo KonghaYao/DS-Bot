@@ -8,7 +8,9 @@ use lightflow::engine::{Engine, Scheduler};
 use lightflow::error::AppError;
 use lightflow::model::definition::NodeType;
 use lightflow::model::run::{NodeStatus, RunFilter, RunStatus, StartRunRequest};
-use lightflow::model::task::{CompleteTaskRequest, Decision, TaskFilter, TaskSummary};
+use lightflow::model::task::{
+    CompleteTaskRequest, Decision, TaskFilter, TaskSummary, CONTENT_MAX_LEN,
+};
 
 async fn setup() -> (TempDir, Engine) {
     let dir = tempfile::tempdir().expect("temp dir");
@@ -23,6 +25,7 @@ fn reply(decision: Decision, summary: &str, output: Value) -> CompleteTaskReques
         decision,
         summary: summary.to_string(),
         output,
+        content: None,
         actor: Some("tester".to_string()),
     }
 }
@@ -988,6 +991,7 @@ nodes:
         decision: Decision::Approve,
         summary: "ok".to_string(),
         output: json!({"score": 9}),
+        content: None,
         actor: Some("x".repeat(129)),
     };
     let actor_error = engine
@@ -1269,4 +1273,176 @@ nodes:
         .expect("scheduler stops on shutdown")
         .expect("scheduler task joins")
         .expect("scheduler returns ok");
+}
+
+const CONTENT_CHAIN: &str = r#"
+name: content-chain
+nodes:
+  - id: first
+    type: agent
+    title: First agent
+    instructions: Produce the completion content.
+  - id: second
+    type: agent
+    title: Second agent
+    instructions: Read the upstream content.
+    needs: [first]
+"#;
+
+#[tokio::test]
+async fn content_persists_to_task_run_and_downstream_upstream() {
+    let (_dir, engine) = setup().await;
+    engine
+        .define_workflow(CONTENT_CHAIN)
+        .await
+        .expect("define content chain");
+    let run = engine
+        .start_run("content-chain", StartRunRequest::default())
+        .await
+        .expect("start run");
+    let first = tasks_for_run(&engine, &run.id)
+        .await
+        .into_iter()
+        .find(|task| task.node_id == "first")
+        .expect("first task");
+
+    let raw_content = "  First finding\nsecond line  ";
+    let normalized = "First finding\nsecond line";
+    let mut request = reply(Decision::Approve, "first done", json!({}));
+    request.content = Some(raw_content.to_string());
+    let result = engine
+        .complete_task(&first.task_id, request.clone())
+        .await
+        .expect("complete first");
+    assert!(!result.idempotent);
+
+    let first_detail = engine.get_task(&first.task_id).await.expect("first detail");
+    let completion = first_detail.completion.expect("first completion");
+    assert_eq!(completion.content.as_deref(), Some(normalized));
+
+    let run_detail = engine.get_run(&run.id).await.expect("run detail");
+    let first_node = run_detail
+        .nodes
+        .iter()
+        .find(|node| node.node_id == "first")
+        .expect("first node");
+    assert_eq!(first_node.content.as_deref(), Some(normalized));
+    let agent_completed = run_detail
+        .events
+        .iter()
+        .find(|event| event.kind == "agent_completed" && event.node_id.as_deref() == Some("first"))
+        .expect("agent_completed event");
+    assert!(
+        agent_completed.payload.get("content").is_none(),
+        "agent_completed must not inline the completion content"
+    );
+
+    let second = tasks_for_run(&engine, &run.id)
+        .await
+        .into_iter()
+        .find(|task| task.node_id == "second")
+        .expect("second task");
+    let second_detail = engine
+        .get_task(&second.task_id)
+        .await
+        .expect("second detail");
+    assert_eq!(
+        second_detail
+            .upstream
+            .get("first")
+            .expect("first upstream")
+            .content
+            .as_deref(),
+        Some(normalized)
+    );
+
+    let replay = engine
+        .complete_task(&first.task_id, request.clone())
+        .await
+        .expect("identical retry is idempotent");
+    assert!(replay.idempotent);
+
+    let mut changed = request;
+    changed.content = Some("different body".to_string());
+    let conflict = engine
+        .complete_task(&first.task_id, changed)
+        .await
+        .expect_err("different content conflicts");
+    assert_eq!(conflict_code(conflict), "task_not_waiting");
+}
+
+#[tokio::test]
+async fn content_validation_and_whitespace_only_normalization() {
+    let (_dir, engine) = setup().await;
+    engine
+        .define_workflow(CONTENT_CHAIN)
+        .await
+        .expect("define content chain");
+    let run = engine
+        .start_run("content-chain", StartRunRequest::default())
+        .await
+        .expect("start run");
+    let first = tasks_for_run(&engine, &run.id)
+        .await
+        .into_iter()
+        .find(|task| task.node_id == "first")
+        .expect("first task");
+
+    let mut too_long = reply(Decision::Approve, "too long", json!({}));
+    too_long.content = Some("x".repeat(CONTENT_MAX_LEN + 1));
+    let error = engine
+        .complete_task(&first.task_id, too_long)
+        .await
+        .expect_err("oversized content is rejected");
+    assert_eq!(validation_paths(error), vec!["content"]);
+
+    let mut whitespace = reply(Decision::Approve, "blank content", json!({}));
+    whitespace.content = Some(" \n\t  ".to_string());
+    engine
+        .complete_task(&first.task_id, whitespace)
+        .await
+        .expect("whitespace-only content is accepted as absent");
+
+    let detail = engine.get_task(&first.task_id).await.expect("first detail");
+    assert_eq!(
+        detail.completion.expect("completion").content,
+        None,
+        "whitespace-only content stores as null"
+    );
+    let run_detail = engine.get_run(&run.id).await.expect("run detail");
+    assert_eq!(
+        run_detail
+            .nodes
+            .iter()
+            .find(|node| node.node_id == "first")
+            .expect("first node")
+            .content,
+        None
+    );
+
+    // Exactly the maximum length is accepted.
+    let second_run = engine
+        .start_run("content-chain", StartRunRequest::default())
+        .await
+        .expect("start second run");
+    let second_first = tasks_for_run(&engine, &second_run.id)
+        .await
+        .into_iter()
+        .find(|task| task.node_id == "first")
+        .expect("second run first task");
+    let max_content = "y".repeat(CONTENT_MAX_LEN);
+    let mut max_request = reply(Decision::Approve, "max content", json!({}));
+    max_request.content = Some(max_content.clone());
+    engine
+        .complete_task(&second_first.task_id, max_request)
+        .await
+        .expect("content at the maximum length is accepted");
+    let max_detail = engine
+        .get_task(&second_first.task_id)
+        .await
+        .expect("max detail");
+    assert_eq!(
+        max_detail.completion.expect("completion").content,
+        Some(max_content)
+    );
 }

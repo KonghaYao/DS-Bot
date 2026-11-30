@@ -210,7 +210,7 @@ lightflow run watch <run-id> [--interval-ms MS] [--skip-initial-waiting]
 
 lightflow task list [--workflow NAME] [--run RUN_ID]
 lightflow task show <task-id>
-lightflow task complete <task-id> --decision approve|reject --summary TEXT [--output <file|->] [--actor NAME]
+lightflow task complete <task-id> --decision approve|reject --summary TEXT [--content <file|->] [--output <file|->] [--actor NAME]
 lightflow task complete <task-id> --reply <file|->
 ```
 
@@ -228,8 +228,16 @@ Behavior:
 - Exit codes: `0` success, `1` runtime error, `2` clap usage error.
 - `workflow show --yaml` prints only the stored YAML.
 - `task complete --reply` is mutually exclusive with `--decision`,
-  `--summary`, `--output`, and `--actor`.
-- `--input -`, `--output -`, and `--reply -` read stdin.
+  `--summary`, `--content`, `--output`, and `--actor`.
+- `--input -`, `--content -`, `--output -`, and `--reply -` read stdin.
+  `--output -` and `--content -` cannot both read stdin; use `--reply -` with
+  both fields in the JSON envelope instead.
+- `task complete --content` attaches optional free-form completion text. It is
+  trimmed, must be at most 50,000 characters, and is stored on the completed
+  node: `task show` exposes it as `completion.content`, `run show` exposes it
+  as `nodes[].content`, and downstream agent tasks see it as
+  `upstream[<node>].content`. The full text is not inlined into events or
+  `run watch` lines; read the node row through `task show` or `run show`.
 - `run watch` is read-only: it polls `GET /api/runs/{id}` and writes compact
   NDJSON to stdout (one object per line, flushed per line). It prints only
   status changes, and exits `0` once the run reaches `succeeded`, `failed`, or
@@ -253,9 +261,18 @@ lightflow workflow show review-pr --version 1 --yaml
 lightflow --json workflow run review-pr --version 1 --input run-input.json
 
 # Complete with a reply envelope read from stdin.
+# The optional `content` field is free-form completion text (trimmed, at most
+# 50,000 characters); it is stored on the node and shown to downstream tasks.
 lightflow task complete "$TASK_ID" --reply - <<'JSON'
-{"decision":"approve","summary":"LGTM","output":{"risk":"low"},"actor":"review-agent"}
+{"decision":"approve","summary":"LGTM","output":{"risk":"low"},"content":"Reviewed the API diff; no blockers.","actor":"review-agent"}
 JSON
+
+# Or attach content with a flag. Use a file (not `-`) when --output reads stdin.
+lightflow task complete "$TASK_ID" \
+  --decision approve \
+  --summary "LGTM" \
+  --output reply.json \
+  --content notes.md
 
 # Cancel a run that is still running.
 lightflow run cancel "$RUN_ID"
@@ -482,10 +499,11 @@ curl -s "$BASE/api/tasks"
 curl -s "$BASE/api/tasks/$TASK_ID"
 
 # Complete a task. decision and summary are required; output is validated
-# against the node's output schema; actor is optional.
+# against the node's output schema; content is optional free-form text
+# (trimmed, at most 50,000 characters); actor is optional.
 curl -s -X POST "$BASE/api/tasks/$TASK_ID/complete" \
   -H 'Content-Type: application/json' \
-  -d '{"decision":"approve","summary":"LGTM","output":{"risk":"low"},"actor":"review-agent"}'
+  -d '{"decision":"approve","summary":"LGTM","output":{"risk":"low"},"content":"Reviewed the API diff; no blockers.","actor":"review-agent"}'
 
 curl -s -X POST "$BASE/api/runs/$RUN_ID/cancel"
 curl -s -X POST "$BASE/api/shutdown"
@@ -493,7 +511,12 @@ curl -s -X POST "$BASE/api/shutdown"
 
 Completion is first-write-wins. Retrying the same envelope (ignoring `actor`)
 returns `200` with `idempotent:true`; a different payload or a non-waiting
-task returns `409`.
+task returns `409`. `content` is part of the idempotency comparison, so a
+retry with different content conflicts. It is stored on the completed node:
+`GET /api/tasks/{task_id}` returns it as `completion.content`,
+`GET /api/runs/{run_id}` returns it as `nodes[].content`, and downstream agent
+tasks receive it as `upstream[<node>].content`. The `agent_completed` event
+payload does not include the full content.
 
 ## Rust library
 
@@ -546,6 +569,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     decision: Decision::Approve,
                     summary: "LGTM".into(),
                     output: json!({"risk": "low"}),
+                    content: Some("Reviewed the API diff; no blockers.".into()),
                     actor: Some("lib-example".into()),
                 },
             )
@@ -574,7 +598,7 @@ supported monitoring pattern is to poll the read-only API:
 
 - `GET /api/tasks` returns waiting agent tasks of running runs, oldest first.
 - `GET /api/tasks/{task_id}` returns instructions, the reply spec, upstream
-  node results, and the run input.
+  node results (including upstream completion `content`), and the run input.
 - `GET /api/runs/{run_id}` returns node and event timelines.
 - `GET /api/runs?status=running` gives the active runs.
 
@@ -603,10 +627,11 @@ daemon is running for `LIGHTFLOW_HOME`, `task list` starts one.
 A typical agent loop:
 
 1. Poll `task list` until a task appears.
-2. Fetch `task show` for the instructions, output schema, and upstream output.
+2. Fetch `task show` for the instructions, output schema, upstream output, and
+   upstream completion content.
 3. Do the work (outside Lightflow; Lightflow does not execute commands).
-4. Complete the task with `--decision`, `--summary`, and `--output` (or a
-   `--reply` JSON envelope).
+4. Complete the task with `--decision`, `--summary`, and `--output`, plus
+   optional `--content` (or a `--reply` JSON envelope).
 5. Keep polling; the daemon advances the DAG and the run reaches a terminal
    state when all nodes finish.
 
@@ -650,6 +675,10 @@ is used.
   template. It does not auto-approve.
 - `examples/tavily-search.yaml` — two parallel Tavily searches, a join, source
   extraction, and a cited research brief, driven by a DeepSeek Harness agent.
+- `examples/progress-demo.yaml` — a slow, fully automatic 10-node DAG for
+  watching live node transitions in the Workflows panel.
+- `examples/content-demo.yaml` — two agent nodes that submit free-form text as
+  node `content`, with the second reading the first through upstream results.
 
 ## DeepSeek Harness plugin
 
@@ -686,8 +715,9 @@ guide. It opens on the **Graph** view: the selected workflow's DAG drawn
 top-to-bottom like a small Dify/n8n canvas — rounded node cards with type
 badges, Bézier edges with arrowheads, and node colors from the selected run's
 status. Nodes can be clicked for an inspector (status, decision, summary,
-dependencies); zoom controls and a fit-width default keep the graph readable in
-the narrow panel. A **Runs** toggle shows the previous list, and the run selectors switch
+dependencies); a completed node that submitted free-form text carries a small
+**TXT** chip, and its inspector shows that text with a copy button. Zoom
+controls and a fit-width default keep the graph readable in the narrow panel. A **Runs** toggle shows the previous list, and the run selectors switch
 between a workflow's runs.
 
 The panel polls the same-origin host routes `GET /lightflow/summary` and

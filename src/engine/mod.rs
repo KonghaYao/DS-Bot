@@ -27,7 +27,8 @@ use crate::model::field::{validate_value_set, FieldSpec};
 use crate::model::now_ms;
 use crate::model::run::{NodeStatus, RunStatus, RunSummary, StartRunRequest};
 use crate::model::task::{
-    CompleteTaskRequest, CompleteTaskResult, Decision, ACTOR_MAX_LEN, SUMMARY_MAX_LEN,
+    CompleteTaskRequest, CompleteTaskResult, Decision, ACTOR_MAX_LEN, CONTENT_MAX_LEN,
+    SUMMARY_MAX_LEN,
 };
 use crate::model::workflow::DefineResult;
 
@@ -291,8 +292,8 @@ impl Engine {
 
         let row = sqlx::query(
             "SELECT n.run_id, n.node_id, n.node_type, n.status, n.decision, n.summary, \
-                    n.output_json, n.actor, n.error, n.output_fields_json, n.on_failure, \
-                    r.status AS run_status \
+                    n.content, n.output_json, n.actor, n.error, n.output_fields_json, \
+                    n.on_failure, r.status AS run_status \
              FROM run_nodes n JOIN runs r ON r.id = n.run_id \
              WHERE n.task_id = ?",
         )
@@ -312,6 +313,7 @@ impl Engine {
         let run_status = parse_run_status(&run_status_raw)?;
         let stored_decision: Option<String> = row.try_get("decision")?;
         let stored_summary: Option<String> = row.try_get("summary")?;
+        let stored_content: Option<String> = row.try_get("content")?;
         let stored_output: Option<String> = row.try_get("output_json")?;
         let on_failure_raw: String = row.try_get("on_failure")?;
         let on_failure = FailurePolicy::parse(&on_failure_raw).ok_or_else(|| {
@@ -324,6 +326,7 @@ impl Engine {
         })?;
 
         let summary = request.summary.trim();
+        let content = normalize_content(request.content.as_deref());
         let mut errors = Vec::new();
         if summary.is_empty() {
             errors.push(ValidationError::new("summary", "summary must not be empty"));
@@ -331,6 +334,12 @@ impl Engine {
             errors.push(ValidationError::new(
                 "summary",
                 format!("summary must be at most {SUMMARY_MAX_LEN} characters"),
+            ));
+        }
+        if content.is_some_and(|content| content.chars().count() > CONTENT_MAX_LEN) {
+            errors.push(ValidationError::new(
+                "content",
+                format!("content must be at most {CONTENT_MAX_LEN} characters"),
             ));
         }
         if let Some(actor) = &request.actor {
@@ -365,10 +374,10 @@ impl Engine {
             let idempotent = completion_matches(
                 stored_decision.as_deref(),
                 stored_summary.as_deref(),
+                stored_content.as_deref(),
                 stored_output.as_deref(),
                 node_status,
                 &request,
-                summary,
             );
             tx.rollback().await?;
             if idempotent {
@@ -398,13 +407,14 @@ impl Engine {
         let output_json = to_json_string(&request.output)?;
 
         let update = sqlx::query(
-            "UPDATE run_nodes SET status = ?, decision = ?, summary = ?, output_json = ?, \
-                    actor = ?, error = ?, completed_at = ? \
+            "UPDATE run_nodes SET status = ?, decision = ?, summary = ?, content = ?, \
+                    output_json = ?, actor = ?, error = ?, completed_at = ? \
              WHERE task_id = ? AND status = 'waiting'",
         )
         .bind(completed_status.as_str())
         .bind(request.decision.as_str())
         .bind(summary)
+        .bind(content)
         .bind(&output_json)
         .bind(request.actor.as_deref())
         .bind(error_text.as_deref())
@@ -903,13 +913,17 @@ async fn finalize_run(
     Ok(())
 }
 
+fn normalize_content(content: Option<&str>) -> Option<&str> {
+    content.map(str::trim).filter(|content| !content.is_empty())
+}
+
 fn completion_matches(
     stored_decision: Option<&str>,
     stored_summary: Option<&str>,
+    stored_content: Option<&str>,
     stored_output: Option<&str>,
     node_status: NodeStatus,
     request: &CompleteTaskRequest,
-    normalized_summary: &str,
 ) -> bool {
     let expected_status = match request.decision {
         Decision::Approve => NodeStatus::Succeeded,
@@ -921,7 +935,10 @@ fn completion_matches(
     if stored_decision != Some(request.decision.as_str()) {
         return false;
     }
-    if stored_summary != Some(normalized_summary) {
+    if stored_summary != Some(request.summary.trim()) {
+        return false;
+    }
+    if stored_content != normalize_content(request.content.as_deref()) {
         return false;
     }
     let stored_output = match stored_output {

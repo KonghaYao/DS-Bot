@@ -217,6 +217,9 @@ pub enum TaskCommand {
         /// JSON object with output fields, or `-` for stdin
         #[arg(long, value_name = "FILE|-", conflicts_with = "reply")]
         output: Option<String>,
+        /// Free-form completion text file, or `-` for stdin
+        #[arg(long, value_name = "FILE|-", conflicts_with = "reply")]
+        content: Option<String>,
         /// Actor name recorded with the completion
         #[arg(long, value_name = "NAME", conflicts_with = "reply")]
         actor: Option<String>,
@@ -224,7 +227,7 @@ pub enum TaskCommand {
         #[arg(
             long,
             value_name = "FILE|-",
-            conflicts_with_all = ["decision", "summary", "output", "actor"]
+            conflicts_with_all = ["decision", "summary", "output", "content", "actor"]
         )]
         reply: Option<String>,
     },
@@ -1018,6 +1021,7 @@ async fn task_command(
             decision,
             summary,
             output,
+            content,
             actor,
             reply,
         } => {
@@ -1030,14 +1034,25 @@ async fn task_command(
                     decision.ok_or_else(|| anyhow!("--decision is required without --reply"))?;
                 let summary =
                     summary.ok_or_else(|| anyhow!("--summary is required without --reply"))?;
+                if output.as_deref() == Some("-") && content.as_deref() == Some("-") {
+                    bail!(
+                        "--output - and --content - cannot both read stdin; \
+                         use --reply - instead"
+                    );
+                }
                 let output = match output {
                     Some(source) => read_json_object(&source)?,
                     None => json!({}),
+                };
+                let content = match content {
+                    Some(source) => Some(read_source(&source)?),
+                    None => None,
                 };
                 CompleteTaskRequest {
                     decision: decision.into(),
                     summary,
                     output,
+                    content,
                     actor,
                 }
             };
