@@ -1,0 +1,62 @@
+name: progress-demo
+description: A slow demo run for watching live DAG progress in the Workflows panel.
+
+policy:
+  join: all
+  on_failure: fail_run
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: fetch-web
+    type: delay
+    title: Fetch web sources
+    duration: 60s
+    needs: [start]
+
+  - id: fetch-docs
+    type: delay
+    title: Fetch document sources
+    duration: 90s
+    needs: [start]
+
+  - id: merge
+    type: join
+    title: Sources collected
+    needs: [fetch-web, fetch-docs]
+
+  - id: analyze
+    type: delay
+    title: Analyze corpus
+    duration: 120s
+    needs: [merge]
+
+  - id: review-code
+    type: delay
+    title: Review code samples
+    duration: 45s
+    needs: [analyze]
+
+  - id: review-content
+    type: delay
+    title: Review written content
+    duration: 75s
+    needs: [analyze]
+
+  - id: quality-gate
+    type: join
+    title: Both reviews passed
+    needs: [review-code, review-content]
+
+  - id: publish
+    type: delay
+    title: Publish brief
+    duration: 60s
+    needs: [quality-gate]
+
+  - id: finish
+    type: noop
+    title: Done
+    needs: [publish]

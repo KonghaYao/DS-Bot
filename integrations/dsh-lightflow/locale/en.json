@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Lightflow DAG workflows",
+    "description": "Define Lightflow YAML DAG workflows, start runs, and work through waiting agent tasks from DSH. Poll lightflow_task_list for work, read the instructions and output rules with lightflow_task_show, do the task yourself, then report back with lightflow_task_complete. Lightflow never runs commands or calls models, and it has no push channel, so progress appears only when you poll. Each tool runs the local lightflow binary; workflow, run, and task commands auto-start a detached daemon for the configured data directory and leave it running until you stop it.",
+    "detail": "docs/DETAIL.md"
+  }
+}

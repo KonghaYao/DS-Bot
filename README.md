@@ -648,6 +648,77 @@ is used.
   sign-off agent, and a delay.
 - `examples/agent-loop.sh` — polling monitor with a commented completion
   template. It does not auto-approve.
+- `examples/tavily-search.yaml` — two parallel Tavily searches, a join, source
+  extraction, and a cited research brief, driven by a DeepSeek Harness agent.
+
+## DeepSeek Harness plugin
+
+`integrations/dsh-lightflow` is a DeepSeek Harness (DSH) bundle that exposes
+this daemon to DSH agents as model-facing tools. It is a thin adapter over the
+CLI: define and inspect workflows, start and follow runs, list and read waiting
+agent tasks, and complete them with a validated decision and output. On the web
+surface it also adds a **Workflows** panel to the right sidebar.
+
+| Tool | CLI command |
+| --- | --- |
+| `lightflow_workflow_define` | `workflow define -` |
+| `lightflow_workflow_list` | `workflow list` |
+| `lightflow_workflow_show` | `workflow show` |
+| `lightflow_run_start` | `workflow run` |
+| `lightflow_run_list` | `run list` |
+| `lightflow_run_show` | `run show` |
+| `lightflow_task_list` | `task list` |
+| `lightflow_task_show` | `task show` |
+| `lightflow_task_complete` | `task complete` |
+
+Install it from DSH (**Plugins → Add plugin**, choose the directory) or with
+`plugin_manager` `install_bundle`. The bundle's `cordis.patch.yml` sets
+`binary` and `dataDir`; both fall back to `LIGHTFLOW_BIN`/`LIGHTFLOW_HOME`,
+then to `lightflow` on `PATH` and `~/.lightflow`. The first call auto-starts the
+daemon, and the plugin never starts or stops it directly. Lightflow has no push
+channel, so agents poll `lightflow_task_list` again after each completion.
+
+### Right-sidebar panel
+
+In the DSH web GUI the bundle registers a **Workflows** tab in the right
+sidebar, also reachable from the conversation header button and the sidebar
+guide. It opens on the **Graph** view: the selected workflow's DAG drawn
+top-to-bottom like a small Dify/n8n canvas — rounded node cards with type
+badges, Bézier edges with arrowheads, and node colors from the selected run's
+status. Nodes can be clicked for an inspector (status, decision, summary,
+dependencies); zoom controls and a fit-width default keep the graph readable in
+the narrow panel. A **Runs** toggle shows the previous list, and the run selectors switch
+between a workflow's runs.
+
+The panel polls the same-origin host routes `GET /lightflow/summary` and
+`GET /lightflow/graph?workflow=…&run=…` every 5 seconds; both are read-only and
+never auto-start the daemon. The tab auto-opens once per session. After
+installing or updating the bundle, refresh the page so the browser loads the
+new client half.
+
+### Dogfood: a Tavily research workflow
+
+`examples/tavily-search.yaml` defines `tavily-research`: two parallel Tavily
+searches (basic, and advanced with a generated answer), a `join`, an extraction
+step over the best three URLs, and a cited research brief.
+`scripts/tavily.mjs` is the zero-dependency client for the Tavily gateway at
+`https://tavily.claude-code-best.win`; `docs/tavily-search.md` documents it.
+
+The checked-in run used the DSH plugin tools only for Lightflow — no CLI
+fallback — and delegated the actual Tavily work to the long-lived `peri` agent
+already running inside herdr (`t1q`):
+
+```text
+lightflow_workflow_define(yaml) -> lightflow_run_start(tavily-research)
+  -> lightflow_task_list / lightflow_task_show
+  -> hc send t1q --wait        # search / extract / synthesis turns 27-30
+  -> lightflow_task_complete
+```
+
+The run `01a22a24-ff71-701d-9ee5-141914edb1ac` finished `succeeded` with 7/7
+nodes and a cited brief on the Tokio async runtime. See
+`docs/dogfood-report.md` for the full timeline, herdr turns, task ids, sources,
+and the final brief.
 
 ## Not included
 

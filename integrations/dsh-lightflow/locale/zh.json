@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Lightflow DAG 工作流",
+    "description": "在 DSH 中定义 Lightflow YAML DAG 工作流、启动运行并处理等待中的 Agent 任务。用 lightflow_task_list 轮询任务，用 lightflow_task_show 读取指令与输出规则，自行完成实际工作，再用 lightflow_task_complete 提交结论。Lightflow 不执行命令、不调用模型，也没有推送通道，进度只能在轮询时看到。每个工具都会调用本地的 lightflow 可执行文件；workflow、run、task 类命令会为配置的数据目录自动启动一个后台守护进程，并让它持续运行，直到你手动停止。",
+    "detail": "docs/DETAIL.md"
+  }
+}

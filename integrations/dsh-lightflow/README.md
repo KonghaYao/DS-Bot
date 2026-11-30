@@ -1,0 +1,44 @@
+# @local/dsh-lightflow
+
+Drive [Lightflow](../../README.md) YAML DAG workflows from DeepSeek Harness agents, and watch the local daemon from a right-sidebar panel.
+
+The bundle adds nine model-facing tools — `lightflow_workflow_define`, `lightflow_workflow_list`, `lightflow_workflow_show`, `lightflow_run_start`, `lightflow_run_list`, `lightflow_run_show`, `lightflow_task_list`, `lightflow_task_show`, and `lightflow_task_complete` — plus a Web-only **Workflows** panel.
+
+## Install
+
+Install the `integrations/dsh-lightflow` directory through **Plugins > Add plugin**, or ask DSH to install the bundle `@local/dsh-lightflow` with `plugin_manager`. The bundle inserts a `lightflow` plugin row; no build step or npm dependency is required.
+
+## Configuration
+
+```yaml
+- insert:
+    - id: lightflow
+      name: '@local/dsh-lightflow'
+      config:
+        binary: /Users/konghayao/code/lightflow/target/release/lightflow
+        dataDir: ''
+```
+
+| Key | Default and fallback |
+| --- | --- |
+| `binary` | `LIGHTFLOW_BIN`, then `lightflow` on `PATH` |
+| `dataDir` | `LIGHTFLOW_HOME`, then `~/.lightflow` |
+
+`binary` must point at a Lightflow 0.1.1 executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
+
+## Use
+
+Start with `lightflow_workflow_define` (YAML), then `lightflow_run_start`, then poll `lightflow_task_list`. For each task: `lightflow_task_show`, do the work with the agent's normal tools, then `lightflow_task_complete` with `decision`, `summary`, and—only when the reply spec declares it—`output`. Lightflow has no push channel, so poll from an active turn; it never wakes an idle agent.
+
+## Right-sidebar panel
+
+In the DSH web GUI (where the `webServer` service exists), the bundle contributes a graph-first **Workflows** tab to the right sidebar. Open it from the nodes button in the conversation header, from the right sidebar's guide, or let it open itself once per Session.
+
+- **Graph** (default): pick a workflow and a run, then read the DAG top to bottom — node cards colored by the run's per-node status, Bézier edges with arrowheads drawn from every `needs` dependency, join nodes with several incoming edges, and click a node for a compact inspector (type, status, needs, decision, summary, and a waiting hint for agent tasks).
+- **Runs**: the same tab behind the small `Graph | Runs` toggle, listing that workflow's runs with status, progress, and a waiting badge; clicking a row selects that run and shows it in the graph.
+
+Both views keep the daemon status dot, refresh button, workflow/run selectors, summary chips, and the offline/error states. Nothing in the panel opens an external page. The canvas fits the sidebar width by default; `−`, the percentage/fit button, and `+` zoom the whole canvas between 70% and 200%, scrolling horizontally only when a rank is wider than the panel. A workflow with no runs still draws its definition with neutral nodes and a "no runs yet" note, and a stopped daemon shows the offline card.
+
+The panel polls the same-origin host routes `GET /lightflow/summary` and `GET /lightflow/graph` every 5 seconds and pauses while the page is hidden. Both routes are read-only, answer 405 to any other method, send `cache-control: no-store`, and never start a daemon: the probe is `lightflow status`, so a stopped daemon stays stopped. The host caches each computation for 2 seconds (the graph per workflow + run), collapsing several open tabs into one probe.
+
+See [docs/DETAIL.md](docs/DETAIL.md) for the full tool table, daemon behaviour, polling rules, an example loop, and the exact summary and graph route contracts.
