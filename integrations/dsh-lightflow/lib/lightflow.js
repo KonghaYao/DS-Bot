@@ -8,6 +8,9 @@
  */
 
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 
 const MAX_BUFFER = 10 * 1024 * 1024;
 const TIMEOUT_MS = 60_000;
@@ -15,14 +18,48 @@ const MAX_ERROR_TEXT = 4000;
 const MAX_JSON_SNIPPET = 300;
 
 /**
+ * Common places a `lightflow` executable ends up on developer machines.
+ * Checked after an explicit config/env path and before PATH, because the DSH
+ * process often does not inherit a login shell's PATH (mise shims, ~/.local/bin).
+ */
+function commonBinaries() {
+  const home = homedir();
+  return [
+    join(home, '.local', 'bin', 'lightflow'),
+    join(home, '.local', 'share', 'mise', 'shims', 'lightflow'),
+    join(home, '.cargo', 'bin', 'lightflow'),
+    '/opt/homebrew/bin/lightflow',
+    '/usr/local/bin/lightflow',
+  ];
+}
+
+/**
+ * Resolve the CLI executable without assuming a login shell's PATH.
+ *
+ * Precedence: bundle config `binary`, `LIGHTFLOW_BIN`, common install
+ * locations, then the bare `lightflow` name (PATH lookup by the child process).
+ */
+export function resolveBinary(config) {
+  const configured = typeof config?.binary === 'string' ? config.binary.trim() : '';
+  if (configured !== '') return configured;
+  const fromEnv = typeof process.env.LIGHTFLOW_BIN === 'string' ? process.env.LIGHTFLOW_BIN.trim() : '';
+  if (fromEnv !== '') return fromEnv;
+  for (const candidate of commonBinaries()) {
+    if (existsSync(candidate)) return candidate;
+  }
+  return 'lightflow';
+}
+
+/**
  * Build a client from the bundle row's config.
  *
- * `binary` falls back to LIGHTFLOW_BIN and then to `lightflow` on PATH.
- * `dataDir` falls back to LIGHTFLOW_HOME; when both are empty the CLI uses its
- * own default (`~/.lightflow`) and no `--data-dir` flag is sent.
+ * `binary` falls back to LIGHTFLOW_BIN, common install locations, and then
+ * `lightflow` on PATH. `dataDir` falls back to LIGHTFLOW_HOME; when both are
+ * empty the CLI uses its own default (`~/.lightflow`) and no `--data-dir` flag
+ * is sent.
  */
 export function createClient(config) {
-  const binary = config?.binary || process.env.LIGHTFLOW_BIN || 'lightflow';
+  const binary = resolveBinary(config);
   const dataDir = config?.dataDir || process.env.LIGHTFLOW_HOME || '';
 
   return {
@@ -80,7 +117,8 @@ function cliError(error, binary, subcommand, timeoutMs = TIMEOUT_MS) {
   if (error?.code === 'ENOENT') {
     return new Error(
       `cannot execute Lightflow binary "${binary}": not found. `
-        + 'Set the bundle config `binary` or the LIGHTFLOW_BIN environment variable.',
+        + 'Install it with `mise use -g github:KonghaYao/lightflow@0.1.1`, put it on PATH, '
+        + 'or set the bundle config `binary` / LIGHTFLOW_BIN.',
     );
   }
   if (error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {

@@ -1,4 +1,4 @@
-# @local/dsh-lightflow
+# @konghaoyao/dsh-lightflow
 
 Drive [Lightflow](../../README.md) YAML DAG workflows from DeepSeek Harness agents, and watch the local daemon from a right-sidebar panel.
 
@@ -6,25 +6,40 @@ The bundle adds nine model-facing tools — `lightflow_workflow_define`, `lightf
 
 ## Install
 
-Install the `integrations/dsh-lightflow` directory through **Plugins > Add plugin**, or ask DSH to install the bundle `@local/dsh-lightflow` with `plugin_manager`. The bundle inserts a `lightflow` plugin row; no build step or npm dependency is required.
+From DSH, open **Plugins > Add plugin** and paste the Git spec for this
+subdirectory:
+
+```text
+github:KonghaYao/lightflow#path:/integrations/dsh-lightflow
+```
+
+For a web/custom CLI profile, run
+`dsh plugin --profile web add 'github:KonghaYao/lightflow#path:/integrations/dsh-lightflow'`
+and enable the bundle in **Plugins**. A local checkout can also be installed by
+choosing the `integrations/dsh-lightflow` directory. The bundle inserts a
+`lightflow` plugin row; no build step or npm dependency is required.
+
+The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.1.1`)
+and is discovered from the config, `LIGHTFLOW_BIN`, common install locations,
+or `PATH`. See [`docs/install-dsh-plugin.md`](../../docs/install-dsh-plugin.md).
 
 ## Configuration
 
 ```yaml
 - insert:
     - id: lightflow
-      name: '@local/dsh-lightflow'
+      name: '@konghaoyao/dsh-lightflow'
       config:
-        binary: /Users/konghayao/code/lightflow/target/release/lightflow
+        binary: ''
         dataDir: ''
 ```
 
 | Key | Default and fallback |
 | --- | --- |
-| `binary` | `LIGHTFLOW_BIN`, then `lightflow` on `PATH` |
+| `binary` | `LIGHTFLOW_BIN`, common install locations (`~/.local/bin`, mise shims, Cargo, Homebrew, `/usr/local/bin`), then `lightflow` on `PATH` |
 | `dataDir` | `LIGHTFLOW_HOME`, then `~/.lightflow` |
 
-`binary` must point at a Lightflow 0.1.1 executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
+`binary` must point at a Lightflow 0.1.1 or newer executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
 
 ## Use
 

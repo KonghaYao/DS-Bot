@@ -1,9 +1,9 @@
 {
-  "name": "@local/dsh-lightflow",
-  "version": "0.4.2",
+  "name": "@konghaoyao/dsh-lightflow",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
-  "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a graph-first right-sidebar panel.",
+  "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a right-sidebar Workflows panel.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -32,5 +32,19 @@
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
     }
-  }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "lightflow",
+    "workflow",
+    "dag"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KonghaYao/lightflow.git",
+    "directory": "integrations/dsh-lightflow"
+  },
+  "homepage": "https://github.com/KonghaYao/lightflow/tree/main/integrations/dsh-lightflow"
 }

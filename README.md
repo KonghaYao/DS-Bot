@@ -700,12 +700,37 @@ surface it also adds a **Workflows** panel to the right sidebar.
 | `lightflow_task_show` | `task show` |
 | `lightflow_task_complete` | `task complete` |
 
-Install it from DSH (**Plugins → Add plugin**, choose the directory) or with
-`plugin_manager` `install_bundle`. The bundle's `cordis.patch.yml` sets
-`binary` and `dataDir`; both fall back to `LIGHTFLOW_BIN`/`LIGHTFLOW_HOME`,
-then to `lightflow` on `PATH` and `~/.lightflow`. The first call auto-starts the
-daemon, and the plugin never starts or stops it directly. Lightflow has no push
-channel, so agents poll `lightflow_task_list` again after each completion.
+### Install
+
+The bundle is installed from this repository; no npm release is required.
+
+1. Install the CLI, for example with mise:
+
+   ```bash
+   mise use -g github:KonghaYao/lightflow@0.1.1
+   ```
+
+2. In DSH open **Plugins → Add plugin** and paste:
+
+   ```text
+   github:KonghaYao/lightflow#path:/integrations/dsh-lightflow
+   ```
+
+3. Enable the `@konghaoyao/dsh-lightflow` bundle and its `lightflow` row.
+
+For a web/custom CLI profile, use
+`dsh plugin --profile web add 'github:KonghaYao/lightflow#path:/integrations/dsh-lightflow'`
+and enable the bundle in **Plugins**. A local checkout can be installed by
+choosing its `integrations/dsh-lightflow` directory instead.
+
+The plugin resolves `binary` from its config, `LIGHTFLOW_BIN`, common install
+locations (`~/.local/bin`, mise shims, Cargo, Homebrew, `/usr/local/bin`), and
+then `PATH`; `dataDir` falls back to `LIGHTFLOW_HOME` and `~/.lightflow`. The
+first call auto-starts the daemon, and the plugin never starts or stops it
+directly. Lightflow has no push channel, so agents poll
+`lightflow_task_list` again after each completion. See
+[`docs/install-dsh-plugin.md`](docs/install-dsh-plugin.md) for configuration,
+verification, update, and uninstall details.
 
 ### Right-sidebar panel
 

@@ -12,14 +12,14 @@
  * `apply` (through `ctx.effect`) so unloading the plugin removes it.
  */
 window.__ModuleLoader__.load({
-  id: '@local/dsh-lightflow',
+  id: '@konghaoyao/dsh-lightflow',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
 
     const NS = 'lightflowPanel';
     const KIND = 'lightflow-workflows';
-    const TAB_ID = '@local/dsh-lightflow';
+    const TAB_ID = '@konghaoyao/dsh-lightflow';
     const SUMMARY_PATH = '/lightflow/summary';
     const GRAPH_PATH = '/lightflow/graph';
     const POLL_MS = 5_000;

@@ -1,6 +1,6 @@
 - insert:
     - id: lightflow
-      name: '@local/dsh-lightflow'
+      name: '@konghaoyao/dsh-lightflow'
       config:
-        binary: /Users/konghayao/code/lightflow/target/release/lightflow
+        binary: ''
         dataDir: ''

@@ -24,9 +24,9 @@ All tools call the local `lightflow` binary once in `--json` mode. Results are J
 
 ## Right-sidebar panel
 
-Version 0.4.2 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
+Version 0.5.0 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
 
-The panel registers a page tab type (`id: '@local/dsh-lightflow'`, `kind: 'lightflow-workflows'`), a guide entry for it, its body in the `sidebar.right.pane.tab` seat, and a small nodes button in `conversation.session.header.utilities` (`order: -10`) that opens the tab. It also opens itself once per Session when a Session is mounted and no tab of that kind is already open. Copy comes from the `lightflowPanel` locale namespace (`en`, `zh`); styles are inline objects using `currentColor` and translucent grey fills, so light and dark themes both read well.
+The panel registers a page tab type (`id: '@konghaoyao/dsh-lightflow'`, `kind: 'lightflow-workflows'`), a guide entry for it, its body in the `sidebar.right.pane.tab` seat, and a small nodes button in `conversation.session.header.utilities` (`order: -10`) that opens the tab. It also opens itself once per Session when a Session is mounted and no tab of that kind is already open. Copy comes from the `lightflowPanel` locale namespace (`en`, `zh`); styles use the host design tokens (`--dsw-alias-*` surfaces, hairlines, labels, status colors, radii and fonts), so the panel follows light and dark themes and matches native DSH chrome.
 
 The tab has two views behind a small `Graph | Runs` segmented toggle; **Graph** is the default.
 
@@ -147,9 +147,9 @@ The bundle inserts one plugin row with this config:
 ```yaml
 - insert:
     - id: lightflow
-      name: '@local/dsh-lightflow'
+      name: '@konghaoyao/dsh-lightflow'
       config:
-        binary: /Users/konghayao/code/lightflow/target/release/lightflow
+        binary: ''
         dataDir: ''
 ```
 
@@ -160,13 +160,13 @@ The bundle inserts one plugin row with this config:
 
 Precedence is bundle config, then environment, then default. An empty `dataDir` falls through to the environment and, when that is also empty, no `--data-dir` flag is sent. Values are read when the plugin activates, so reload the plugin after changing the config or environment.
 
-Set `binary` to the built executable when it is not on `PATH`; the shipped config points at `/Users/konghayao/code/lightflow/target/release/lightflow`. Set `dataDir` to a dedicated directory to isolate this agent's workflows and runs from other Lightflow users on the same machine.
+The shipped `binary` is empty: the plugin checks `LIGHTFLOW_BIN`, `~/.local/bin/lightflow`, mise shims, `~/.cargo/bin/lightflow`, `/opt/homebrew/bin/lightflow`, `/usr/local/bin/lightflow`, and then `PATH`. Set `binary` when the executable lives somewhere else. Set `dataDir` to a dedicated directory to isolate this agent's workflows and runs from other Lightflow users on the same machine.
 
 Tool invocations run synchronously with a 60-second timeout and a 10 MiB stdout cap; the read-only summary route passes tighter budgets (5 s for `status`, 10 s for each list) so its HTTP response stays quick. CLI errors are surfaced using the JSON error message and any field-level `details` (for example a workflow validation path), or the raw stderr text when the CLI did not produce JSON.
 
 ## Install
 
-1. Open **Plugins > Add plugin** and choose the `integrations/dsh-lightflow` directory, or ask DSH to install the bundle `@local/dsh-lightflow` with `plugin_manager`.
+1. Open **Plugins > Add plugin** and paste `github:KonghaYao/lightflow#path:/integrations/dsh-lightflow` (web profiles can use `dsh plugin --profile web add`), or choose a local `integrations/dsh-lightflow` directory.
 2. Confirm the `lightflow` bundle and its `lightflow` plugin row appear, then enable it if it is not enabled.
 3. Run `lightflow_workflow_list` once; an empty list confirms the binary path and data directory work. The first call auto-starts the daemon.
 
