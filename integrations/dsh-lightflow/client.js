@@ -42,10 +42,10 @@ window.__ModuleLoader__.load({
       'refresh': 'Refresh',
       'daemon.online': 'Lightflow daemon is running',
       'daemon.offline': 'Lightflow daemon is not running',
-      'chip.workflows': 'Workflows',
-      'chip.runs': 'Runs',
-      'chip.running': 'Running',
-      'chip.waiting': 'Waiting',
+      'caption.workflows': '{count} workflows',
+      'caption.runs': '{count} runs',
+      'caption.running': '{count} running',
+      'caption.waiting': '{count} waiting',
       'view.graph': 'Graph',
       'view.runs': 'Runs',
       'viewport.label': 'Panel view',
@@ -112,10 +112,10 @@ window.__ModuleLoader__.load({
       'refresh': '刷新',
       'daemon.online': 'Lightflow 守护进程运行中',
       'daemon.offline': 'Lightflow 守护进程未运行',
-      'chip.workflows': '工作流',
-      'chip.runs': '运行',
-      'chip.running': '运行中',
-      'chip.waiting': '等待',
+      'caption.workflows': '{count} 个工作流',
+      'caption.runs': '{count} 次运行',
+      'caption.running': '{count} 个运行中',
+      'caption.waiting': '{count} 个等待',
       'view.graph': '图',
       'view.runs': '运行',
       'viewport.label': '面板视图',
@@ -175,67 +175,75 @@ window.__ModuleLoader__.load({
       'inspector.waitingHint': '正在等待 Agent 执行',
     };
 
-    /** Distinct status colours; a null status is neutral. */
+    /** Host state tokens; a null status is neutral. */
     const STATUS_TONES = {
-      running: '#0a84ff',
-      succeeded: '#2fa36b',
-      failed: '#d14b4b',
-      waiting: '#f5a623',
-      pending: '#8a8f98',
-      skipped: '#8a8f98',
-      cancelled: '#8a8f98',
-      unknown: '#8a8f98',
+      running: 'var(--dsw-alias-state-business-primary)',
+      succeeded: 'var(--dsw-alias-state-success-primary)',
+      failed: 'var(--dsw-alias-state-error-primary)',
+      waiting: 'var(--dsw-alias-state-warn-primary)',
+      pending: 'var(--dsw-alias-state-idle-primary)',
+      skipped: 'var(--dsw-alias-state-idle-primary)',
+      cancelled: 'var(--dsw-alias-state-idle-primary)',
+      unknown: 'var(--dsw-alias-state-idle-primary)',
     };
-    const NEUTRAL_TONE = '#8a8f98';
+    const NEUTRAL_TONE = 'var(--dsw-alias-state-idle-primary)';
 
     /** Inline styles; muted rgba fills and currentColor keep the panel readable in both themes. */
     const S = {
       root: {
         display: 'flex', flexDirection: 'column', gap: 8,
         height: '100%', minHeight: 0, boxSizing: 'border-box',
-        padding: '12px 12px 12px', color: 'currentColor',
-        fontSize: 12, lineHeight: 1.5,
-      },
-      header: { display: 'flex', alignItems: 'center', gap: 8, flex: '0 0 auto' },
-      headerLeft: { display: 'flex', alignItems: 'center', gap: 7, minWidth: 0, flex: 1 },
-      title: { fontSize: 13, fontWeight: 650, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      headerRight: { display: 'flex', alignItems: 'center', gap: 5, flex: '0 0 auto' },
-      refresh: {
-        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: 24, height: 24, padding: 0, border: '1px solid rgba(127,127,127,0.18)',
-        borderRadius: 7, background: 'transparent', color: 'inherit', cursor: 'pointer',
+        padding: 12, color: 'var(--dsw-alias-label-primary)',
+        fontFamily: 'var(--dsw-font-family)', fontSize: 12, lineHeight: 1.5,
       },
       toolbar: { display: 'flex', flexDirection: 'column', gap: 6, flex: '0 0 auto' },
-      toolbarRow: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', minWidth: 0 },
+      toolbarRow: { display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
       spacer: { flex: 1 },
       segGroup: {
-        display: 'inline-flex', flex: '0 0 auto', borderRadius: 7, overflow: 'hidden',
-        border: '1px solid rgba(127,127,127,0.22)',
+        display: 'inline-flex', flex: '0 0 auto', alignItems: 'center', gap: 2, padding: 2,
+        borderRadius: 8, border: '0.5px solid var(--dsw-alias-border-l1)',
+        background: 'color-mix(in srgb, var(--dsw-alias-label-tertiary) 8%, transparent)',
       },
       segButton: {
-        padding: '2px 8px', fontSize: 10.5, lineHeight: '16px', border: 'none',
-        background: 'transparent', color: 'inherit', font: 'inherit', cursor: 'pointer',
+        display: 'inline-flex', alignItems: 'center', height: 22, padding: '0 9px',
+        border: '0.5px solid transparent', borderRadius: 6, background: 'var(--lf-control-bg, transparent)',
+        color: 'var(--dsw-alias-label-tertiary)', font: 'inherit', fontSize: 11.5,
+        fontWeight: 500, lineHeight: '18px', cursor: 'pointer',
       },
-      segActive: { background: 'rgba(127,127,127,0.18)', fontWeight: 650 },
+      segActive: {
+        background: 'var(--dsw-alias-bg-layer-1)', borderColor: 'var(--dsw-alias-border-l2)',
+        color: 'var(--dsw-alias-label-primary)', fontWeight: 600,
+      },
       select: {
-        flex: '1 1 96px', minWidth: 0, height: 26, boxSizing: 'border-box', padding: '0 6px',
-        borderRadius: 7, border: '1px solid rgba(127,127,127,0.22)',
-        background: 'rgba(127,127,127,0.06)', color: 'inherit', font: 'inherit', fontSize: 11,
+        flex: '1 1 0', minWidth: 0, height: 28, boxSizing: 'border-box', padding: '0 8px',
+        border: '0.5px solid var(--dsw-alias-border-l2)', borderRadius: 6,
+        background: 'var(--dsw-alias-bg-layer-1)', color: 'var(--dsw-alias-label-primary)',
+        font: 'inherit', fontSize: 12,
       },
-      chips: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6, flex: '0 0 auto' },
-      chip: {
-        display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'center',
-        padding: '4px 4px', borderRadius: 8, minWidth: 0,
-        border: '1px solid rgba(127,127,127,0.18)', background: 'rgba(127,127,127,0.06)',
-      },
-      chipValue: { fontSize: 12.5, fontWeight: 650, lineHeight: 1.2 },
-      chipLabel: {
-        fontSize: 9.5, opacity: 0.62, maxWidth: '100%',
+      caption: {
+        flex: '0 0 auto', margin: 0, fontSize: 11, lineHeight: '16px',
+        color: 'var(--dsw-alias-label-caption)',
         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
       },
+      captionSegment: { display: 'inline' },
+      captionNumber: { fontVariantNumeric: 'tabular-nums' },
+      iconButton: {
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: 26, height: 26, padding: 0, border: 'none', borderRadius: 6,
+        background: 'var(--lf-control-bg, transparent)', color: 'var(--dsw-alias-label-secondary)',
+        cursor: 'pointer', flex: '0 0 auto',
+      },
+      daemonDot: (online) => ({
+        width: 6, height: 6, borderRadius: '50%', flex: '0 0 auto',
+        background: online
+          ? 'var(--dsw-alias-state-success-primary)'
+          : 'var(--dsw-alias-state-idle-primary)',
+      }),
       errorLine: {
-        padding: '5px 8px', borderRadius: 7, fontSize: 10.5, color: 'inherit',
-        background: 'rgba(209,75,75,0.10)', border: '1px solid rgba(209,75,75,0.22)',
+        padding: '5px 8px', borderRadius: 6, fontSize: 11,
+        color: 'var(--dsw-alias-state-error-primary)',
+        background: 'color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent)',
+        border: '0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 30%, transparent)',
         wordBreak: 'break-word', flex: '0 0 auto',
       },
       bodyArea: { flex: '1 1 auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 6 },
@@ -245,134 +253,183 @@ window.__ModuleLoader__.load({
       },
       canvasViewport: {
         flex: '1 1 auto', minHeight: 160, overflow: 'auto', position: 'relative',
-        borderRadius: 10, border: '1px solid rgba(127,127,127,0.18)', background: 'rgba(127,127,127,0.03)',
+        borderRadius: 10, border: '0.5px solid var(--dsw-alias-border-l1)',
+        background: 'var(--dsw-alias-bg-layer-1)',
       },
-      canvasNotice: { padding: '22px 12px', fontSize: 11.5, opacity: 0.65, textAlign: 'center', lineHeight: 1.6 },
+      canvasNotice: {
+        padding: '22px 12px', fontSize: 11.5, color: 'var(--dsw-alias-label-tertiary)',
+        textAlign: 'center', lineHeight: 1.6,
+      },
       graphNotice: {
-        position: 'sticky', top: 0, zIndex: 2, padding: '4px 8px', fontSize: 10.5, opacity: 0.75,
-        background: 'rgba(127,127,127,0.10)', borderBottom: '1px solid rgba(127,127,127,0.18)',
+        position: 'sticky', top: 0, zIndex: 2, padding: '4px 8px', fontSize: 10.5,
+        color: 'var(--dsw-alias-label-tertiary)', background: 'var(--dsw-alias-bg-layer-2)',
+        borderBottom: '0.5px solid var(--dsw-alias-border-l1)',
       },
-      zoomBar: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, flex: '0 0 auto' },
+      zoomRow: { display: 'flex', justifyContent: 'flex-end', flex: '0 0 auto' },
+      zoomBar: {
+        display: 'inline-flex', alignItems: 'center', gap: 1, padding: 2,
+        border: '0.5px solid var(--dsw-alias-border-l1)', borderRadius: 8,
+        background: 'var(--dsw-alias-bg-layer-1)',
+      },
       zoomButton: {
         display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-        width: 22, height: 22, padding: 0, border: '1px solid rgba(127,127,127,0.22)',
-        borderRadius: 6, background: 'transparent', color: 'inherit', cursor: 'pointer',
-        font: 'inherit', fontSize: 12, lineHeight: '18px',
+        width: 26, height: 26, padding: 0, border: 'none', borderRadius: 6,
+        background: 'var(--lf-control-bg, transparent)', color: 'var(--dsw-alias-label-secondary)',
+        cursor: 'pointer', font: 'inherit', fontSize: 13, lineHeight: '18px',
       },
       zoomLabel: {
-        minWidth: 48, height: 22, padding: '0 4px', border: '1px solid rgba(127,127,127,0.18)',
-        borderRadius: 6, background: 'rgba(127,127,127,0.06)', color: 'inherit',
-        cursor: 'pointer', font: 'inherit', fontSize: 10.5,
+        minWidth: 46, height: 26, padding: '0 6px', border: 'none', borderRadius: 6,
+        background: 'var(--lf-control-bg, transparent)', color: 'var(--dsw-alias-label-tertiary)',
+        cursor: 'pointer', font: 'inherit', fontSize: 11, lineHeight: '18px',
+        fontVariantNumeric: 'tabular-nums',
       },
-      section: { display: 'flex', flexDirection: 'column', gap: 6 },
-      sectionHeading: {
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6,
-        fontSize: 10, fontWeight: 650, letterSpacing: 0.3, textTransform: 'uppercase', opacity: 0.55,
+      notice: {
+        padding: '8px 2px', fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6,
       },
-      sectionCount: { fontSize: 10, fontWeight: 600, opacity: 0.9 },
+      offline: {
+        display: 'flex', flexDirection: 'column', gap: 6, padding: 12,
+        borderRadius: 10, border: '0.5px solid var(--dsw-alias-border-l2)',
+        background: 'var(--dsw-alias-card-fill)',
+      },
+      offlineTitle: { fontSize: 12, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+      offlineHint: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.6 },
+      footer: {
+        paddingTop: 1, fontSize: 10.5, color: 'var(--dsw-alias-label-caption)',
+        textAlign: 'center', flex: '0 0 auto',
+      },
       card: {
-        display: 'flex', flexDirection: 'column', gap: 5, padding: '8px 9px',
-        borderRadius: 10, border: '1px solid rgba(127,127,127,0.18)', background: 'rgba(127,127,127,0.05)',
-        color: 'inherit', textDecoration: 'none',
+        display: 'flex', flexDirection: 'column', gap: 5, padding: '9px 10px',
+        borderRadius: 10, border: '0.5px solid var(--dsw-alias-border-l1)',
+        background: 'var(--lf-card-bg, var(--dsw-alias-card-fill))', color: 'var(--dsw-alias-label-primary)',
+        textDecoration: 'none',
       },
       cardTop: { display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 },
       cardName: {
         flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600,
+        color: 'var(--dsw-alias-label-primary)',
         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
       },
       cardMeta: {
         display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap',
-        fontSize: 10.5, opacity: 0.68,
+        fontSize: 11, color: 'var(--dsw-alias-label-caption)',
       },
-      metaDot: { opacity: 0.5 },
+      metaDot: { opacity: 0.7 },
       pill: {
         display: 'inline-flex', alignItems: 'center', gap: 4, flex: '0 0 auto',
-        padding: '1px 7px', borderRadius: 999, fontSize: 10, fontWeight: 650,
+        padding: '1px 7px', borderRadius: 999, fontSize: 10.5, fontWeight: 600,
         lineHeight: '16px', whiteSpace: 'nowrap',
       },
       pillDot: { width: 5, height: 5, borderRadius: '50%', flex: '0 0 auto' },
       waitingBadge: {
-        display: 'inline-flex', alignItems: 'center', padding: '0 6px',
-        borderRadius: 999, fontSize: 10, fontWeight: 600, color: 'inherit',
-        border: '1px solid rgba(245,166,35,0.45)', background: 'rgba(245,166,35,0.16)',
+        display: 'inline-flex', alignItems: 'center', padding: '0 6px', borderRadius: 999,
+        fontSize: 10.5, fontWeight: 600, color: 'var(--dsw-alias-state-warn-primary)',
+        background: 'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent)',
       },
       progressTrack: {
-        height: 4, borderRadius: 999, overflow: 'hidden', background: 'rgba(127,127,127,0.18)',
+        height: 4, borderRadius: 999, overflow: 'hidden', background: 'var(--dsw-alias-border-l1)',
       },
-      notice: { padding: '8px 2px', fontSize: 11.5, opacity: 0.65, lineHeight: 1.6 },
-      offline: {
-        display: 'flex', flexDirection: 'column', gap: 6, padding: 12,
-        borderRadius: 10, border: '1px dashed rgba(127,127,127,0.28)', background: 'rgba(127,127,127,0.04)',
-      },
-      offlineTitle: { fontSize: 12, fontWeight: 650 },
-      offlineHint: { fontSize: 11, opacity: 0.68, lineHeight: 1.6 },
-      footer: { paddingTop: 1, fontSize: 10, opacity: 0.5, textAlign: 'center', flex: '0 0 auto' },
       nodeCard: {
         position: 'absolute', display: 'flex', flexDirection: 'column', gap: 1,
-        boxSizing: 'border-box', padding: '5px 8px 5px 9px', textAlign: 'left',
-        border: '1px solid rgba(127,127,127,0.22)', borderRadius: 8,
-        background: 'rgba(127,127,127,0.06)', color: 'inherit', font: 'inherit',
-        cursor: 'pointer', overflow: 'hidden',
+        boxSizing: 'border-box', padding: '2px 7px 2px 9px', textAlign: 'left',
+        border: '0.5px solid var(--dsw-alias-border-l2)', borderRadius: 9,
+        background: 'var(--lf-card-bg, var(--dsw-alias-bg-layer-1))', color: 'var(--dsw-alias-label-primary)',
+        font: 'inherit', cursor: 'pointer', overflow: 'hidden',
       },
       nodeCardSelected: {
-        borderColor: 'rgba(10,132,255,0.65)', boxShadow: '0 0 0 2px rgba(10,132,255,0.18)',
+        borderColor: 'var(--dsw-alias-border-selected)',
+        boxShadow: '0 0 0 2px color-mix(in srgb, var(--dsw-alias-border-selected) 30%, transparent)',
       },
       typeBadge: {
-        fontSize: 8, fontWeight: 700, letterSpacing: 0.4, padding: '0 4px', lineHeight: '13px',
-        borderRadius: 4, background: 'rgba(127,127,127,0.16)', opacity: 0.8, flex: '0 0 auto',
+        fontSize: 9, fontWeight: 600, letterSpacing: 0.5, lineHeight: '11px',
+        color: 'var(--dsw-alias-label-tertiary)', textTransform: 'uppercase', flex: '0 0 auto',
       },
       nodeDot: { width: 6, height: 6, borderRadius: '50%', flex: '0 0 auto', marginLeft: 'auto' },
       nodeTitle: {
-        fontSize: 11, fontWeight: 600, lineHeight: 1.25, display: '-webkit-box',
-        WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', wordBreak: 'break-word',
+        fontSize: 12, fontWeight: 600, lineHeight: 1.02, color: 'var(--dsw-alias-label-primary)',
+        display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
+        overflow: 'hidden', wordBreak: 'break-word',
       },
-      nodeId: { fontSize: 9, opacity: 0.55, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      nodeId: {
+        fontSize: 10, lineHeight: '10px', color: 'var(--dsw-alias-label-caption)',
+        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+      },
       inspector: {
-        margin: 8, padding: '8px 9px', borderRadius: 10,
-        border: '1px solid rgba(127,127,127,0.22)', background: 'rgba(127,127,127,0.06)',
-        display: 'flex', flexDirection: 'column', gap: 4,
+        margin: 8, padding: 10, borderRadius: 10,
+        border: '0.5px solid var(--dsw-alias-border-l1)',
+        background: 'var(--dsw-alias-card-fill)', display: 'flex', flexDirection: 'column', gap: 5,
       },
       inspectorHead: {
-        display: 'flex', flexDirection: 'column', gap: 1, paddingBottom: 4,
-        borderBottom: '1px solid rgba(127,127,127,0.18)',
+        display: 'flex', flexDirection: 'column', gap: 1, paddingBottom: 6,
+        borderBottom: '0.5px solid var(--dsw-alias-border-l1)',
       },
-      inspectorTitle: { fontSize: 12, fontWeight: 650 },
-      inspectorId: { fontSize: 9.5, opacity: 0.55, wordBreak: 'break-all' },
-      inspectorRow: { display: 'flex', gap: 8, fontSize: 10.5, lineHeight: 1.5 },
-      inspectorLabel: { opacity: 0.55, flex: '0 0 60px', width: 60 },
-      inspectorValue: { flex: 1, minWidth: 0, wordBreak: 'break-word' },
+      inspectorTitle: { fontSize: 12.5, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+      inspectorId: { fontSize: 10.5, color: 'var(--dsw-alias-label-caption)', wordBreak: 'break-all' },
+      inspectorRow: {
+        display: 'grid', gridTemplateColumns: '42px 1fr', gap: 6,
+        alignItems: 'baseline', fontSize: 12,
+      },
+      inspectorLabel: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary)' },
+      inspectorValue: {
+        fontSize: 12, color: 'var(--dsw-alias-label-primary)', minWidth: 0, wordBreak: 'break-word',
+      },
       inspectorSummary: {
-        fontSize: 10.5, opacity: 0.8, lineHeight: 1.5, paddingTop: 4,
-        borderTop: '1px solid rgba(127,127,127,0.14)', wordBreak: 'break-word',
+        fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)', lineHeight: 1.5,
+        paddingTop: 6, marginTop: 1, borderTop: '0.5px solid var(--dsw-alias-border-l1)',
+        wordBreak: 'break-word',
       },
+      summaryLabel: { fontSize: 10.5, color: 'var(--dsw-alias-label-caption)', marginBottom: 2 },
       waitingHint: {
-        marginTop: 2, padding: '3px 6px', borderRadius: 6, fontSize: 10.5,
-        border: '1px solid rgba(245,166,35,0.4)', background: 'rgba(245,166,35,0.14)',
+        marginTop: 2, padding: '3px 6px', borderRadius: 6, fontSize: 11,
+        color: 'var(--dsw-alias-state-warn-primary)',
+        border: '0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, transparent)',
+        background: 'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent)',
       },
       txtChip: {
-        fontSize: 7.5, fontWeight: 700, letterSpacing: 0.3, lineHeight: '11px',
-        padding: '0 3px', borderRadius: 3, flex: '0 0 auto', opacity: 0.7,
-        border: '1px solid rgba(127,127,127,0.25)', color: 'inherit',
+        fontSize: 8.5, fontWeight: 600, letterSpacing: 0.4, lineHeight: '12px',
+        padding: '0 3px', borderRadius: 4, flex: '0 0 auto',
+        color: 'var(--dsw-alias-label-tertiary)',
+        border: '0.5px solid var(--dsw-alias-border-l2)', textTransform: 'uppercase',
       },
       contentBlock: {
-        display: 'flex', flexDirection: 'column', gap: 3, marginTop: 2, paddingTop: 4,
-        borderTop: '1px solid rgba(127,127,127,0.14)',
+        display: 'flex', flexDirection: 'column', gap: 4, marginTop: 1, paddingTop: 8,
+        borderTop: '0.5px solid var(--dsw-alias-border-l1)',
       },
       contentHead: { display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'space-between' },
-      contentLabel: { fontSize: 9.5, opacity: 0.55 },
+      contentLabel: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary)' },
       copyButton: {
-        fontSize: 9.5, padding: '1px 6px', borderRadius: 5, cursor: 'pointer',
-        border: '1px solid rgba(127,127,127,0.22)', background: 'transparent',
-        color: 'inherit', font: 'inherit', lineHeight: '14px',
+        fontSize: 11, padding: '2px 8px', borderRadius: 6, cursor: 'pointer',
+        border: 'none', background: 'var(--lf-control-bg, transparent)',
+        color: 'var(--dsw-alias-label-secondary)', font: 'inherit', lineHeight: '16px',
       },
       contentBody: {
-        margin: 0, padding: '6px 7px', maxHeight: 180, overflow: 'auto',
+        margin: 0, padding: 8, maxHeight: 200, overflow: 'auto',
         whiteSpace: 'pre-wrap', wordBreak: 'break-word',
-        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-        fontSize: 10, lineHeight: 1.5, border: '1px solid rgba(127,127,127,0.18)',
-        borderRadius: 6, background: 'rgba(127,127,127,0.06)',
+        fontFamily: 'var(--ds-font-family-code)', fontSize: 11.5, lineHeight: 1.5,
+        border: '0.5px solid var(--dsw-alias-border-l1)', borderRadius: 8,
+        background: 'var(--dsw-alias-bg-layer-2)', color: 'var(--dsw-alias-label-primary)',
       },
     };
+
+    // Hover/focus refinements cannot live in inline styles; this component-local
+    // sheet (not a CSS file) keeps every control on the host's native tokens.
+    const NATIVE_CSS = `
+@media (hover: hover) {
+  .lf-icon:hover, .lf-ghost:hover, .lf-seg:hover {
+    --lf-control-bg: var(--dsw-alias-interactive-bg-hover);
+  }
+  .lf-node:hover, .lf-run:hover {
+    --lf-card-bg: var(--dsw-alias-card-fill-hover);
+  }
+}
+.lf-icon:focus-visible, .lf-ghost:focus-visible, .lf-seg:focus-visible,
+.lf-select:focus-visible, .lf-node:focus-visible, .lf-run:focus-visible {
+  outline: 2px solid var(--dsw-alias-border-selected);
+  outline-offset: 1px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lf-node-pulse { animation: none; }
+}
+`;
 
     /** A nodes graph glyph, shared by the guide entry and the header button. */
     function Glyph({ size = 16 }) {
@@ -440,12 +497,8 @@ window.__ModuleLoader__.load({
       return typeof type === 'string' && ['agent', 'noop', 'join', 'delay'].includes(type) ? type : 'unknown';
     }
 
-    function tint(hex, alpha) {
-      const text = hex.replace('#', '');
-      const red = Number.parseInt(text.slice(0, 2), 16);
-      const green = Number.parseInt(text.slice(2, 4), 16);
-      const blue = Number.parseInt(text.slice(4, 6), 16);
-      return `rgba(${red},${green},${blue},${alpha})`;
+    function toneFill(token, percent = 12) {
+      return `color-mix(in srgb, ${token} ${percent}%, transparent)`;
     }
 
     /**
@@ -596,9 +649,7 @@ window.__ModuleLoader__.load({
     function StatusPill({ t, status }) {
       const key = statusKey(status);
       const tone = toneOf(key);
-      return h('span', {
-        style: { ...S.pill, background: tint(tone, 0.14), border: `1px solid ${tint(tone, 0.28)}` },
-      },
+      return h('span', { style: { ...S.pill, color: tone, background: toneFill(tone, 12) } },
         h('span', { style: { ...S.pillDot, background: tone } }),
         h('span', null, t(`status.${key}`)),
       );
@@ -609,6 +660,7 @@ window.__ModuleLoader__.load({
         type: 'button',
         role: 'tab',
         'aria-selected': view === key,
+        className: 'lf-seg',
         onClick: () => onChange(key),
         style: { ...S.segButton, ...(view === key ? S.segActive : null) },
       }, label);
@@ -620,21 +672,36 @@ window.__ModuleLoader__.load({
 
     function GraphToolbar({
       t, view, onView, workflows, workflowValue, onWorkflow,
-      runs, runValue, onRun, runStatus,
+      runs, runValue, onRun, runStatus, online, onRefresh,
     }) {
       const workflowOptions = workflowValue !== '' && !workflows.includes(workflowValue)
         ? [workflowValue, ...workflows]
         : workflows;
       const runOptions = Array.isArray(runs) ? runs : [];
+      const daemonLabel = online ? t('daemon.online') : t('daemon.offline');
       return h('div', { style: S.toolbar },
-        h('div', { style: S.toolbarRow },
+        h('div', { style: S.toolbarRow, 'data-panel-toolbar': '' },
           h(ViewToggle, { t, view, onChange: onView }),
-          runStatus ? h(StatusPill, { t, status: runStatus }) : null,
           h('span', { style: S.spacer }),
+          h('span', {
+            style: S.daemonDot(online === true),
+            role: 'img',
+            title: daemonLabel,
+            'aria-label': daemonLabel,
+          }),
+          h('button', {
+            type: 'button',
+            className: 'lf-icon',
+            style: S.iconButton,
+            onClick: onRefresh,
+            title: t('refresh'),
+            'aria-label': t('refresh'),
+          }, h(RefreshGlyph)),
         ),
-        h('div', { style: S.toolbarRow },
+        online === true && h('div', { style: S.toolbarRow, 'data-select-row': '' },
           h('select', {
             value: workflowValue,
+            className: 'lf-select',
             'aria-label': t('graph.workflowLabel'),
             title: t('graph.workflowLabel'),
             disabled: workflowOptions.length === 0,
@@ -644,8 +711,9 @@ window.__ModuleLoader__.load({
             workflowOptions.length === 0 && h('option', { value: '' }, t('graph.noWorkflowOption')),
             workflowOptions.map((name) => h('option', { key: name, value: name }, name)),
           ),
-          view === 'graph' && h('select', {
+          h('select', {
             value: runValue,
+            className: 'lf-select',
             'aria-label': t('graph.runLabel'),
             title: t('graph.runLabel'),
             disabled: runOptions.length === 0,
@@ -659,22 +727,23 @@ window.__ModuleLoader__.load({
               id: String(run.id).slice(0, 8),
             }))),
           ),
+          runStatus ? h(StatusPill, { t, status: runStatus }) : null,
         ),
       );
     }
 
     function ZoomBar({ t, scale, onIn, onOut, onFit }) {
-      return h('div', { style: S.zoomBar },
+      return h('div', { style: S.zoomBar, 'data-zoom-bar': '' },
         h('button', {
-          type: 'button', style: S.zoomButton, onClick: onOut,
+          type: 'button', className: 'lf-icon', style: S.zoomButton, onClick: onOut,
           title: t('graph.zoomOut'), 'aria-label': t('graph.zoomOut'),
         }, '−'),
         h('button', {
-          type: 'button', style: S.zoomLabel, onClick: onFit,
+          type: 'button', className: 'lf-ghost', style: S.zoomLabel, onClick: onFit,
           title: t('graph.fit'), 'aria-label': t('graph.fit'),
         }, `${Math.round(scale * 100)}%`),
         h('button', {
-          type: 'button', style: S.zoomButton, onClick: onIn,
+          type: 'button', className: 'lf-icon', style: S.zoomButton, onClick: onIn,
           title: t('graph.zoomIn'), 'aria-label': t('graph.zoomIn'),
         }, '+'),
       );
@@ -687,6 +756,7 @@ window.__ModuleLoader__.load({
       const statusLabel = hasStatus ? t(`status.${statusKey(node.status)}`) : t('graph.nodeNoStatus');
       return h('button', {
         type: 'button',
+        className: 'lf-node',
         'data-node-id': node.id,
         title: `${node.title} · ${node.id}`,
         'aria-label': t('graph.nodeAria', { title: node.title, status: statusLabel }),
@@ -700,7 +770,7 @@ window.__ModuleLoader__.load({
         h('span', {
           style: {
             position: 'absolute', left: 0, top: 0, bottom: 0, width: 3,
-            background: tone, opacity: hasStatus ? 1 : 0.45, borderRadius: '8px 0 0 8px',
+            background: tone, opacity: hasStatus ? 1 : 0.45, borderRadius: '9px 0 0 9px',
           },
         }),
         h('span', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 } },
@@ -740,7 +810,7 @@ window.__ModuleLoader__.load({
           h('span', { style: S.inspectorValue }, value),
         )),
         summary !== '' && h('div', { style: S.inspectorSummary },
-          h('div', { style: { opacity: 0.55, fontSize: 9.5, marginBottom: 2 } }, t('inspector.summary')),
+          h('div', { style: S.summaryLabel }, t('inspector.summary')),
           summary,
         ),
         hasContent && h('div', { style: S.contentBlock, 'data-node-content': '' },
@@ -748,7 +818,13 @@ window.__ModuleLoader__.load({
             h('span', { style: S.contentLabel }, t('inspector.content')),
             h('button', {
               type: 'button',
-              style: S.copyButton,
+              className: 'lf-ghost',
+              style: {
+                ...S.copyButton,
+                color: copied === true
+                  ? 'var(--dsw-alias-state-success-primary)'
+                  : 'var(--dsw-alias-label-secondary)',
+              },
               title: copyLabel,
               'aria-label': copyLabel,
               onClick: () => { if (typeof onCopy === 'function') onCopy(node); },
@@ -792,14 +868,17 @@ window.__ModuleLoader__.load({
                 h('marker', {
                   id: 'lf-arrow', viewBox: '0 0 6 6', markerWidth: 7, markerHeight: 7,
                   refX: 6, refY: 3, orient: 'auto', markerUnits: 'userSpaceOnUse',
-                }, h('path', { d: 'M0,0 L6,3 L0,6 Z', fill: 'rgba(127,127,127,0.7)' })),
+                }, h('path', {
+                  d: 'M0,0 L6,3 L0,6 Z',
+                  style: { fill: 'var(--dsw-alias-border-l3)' },
+                })),
               ),
               layout.edges.map((edge, index) => h('path', {
                 key: `lf-edge-${index}`,
                 d: edge.d,
                 fill: 'none',
-                stroke: 'rgba(127,127,127,0.5)',
-                strokeWidth: 1.2,
+                style: { stroke: 'var(--dsw-alias-border-l3)' },
+                strokeWidth: 1,
                 markerEnd: 'url(#lf-arrow)',
               })),
             ),
@@ -858,6 +937,7 @@ window.__ModuleLoader__.load({
       const tone = toneOf(run?.status);
       return h('button', {
         type: 'button',
+        className: 'lf-run',
         disabled: id === '',
         onClick: id === '' ? undefined : () => onSelect(id),
         'aria-pressed': selected === true,
@@ -866,7 +946,10 @@ window.__ModuleLoader__.load({
           ...S.card,
           appearance: 'none', width: '100%', font: 'inherit', textAlign: 'left',
           cursor: id === '' ? 'default' : 'pointer',
-          ...(selected === true ? { boxShadow: 'inset 0 0 0 1px rgba(10,132,255,0.55)' } : null),
+          ...(selected === true ? {
+            borderColor: 'var(--dsw-alias-border-selected)',
+            boxShadow: '0 0 0 2px color-mix(in srgb, var(--dsw-alias-border-selected) 30%, transparent)',
+          } : null),
         },
       },
         h('div', { style: S.cardTop },
@@ -896,6 +979,35 @@ window.__ModuleLoader__.load({
           }),
         ),
       );
+    }
+
+    /** One muted caption line replacing the old stat chips. */
+    function CountsCaption({ t, counts }) {
+      const parts = [
+        ['caption.workflows', num(counts?.workflows), null],
+        ['caption.runs', num(counts?.runs), null],
+        ['caption.running', num(counts?.running), 'var(--dsw-alias-state-business-primary)'],
+        ['caption.waiting', num(counts?.waiting), 'var(--dsw-alias-state-warn-primary)'],
+      ];
+      const children = [];
+      parts.forEach(([key, count, tone], index) => {
+        if (index > 0) children.push(h('span', { key: `sep-${index}` }, ' · '));
+        const template = t(key);
+        const marker = '{count}';
+        const at = template.indexOf(marker);
+        const before = at >= 0 ? template.slice(0, at) : template;
+        const after = at >= 0 ? template.slice(at + marker.length) : '';
+        children.push(h('span', { key: `part-${index}`, style: S.captionSegment },
+          before,
+          h('span', {
+            style: count > 0 && tone !== null
+              ? { ...S.captionNumber, color: tone, fontWeight: 600 }
+              : S.captionNumber,
+          }, String(count)),
+          after,
+        ));
+      });
+      return h('div', { style: S.caption, 'data-caption': '' }, children);
     }
 
     /**
@@ -1141,11 +1253,6 @@ window.__ModuleLoader__.load({
         void loadGraph(workflowChoice, runChoice);
       };
 
-      const chip = (label, value) => h('div', { style: S.chip },
-        h('span', { style: S.chipValue }, String(value)),
-        h('span', { style: S.chipLabel, title: label }, label),
-      );
-
       let canvas;
       if (model !== null) {
         canvas = h(React.Fragment, null,
@@ -1171,29 +1278,9 @@ window.__ModuleLoader__.load({
       }
 
       return h('div', { style: S.root, 'data-lightflow-panel': '' },
-        h('div', { style: S.header },
-          h('div', { style: S.headerLeft },
-            h('span', {
-              style: {
-                width: 7, height: 7, borderRadius: '50%', flex: '0 0 auto',
-                background: running ? '#2fa36b' : 'rgba(127,127,127,0.55)',
-                boxShadow: running ? '0 0 0 3px rgba(47,163,107,0.16)' : 'none',
-              },
-              role: 'img',
-              title: running ? t('daemon.online') : t('daemon.offline'),
-              'aria-label': running ? t('daemon.online') : t('daemon.offline'),
-            }),
-            h('span', { style: S.title }, t('tabTitle')),
-          ),
-          h('div', { style: S.headerRight },
-            h('button', {
-              type: 'button', style: S.refresh, onClick: refreshAll,
-              title: t('refresh'), 'aria-label': t('refresh'),
-            }, h(RefreshGlyph)),
-          ),
-        ),
+        h('style', null, NATIVE_CSS),
 
-        running && h(GraphToolbar, {
+        h(GraphToolbar, {
           t,
           view,
           onView: changeView,
@@ -1204,14 +1291,11 @@ window.__ModuleLoader__.load({
           runValue: effectiveRunId,
           onRun: changeRun,
           runStatus,
+          online: running,
+          onRefresh: refreshAll,
         }),
 
-        h('div', { style: S.chips },
-          chip(t('chip.workflows'), counts === null ? 0 : num(counts.workflows)),
-          chip(t('chip.runs'), counts === null ? 0 : num(counts.runs)),
-          chip(t('chip.running'), counts === null ? 0 : num(counts.running)),
-          chip(t('chip.waiting'), counts === null ? 0 : num(counts.waiting)),
-        ),
+        running && counts !== null && h(CountsCaption, { t, counts }),
 
         errorMessage !== null && h('div', { style: S.errorLine, role: 'status' }, errorMessage),
 
@@ -1224,31 +1308,27 @@ window.__ModuleLoader__.load({
             )
             : h('div', { style: S.bodyArea },
               view === 'runs'
-                ? h('div', { style: S.runsScroll },
-                  h('div', { style: S.section },
-                    h('div', { style: S.sectionHeading },
-                      h('span', null, t('section.runs')),
-                      h('span', { style: S.sectionCount }, String(visibleRuns.length)),
-                    ),
-                    visibleRuns.length === 0
-                      ? h('div', { style: S.notice }, t('empty.runs'))
-                      : visibleRuns.map((run, index) => h(RunRow, {
-                        key: typeof run?.id === 'string' && run.id !== '' ? run.id : `run-${index}`,
-                        t,
-                        run,
-                        selected: effectiveRunId !== '' && run?.id === effectiveRunId,
-                        onSelect: (id) => { changeRun(id); changeView('graph'); },
-                      })),
-                  ),
+                ? h('div', { style: S.runsScroll, 'data-runs-list': '' },
+                  visibleRuns.length === 0
+                    ? h('div', { style: S.notice }, t('empty.runs'))
+                    : visibleRuns.map((run, index) => h(RunRow, {
+                      key: typeof run?.id === 'string' && run.id !== '' ? run.id : `run-${index}`,
+                      t,
+                      run,
+                      selected: effectiveRunId !== '' && run?.id === effectiveRunId,
+                      onSelect: (id) => { changeRun(id); changeView('graph'); },
+                    })),
                 )
                 : h(React.Fragment, null,
-                  view === 'graph' && model !== null && h(ZoomBar, {
-                    t,
-                    scale,
-                    onIn: () => setZoom((current) => zoomAction(current, 'in', fit)),
-                    onOut: () => setZoom((current) => zoomAction(current, 'out', fit)),
-                    onFit: () => setZoom({ mode: 'fit', value: 1 }),
-                  }),
+                  view === 'graph' && model !== null && h('div', { style: S.zoomRow },
+                    h(ZoomBar, {
+                      t,
+                      scale,
+                      onIn: () => setZoom((current) => zoomAction(current, 'in', fit)),
+                      onOut: () => setZoom((current) => zoomAction(current, 'out', fit)),
+                      onFit: () => setZoom({ mode: 'fit', value: 1 }),
+                    }),
+                  ),
                   h('div', {
                     ref: viewportRef,
                     style: S.canvasViewport,

@@ -24,7 +24,7 @@ All tools call the local `lightflow` binary once in `--json` mode. Results are J
 
 ## Right-sidebar panel
 
-Version 0.4.0 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
+Version 0.4.1 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
 
 The panel registers a page tab type (`id: '@local/dsh-lightflow'`, `kind: 'lightflow-workflows'`), a guide entry for it, its body in the `sidebar.right.pane.tab` seat, and a small nodes button in `conversation.session.header.utilities` (`order: -10`) that opens the tab. It also opens itself once per Session when a Session is mounted and no tab of that kind is already open. Copy comes from the `lightflowPanel` locale namespace (`en`, `zh`); styles are inline objects using `currentColor` and translucent grey fills, so light and dark themes both read well.
 
@@ -32,14 +32,14 @@ The tab has two views behind a small `Graph | Runs` segmented toggle; **Graph** 
 
 ### Graph view
 
-The toolbar carries the workflow `<select>`, the run `<select>` (that workflow's runs, defaulting to the running run else the latest), and the selected run's status pill. The refresh button re-reads both routes; nothing in the panel opens an external page.
+The panel draws no title row of its own — the sidebar tab already names it. A compact top toolbar holds the `Graph | Runs` segmented control on the left and, on the right, the daemon status dot (with its tooltip) and an icon-only refresh button. Below it the workflow `<select>` and run `<select>` (that workflow's runs, defaulting to the running run else the latest) share one 28 px row with the selected run's status pill inline; the refresh button re-reads both routes, and nothing in the panel opens an external page. In place of stat cards, one 11 px muted caption line reads `3 workflows · 5 runs · 0 running · 0 waiting`, tinting only the running/waiting numbers when they are above zero. All chrome uses the host's `--dsw-alias-*` design tokens, `--dsw-font-family`, and native control heights, so light and dark themes match the rest of DSH.
 
 - The canvas is a vertical top-to-bottom rank layout: rank = longest path from the roots, siblings sit side by side and centered, rank gap 54 px, sibling gap 16 px, padding 16 px.
 - Node cards are 150×54 px, absolutely positioned over an SVG edge layer: a type badge (`AGENT`, `NOOP`, `JOIN`, `DELAY`), the title clamped to two lines, and the node id. A left accent bar and a status dot use the selected run's node status — `succeeded` green, `running` blue with a pulse, `waiting` amber, `failed` red, and `pending`/`skipped`/`cancelled` grey. Without a run, every card is neutral. A node that submitted a free-form text body (`content`) also carries a tiny **TXT** chip; the card keeps its 150×54 layout and two-line title clamp.
 - Every `needs` edge is a cubic Bézier from the parent's bottom center to the child's top center with an arrow marker, so a join node shows all its incoming edges.
-- The canvas scrolls vertically inside the panel and only scrolls horizontally when a rank is wider than the panel. `−`, the percentage/fit button, and `+` scale the inner canvas (`transform: scale()`, top-left origin) between 70% and 200%; fit width is the default and never upscales past 100%.
+- The canvas scrolls vertically inside the panel and only scrolls horizontally when a rank is wider than the panel. `−`, the percentage/fit button, and `+` scale the inner canvas (`transform: scale()`, top-left origin) between 70% and 200%; fit width is the default and never upscales past 100%. The zoom control is a native hairline surface with 26 px controls.
 - Clicking a node opens a compact inspector under the canvas with title, type, status, needs, decision, and summary; a `waiting` node adds the "Waiting for an agent" hint. Clicking the same node again dismisses the inspector.
-- When that node has non-empty `content`, the inspector adds a **Submitted text** block: a localized label, a **Copy** button backed by `navigator.clipboard` that shows **Copied** on success (a missing or failing clipboard is silent), and a monospace `<pre>` with `white-space: pre-wrap`, `word-break: break-word`, a 180 px max height, and its own scrollbar. Null or empty content renders no block; running and waiting nodes have none.
+- When that node has non-empty `content`, the inspector adds a **Submitted text** block: a localized label, a **Copy** button backed by `navigator.clipboard` that shows **Copied** on success (a missing or failing clipboard is silent), and a code-font `<pre>` with `white-space: pre-wrap`, `word-break: break-word`, a 200 px max height, and its own scrollbar. Null or empty content renders no block; running and waiting nodes have none.
 - No workflow → "No workflows yet". A workflow with no runs still draws the definition with neutral nodes plus a "no runs yet" note. A stopped daemon shows the existing offline card.
 
 ### Runs view

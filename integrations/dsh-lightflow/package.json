@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-lightflow",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a graph-first right-sidebar panel.",
