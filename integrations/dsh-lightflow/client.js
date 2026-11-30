@@ -34,6 +34,11 @@ window.__ModuleLoader__.load({
     const MIN_ZOOM = 0.7;
     const MAX_ZOOM = 2;
     const ZOOM_STEP = 0.1;
+    const POPOVER_MAX_W = 300;
+    const POPOVER_MAX_H = 340;
+    const POPOVER_GAP = 8;
+    const POPOVER_MARGIN = 8;
+    const POPOVER_NARROW = 330;
 
     const en = {
       'tabTitle': 'Workflows',
@@ -101,6 +106,8 @@ window.__ModuleLoader__.load({
       'inspector.copy': 'Copy',
       'inspector.copied': 'Copied',
       'inspector.txt': 'TXT',
+      'inspector.close': 'Close inspector',
+      'inspector.dialogLabel': '{title} details',
       'inspector.none': '—',
       'inspector.waitingHint': 'Waiting for an agent',
     };
@@ -171,6 +178,8 @@ window.__ModuleLoader__.load({
       'inspector.copy': '复制',
       'inspector.copied': '已复制',
       'inspector.txt': '文本',
+      'inspector.close': '关闭详情',
+      'inspector.dialogLabel': '{title} 详情',
       'inspector.none': '—',
       'inspector.waitingHint': '正在等待 Agent 执行',
     };
@@ -191,7 +200,7 @@ window.__ModuleLoader__.load({
     /** Inline styles; muted rgba fills and currentColor keep the panel readable in both themes. */
     const S = {
       root: {
-        display: 'flex', flexDirection: 'column', gap: 8,
+        position: 'relative', display: 'flex', flexDirection: 'column', gap: 8,
         height: '100%', minHeight: 0, boxSizing: 'border-box',
         padding: 12, color: 'var(--dsw-alias-label-primary)',
         fontFamily: 'var(--dsw-font-family)', fontSize: 12, lineHeight: 1.5,
@@ -353,16 +362,31 @@ window.__ModuleLoader__.load({
         fontSize: 10, lineHeight: '10px', color: 'var(--dsw-alias-label-caption)',
         whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
       },
-      inspector: {
-        margin: 8, padding: 10, borderRadius: 10,
-        border: '0.5px solid var(--dsw-alias-border-l1)',
-        background: 'var(--dsw-alias-card-fill)', display: 'flex', flexDirection: 'column', gap: 5,
-      },
+      inspector: { display: 'flex', flexDirection: 'column', gap: 5 },
       inspectorHead: {
-        display: 'flex', flexDirection: 'column', gap: 1, paddingBottom: 6,
+        display: 'flex', alignItems: 'flex-start', gap: 6, paddingBottom: 6,
         borderBottom: '0.5px solid var(--dsw-alias-border-l1)',
       },
-      inspectorTitle: { fontSize: 12.5, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
+      inspectorHeadText: { display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, flex: 1 },
+      closeButton: {
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+        width: 20, height: 20, padding: 0, border: 'none', borderRadius: 4,
+        background: 'var(--lf-control-bg, transparent)',
+        color: 'var(--dsw-alias-label-secondary)', cursor: 'pointer',
+        font: 'inherit', fontSize: 14, lineHeight: '16px', flex: '0 0 auto',
+      },
+      popoverLayer: {
+        position: 'absolute', inset: 0, zIndex: 20, background: 'transparent',
+        pointerEvents: 'none',
+      },
+      popover: {
+        position: 'absolute', boxSizing: 'border-box', maxWidth: 300, maxHeight: 340,
+        overflow: 'auto', padding: 10, borderRadius: 'var(--dsw-radius-md)',
+        background: 'var(--dsw-alias-bg-layer-2)',
+        boxShadow: 'var(--dsw-elevation-panel, var(--dsw-elevation-prominent))',
+        zIndex: 1, outline: 'none', pointerEvents: 'auto',
+      },
+      inspectorTitle: { fontSize: 12, fontWeight: 600, color: 'var(--dsw-alias-label-primary)' },
       inspectorId: { fontSize: 10.5, color: 'var(--dsw-alias-label-caption)', wordBreak: 'break-all' },
       inspectorRow: {
         display: 'grid', gridTemplateColumns: '42px 1fr', gap: 6,
@@ -646,6 +670,76 @@ window.__ModuleLoader__.load({
       return { mode: 'manual', value: Math.round(next * 100) / 100 };
     }
 
+    /**
+     * Anchor a popover next to a node card inside the panel.
+     *
+     * Prefer the right side, flip to the left when the right overflows, and
+     * drop below the card when neither side fits (or the panel is narrower
+     * than POPOVER_NARROW). The top is clamped so the estimated maximum
+     * height stays inside the panel.
+     *
+     * @param {{ left: number, top: number, right: number, bottom: number } | null} cardRect
+     * @param {{ left: number, top: number, width: number, height: number } | null} rootRect
+     * @returns {{ left: number, top: number, width: number, placement: string }}
+     */
+    function placePopover(cardRect, rootRect) {
+      const panelWidth = Number(rootRect?.width) || 0;
+      const panelHeight = Number(rootRect?.height) || 0;
+      if (!(panelWidth > 0) || !(panelHeight > 0)) {
+        return { left: POPOVER_MARGIN, top: POPOVER_MARGIN, width: POPOVER_MAX_W, placement: 'below' };
+      }
+      const width = Math.max(0, Math.min(POPOVER_MAX_W, panelWidth - POPOVER_MARGIN * 2));
+      const maxTop = Math.max(POPOVER_MARGIN, panelHeight - POPOVER_MARGIN - POPOVER_MAX_H);
+      if (cardRect === null || cardRect === undefined) {
+        return { left: POPOVER_MARGIN, top: Math.min(POPOVER_MARGIN, maxTop), width, placement: 'below' };
+      }
+      const rootLeft = Number(rootRect?.left) || 0;
+      const rootTop = Number(rootRect?.top) || 0;
+      const anchorLeft = Number(cardRect.left) - rootLeft;
+      const anchorRight = Number(cardRect.right) - rootLeft;
+      const anchorTop = Number(cardRect.top) - rootTop;
+      const anchorBottom = Number(cardRect.bottom) - rootTop;
+      if (panelWidth >= POPOVER_NARROW) {
+        const rightLeft = anchorRight + POPOVER_GAP;
+        if (rightLeft + width <= panelWidth - POPOVER_MARGIN) {
+          return {
+            left: rightLeft,
+            top: clamp(anchorTop, POPOVER_MARGIN, maxTop),
+            width,
+            placement: 'right',
+          };
+        }
+        const leftLeft = anchorLeft - width - POPOVER_GAP;
+        if (leftLeft >= POPOVER_MARGIN) {
+          return {
+            left: leftLeft,
+            top: clamp(anchorTop, POPOVER_MARGIN, maxTop),
+            width,
+            placement: 'left',
+          };
+        }
+      }
+      return {
+        left: clamp(anchorLeft, POPOVER_MARGIN, Math.max(POPOVER_MARGIN, panelWidth - POPOVER_MARGIN - width)),
+        top: clamp(anchorBottom + POPOVER_GAP, POPOVER_MARGIN, maxTop),
+        width,
+        placement: 'below',
+      };
+    }
+
+    /** Whether a pointer target belongs to the open popover or its anchor card. */
+    function popoverContains(target, dialog, anchor) {
+      try {
+        if (dialog !== null && dialog !== undefined && typeof dialog.contains === 'function'
+          && dialog.contains(target)) return true;
+        if (anchor !== null && anchor !== undefined && typeof anchor.contains === 'function'
+          && anchor.contains(target)) return true;
+      } catch (_unavailable) {
+        return false;
+      }
+      return false;
+    }
+
     function StatusPill({ t, status }) {
       const key = statusKey(status);
       const tone = toneOf(key);
@@ -760,7 +854,7 @@ window.__ModuleLoader__.load({
         'data-node-id': node.id,
         title: `${node.title} · ${node.id}`,
         'aria-label': t('graph.nodeAria', { title: node.title, status: statusLabel }),
-        onClick: () => onSelect(selected ? null : node.id),
+        onClick: (event) => onSelect(selected ? null : node.id, event?.currentTarget),
         style: {
           ...S.nodeCard,
           ...(selected ? S.nodeCardSelected : null),
@@ -786,7 +880,7 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function NodeInspector({ t, node, copied, onCopy }) {
+    function NodeInspector({ t, node, copied, onCopy, onClose }) {
       const status = typeof node.status === 'string' && node.status !== '' ? node.status : null;
       const rows = [
         [t('inspector.type'), t(`node.type.${nodeTypeKey(node.type)}`)],
@@ -800,10 +894,20 @@ window.__ModuleLoader__.load({
       const content = typeof node.content === 'string' ? node.content : '';
       const hasContent = content.trim() !== '';
       const copyLabel = copied === true ? t('inspector.copied') : t('inspector.copy');
-      return h('div', { style: S.inspector, 'data-inspector': '' },
+      return h('div', { style: S.inspector },
         h('div', { style: S.inspectorHead },
-          h('span', { style: S.inspectorTitle }, node.title),
-          h('span', { style: S.inspectorId }, node.id),
+          h('div', { style: S.inspectorHeadText },
+            h('span', { style: S.inspectorTitle }, node.title),
+            h('span', { style: S.inspectorId }, node.id),
+          ),
+          typeof onClose === 'function' && h('button', {
+            type: 'button',
+            className: 'lf-icon',
+            style: S.closeButton,
+            title: t('inspector.close'),
+            'aria-label': t('inspector.close'),
+            onClick: onClose,
+          }, '×'),
         ),
         rows.map(([label, value], index) => h('div', { key: `row-${index}`, style: S.inspectorRow },
           h('span', { style: S.inspectorLabel }, label),
@@ -840,10 +944,9 @@ window.__ModuleLoader__.load({
      * The graph canvas: an SVG edge layer behind absolutely positioned node
      * cards, scaled by a transform so the scroll box keeps the real size.
      */
-    function GraphCanvas({ t, model, scale, selectedNodeId, onSelect, copied, onCopy }) {
+    function GraphCanvas({ t, model, scale, selectedNodeId, onSelect }) {
       if (model === null) return null;
       const { nodes, layout } = model;
-      const selected = selectedNodeId === null ? null : nodes.find((node) => node.id === selectedNodeId);
       return h(React.Fragment, null,
         h('div', {
           style: {
@@ -891,7 +994,6 @@ window.__ModuleLoader__.load({
             })),
           ),
         ),
-        selected ? h(NodeInspector, { t, node: selected, copied, onCopy }) : null,
       );
     }
 
@@ -1026,10 +1128,14 @@ window.__ModuleLoader__.load({
       const [workflowChoice, setWorkflowChoice] = React.useState('');
       const [runChoice, setRunChoice] = React.useState('');
       const [selectedNode, setSelectedNode] = React.useState(null);
+      const [popover, setPopover] = React.useState(null);
       const [zoom, setZoom] = React.useState({ mode: 'fit', value: 1 });
       const [viewportWidth, setViewportWidth] = React.useState(0);
       const [copied, setCopied] = React.useState(false);
       const copyToken = React.useRef(0);
+      const rootRef = React.useRef(null);
+      const popoverRef = React.useRef(null);
+      const anchorElRef = React.useRef(null);
       const viewportRef = React.useRef(null);
       const alive = React.useRef(true);
       const summaryTicket = React.useRef(0);
@@ -1100,6 +1206,22 @@ window.__ModuleLoader__.load({
         }
       }, []);
 
+      const closeInspector = React.useCallback((focusAnchor = false) => {
+        copyToken.current += 1;
+        setSelectedNode(null);
+        setPopover(null);
+        setCopied(false);
+        if (focusAnchor === true) {
+          const anchor = anchorElRef.current;
+          anchorElRef.current = null;
+          try {
+            if (anchor !== null && typeof anchor.focus === 'function') anchor.focus();
+          } catch (_focusFailure) {
+            // Focus restoration is best-effort; a detached card is harmless.
+          }
+        }
+      }, []);
+
       React.useEffect(() => {
         alive.current = true;
         let timer = null;
@@ -1155,14 +1277,44 @@ window.__ModuleLoader__.load({
         if (!element) return undefined;
         const measure = () => setViewportWidth(element.clientWidth || 0);
         measure();
-        if (typeof ResizeObserver === 'undefined') {
-          window.addEventListener('resize', measure);
-          return () => window.removeEventListener('resize', measure);
+        const onWindowResize = () => {
+          measure();
+          closeInspector(false);
+        };
+        window.addEventListener('resize', onWindowResize);
+        let observer;
+        if (typeof ResizeObserver !== 'undefined') {
+          observer = new ResizeObserver(measure);
+          observer.observe(element);
         }
-        const observer = new ResizeObserver(measure);
-        observer.observe(element);
-        return () => observer.disconnect();
-      }, [view, graph]);
+        return () => {
+          window.removeEventListener('resize', onWindowResize);
+          if (observer !== undefined) observer.disconnect();
+        };
+      }, [view, graph, closeInspector]);
+
+      React.useEffect(() => {
+        if (popover === null) return undefined;
+        const dialog = popoverRef.current;
+        if (dialog !== null && typeof dialog.focus === 'function') {
+          try {
+            dialog.focus();
+          } catch (_focusFailure) {
+            // Focus is best-effort; the dialog remains usable.
+          }
+        }
+        return undefined;
+      }, [popover]);
+
+      React.useEffect(() => {
+        if (popover === null) return undefined;
+        const onPointerDown = (event) => {
+          if (popoverContains(event.target, popoverRef.current, anchorElRef.current)) return;
+          closeInspector(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => document.removeEventListener('pointerdown', onPointerDown, true);
+      }, [popover, closeInspector]);
 
       const running = summary !== null && summary.running === true;
       const counts = running ? summary.counts ?? null : null;
@@ -1186,6 +1338,9 @@ window.__ModuleLoader__.load({
         : (graphRun !== null && typeof graphRun.id === 'string' ? graphRun.id : '');
       const runStatus = graphRun !== null && graphRun.id === effectiveRunId ? graphRun.status : null;
       const model = graphMatches && graphWorkflow !== null ? buildGraphModel(graph) : null;
+      const selectedNodeData = model === null || selectedNode === null
+        ? null
+        : model.nodes.find((node) => node.id === selectedNode) ?? null;
       const fit = fitScale(viewportWidth, model === null ? 0 : model.layout.width);
       const scale = effectiveScale(zoom, fit);
       const visibleRuns = effectiveWorkflow === ''
@@ -1196,12 +1351,38 @@ window.__ModuleLoader__.load({
         : error !== null ? t('error.line', { message: error }) : null;
 
       const changeView = (next) => {
-        if (next === 'graph' || next === 'runs') setView(next);
+        if (next !== 'graph' && next !== 'runs') return;
+        closeInspector(false);
+        setView(next);
       };
-      const selectNode = (id) => {
+      const selectNode = (id, cardElement) => {
+        if (id === null) {
+          closeInspector(false);
+          return;
+        }
+        if (id === selectedNode && popover !== null) {
+          closeInspector(false);
+          return;
+        }
         copyToken.current += 1;
         setSelectedNode(id);
         setCopied(false);
+        anchorElRef.current = cardElement ?? null;
+        let cardRect = null;
+        let rootRect = null;
+        try {
+          if (cardElement !== null && cardElement !== undefined
+            && typeof cardElement.getBoundingClientRect === 'function') {
+            cardRect = cardElement.getBoundingClientRect();
+          }
+          if (rootRef.current !== null && typeof rootRef.current.getBoundingClientRect === 'function') {
+            rootRect = rootRef.current.getBoundingClientRect();
+          }
+        } catch (_measureFailure) {
+          cardRect = null;
+          rootRect = null;
+        }
+        setPopover(placePopover(cardRect, rootRect));
       };
       const copyNodeContent = (node) => {
         const text = typeof node?.content === 'string' ? node.content : '';
@@ -1232,21 +1413,29 @@ window.__ModuleLoader__.load({
       };
       const changeWorkflow = (name) => {
         if (name === effectiveWorkflow) return;
+        closeInspector(false);
         setWorkflowChoice(name);
         setRunChoice('');
-        setSelectedNode(null);
-        copyToken.current += 1;
-        setCopied(false);
         setZoom({ mode: 'fit', value: 1 });
         setGraph(null);
         setGraphError(null);
         setGraphLoading(true);
       };
       const changeRun = (id) => {
+        closeInspector(false);
         setRunChoice(id);
-        setSelectedNode(null);
-        copyToken.current += 1;
-        setCopied(false);
+      };
+      const zoomIn = () => {
+        closeInspector(false);
+        setZoom((current) => zoomAction(current, 'in', fit));
+      };
+      const zoomOut = () => {
+        closeInspector(false);
+        setZoom((current) => zoomAction(current, 'out', fit));
+      };
+      const fitZoom = () => {
+        closeInspector(false);
+        setZoom({ mode: 'fit', value: 1 });
       };
       const refreshAll = () => {
         void loadSummary();
@@ -1263,8 +1452,6 @@ window.__ModuleLoader__.load({
             scale,
             selectedNodeId: selectedNode,
             onSelect: selectNode,
-            copied,
-            onCopy: copyNodeContent,
           }),
         );
       } else if (graphLoading || (graph === null && loading)) {
@@ -1277,7 +1464,7 @@ window.__ModuleLoader__.load({
         canvas = h('div', { style: S.canvasNotice }, t('graph.unavailable'));
       }
 
-      return h('div', { style: S.root, 'data-lightflow-panel': '' },
+      return h('div', { ref: rootRef, style: S.root, 'data-lightflow-panel': '' },
         h('style', null, NATIVE_CSS),
 
         h(GraphToolbar, {
@@ -1324,9 +1511,9 @@ window.__ModuleLoader__.load({
                     h(ZoomBar, {
                       t,
                       scale,
-                      onIn: () => setZoom((current) => zoomAction(current, 'in', fit)),
-                      onOut: () => setZoom((current) => zoomAction(current, 'out', fit)),
-                      onFit: () => setZoom({ mode: 'fit', value: 1 }),
+                      onIn: zoomIn,
+                      onOut: zoomOut,
+                      onFit: fitZoom,
                     }),
                   ),
                   h('div', {
@@ -1334,12 +1521,42 @@ window.__ModuleLoader__.load({
                     style: S.canvasViewport,
                     role: 'group',
                     'aria-label': t('graph.canvasLabel'),
+                    onScroll: () => closeInspector(false),
                   }, canvas),
                 ),
               ),
 
         running && summary.generated_at && h('div', { style: S.footer },
           t('updatedAt', { time: shortTime(summary.generated_at) })),
+
+        selectedNodeData !== null && popover !== null && h('div', {
+          style: S.popoverLayer,
+          'data-popover-layer': '',
+        },
+          h('div', {
+            ref: popoverRef,
+            role: 'dialog',
+            'aria-modal': 'false',
+            'aria-label': t('inspector.dialogLabel', { title: selectedNodeData.title }),
+            tabIndex: -1,
+            autoFocus: true,
+            'data-inspector': '',
+            style: { ...S.popover, left: popover.left, top: popover.top, width: popover.width },
+            onKeyDown: (event) => {
+              if (event.key !== 'Escape') return;
+              event.stopPropagation();
+              closeInspector(true);
+            },
+          },
+            h(NodeInspector, {
+              t,
+              node: selectedNodeData,
+              copied,
+              onCopy: copyNodeContent,
+              onClose: () => closeInspector(true),
+            }),
+          ),
+        ),
       );
     }
 
@@ -1464,7 +1681,12 @@ window.__ModuleLoader__.load({
         CANVAS_PAD,
         MIN_ZOOM,
         MAX_ZOOM,
+        POPOVER_MAX_W,
+        POPOVER_MAX_H,
+        POPOVER_NARROW,
         layoutGraph,
+        placePopover,
+        popoverContains,
         buildGraphModel,
         fitScale,
         effectiveScale,
