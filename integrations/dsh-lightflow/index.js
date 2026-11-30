@@ -14,9 +14,10 @@
 import { createClient } from './lib/lightflow.js';
 import { readGraph } from './lib/graph.js';
 import { readSummary } from './lib/summary.js';
+import { registerUseLightflowSkill } from './lib/skill.js';
 
 export const name = 'lightflow';
-export const inject = ['tools', 'webServer'];
+export const inject = ['tools', 'webServer', 'skills'];
 
 const RUN_STATUSES = ['running', 'succeeded', 'failed', 'cancelled'];
 /** Same-origin routes the right-sidebar panel polls; the host also serves the Web shell from this origin. */
@@ -27,6 +28,10 @@ export function apply(ctx, config, options = {}) {
   // `options.client` is a test seam for exercising argument handling without
   // spawning the CLI; DSH itself invokes apply(ctx, config).
   const client = options.client ?? createClient(config);
+
+  // The bundle ships the `use-lightflow` dispatch skill; activation registers
+  // it for every session in the profile.
+  registerUseLightflowSkill(ctx);
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',

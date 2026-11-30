@@ -124,18 +124,22 @@ loads the client half of the plugin.
 
 ## 5. Optional: install the dispatch skill
 
-This repository also ships a DSH skill for orchestrating Lightflow runs across
-herdr agents. It is independent of the bundle install:
+The bundle embeds the `use-lightflow` skill and registers it when the plugin
+activates, so a normal bundle install is enough. It is model-invoked: ask for
+“use-lightflow”, “Lightflow + herdr”, or a DAG split across several herdr
+terminals. It documents the preflight, dispatch loop, worker prompt, completion
+shape, parallel dispatch, and failure handling.
+
+For a filesystem-only install without the plugin, copy the bundled directory:
 
 ```bash
 mkdir -p ~/.agents/skills
-cp -R skills/use-lightflow ~/.agents/skills/use-lightflow
+cp -R integrations/dsh-lightflow/skill/use-lightflow \
+  ~/.agents/skills/use-lightflow
 ```
 
-The skill is model-invoked: ask for “use-lightflow”, “Lightflow + herdr”, or a
-DAG split across several herdr terminals. It documents the preflight, dispatch
-loop, worker prompt, completion shape, parallel dispatch, and failure handling.
-Restart or reload DSH if the skill does not appear in the next session.
+Do not install both copies at once in the same profile: the runtime and
+filesystem registries would offer the same skill name.
 
 ## 6. Update and uninstall
 

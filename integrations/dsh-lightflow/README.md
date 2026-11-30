@@ -23,6 +23,10 @@ The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.
 and is discovered from the config, `LIGHTFLOW_BIN`, common install locations,
 or `PATH`. See [`docs/install-dsh-plugin.md`](../../docs/install-dsh-plugin.md).
 
+## Bundled skill
+
+The bundle embeds `skill/use-lightflow` and registers it through `ctx.skills` on activation, so installing the plugin also adds the `use-lightflow` dispatch skill for every session in the profile. The skill teaches the preflight, run, `hc send --wait` dispatch, validation, completion, parallel, and failure-handling loop. The files stay copyable for a filesystem-only install under `~/.agents/skills`; do not install both copies at once.
+
 ## Configuration
 
 ```yaml

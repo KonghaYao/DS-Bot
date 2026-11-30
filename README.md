@@ -734,13 +734,17 @@ verification, update, and uninstall details.
 
 ### Dispatch skill: `use-lightflow`
 
-`skills/use-lightflow` packages the orchestrator loop used in the dogfood runs:
-start a Lightflow run, hand each waiting task to a herdr agent through
-`hc send --wait`, validate the worker's JSON, and complete the task with its
-`output`/`content`. Install it as a DSH skill:
+`integrations/dsh-lightflow/skill/use-lightflow` packages the orchestrator loop
+used in the dogfood runs: start a Lightflow run, hand each waiting task to a
+herdr agent through `hc send --wait`, validate the worker's JSON, and complete
+the task with its `output`/`content`. The bundle registers it at activation, so
+installing the plugin also installs the skill; no manual copy is needed.
+
+For a filesystem-only install (without the plugin), copy the directory:
 
 ```bash
-cp -R skills/use-lightflow ~/.agents/skills/
+mkdir -p ~/.agents/skills
+cp -R integrations/dsh-lightflow/skill/use-lightflow ~/.agents/skills/use-lightflow
 ```
 
 It triggers on “use-lightflow”, “Lightflow + herdr”, or a request to divide a

@@ -24,7 +24,7 @@ All tools call the local `lightflow` binary once in `--json` mode. Results are J
 
 ## Right-sidebar panel
 
-Version 0.5.0 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
+Version 0.6.1 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
 
 The panel registers a page tab type (`id: '@konghaoyao/dsh-lightflow'`, `kind: 'lightflow-workflows'`), a guide entry for it, its body in the `sidebar.right.pane.tab` seat, and a small nodes button in `conversation.session.header.utilities` (`order: -10`) that opens the tab. It also opens itself once per Session when a Session is mounted and no tab of that kind is already open. Copy comes from the `lightflowPanel` locale namespace (`en`, `zh`); styles use the host design tokens (`--dsw-alias-*` surfaces, hairlines, labels, status colors, radii and fonts), so the panel follows light and dark themes and matches native DSH chrome.
 
@@ -171,6 +171,10 @@ Tool invocations run synchronously with a 60-second timeout and a 10 MiB stdout 
 3. Run `lightflow_workflow_list` once; an empty list confirms the binary path and data directory work. The first call auto-starts the daemon.
 
 This bundle needs no build step and no npm dependencies. The host half registers tools and the summary route; the browser half is the hand-written `client.js` module-loader bundle that `dsh.client` points at.
+
+## Bundled skill
+
+`lib/skill.js` reads `skill/use-lightflow/SKILL.md` from the installed package and registers it with `ctx.skills.register` when the bundle activates. The registration carries the skill directory as its `resourceBase`, so the `references/worker-prompt.md` and `references/workflow-template.yaml` pointers resolve from the installed copy. The skill is model- and user-invocable. It is part of the bundle rather than a separate copy under `~/.agents/skills`, so every profile that installs `@konghaoyao/dsh-lightflow` gets it; do not also keep a filesystem copy with the same name.
 
 ## Daemon lifecycle
 

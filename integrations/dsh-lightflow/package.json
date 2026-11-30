@@ -1,9 +1,9 @@
 {
   "name": "@konghaoyao/dsh-lightflow",
-  "version": "0.5.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
-  "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a right-sidebar Workflows panel.",
+  "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a right-sidebar Workflows panel and the use-lightflow dispatch skill.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
@@ -16,6 +16,7 @@
     "lib/*.js",
     "cordis.patch.yml",
     "locale/*.json",
+    "skill",
     "docs",
     "icon.svg",
     "README.md"
