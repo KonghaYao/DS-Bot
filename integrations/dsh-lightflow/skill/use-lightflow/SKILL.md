@@ -58,12 +58,34 @@ lightflow_run_start(workflow, input)
 
 模板见 [references/loop-template.yaml](references/loop-template.yaml)。
 
+### Agent 节点：board / subagent 模式
+
+`agent` 节点可以带 `mode`：
+
+```yaml
+- id: team
+  type: agent
+  mode: board          # single | board | subagent
+  title: Lead the team
+  instructions: ...
+```
+
+- `mode: single`（默认）：沿用普通 worker，一个 task 一个 agent。
+- `mode: board`：这个 task 是 **lead**。它用 `herdr-compose board`（0.2.4+）创建一个 Board goal/entry，worker 是 `herdr-board.yml` 里的其他 agent；lead 轮询 `next`/`inbox`，`read`/`ack`/`reply`/`show`，最后把结果回填 Lightflow。
+- `mode: subagent`：lead 用自己环境里的 subagent 工具（Claude Code Task、Pi subagents 等）在进程内拆分；不需要 Board。
+
+Board 是 **pure pull**：`herdr-compose board` 绝不把 Board 消息、task、reply 推进终端；不要用 `hc send`/`hc keys` 传 Board 内容。worker 只有自己运行 `board next`/`inbox` 才能看到工作。
+
+`mode: board` 的输入至少包含 board manifest、connections、lead agent 名；模板见 [references/agent-board.yaml](references/agent-board.yaml)，完整流程见 [references/agent-board.md](references/agent-board.md)，lead prompt 见 [references/agent-board-prompt.md](references/agent-board-prompt.md)。
+
+
 
 ## 2. 派发循环
 
 轮询 `lightflow_task_list(run_id)`。对每个 waiting task：
 
-1. `lightflow_task_show(task_id)`，读 `instructions`、`run.input`、`upstream`、`reply_spec`。
+1. `lightflow_task_show(task_id)`，读 `instructions`、`run.input`、`upstream`、`reply_spec`，并检查 `mode`。
+   - `mode: board` / `mode: subagent`：用对应 lead prompt，而不是普通 worker prompt；board 模式下不要用 hc 传 Board 内容。
 2. 建 `/tmp/lightflow-dispatch/<run-id>/`，写 `<node>-input.json`：任务说明、run input、upstream、`reply_spec`、输出文件路径。不要依赖 worker 自己去查 Lightflow。
 3. 写 `<node>-prompt.txt`（模板见 [references/worker-prompt.md](references/worker-prompt.md)），只让 worker 读输入文件、写输出文件、回 `DONE`。不要把大段内容直接贴进终端。
 4. 发给指定 worker：
@@ -103,4 +125,8 @@ lightflow_run_start(workflow, input)
 - [references/worker-prompt.md](references/worker-prompt.md) — 发给 herdr worker 的短 prompt 模板
 - [references/workflow-template.yaml](references/workflow-template.yaml) — 带 content 和依赖的最小 workflow
 - [references/loop-template.yaml](references/loop-template.yaml) — 固定次数 loop 的 YAML 模板
+- [references/agent-board.md](references/agent-board.md) — `mode: board` 的 Board 协作协议
+- [references/agent-board-prompt.md](references/agent-board-prompt.md) — Board lead prompt
+- [references/agent-subagent-prompt.md](references/agent-subagent-prompt.md) — local subagent lead prompt
+- [references/agent-board.yaml](references/agent-board.yaml) — board 模式 workflow 模板
 - `INSTALL.md` (repo) — 安装 Lightflow CLI 和 DSH 插件

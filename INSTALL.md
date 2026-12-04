@@ -14,8 +14,8 @@
 版本基线（本文验证过的组合）：
 
 - DSH：`0.2.2-rc.5`（桌面版或 `@deepseek-ai/dsh` CLI）
-- Lightflow：`0.4.0`
-- 插件：`@konghaoyao/dsh-lightflow` `0.8.0`
+- Lightflow：`0.5.0`
+- 插件：`@konghaoyao/dsh-lightflow` `0.9.0`
 - herdr：`0.9.5`，`hc`：`0.1.22`
 - Node.js：`>= 24.9.0`（只用 CLI 安装 DSH 时需要）
 - Bun：`>= 1.4`（从源码构建 Lightflow 时需要）
@@ -24,7 +24,7 @@
 
 ## 最短路径（已经装好 DSH 的人）
 
-1. 装 CLI：`mise use -g github:KonghaYao/lightflow@0.4.0`
+1. 装 CLI：`mise use -g github:KonghaYao/lightflow@0.5.0`
 2. DSH **Plugins → Add plugin**：
    `github:KonghaYao/lightflow#path:/integrations/dsh-lightflow`
 3. 启用 `@konghaoyao/dsh-lightflow`，刷新页面
@@ -85,18 +85,18 @@ dsh web
 推荐用 mise：
 
 ```bash
-mise use -g github:KonghaYao/lightflow@0.4.0
+mise use -g github:KonghaYao/lightflow@0.5.0
 lightflow --version
 ```
 
-应输出 `lightflow 0.4.0`。
+应输出 `lightflow 0.5.0`。
 
 没有 mise 就下载对应平台的 release：
 
-- <https://github.com/KonghaYao/lightflow/releases/tag/v0.4.0>
+- <https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0>
 
 ```bash
-VERSION=0.4.0
+VERSION=0.5.0
 TARGET=aarch64-apple-darwin   # 按平台替换
 BASE="https://github.com/KonghaYao/lightflow/releases/download/v${VERSION}"
 
@@ -111,7 +111,7 @@ sudo mv lightflow /usr/local/bin/        # 或放到 ~/.local/bin/
 lightflow --version
 ```
 
-> 插件要求 **Lightflow 0.4.0 或更新**（0.4.0 是 TypeScript 版本，包含 loop）。
+> 插件要求 **Lightflow 0.5.0 或更新**（0.5.0 是 TypeScript 版本，包含 loop）。
 
 ---
 
@@ -261,6 +261,25 @@ export LIGHTFLOW_PORT=0   # 或 18787
 
 ---
 
+## 5.1 可选：Board 多环境协作（herdr-compose 0.2.4+）
+
+`use-lightflow` 的 `mode: board` 使用 KonghaYao 的
+[`herdr-compose`](https://github.com/KonghaYao/herdr-compose) 0.2.4+ 自带的
+`herdr-compose board`。它是 **pure pull**：Board 消息不会推进任何终端，worker
+必须自己运行 `next`/`inbox`。
+
+```bash
+mise use -g github:KonghaYao/herdr-compose@0.2.4
+herdr-compose version
+herdr-compose board -h
+```
+
+每台机器需要自己的 `herdr-board.yml`、`connections.yml` 和 token；Board 服务
+可以是托管的，也可以本地用 `@vercel/board` 起。配置和命令以
+`herdr-compose board -h` 为准；`doctor` 会检查身份、权限和连接。
+
+不需要 Board 时，单 agent 和 loop 模式完全不受影响。
+
 ## 6. 验证安装
 
 在 DSH 里新建一个会话，依次确认：
@@ -350,7 +369,7 @@ lightflow_workflow_define(yaml=skill 里的 references/workflow-template.yaml)
 
 **skill 里没有 `use-lightflow`**
 
-- 插件版本是否 `>= 0.8.0`（循环面板 + TypeScript 构建 + 内置 skill）
+- 插件版本是否 `>= 0.9.0`（循环面板 + TypeScript 构建 + 内置 skill）
 - 插件是否启用；禁用再启用应看到 skill 消失/出现
 - 不要同时在 `~/.agents/skills/use-lightflow` 放一份同名文件系统 skill，避免重复
 - 刷新或重启 DSH
@@ -370,7 +389,7 @@ lightflow_workflow_define(yaml=skill 里的 references/workflow-template.yaml)
 
 **旧 daemon / 旧 CLI**
 
-- 升级到 Lightflow 0.4.0+；`content` 字段和 `--reply` 文本提交需要新版
+- 升级到 Lightflow 0.5.0+；`content` 字段和 `--reply` 文本提交需要新版
 - 停掉旧 daemon 再让新 CLI 自动启动：
   ```bash
   lightflow stop
@@ -383,7 +402,7 @@ lightflow_workflow_define(yaml=skill 里的 references/workflow-template.yaml)
 **更新 Lightflow CLI**
 
 ```bash
-mise use -g github:KonghaYao/lightflow@0.4.0
+mise use -g github:KonghaYao/lightflow@0.5.0
 # 或安装更新的 release
 ```
 

@@ -103,6 +103,10 @@ window.__ModuleLoader__.load({
       'inspector.needs': 'Needs',
       'inspector.decision': 'Decision',
       'inspector.iterations': 'Iterations',
+      'inspector.mode': 'Mode',
+      'node.mode.board': 'BOARD',
+      'node.mode.subagent': 'SUB',
+      'node.mode.single': 'SOLO',
       'inspector.summary': 'Summary',
       'inspector.content': 'Submitted text',
       'inspector.copy': 'Copy',
@@ -177,6 +181,10 @@ window.__ModuleLoader__.load({
       'inspector.needs': '依赖',
       'inspector.decision': '结论',
       'inspector.iterations': '迭代次数',
+      'inspector.mode': '模式',
+      'node.mode.board': '看板',
+      'node.mode.subagent': '子代理',
+      'node.mode.single': '单代理',
       'inspector.summary': '摘要',
       'inspector.content': '提交的文本',
       'inspector.copy': '复制',
@@ -637,6 +645,7 @@ window.__ModuleLoader__.load({
           title: typeof node?.title === 'string' ? node.title : '',
           needs: stringList(node?.needs),
           iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
+          mode: typeof node?.mode === 'string' ? node.mode : null,
         }))
         : runNodes.map((node) => ({
           id: typeof node?.node_id === 'string' ? node.node_id : '',
@@ -644,6 +653,7 @@ window.__ModuleLoader__.load({
           title: typeof node?.title === 'string' ? node.title : '',
           needs: stringList(node?.needs),
           iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
+          mode: typeof node?.mode === 'string' ? node.mode : null,
         }));
       const nodes = base
         .filter((node) => node.id !== '')
@@ -881,6 +891,7 @@ window.__ModuleLoader__.load({
         h('span', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 } },
           h('span', { style: S.typeBadge }, t(`node.type.${nodeTypeKey(node.type)}`)),
           node.type === 'loop' && h('span', { style: S.loopChip }, `×${node.iterations ?? '?'}`),
+          node.type === 'agent' && node.mode !== null && node.mode !== 'single' && h('span', { style: S.loopChip }, t(`node.mode.${node.mode}`)),
           hasContent && h('span', { style: S.txtChip, title: t('inspector.content') }, t('inspector.txt')),
           h('span', {
             style: { ...S.nodeDot, background: tone, opacity: hasStatus ? 1 : 0.5 },
@@ -899,6 +910,7 @@ window.__ModuleLoader__.load({
         [t('inspector.status'), status === null ? t('graph.nodeNoStatus') : t(`status.${statusKey(status)}`)],
         [t('inspector.needs'), node.needs.length > 0 ? node.needs.join(', ') : t('inspector.none')],
         ...(node.type === 'loop' ? [[t('inspector.iterations'), String(node.iterations ?? '?')]] : []),
+        ...(node.type === 'agent' && node.mode !== null ? [[t('inspector.mode'), t(`node.mode.${node.mode}`)]] : []),
       ];
       if (node.decision !== null && node.decision !== undefined) {
         rows.push([t('inspector.decision'), String(node.decision)]);

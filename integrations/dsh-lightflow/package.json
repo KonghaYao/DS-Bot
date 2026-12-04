@@ -1,6 +1,6 @@
 {
   "name": "@konghaoyao/dsh-lightflow",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a right-sidebar Workflows panel and the use-lightflow dispatch skill.",

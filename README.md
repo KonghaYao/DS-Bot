@@ -23,9 +23,9 @@ archive contains one executable named `lightflow`.
 
 | Asset | Platform |
 | --- | --- |
-| `lightflow-0.4.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
-| `lightflow-0.4.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
-| `lightflow-0.4.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
+| `lightflow-0.5.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
+| `lightflow-0.5.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
+| `lightflow-0.5.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
 
 macOS prebuilt binaries are provided for Apple Silicon (arm64); Intel Macs can
 build from source with Bun.
@@ -35,7 +35,7 @@ build from source with Bun.
 mise installs the prebuilt binary from GitHub Releases:
 
 ```bash
-mise use -g github:KonghaYao/lightflow@0.4.0
+mise use -g github:KonghaYao/lightflow@0.5.0
 lightflow --version
 ```
 
@@ -43,7 +43,7 @@ Use the same version in a project `mise.toml`:
 
 ```toml
 [tools]
-lightflow = "github:KonghaYao/lightflow@0.4.0"
+lightflow = "github:KonghaYao/lightflow@0.5.0"
 ```
 
 The Linux assets are compiled with Bun's cross-compilation support and run on
@@ -55,7 +55,7 @@ Download the archive for the target and `SHA256SUMS` from the same release,
 verify the checksum, and unpack:
 
 ```bash
-VERSION=0.4.0
+VERSION=0.5.0
 TARGET=aarch64-apple-darwin
 BASE="https://github.com/KonghaYao/lightflow/releases/download/v${VERSION}"
 
@@ -388,6 +388,7 @@ nodes:
     instructions: |                 # required for agent, <= 200_000 chars
       Inspect the API diff, then approve or reject.
     needs: [start]                  # optional, must reference existing nodes
+    mode: single                    # optional agent mode: single | board | subagent
     join: all                       # optional, overrides workflow policy
     on_failure: fail_run            # optional for agent, overrides workflow policy
     output:                         # optional agent output schema
@@ -461,6 +462,11 @@ Rules:
   previous iteration's sink nodes as upstream, so `upstream` can be used to
   carry state between iterations. The panel draws the loop as one collapsed
   card with `×N`.
+- `mode` is only allowed on `agent` nodes. `single` is the normal one-worker
+  behavior. `board` makes the task a lead for `herdr-compose board` (0.2.4+)
+  workers on other machines; `subagent` lets the lead use its own local
+  subagent tool. Board is pure-pull: workers poll `board next` themselves and
+  no Board content is delivered with `hc send`.
 - The run's pinned version snapshots the definition; later versions do not
   change an existing run.
 
@@ -664,6 +670,8 @@ is used.
   node `content`, with the second reading the first through upstream results.
 - `examples/loop-demo.yaml` — a fixed-count loop that repeats a critique/revise
   body three times.
+- `examples/agent-board-demo.yaml` — a `mode: board` lead that creates a
+  herdr-compose Board goal for other machines.
 
 ## DeepSeek Harness plugin
 
@@ -695,7 +703,7 @@ The bundle is installed from this repository; no npm release is required.
 1. Install the CLI, for example with mise:
 
    ```bash
-   mise use -g github:KonghaYao/lightflow@0.4.0
+   mise use -g github:KonghaYao/lightflow@0.5.0
    ```
 
 2. In DSH open **Plugins → Add plugin** and paste:
@@ -739,6 +747,13 @@ It triggers on “use-lightflow”, “Lightflow + herdr”, or a request to div
 DAG's tasks among several herdr terminals. The skill keeps large payloads on
 the shared filesystem, one task per terminal at a time, and rejects rather than
 fabricates when a worker fails.
+
+An `agent` node can set `mode: board` to become a lead for
+[`herdr-compose`](https://github.com/KonghaYao/herdr-compose) 0.2.4+ Board
+workers on other machines, or `mode: subagent` to use its own local subagent
+tool. Board is pure-pull: workers run `herdr-compose board next` themselves,
+and no Board content is delivered through `hc send`. See the skill's
+`references/agent-board.md`.
 
 ### Right-sidebar panel
 

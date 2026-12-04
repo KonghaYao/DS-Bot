@@ -422,7 +422,8 @@ export function getTask(db: Database, taskId: string): TaskDetail {
   }
   const definition = definitionFromJson(versionRow.definition_json);
   const execution = expandDefinition(definition);
-  if (findNode(execution, nodeId) === undefined) {
+  const executionNode = findNode(execution, nodeId);
+  if (executionNode === undefined) {
     throw AppError.internal(`task \`${taskId}\` node \`${nodeId}\` is absent from the pinned definition`);
   }
 
@@ -483,6 +484,7 @@ export function getTask(db: Database, taskId: string): TaskDetail {
     reply_spec: replySpecFor(outputFields),
     completion,
     loop: loopContext(definition, nodeId),
+    mode: executionNode.type === 'agent' ? (executionNode.mode ?? 'single') : null,
   };
 }
 

@@ -34,6 +34,7 @@ export interface FieldSet {
 }
 
 export type NodeType = 'agent' | 'noop' | 'join' | 'delay' | 'loop';
+export type AgentMode = 'single' | 'board' | 'subagent';
 export type JoinMode = 'all' | 'any';
 export type FailurePolicy = 'fail_run' | 'continue';
 
@@ -56,6 +57,8 @@ export interface NodeDefinition {
   body?: NodeDefinition[];
   /** Fixed iteration count, only for `type: loop`. */
   iterations?: number;
+  /** Agent execution mode, only for `type: agent`. */
+  mode?: AgentMode;
 }
 
 export interface WorkflowDefinition {
@@ -72,6 +75,10 @@ export function findNode(definition: WorkflowDefinition, id: string): NodeDefini
 
 export function isNodeType(value: unknown): value is NodeType {
   return value === 'agent' || value === 'noop' || value === 'join' || value === 'delay' || value === 'loop';
+}
+
+export function isAgentMode(value: unknown): value is AgentMode {
+  return value === 'single' || value === 'board' || value === 'subagent';
 }
 
 export function isJoinMode(value: unknown): value is JoinMode {
@@ -166,7 +173,7 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
   }
   rejectUnknown(
     value,
-    ['id', 'type', 'title', 'needs', 'join', 'on_failure', 'instructions', 'output', 'duration', 'iterations', 'body'],
+    ['id', 'type', 'title', 'needs', 'join', 'on_failure', 'instructions', 'output', 'duration', 'iterations', 'body', 'mode'],
     path,
     errors,
   );
@@ -198,6 +205,11 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
     ? undefined
     : readPositiveInt(value.iterations, `${path}.iterations`, errors);
   const body = value.body === undefined ? undefined : readNodes(value.body, `${path}.body`, errors) ?? undefined;
+  const mode = value.mode === undefined
+    ? undefined
+    : isAgentMode(value.mode)
+      ? value.mode
+      : readEnum(value.mode, ['single', 'board', 'subagent'], `${path}.mode`, errors);
 
   return {
     id,
@@ -211,6 +223,7 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
     ...(duration === undefined ? {} : { duration }),
     ...(iterations === undefined ? {} : { iterations }),
     ...(body === undefined ? {} : { body }),
+    ...(mode === undefined ? {} : { mode }),
   };
 }
 
@@ -416,6 +429,9 @@ function validateNodeShape(node: NodeDefinition, path: string, errors: Validatio
   if (node.type === 'loop') {
     validateLoopNode(node, path, errors);
     return;
+  }
+  if (node.mode !== undefined && node.type !== 'agent') {
+    errors.push({ path: `${path}.mode`, message: 'mode is only allowed on agent nodes' });
   }
   if (node.body !== undefined || node.iterations !== undefined) {
     errors.push({ path: `${path}.body`, message: 'body and iterations are only allowed on loop nodes' });
@@ -693,6 +709,7 @@ function canonicalNode(node: NodeDefinition): Record<string, unknown> {
     ...(node.instructions === undefined ? {} : { instructions: node.instructions }),
     ...(node.output === undefined ? {} : { output: canonicalFieldSet(node.output) }),
     ...(node.duration === undefined ? {} : { duration: node.duration }),
+    ...(node.mode === undefined ? {} : { mode: node.mode }),
   };
 }
 

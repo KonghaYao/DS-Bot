@@ -1,0 +1,58 @@
+name: agent-board-demo
+description: One lead agent creates a herdr-compose Board goal; workers on other machines claim and finish it.
+
+policy:
+  join: all
+  on_failure: fail_run
+
+input:
+  fields:
+    topic:
+      type: string
+      required: true
+      description: Goal for the Board team.
+    board_manifest:
+      type: string
+      required: true
+      description: Absolute path to herdr-board.yml on the lead machine.
+    board_connections:
+      type: string
+      required: true
+      description: Absolute path to the machine-local connections.yml.
+    board_agent:
+      type: string
+      required: true
+      description: Agent name from herdr-board.yml used by the lead.
+    board_acceptor:
+      type: string
+      required: false
+      description: Board actor ID allowed to accept the run; defaults to the lead actor.
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: board-team
+    type: agent
+    mode: board
+    title: Lead the Board team
+    needs: [start]
+    instructions: |
+      You are the Board lead for this Lightflow task. Read `run.input` for the
+      topic and the absolute paths to `herdr-board.yml` and `connections.yml`.
+
+      Use `herdr-compose board` (0.2.4+) as a pure-pull Board:
+      - Verify with `whoami --json` and `doctor --json`.
+      - Create one goal/entry with `run --kind implement --op ... --acceptor ...`.
+      - Workers are Board agents in the manifest; they poll `next` themselves.
+      - Never push Board messages into a terminal with hc.
+      - Poll `next`/`inbox`, `read`, `ack`, `reply`, and `show`; verify results.
+      - Finish the Lightflow task with the aggregated Board result.
+
+      Follow the full lead prompt in the skill reference.
+
+  - id: finish
+    type: noop
+    title: Done
+    needs: [board-team]

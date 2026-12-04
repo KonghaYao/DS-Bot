@@ -123,6 +123,7 @@ export interface TaskDetail {
   reply_spec: ReplySpec;
   completion: TaskCompletion | null;
   loop: TaskLoopContext | null;
+  mode: 'single' | 'board' | 'subagent' | null;
 }
 
 export interface TaskFilter {

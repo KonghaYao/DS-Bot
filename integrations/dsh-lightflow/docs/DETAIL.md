@@ -24,7 +24,7 @@ All tools call the local `lightflow` binary once in `--json` mode. Results are J
 
 ## Right-sidebar panel
 
-Version 0.8.0 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
+Version 0.9.0 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
 
 The panel registers a page tab type (`id: '@konghaoyao/dsh-lightflow'`, `kind: 'lightflow-workflows'`), a guide entry for it, its body in the `sidebar.right.pane.tab` seat, and a small nodes button in `conversation.session.header.utilities` (`order: -10`) that opens the tab. It also opens itself once per Session when a Session is mounted and no tab of that kind is already open. Copy comes from the `lightflowPanel` locale namespace (`en`, `zh`); styles use the host design tokens (`--dsw-alias-*` surfaces, hairlines, labels, status colors, radii and fonts), so the panel follows light and dark themes and matches native DSH chrome.
 
@@ -35,7 +35,7 @@ The tab has two views behind a small `Graph | Runs` segmented toggle; **Graph** 
 The panel draws no title row of its own — the sidebar tab already names it. A compact top toolbar holds the `Graph | Runs` segmented control on the left and, on the right, the daemon status dot (with its tooltip) and an icon-only refresh button. Below it the workflow `<select>` and run `<select>` (that workflow's runs, defaulting to the running run else the latest) share one 28 px row with the selected run's status pill inline; the refresh button re-reads both routes, and nothing in the panel opens an external page. In place of stat cards, one 11 px muted caption line reads `3 workflows · 5 runs · 0 running · 0 waiting`, tinting only the running/waiting numbers when they are above zero. All chrome uses the host's `--dsw-alias-*` design tokens, `--dsw-font-family`, and native control heights, so light and dark themes match the rest of DSH.
 
 - The canvas is a vertical top-to-bottom rank layout: rank = longest path from the roots, siblings sit side by side and centered, rank gap 54 px, sibling gap 16 px, padding 16 px.
-- Node cards are 150×54 px, absolutely positioned over an SVG edge layer: a type badge (`AGENT`, `NOOP`, `JOIN`, `DELAY`, `LOOP`), the title clamped to two lines, and the node id. A left accent bar and a status dot use the selected run's node status — `succeeded` green, `running` blue with a pulse, `waiting` amber, `failed` red, and `pending`/`skipped`/`cancelled` grey. Without a run, every card is neutral. A node that submitted a free-form text body (`content`) also carries a tiny **TXT** chip; the card keeps its 150×54 layout and two-line title clamp.
+- Node cards are 150×54 px, absolutely positioned over an SVG edge layer: a type badge (`AGENT`, `NOOP`, `JOIN`, `DELAY`, `LOOP`), an agent-mode chip (`BOARD`/`SUB`) when set, the title clamped to two lines, and the node id. A left accent bar and a status dot use the selected run's node status — `succeeded` green, `running` blue with a pulse, `waiting` amber, `failed` red, and `pending`/`skipped`/`cancelled` grey. Without a run, every card is neutral. A node that submitted a free-form text body (`content`) also carries a tiny **TXT** chip; the card keeps its 150×54 layout and two-line title clamp.
 - Every `needs` edge is a cubic Bézier from the parent's bottom center to the child's top center with an arrow marker, so a join node shows all its incoming edges.
 - The canvas scrolls vertically inside the panel and only scrolls horizontally when a rank is wider than the panel. `−`, the percentage/fit button, and `+` scale the inner canvas (`transform: scale()`, top-left origin) between 70% and 200%; fit width is the default and never upscales past 100%. The zoom control is a native hairline surface with 26 px controls.
 - Clicking a node opens a compact popover anchored to that card, floating over the canvas with no layout shift: title and node id, type/status/needs/decision/summary rows, and for `waiting` nodes the "Waiting for an agent" hint. Placement is measured at open time with `getBoundingClientRect()`: right of the card when it fits, flipped to the left when the right overflows, and below the card when the panel is narrower than 330 px or neither side fits; top/bottom are clamped inside the panel. The popover caps at 300×340 px with internal scroll, closes on its × button, the same node, an outside pointerdown, Escape (which returns focus to the card), canvas scroll, zoom, view/workflow/run changes, or a window resize, and keeps the selected-node ring while open. The overlay is pointer-transparent (`pointer-events: none`; the popover alone is `auto`), and a capture-phase document `pointerdown` dismisses only when the target is outside both the popover and the open node card. Toolbar, zoom, select, refresh, and another-node clicks therefore act and dismiss in the same click; clicking inside the popover does nothing.
@@ -68,7 +68,7 @@ Running daemon:
   "running": true,
   "generated_at": "2026-11-30T01:00:00.000Z",
   "daemon": {
-    "version": "0.4.0",
+    "version": "0.5.0",
     "pid": 12345,
     "port": 8787,
     "started_at": "2026-11-30T00:59:00.000Z",
@@ -159,6 +159,8 @@ The bundle inserts one plugin row with this config:
 | `dataDir` | string | `LIGHTFLOW_HOME`, then the CLI default `~/.lightflow` |
 
 Precedence is bundle config, then environment, then default. An empty `dataDir` falls through to the environment and, when that is also empty, no `--data-dir` flag is sent. Values are read when the plugin activates, so reload the plugin after changing the config or environment.
+
+Agent nodes accept `mode: single | board | subagent`; `board` delegates coordination to `herdr-compose board` and `subagent` uses the lead's local subagent tool. The panel only displays the mode; the dispatcher chooses the prompt and Board flow.
 
 The shipped `binary` is empty: the plugin checks `LIGHTFLOW_BIN`, `~/.local/bin/lightflow`, mise shims, `~/.cargo/bin/lightflow`, `/opt/homebrew/bin/lightflow`, `/usr/local/bin/lightflow`, and then `PATH`. Set `binary` when the executable lives somewhere else. Set `dataDir` to a dedicated directory to isolate this agent's workflows and runs from other Lightflow users on the same machine.
 
