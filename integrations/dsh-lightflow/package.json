@@ -1,19 +1,17 @@
 {
   "name": "@konghaoyao/dsh-lightflow",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "description": "Drive Lightflow YAML DAG workflows from DSH agents, with a right-sidebar Workflows panel and the use-lightflow dispatch skill.",
   "exports": {
-    ".": "./index.js",
-    "./client": "./client.js",
+    ".": "./build/index.js",
+    "./client": "./build/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
   "files": [
-    "index.js",
-    "client.js",
-    "lib/*.js",
+    "build",
     "cordis.patch.yml",
     "locale/*.json",
     "skill",
@@ -47,5 +45,9 @@
     "url": "https://github.com/KonghaYao/lightflow.git",
     "directory": "integrations/dsh-lightflow"
   },
-  "homepage": "https://github.com/KonghaYao/lightflow/tree/main/integrations/dsh-lightflow"
+  "homepage": "https://github.com/KonghaYao/lightflow/tree/main/integrations/dsh-lightflow",
+  "scripts": {
+    "build": "../../ts/node_modules/.bin/tsc -p tsconfig.json",
+    "typecheck": "../../ts/node_modules/.bin/tsc -p tsconfig.json --noEmit"
+  }
 }

@@ -12,7 +12,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-export const SKILL_DIR = join(HERE, '..', 'skill', 'use-lightflow');
+export const SKILL_DIR = join(HERE, '..', '..', 'skill', 'use-lightflow');
 export const SKILL_PATH = join(SKILL_DIR, 'SKILL.md');
 
 const FALLBACK_DESCRIPTION = 'Use Lightflow DAGs to dispatch tasks to herdr agents: start a run, poll waiting tasks, drive `hc send --wait`, validate results, and complete tasks.';

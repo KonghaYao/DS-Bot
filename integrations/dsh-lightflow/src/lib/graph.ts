@@ -34,7 +34,7 @@ const caches = new WeakMap();
  * @param {{ workflow?: string, run?: string }} [query] requested workflow and run.
  * @returns {{ status: number, body: Record<string, unknown> }}
  */
-export function readGraph(client, query = {}) {
+export function readGraph(client: any, query: any = {}) {
   const workflow = normalize(query?.workflow);
   const run = normalize(query?.run);
   const key = `${workflow ?? ''}\u0000${run ?? ''}`;
@@ -56,7 +56,7 @@ export function readGraph(client, query = {}) {
 }
 
 /** Build the result once; every throw becomes a JSON-shaped failure. */
-function computeGraph(client, { workflow: requestedWorkflow, run: requestedRun }) {
+function computeGraph(client: any, { workflow: requestedWorkflow, run: requestedRun }) {
   const generated_at = new Date().toISOString();
 
   let health;
@@ -171,7 +171,7 @@ function computeGraph(client, { workflow: requestedWorkflow, run: requestedRun }
 }
 
 /** Keep only the definition topology the graph draws. */
-function definitionOf(detail) {
+function definitionOf(detail: any) {
   const definition = detail?.definition;
   const nodes = asList(definition?.nodes).map((node) => ({
     id: textOf(node?.id),
@@ -186,7 +186,7 @@ function definitionOf(detail) {
 }
 
 /** Keep the run fields the selector and the canvas need. */
-function trimRunRow(row) {
+function trimRunRow(row: any) {
   return {
     id: textOf(row?.id),
     status: textOf(row?.status),
@@ -196,7 +196,7 @@ function trimRunRow(row) {
 }
 
 /** Shape `run show` into the graph's run node list. */
-function runDetailOf(detail, fallbackId) {
+function runDetailOf(detail: any, fallbackId: any) {
   return {
     id: typeof detail?.id === 'string' && detail.id !== '' ? detail.id : fallbackId,
     status: textOf(detail?.status),
@@ -229,7 +229,7 @@ function sortRuns(rows) {
 }
 
 /** Accept the documented bare array and the wrapped form a future CLI may use. */
-function asList(value, key) {
+function asList(value: any, key?: string) {
   if (Array.isArray(value)) return value;
   if (value !== null && typeof value === 'object' && Array.isArray(value[key])) return value[key];
   return [];
@@ -239,7 +239,7 @@ function stringList(value) {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string' && item !== '') : [];
 }
 
-function normalize(value) {
+function normalize(value: any) {
   if (typeof value !== 'string') return undefined;
   const text = value.trim();
   return text === '' ? undefined : text;

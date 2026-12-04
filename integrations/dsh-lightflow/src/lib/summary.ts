@@ -38,7 +38,7 @@ const caches = new WeakMap();
  *   counts?: { workflows: number, runs: number, running: number, waiting: number },
  * }} the global summary; `error` is present when the daemon is down or a list call failed.
  */
-export function readSummary(client) {
+export function readSummary(client: any): any {
   const cacheable = client !== null && (typeof client === 'object' || typeof client === 'function');
   const now = Date.now();
   const cached = cacheable ? caches.get(client) : undefined;
@@ -50,7 +50,7 @@ export function readSummary(client) {
 }
 
 /** Probe the daemon once and aggregate the lists; never throws. */
-function computeSummary(client) {
+function computeSummary(client: any): any {
   const generated_at = new Date().toISOString();
 
   let health;
@@ -81,7 +81,7 @@ function computeSummary(client) {
   const waiting = runs.reduce((sum, run) => sum + toCount(run?.progress?.waiting), 0);
   const running = runs.filter((run) => run?.status === 'running').length;
 
-  const summary = {
+  const summary: any = {
     running: true,
     generated_at,
     daemon: {
@@ -108,7 +108,7 @@ function computeSummary(client) {
 }
 
 /** Accept the documented bare array and the wrapped form a future CLI may use. */
-function asList(value, key) {
+function asList(value: any, key?: string) {
   if (Array.isArray(value)) return value;
   if (value !== null && typeof value === 'object' && Array.isArray(value[key])) return value[key];
   return [];

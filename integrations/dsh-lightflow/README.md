@@ -27,6 +27,17 @@ or `PATH`. See [`INSTALL.md`](../../INSTALL.md).
 
 The bundle embeds `skill/use-lightflow` and registers it through `ctx.skills` on activation, so installing the plugin also adds the `use-lightflow` dispatch skill for every session in the profile. The skill teaches the preflight, run, `hc send --wait` dispatch, validation, completion, parallel, and failure-handling loop. The files stay copyable for a filesystem-only install under `~/.agents/skills`; do not install both copies at once.
 
+## Development
+
+The bundle is written in TypeScript under `src/` and compiled to `build/`:
+
+```bash
+# from the repository root
+./ts/node_modules/.bin/tsc -p integrations/dsh-lightflow/tsconfig.json
+```
+
+`build/index.js`, `build/client.js`, and `build/lib/*.js` are committed because DSH installs the bundle without running a build step; rebuild before publishing a change. The `package.json` exports point at `build/`.
+
 ## Configuration
 
 ```yaml

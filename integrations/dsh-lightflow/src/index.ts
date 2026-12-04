@@ -24,7 +24,7 @@ const RUN_STATUSES = ['running', 'succeeded', 'failed', 'cancelled'];
 const SUMMARY_PATH = '/lightflow/summary';
 const GRAPH_PATH = '/lightflow/graph';
 
-export function apply(ctx, config, options = {}) {
+export function apply(ctx: any, config: any, options: any = {}) {
   // `options.client` is a test seam for exercising argument handling without
   // spawning the CLI; DSH itself invokes apply(ctx, config).
   const client = options.client ?? createClient(config);
@@ -226,7 +226,7 @@ export function apply(ctx, config, options = {}) {
           throw new Error('decision must be "approve" or "reject"');
         }
         const summary = requiredText(args, 'summary');
-        const payload = { decision, summary };
+        const payload: any = { decision, summary };
         if (args?.output !== undefined) payload.output = optionalObject(args, 'output');
         if (args?.content !== undefined) payload.content = requiredText(args, 'content');
         const actor = optionalText(args, 'actor');

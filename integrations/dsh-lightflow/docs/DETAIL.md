@@ -24,7 +24,7 @@ All tools call the local `lightflow` binary once in `--json` mode. Results are J
 
 ## Right-sidebar panel
 
-Version 0.6.1 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
+Version 0.7.0 extends the Web-only browser half: a graph-first **Workflows** tab in the right sidebar. The host registers same-origin JSON routes, so the page never fetches the daemon's own origin and no CORS is involved.
 
 The panel registers a page tab type (`id: '@konghaoyao/dsh-lightflow'`, `kind: 'lightflow-workflows'`), a guide entry for it, its body in the `sidebar.right.pane.tab` seat, and a small nodes button in `conversation.session.header.utilities` (`order: -10`) that opens the tab. It also opens itself once per Session when a Session is mounted and no tab of that kind is already open. Copy comes from the `lightflowPanel` locale namespace (`en`, `zh`); styles use the host design tokens (`--dsw-alias-*` surfaces, hairlines, labels, status colors, radii and fonts), so the panel follows light and dark themes and matches native DSH chrome.
 

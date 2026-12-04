@@ -1084,8 +1084,8 @@ window.__ModuleLoader__.load({
     }
 
     /** One muted caption line replacing the old stat chips. */
-    function CountsCaption({ t, counts }) {
-      const parts = [
+    function CountsCaption({ t, counts }: any) {
+      const parts: Array<[string, number, string | null]> = [
         ['caption.workflows', num(counts?.workflows), null],
         ['caption.runs', num(counts?.runs), null],
         ['caption.running', num(counts?.running), 'var(--dsw-alias-state-business-primary)'],
@@ -1628,7 +1628,7 @@ window.__ModuleLoader__.load({
         // already open (for example, restored from the saved layout).
         ctx.effect(() => {
           const handled = new Set();
-          const timers = new Set();
+          const timers = new Set<ReturnType<typeof setTimeout>>();
           const check = () => {
             let sessionId;
             try {
