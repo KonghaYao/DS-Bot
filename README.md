@@ -1,7 +1,7 @@
 # Lightflow
 
-Lightflow is a local, single-process, SQLite-backed YAML DAG workflow daemon.
-It stores immutable workflow versions, pins a version for every run, and
+Lightflow is a local, single-process, SQLite-backed YAML DAG workflow daemon,
+implemented in TypeScript on [Bun](https://bun.sh). It stores immutable workflow versions, pins a version for every run, and
 exposes agent work as tasks that a person or a scripted agent completes over
 HTTP or the CLI.
 
@@ -11,7 +11,7 @@ anything that reacts to changes does so by polling.
 
 ## Requirements
 
-- Rust 1.95 or newer
+- Bun 1.4 or newer to build from source (prebuilt binaries need no runtime)
 - A Unix-like system for the daemon lock and detached background process
   (macOS and Linux are supported)
 
@@ -23,19 +23,19 @@ archive contains one executable named `lightflow`.
 
 | Asset | Platform |
 | --- | --- |
-| `lightflow-0.2.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
-| `lightflow-0.2.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
-| `lightflow-0.2.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
+| `lightflow-0.3.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
+| `lightflow-0.3.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
+| `lightflow-0.3.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
 
-macOS prebuilt binaries are only provided for Apple Silicon (arm64). Intel
-Macs are not a release target; build from source instead.
+macOS prebuilt binaries are provided for Apple Silicon (arm64); Intel Macs can
+build from source with Bun.
 
 ### mise
 
 mise installs the prebuilt binary from GitHub Releases:
 
 ```bash
-mise use -g github:KonghaYao/lightflow@0.2.0
+mise use -g github:KonghaYao/lightflow@0.3.0
 lightflow --version
 ```
 
@@ -43,11 +43,11 @@ Use the same version in a project `mise.toml`:
 
 ```toml
 [tools]
-lightflow = "github:KonghaYao/lightflow@0.2.0"
+lightflow = "github:KonghaYao/lightflow@0.3.0"
 ```
 
-The Linux assets are built with `cross` against an older glibc, so they run on
-glibc-based distributions without a local Rust toolchain.
+The Linux assets are compiled with Bun's cross-compilation support and run on
+glibc-based distributions without a local Bun install.
 
 ### Manual download
 
@@ -55,7 +55,7 @@ Download the archive for the target and `SHA256SUMS` from the same release,
 verify the checksum, and unpack:
 
 ```bash
-VERSION=0.2.0
+VERSION=0.3.0
 TARGET=aarch64-apple-darwin
 BASE="https://github.com/KonghaYao/lightflow/releases/download/v${VERSION}"
 
@@ -77,31 +77,33 @@ build from source instead, see [Build and test](#build-and-test).
 ## Build and test
 
 ```bash
-cargo build --release
-cargo test
-cargo fmt --all -- --check
-cargo clippy --all-targets --all-features -- -D warnings
+cd ts
+bun install
+bun test
+bunx tsc --noEmit
+bun run build          # writes ts/dist/lightflow
 ```
 
-The build writes `target/release/lightflow`. It is not installed on `PATH`.
-From the repository root, invoke it by path:
+The build writes `ts/dist/lightflow`. It is not installed on `PATH`. Invoke it
+by path:
 
 ```bash
-./target/release/lightflow --help
+./ts/dist/lightflow --help
 ```
 
-or add the release directory to `PATH` for the current shell:
+or add the build directory to `PATH`:
 
 ```bash
-export PATH="$PWD/target/release:$PATH"
+export PATH="$PWD/ts/dist:$PATH"
 lightflow --help
 ```
 
 The Quickstart and CLI examples below assume the second option. If you keep
-your `PATH` unchanged, replace `lightflow` with `./target/release/lightflow` in
-those commands. `examples/agent-loop.sh` also looks for `lightflow` on `PATH`;
-set `LIGHTFLOW_BIN=./target/release/lightflow` when running it without the
-`PATH` change.
+your `PATH` unchanged, replace `lightflow` with `./ts/dist/lightflow` in those
+commands. `examples/agent-loop.sh` also looks for `lightflow` on `PATH`; set
+`LIGHTFLOW_BIN=./ts/dist/lightflow` when running it without the `PATH` change.
+
+For development without compiling, run `cd ts && bun run dev -- --help`.
 
 ## Quickstart
 
@@ -518,78 +520,35 @@ retry with different content conflicts. It is stored on the completed node:
 tasks receive it as `upstream[<node>].content`. The `agent_completed` event
 payload does not include the full content.
 
-## Rust library
+## TypeScript client
 
-`LightflowClient` is a typed HTTP client. `ensure_daemon` reuses a healthy
-daemon for a data dir or spawns a detached one and waits for health.
+`ts/src/client.ts` is the typed HTTP client plus detached-daemon startup. The
+same code backs the CLI and tests:
 
-```rust
-use std::time::Duration;
+```ts
+import { ensureDaemon } from './ts/src/client.ts';
 
-use lightflow::client::{DaemonOptions, LightflowClient};
-use lightflow::model::run::StartRunRequest;
-use lightflow::model::task::{CompleteTaskRequest, Decision};
-use serde_json::json;
-
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let client = LightflowClient::ensure_daemon(DaemonOptions {
-        data_dir: Some("/tmp/lightflow-demo".into()),
-        port: Some(0),
-        binary: None,
-        start_timeout: Some(Duration::from_secs(10)),
-    })
-    .await?;
-
-    let health = client.daemon_status().await?;
-    println!("daemon {} on port {}", health.pid, health.port);
-
-    let yaml = std::fs::read_to_string("examples/review.yaml")?;
-    let defined = client.define_workflow(&yaml).await?;
-    let run = client
-        .start_run(
-            &defined.name,
-            StartRunRequest {
-                version: None,
-                input: json!({"repo": "acme/api", "pr": 42}),
-            },
-        )
-        .await?;
-    println!("started run {} at version {}", run.id, run.workflow_version);
-
-    let tasks = client.list_tasks(Default::default()).await?;
-    if let Some(task) = tasks.first() {
-        let detail = client.get_task(&task.task_id).await?;
-        println!("waiting task: {} ({})", detail.title, detail.node_id);
-
-        let result = client
-            .complete_task(
-                &task.task_id,
-                CompleteTaskRequest {
-                    decision: Decision::Approve,
-                    summary: "LGTM".into(),
-                    output: json!({"risk": "low"}),
-                    content: Some("Reviewed the API diff; no blockers.".into()),
-                    actor: Some("lib-example".into()),
-                },
-            )
-            .await?;
-        println!("node {} -> {}", result.node_id, result.node_status.as_str());
-    }
-
-    client.shutdown_daemon().await?;
-    Ok(())
+const { client } = await ensureDaemon({ dataDir: '/tmp/lightflow-demo', port: 0 });
+const defined = await client.defineWorkflow(await Bun.file('examples/review.yaml').text());
+const run = await client.startRun(defined.name, { input: { repo: 'acme/api', pr: 42 } });
+const [task] = await client.listTasks({ run_id: run.id });
+if (task) {
+  const detail = await client.getTask(task.task_id);
+  console.log(detail.title);
+  await client.completeTask(task.task_id, {
+    decision: 'approve',
+    summary: 'LGTM',
+    output: { risk: 'low' },
+    content: 'Reviewed the API diff; no blockers.',
+    actor: 'lib-example',
+  });
 }
+await client.shutdown();
 ```
 
-Note that completing `review-ui` should use an output object without
-`findings` (or with a valid `findings` array); the daemon validates output
-against the pinned node schema.
-
-Available methods mirror the API: `list_workflows`, `define_workflow`,
-`get_workflow`, `get_workflow_version`, `start_run`, `list_runs`, `get_run`,
-`cancel_run`, `list_tasks`, `get_task`, `complete_task`,
-`daemon_status`, and `shutdown_daemon`.
+Methods mirror the HTTP API: `listWorkflows`, `defineWorkflow`, `getWorkflow`,
+`getWorkflowVersion`, `startRun`, `listRuns`, `getRun`, `cancelRun`,
+`listTasks`, `getTask`, `completeTask`, `health`, and `shutdown`.
 
 ## Monitoring and a script agent loop
 
@@ -610,18 +569,18 @@ come from a human or an agent that has actually reviewed the task.
 ```bash
 # Run one iteration and exit.
 ONCE=1 \
-  LIGHTFLOW_BIN=./target/release/lightflow \
+  LIGHTFLOW_BIN=./ts/dist/lightflow \
   LIGHTFLOW_HOME=/tmp/lightflow-demo \
   examples/agent-loop.sh
 
 # Poll every 10 seconds until interrupted.
 INTERVAL=10 \
-  LIGHTFLOW_BIN=./target/release/lightflow \
+  LIGHTFLOW_BIN=./ts/dist/lightflow \
   LIGHTFLOW_HOME=/tmp/lightflow-demo \
   examples/agent-loop.sh
 ```
 
-`LIGHTFLOW_BIN` is only needed when `target/release` is not on `PATH`. If no
+`LIGHTFLOW_BIN` is only needed when `ts/dist` is not on `PATH`. If no
 daemon is running for `LIGHTFLOW_HOME`, `task list` starts one.
 
 A typical agent loop:
@@ -710,7 +669,7 @@ The bundle is installed from this repository; no npm release is required.
 1. Install the CLI, for example with mise:
 
    ```bash
-   mise use -g github:KonghaYao/lightflow@0.2.0
+   mise use -g github:KonghaYao/lightflow@0.3.0
    ```
 
 2. In DSH open **Plugins → Add plugin** and paste:

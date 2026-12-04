@@ -3,9 +3,9 @@
 A full-stack TypeScript implementation of Lightflow on [Bun](https://bun.sh):
 daemon, CLI, HTTP API, SQLite persistence, DAG engine, and embedded UI.
 
-The Rust implementation is still the default release while parity work
-continues; this package reads and writes the **same SQLite schema**, so an
-existing `~/.lightflow` database can be opened by either binary.
+This is now the only implementation. It reads and writes the historical
+SQLite schema, so an existing `~/.lightflow` database from the Rust era opens
+directly.
 
 ## Status
 
@@ -21,11 +21,9 @@ Implemented:
 - CLI: `serve`, `status`, `stop`, `workflow`, `run`, `task`, `run watch`
 - Detached daemon auto-start and runtime file discovery
 
-Still Rust-only / pending:
-
-- The DSH plugin and its browser client are still JavaScript (next phase)
-- Release packaging still builds the Rust binary
-- Full Rust test-suite parity is being ported
+- The DSH plugin under `integrations/dsh-lightflow` is TypeScript too, built to
+  `build/`
+- Releases are compiled with Bun into single executables
 
 ## Commands
 

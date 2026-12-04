@@ -13,87 +13,62 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
-env:
-  CARGO_TERM_COLOR: always
-
 jobs:
   build:
-    name: ${{ matrix.target }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    name: build ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
-          - target: x86_64-unknown-linux-gnu
-            os: ubuntu-latest
-            builder: cross
-            deployment_target: ""
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-            builder: cross
-            deployment_target: ""
-          - target: aarch64-apple-darwin
-            os: macos-latest
-            builder: cargo
-            deployment_target: "11.0"
-    env:
-      MACOSX_DEPLOYMENT_TARGET: ${{ matrix.deployment_target }}
+          - target: bun-linux-x64
+            asset: x86_64-unknown-linux-gnu
+          - target: bun-linux-arm64
+            asset: aarch64-unknown-linux-gnu
+          - target: bun-darwin-arm64
+            asset: aarch64-apple-darwin
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: oven-sh/setup-bun@v2
         with:
-          targets: ${{ matrix.target }}
+          bun-version: 1.4.2
 
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ${{ matrix.target }}
-
-      - name: Read version from Cargo.toml
+      - name: Read version from ts/package.json
         id: version
         shell: bash
         run: |
-          version="$(cargo metadata --no-deps --format-version 1 \
-            | python3 -c 'import json, sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+          version="$(node -p "require('./ts/package.json').version")"
           if [[ "${GITHUB_REF}" == refs/tags/* && "${GITHUB_REF#refs/tags/}" != "v${version}" ]]; then
-            echo "::error::tag ${GITHUB_REF#refs/tags/} does not match Cargo.toml version ${version}"
+            echo "::error::tag ${GITHUB_REF#refs/tags/} does not match ts/package.json version ${version}"
             exit 1
           fi
           echo "version=${version}" >> "$GITHUB_OUTPUT"
 
-      - uses: taiki-e/install-action@v2
-        if: matrix.builder == 'cross'
-        with:
-          tool: cross
-
-      - name: Build
+      - name: Build and package
         shell: bash
+        working-directory: ts
         run: |
-          if [[ "${{ matrix.builder }}" == "cross" ]]; then
-            cross build --locked --release --target "${{ matrix.target }}"
-          else
-            cargo build --locked --release --target "${{ matrix.target }}"
-          fi
-
-      - name: Package
-        shell: bash
-        run: |
+          cp ../ui/index.html src/ui.html.txt
+          bun install --frozen-lockfile
+          bun test
+          bun build --compile --minify --target=${{ matrix.target }} \
+            src/main.ts --outfile "../dist/lightflow"
           version="${{ steps.version.outputs.version }}"
-          target="${{ matrix.target }}"
-          asset="lightflow-${version}-${target}.tar.gz"
-          staging="$(mktemp -d)"
-          cp "target/${target}/release/lightflow" "${staging}/lightflow"
-          chmod +x "${staging}/lightflow"
-          tar -C "${staging}" -czf "${asset}" lightflow
-          tar -tzf "${asset}"
+          asset="lightflow-${version}-${{ matrix.asset }}.tar.gz"
+          mkdir -p ../release
+          cp ../dist/lightflow ../release/lightflow
+          chmod +x ../release/lightflow
+          tar -C ../release -czf "../release/${asset}" lightflow
+          tar -tzf "../release/${asset}"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: lightflow-${{ matrix.target }}
-          path: lightflow-*.tar.gz
+          name: lightflow-${{ matrix.asset }}
+          path: release/lightflow-*.tar.gz
           if-no-files-found: error
 
   release:
@@ -101,7 +76,7 @@ jobs:
     needs: build
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -119,8 +94,5 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/*.tar.gz
+            dist/lightflow-*.tar.gz
             dist/SHA256SUMS
-          generate_release_notes: true
-          fail_on_unmatched_files: true
-          draft: false
