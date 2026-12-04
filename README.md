@@ -9,6 +9,9 @@ There is no scheduler service, no model runtime, and no push transport. The
 daemon is one foreground process, the UI is one embedded HTML file, and
 anything that reacts to changes does so by polling.
 
+> New in 0.5.0: fixed-count `loop` nodes and `agent` modes `board` / `subagent`.
+> See the [Loop and Agent Board guide](docs/loop-and-board.md).
+
 ## Requirements
 
 - Bun 1.4 or newer to build from source (prebuilt binaries need no runtime)

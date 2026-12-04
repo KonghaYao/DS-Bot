@@ -111,7 +111,9 @@ sudo mv lightflow /usr/local/bin/        # 或放到 ~/.local/bin/
 lightflow --version
 ```
 
-> 插件要求 **Lightflow 0.5.0 或更新**（0.5.0 是 TypeScript 版本，包含 loop）。
+> 插件要求 **Lightflow 0.5.0 或更新**（0.5.0 是 TypeScript 版本，包含 loop 和 Agent board 模式）。
+>
+> Loop 与 Board 的完整用法见 [docs/loop-and-board.md](docs/loop-and-board.md)。
 
 ---
 
