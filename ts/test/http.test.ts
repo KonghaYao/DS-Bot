@@ -69,6 +69,22 @@ describe('http', () => {
     expect(completed.status).toBe(200);
     expect(completed.body.node_status).toBe('succeeded');
 
+    const retried = await json(`/api/tasks/${taskId}/complete`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: 'approve', summary: 'ok', content: 'note body' }),
+    });
+    expect(retried.status).toBe(200);
+    expect(retried.body.idempotent).toBe(true);
+
+    const conflicting = await json(`/api/tasks/${taskId}/complete`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ decision: 'approve', summary: 'ok', content: 'different' }),
+    });
+    expect(conflicting.status).toBe(409);
+    expect(conflicting.body.error.code).toBe('task_not_waiting');
+
     const run = await json(`/api/runs/${runId}`);
     expect(run.body.nodes.find((node: any) => node.node_id === 'draft').content).toBe('note body');
     expect(run.body.status).toBe('running');

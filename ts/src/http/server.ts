@@ -220,7 +220,7 @@ function apiError(error: unknown): Response {
   }
   if (isAppError(error)) {
     const status = error.code === 'not_found' ? 404
-      : error.code === 'validation_error' ? 400
+      : error.code === 'validation_error' || error.code === 'payload_too_large' ? 400
         : error.code === 'task_not_waiting' || error.code === 'task_not_assignable' ? 409
           : 500;
     if (status === 500) {
