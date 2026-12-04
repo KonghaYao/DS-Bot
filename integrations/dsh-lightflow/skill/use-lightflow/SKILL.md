@@ -32,6 +32,33 @@ lightflow_run_start(workflow, input)
 
 工作流模板见 [references/workflow-template.yaml](references/workflow-template.yaml)。
 
+### Loop
+
+固定次数的重复体用 `loop` 节点折叠：
+
+```yaml
+- id: improve
+  type: loop
+  iterations: 3
+  needs: [draft]
+  body:
+    - id: critique
+      type: agent
+      ...
+    - id: revise
+      type: agent
+      needs: [critique]
+      ...
+```
+
+- `iterations` 1..100，`body` 非空；body 内节点只能依赖同一 body 的节点，body 根节点在 loop 的 `needs` 之后启动。
+- 每轮 body 跑完才进入下一轮；上一轮的 sink 会成为下一轮根节点的 upstream，所以可以在 `upstream` 里读上一轮结果。
+- 同一轮内用 `needs` 表达顺序；loop 节点本身只是完成标记，不产生 agent task。
+- 面板把 loop 画成一张带 `×N` 的折叠卡片；body 的 agent task 仍会在 `lightflow_task_list` 里逐轮出现。
+
+模板见 [references/loop-template.yaml](references/loop-template.yaml)。
+
+
 ## 2. 派发循环
 
 轮询 `lightflow_task_list(run_id)`。对每个 waiting task：
@@ -75,4 +102,5 @@ lightflow_run_start(workflow, input)
 
 - [references/worker-prompt.md](references/worker-prompt.md) — 发给 herdr worker 的短 prompt 模板
 - [references/workflow-template.yaml](references/workflow-template.yaml) — 带 content 和依赖的最小 workflow
+- [references/loop-template.yaml](references/loop-template.yaml) — 固定次数 loop 的 YAML 模板
 - `INSTALL.md` (repo) — 安装 Lightflow CLI 和 DSH 插件

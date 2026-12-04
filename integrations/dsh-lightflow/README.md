@@ -19,7 +19,7 @@ and enable the bundle in **Plugins**. A local checkout can also be installed by
 choosing the `integrations/dsh-lightflow` directory. The bundle inserts a
 `lightflow` plugin row; no build step or npm dependency is required.
 
-The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.3.0`)
+The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.4.0`)
 and is discovered from the config, `LIGHTFLOW_BIN`, common install locations,
 or `PATH`. See [`INSTALL.md`](../../INSTALL.md).
 
@@ -54,7 +54,7 @@ The bundle is written in TypeScript under `src/` and compiled to `build/`:
 | `binary` | `LIGHTFLOW_BIN`, common install locations (`~/.local/bin`, mise shims, Cargo, Homebrew, `/usr/local/bin`), then `lightflow` on `PATH` |
 | `dataDir` | `LIGHTFLOW_HOME`, then `~/.lightflow` |
 
-`binary` must point at a Lightflow 0.3.0 or newer executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
+`binary` must point at a Lightflow 0.4.0 or newer executable. Set `dataDir` to isolate workflows and runs; the first workflow/run/task call auto-starts a detached daemon for that directory, and the daemon stays up until `lightflow --data-dir <dir> stop`.
 
 ## Use
 
@@ -64,7 +64,7 @@ Start with `lightflow_workflow_define` (YAML), then `lightflow_run_start`, then 
 
 In the DSH web GUI (where the `webServer` service exists), the bundle contributes a graph-first **Workflows** tab to the right sidebar. Open it from the nodes button in the conversation header, from the right sidebar's guide, or let it open itself once per Session.
 
-- **Graph** (default): pick a workflow and a run, then read the DAG top to bottom — node cards colored by the run's per-node status, Bézier edges with arrowheads drawn from every `needs` dependency, join nodes with several incoming edges, and click a node for a compact popover anchored beside it (type, status, needs, decision, summary, submitted text with a copy button, and a waiting hint for agent tasks). The popover floats over the canvas without shifting the graph, prefers the right side, flips left or drops below when space is tight, and closes on ×, the same node, an outside click, Escape, scrolling, zooming, or changing view/workflow/run, without swallowing the click that dismisses it.
+- **Graph** (default): pick a workflow and a run, then read the DAG top to bottom. A `loop` node is one collapsed card with `×N`; its body tasks still appear in `lightflow_task_list` per iteration. Node cards are colored by the run's per-node status, Bézier edges with arrowheads drawn from every `needs` dependency, join nodes with several incoming edges, and click a node for a compact popover anchored beside it (type, status, needs, decision, summary, submitted text with a copy button, and a waiting hint for agent tasks; a loop inspector also shows its iteration count). The popover floats over the canvas without shifting the graph, prefers the right side, flips left or drops below when space is tight, and closes on ×, the same node, an outside click, Escape, scrolling, zooming, or changing view/workflow/run, without swallowing the click that dismisses it.
 - **Runs**: the same tab behind the small `Graph | Runs` toggle, listing that workflow's runs with status, progress, and a waiting badge; clicking a row selects that run and shows it in the graph.
 
 Completed nodes that stored a free-form `content` body carry a tiny **TXT** chip on their card; selecting one shows a **Submitted text** block in the popover with a **Copy** button (which flips to **Copied**) and a code-font, pre-wrapped body capped at 200 px with its own scroll. Nodes without content render no block, and running or waiting nodes never have any.

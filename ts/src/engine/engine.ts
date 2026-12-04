@@ -9,6 +9,8 @@ import {
   contentHash,
   definitionFromJson,
   definitionToJson,
+  expandDefinition,
+  expandedNodeCount,
   parseDefinition,
   parseDurationMs,
   type FailurePolicy,
@@ -63,7 +65,7 @@ export class Engine {
     const definition = parseDefinition(yaml);
     const hash = contentHash(definition);
     const definitionJson = definitionToJson(definition);
-    const nodeCount = definition.nodes.length;
+    const nodeCount = expandedNodeCount(definition);
     const name = definition.name;
 
     const tx = this.db.transaction(() => {
@@ -117,6 +119,7 @@ export class Engine {
       }
 
       const definition = definitionFromJson(versionRow.definition_json);
+      const execution = expandDefinition(definition);
       const inputFields = definition.input?.fields ?? {};
       const inputErrors = validateValueSet(inputFields, request.input, 'input');
       if (inputErrors.length > 0) throw AppError.validation(inputErrors);
@@ -127,7 +130,7 @@ export class Engine {
         .query('INSERT INTO runs (id, workflow_name, workflow_version_id, workflow_version, input_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
         .run(id, workflow, versionRow.id, versionRow.version, toJsonString(request.input), 'running', now);
 
-      for (const node of definition.nodes) {
+      for (const node of execution.nodes) {
         const outputFields = node.output?.fields ?? {};
         this.db
           .query('INSERT INTO run_nodes (run_id, node_id, task_id, node_type, title, instructions, needs_json, join_mode, on_failure, output_fields_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
@@ -150,7 +153,7 @@ export class Engine {
       this.insertEvent(id, null, null, 'run_started', {
         workflow,
         version: versionRow.version,
-        node_count: definition.nodes.length,
+        node_count: execution.nodes.length,
       }, now);
       this.advanceRunTx(id, now);
       return id;
@@ -354,7 +357,7 @@ export class Engine {
     if (versionRow === null) {
       throw AppError.internal(`run \`${runId}\` references missing workflow version ${runRow.workflow_version_id}`);
     }
-    const definition = definitionFromJson(versionRow.definition_json);
+    const definition = expandDefinition(definitionFromJson(versionRow.definition_json));
 
     const nodeRows = this.db
       .query(

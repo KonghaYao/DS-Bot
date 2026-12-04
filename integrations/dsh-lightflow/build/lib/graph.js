@@ -167,6 +167,7 @@ function definitionOf(detail) {
         type: textOf(node?.type),
         title: textOf(node?.title),
         needs: stringList(node?.needs),
+        iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
     }));
     const policy = definition?.policy !== null && typeof definition?.policy === 'object' && !Array.isArray(definition.policy)
         ? definition.policy

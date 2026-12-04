@@ -96,11 +96,13 @@ window.__ModuleLoader__.load({
       'node.type.noop': 'NOOP',
       'node.type.join': 'JOIN',
       'node.type.delay': 'DELAY',
+      'node.type.loop': 'LOOP',
       'node.type.unknown': 'NODE',
       'inspector.type': 'Type',
       'inspector.status': 'Status',
       'inspector.needs': 'Needs',
       'inspector.decision': 'Decision',
+      'inspector.iterations': 'Iterations',
       'inspector.summary': 'Summary',
       'inspector.content': 'Submitted text',
       'inspector.copy': 'Copy',
@@ -168,11 +170,13 @@ window.__ModuleLoader__.load({
       'node.type.noop': 'NOOP',
       'node.type.join': 'JOIN',
       'node.type.delay': 'DELAY',
+      'node.type.loop': 'LOOP',
       'node.type.unknown': 'NODE',
       'inspector.type': '类型',
       'inspector.status': '状态',
       'inspector.needs': '依赖',
       'inspector.decision': '结论',
+      'inspector.iterations': '迭代次数',
       'inspector.summary': '摘要',
       'inspector.content': '提交的文本',
       'inspector.copy': '复制',
@@ -408,6 +412,11 @@ window.__ModuleLoader__.load({
         border: '0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, transparent)',
         background: 'color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent)',
       },
+      loopChip: {
+        flex: '0 0 auto', fontSize: 8.5, lineHeight: '12px', padding: '0 4px',
+        borderRadius: 999, color: 'var(--dsw-alias-label-tertiary)',
+        border: '0.5px solid var(--dsw-alias-border-l2)',
+      },
       txtChip: {
         fontSize: 8.5, fontWeight: 600, letterSpacing: 0.4, lineHeight: '12px',
         padding: '0 3px', borderRadius: 4, flex: '0 0 auto',
@@ -518,7 +527,7 @@ window.__ModuleLoader__.load({
     }
 
     function nodeTypeKey(type) {
-      return typeof type === 'string' && ['agent', 'noop', 'join', 'delay'].includes(type) ? type : 'unknown';
+      return typeof type === 'string' && ['agent', 'noop', 'join', 'delay', 'loop'].includes(type) ? type : 'unknown';
     }
 
     function toneFill(token, percent = 12) {
@@ -627,12 +636,14 @@ window.__ModuleLoader__.load({
           type: typeof node?.type === 'string' ? node.type : '',
           title: typeof node?.title === 'string' ? node.title : '',
           needs: stringList(node?.needs),
+          iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
         }))
         : runNodes.map((node) => ({
           id: typeof node?.node_id === 'string' ? node.node_id : '',
           type: typeof node?.type === 'string' ? node.type : '',
           title: typeof node?.title === 'string' ? node.title : '',
           needs: stringList(node?.needs),
+          iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
         }));
       const nodes = base
         .filter((node) => node.id !== '')
@@ -869,6 +880,7 @@ window.__ModuleLoader__.load({
         }),
         h('span', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 } },
           h('span', { style: S.typeBadge }, t(`node.type.${nodeTypeKey(node.type)}`)),
+          node.type === 'loop' && h('span', { style: S.loopChip }, `×${node.iterations ?? '?'}`),
           hasContent && h('span', { style: S.txtChip, title: t('inspector.content') }, t('inspector.txt')),
           h('span', {
             style: { ...S.nodeDot, background: tone, opacity: hasStatus ? 1 : 0.5 },
@@ -886,6 +898,7 @@ window.__ModuleLoader__.load({
         [t('inspector.type'), t(`node.type.${nodeTypeKey(node.type)}`)],
         [t('inspector.status'), status === null ? t('graph.nodeNoStatus') : t(`status.${statusKey(status)}`)],
         [t('inspector.needs'), node.needs.length > 0 ? node.needs.join(', ') : t('inspector.none')],
+        ...(node.type === 'loop' ? [[t('inspector.iterations'), String(node.iterations ?? '?')]] : []),
       ];
       if (node.decision !== null && node.decision !== undefined) {
         rows.push([t('inspector.decision'), String(node.decision)]);

@@ -2,7 +2,7 @@
 
 import type { Database } from 'bun:sqlite';
 
-import { definitionFromJson, findNode, type WorkflowDefinition } from '../model/definition.ts';
+import { definitionFromJson, expandDefinition, findNode, loopContext, type WorkflowDefinition } from '../model/definition.ts';
 import type { FieldSpec } from '../model/field.ts';
 import {
   parseNodeStatus,
@@ -169,6 +169,7 @@ export function getRun(db: Database, runId: string): RunDetail {
   if (row === null) throw AppError.notFound('run', runId);
 
   const definition = definitionFromJson(row.definition_json);
+  const execution = expandDefinition(definition);
   return {
     id: row.id,
     workflow: row.workflow_name,
@@ -181,7 +182,7 @@ export function getRun(db: Database, runId: string): RunDetail {
     input: JSON.parse(row.input_json) as unknown,
     definition,
     yaml: row.yaml,
-    nodes: loadRunNodes(db, runId, definition),
+    nodes: loadRunNodes(db, runId, execution),
     events: loadRunEvents(db, runId),
   };
 }
@@ -420,11 +421,12 @@ export function getTask(db: Database, taskId: string): TaskDetail {
     throw AppError.internal(`task \`${taskId}\` references missing workflow version ${String(row.workflow_version_id)}`);
   }
   const definition = definitionFromJson(versionRow.definition_json);
-  if (findNode(definition, nodeId) === undefined) {
+  const execution = expandDefinition(definition);
+  if (findNode(execution, nodeId) === undefined) {
     throw AppError.internal(`task \`${taskId}\` node \`${nodeId}\` is absent from the pinned definition`);
   }
 
-  const ancestors = transitiveAncestors(definition, nodeId);
+  const ancestors = transitiveAncestors(execution, nodeId);
   const nodeRows = db
     .query('SELECT node_id, node_type, status, decision, summary, content, output_json FROM run_nodes WHERE run_id = ?')
     .all(runId) as {
@@ -480,6 +482,7 @@ export function getTask(db: Database, taskId: string): TaskDetail {
     upstream,
     reply_spec: replySpecFor(outputFields),
     completion,
+    loop: loopContext(definition, nodeId),
   };
 }
 

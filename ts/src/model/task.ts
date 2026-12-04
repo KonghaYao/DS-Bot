@@ -101,6 +101,12 @@ export interface TaskCompletion {
   completed_at: string | null;
 }
 
+export interface TaskLoopContext {
+  node_id: string;
+  iteration: number;
+  iterations: number;
+}
+
 export interface TaskDetail {
   task_id: string;
   run_id: string;
@@ -116,6 +122,7 @@ export interface TaskDetail {
   upstream: Record<string, UpstreamNode>;
   reply_spec: ReplySpec;
   completion: TaskCompletion | null;
+  loop: TaskLoopContext | null;
 }
 
 export interface TaskFilter {

@@ -23,9 +23,9 @@ archive contains one executable named `lightflow`.
 
 | Asset | Platform |
 | --- | --- |
-| `lightflow-0.3.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
-| `lightflow-0.3.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
-| `lightflow-0.3.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
+| `lightflow-0.4.0-aarch64-apple-darwin.tar.gz` | macOS, Apple Silicon |
+| `lightflow-0.4.0-aarch64-unknown-linux-gnu.tar.gz` | Linux, arm64 |
+| `lightflow-0.4.0-x86_64-unknown-linux-gnu.tar.gz` | Linux, x86_64 |
 
 macOS prebuilt binaries are provided for Apple Silicon (arm64); Intel Macs can
 build from source with Bun.
@@ -35,7 +35,7 @@ build from source with Bun.
 mise installs the prebuilt binary from GitHub Releases:
 
 ```bash
-mise use -g github:KonghaYao/lightflow@0.3.0
+mise use -g github:KonghaYao/lightflow@0.4.0
 lightflow --version
 ```
 
@@ -43,7 +43,7 @@ Use the same version in a project `mise.toml`:
 
 ```toml
 [tools]
-lightflow = "github:KonghaYao/lightflow@0.3.0"
+lightflow = "github:KonghaYao/lightflow@0.4.0"
 ```
 
 The Linux assets are compiled with Bun's cross-compilation support and run on
@@ -55,7 +55,7 @@ Download the archive for the target and `SHA256SUMS` from the same release,
 verify the checksum, and unpack:
 
 ```bash
-VERSION=0.3.0
+VERSION=0.4.0
 TARGET=aarch64-apple-darwin
 BASE="https://github.com/KonghaYao/lightflow/releases/download/v${VERSION}"
 
@@ -422,6 +422,22 @@ nodes:
     title: Wait before release
     duration: 30s                   # required for delay: <integer><ms|s|m|h|d>
     needs: [merge]
+
+  - id: improve
+    type: loop
+    title: Improve in three passes
+    needs: [cooldown]
+    iterations: 3                   # required for loop: 1..100
+    body:                           # required, non-empty; body needs stay inside the body
+      - id: critique
+        type: agent
+        title: Critique
+        instructions: Find what still needs work; submit the critique in content.
+      - id: revise
+        type: agent
+        title: Revise
+        needs: [critique]
+        instructions: Revise using the same iteration's critique and the previous revision.
 ```
 
 Rules:
@@ -437,6 +453,14 @@ Rules:
 - `noop` and `join` nodes cannot carry `instructions`, `output`, `duration`,
   or `on_failure`; `delay` requires `duration`; `agent` requires
   `instructions` and cannot have `duration`.
+- `loop` requires `iterations` (1..100) and a non-empty `body`; body nodes
+  may depend only on body nodes, body roots run after the loop's `needs`, and
+  each iteration starts after the previous iteration's sink nodes finish.
+  Nested loops are rejected. A loop expands to ordinary nodes at run time:
+  `body[0].node` becomes `loop-id#1.node`, and each later iteration gets the
+  previous iteration's sink nodes as upstream, so `upstream` can be used to
+  carry state between iterations. The panel draws the loop as one collapsed
+  card with `×N`.
 - The run's pinned version snapshots the definition; later versions do not
   change an existing run.
 
@@ -638,6 +662,8 @@ is used.
   watching live node transitions in the Workflows panel.
 - `examples/content-demo.yaml` — two agent nodes that submit free-form text as
   node `content`, with the second reading the first through upstream results.
+- `examples/loop-demo.yaml` — a fixed-count loop that repeats a critique/revise
+  body three times.
 
 ## DeepSeek Harness plugin
 
@@ -669,7 +695,7 @@ The bundle is installed from this repository; no npm release is required.
 1. Install the CLI, for example with mise:
 
    ```bash
-   mise use -g github:KonghaYao/lightflow@0.3.0
+   mise use -g github:KonghaYao/lightflow@0.4.0
    ```
 
 2. In DSH open **Plugins → Add plugin** and paste:

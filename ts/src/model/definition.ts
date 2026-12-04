@@ -26,12 +26,14 @@ export const MAX_DESCRIPTION_LEN = 2000;
 export const MAX_INSTRUCTIONS_LEN = 200_000;
 export const MAX_WORKFLOW_NAME_LEN = 64;
 export const MAX_NODE_ID_LEN = 64;
+export const MAX_LOOP_ITERATIONS = 100;
+export const MAX_EXPANDED_NODES = 5000;
 
 export interface FieldSet {
   fields: FieldMap;
 }
 
-export type NodeType = 'agent' | 'noop' | 'join' | 'delay';
+export type NodeType = 'agent' | 'noop' | 'join' | 'delay' | 'loop';
 export type JoinMode = 'all' | 'any';
 export type FailurePolicy = 'fail_run' | 'continue';
 
@@ -50,6 +52,10 @@ export interface NodeDefinition {
   instructions?: string;
   output?: FieldSet;
   duration?: string;
+  /** Loop body, only for `type: loop`. */
+  body?: NodeDefinition[];
+  /** Fixed iteration count, only for `type: loop`. */
+  iterations?: number;
 }
 
 export interface WorkflowDefinition {
@@ -65,7 +71,7 @@ export function findNode(definition: WorkflowDefinition, id: string): NodeDefini
 }
 
 export function isNodeType(value: unknown): value is NodeType {
-  return value === 'agent' || value === 'noop' || value === 'join' || value === 'delay';
+  return value === 'agent' || value === 'noop' || value === 'join' || value === 'delay' || value === 'loop';
 }
 
 export function isJoinMode(value: unknown): value is JoinMode {
@@ -160,7 +166,7 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
   }
   rejectUnknown(
     value,
-    ['id', 'type', 'title', 'needs', 'join', 'on_failure', 'instructions', 'output', 'duration'],
+    ['id', 'type', 'title', 'needs', 'join', 'on_failure', 'instructions', 'output', 'duration', 'iterations', 'body'],
     path,
     errors,
   );
@@ -168,7 +174,7 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
   const id = readString(value.id, `${path}.id`, errors) ?? '';
   const type = isNodeType(value.type)
     ? value.type
-    : readEnum(value.type, ['agent', 'noop', 'join', 'delay'], `${path}.type`, errors) ?? 'noop';
+    : readEnum(value.type, ['agent', 'noop', 'join', 'delay', 'loop'], `${path}.type`, errors) ?? 'noop';
   const title = readString(value.title, `${path}.title`, errors) ?? '';
   const needs = readStringArray(value.needs, `${path}.needs`, errors);
   const join = value.join === undefined
@@ -188,6 +194,10 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
   const duration = value.duration === undefined
     ? undefined
     : readString(value.duration, `${path}.duration`, errors);
+  const iterations = value.iterations === undefined
+    ? undefined
+    : readPositiveInt(value.iterations, `${path}.iterations`, errors);
+  const body = value.body === undefined ? undefined : readNodes(value.body, `${path}.body`, errors) ?? undefined;
 
   return {
     id,
@@ -199,6 +209,8 @@ function readNode(value: unknown, path: string, errors: ValidationDetail[]): Nod
     ...(instructions === undefined ? {} : { instructions }),
     ...(output === undefined ? {} : { output }),
     ...(duration === undefined ? {} : { duration }),
+    ...(iterations === undefined ? {} : { iterations }),
+    ...(body === undefined ? {} : { body }),
   };
 }
 
@@ -274,6 +286,14 @@ function readStringArray(value: unknown, path: string, errors: ValidationDetail[
     }
     return item;
   });
+}
+
+function readPositiveInt(value: unknown, path: string, errors: ValidationDetail[]): number | undefined {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    errors.push({ path, message: 'expected a positive integer' });
+    return undefined;
+  }
+  return value;
 }
 
 function readEnum<T extends string>(
@@ -393,6 +413,13 @@ export function validateDefinition(definition: WorkflowDefinition): ValidationDe
 }
 
 function validateNodeShape(node: NodeDefinition, path: string, errors: ValidationDetail[]): void {
+  if (node.type === 'loop') {
+    validateLoopNode(node, path, errors);
+    return;
+  }
+  if (node.body !== undefined || node.iterations !== undefined) {
+    errors.push({ path: `${path}.body`, message: 'body and iterations are only allowed on loop nodes' });
+  }
   if (node.type === 'agent') {
     if (node.duration !== undefined) {
       errors.push({ path: `${path}.duration`, message: 'agent nodes cannot declare a duration' });
@@ -425,6 +452,94 @@ function validateNodeShape(node: NodeDefinition, path: string, errors: Validatio
       parseDurationMs(node.duration);
     } catch (error) {
       errors.push({ path: `${path}.duration`, message: (error as Error).message });
+    }
+  }
+}
+
+function validateLoopNode(node: NodeDefinition, path: string, errors: ValidationDetail[]): void {
+  for (const field of ['instructions', 'output', 'duration', 'join', 'on_failure'] as const) {
+    if (node[field] !== undefined) {
+      errors.push({ path: `${path}.${field}`, message: `${field} is not allowed on loop nodes` });
+    }
+  }
+
+  if (node.iterations === undefined) {
+    errors.push({ path: `${path}.iterations`, message: 'loop nodes require iterations' });
+  } else if (!Number.isInteger(node.iterations) || node.iterations < 1 || node.iterations > MAX_LOOP_ITERATIONS) {
+    errors.push({
+      path: `${path}.iterations`,
+      message: `iterations must be an integer between 1 and ${MAX_LOOP_ITERATIONS}`,
+    });
+  }
+
+  if (node.body === undefined || node.body.length === 0) {
+    errors.push({ path: `${path}.body`, message: 'loop nodes require a non-empty body' });
+    return;
+  }
+
+  const bodyIds = new Set<string>();
+  node.body.forEach((bodyNode, index) => {
+    const bodyPath = `${path}.body[${index}]`;
+    if (bodyNode.type === 'loop') {
+      errors.push({ path: `${bodyPath}.type`, message: 'nested loops are not supported' });
+      return;
+    }
+    if (bodyNode.id === node.id) {
+      errors.push({ path: `${bodyPath}.id`, message: 'body node id must differ from the loop id' });
+    }
+    if (bodyIds.has(bodyNode.id)) {
+      errors.push({ path: `${bodyPath}.id`, message: `duplicate body node id \`${bodyNode.id}\`` });
+    }
+    bodyIds.add(bodyNode.id);
+
+    if (!isValidNodeId(bodyNode.id)) {
+      errors.push({
+        path: `${bodyPath}.id`,
+        message: 'node id must match [A-Za-z0-9][A-Za-z0-9_-]{0,63}',
+      });
+    }
+    if (bodyNode.title.trim() === '') {
+      errors.push({ path: `${bodyPath}.title`, message: 'title must not be empty' });
+    }
+    if (charLength(bodyNode.title) > MAX_TITLE_LEN) {
+      errors.push({ path: `${bodyPath}.title`, message: `title must be at most ${MAX_TITLE_LEN} characters` });
+    }
+
+    const seenNeeds = new Set<string>();
+    bodyNode.needs.forEach((need, needIndex) => {
+      const needPath = `${bodyPath}.needs[${needIndex}]`;
+      if (need === bodyNode.id) {
+        errors.push({ path: needPath, message: 'node cannot depend on itself' });
+      } else if (!bodyIds.has(need) && !node.body!.some((candidate) => candidate.id === need)) {
+        errors.push({
+          path: needPath,
+          message: 'body node can only depend on nodes in the same loop body',
+        });
+      }
+      if (seenNeeds.has(need)) {
+        errors.push({ path: needPath, message: `duplicate dependency \`${need}\`` });
+      }
+      seenNeeds.add(need);
+    });
+
+    if (bodyNode.type === 'join' && bodyNode.needs.length < 2) {
+      errors.push({ path: `${bodyPath}.needs`, message: 'join nodes require at least 2 dependencies' });
+    }
+    validateNodeShape(bodyNode, bodyPath, errors);
+  });
+
+  const cycle = findCycleInNodes(node.body, `${path}.body`);
+  if (cycle !== null) {
+    errors.push({ path: cycle.path, message: `cycle detected: ${cycle.chain.join(' -> ')}` });
+  }
+
+  if (node.iterations !== undefined) {
+    const expanded = node.iterations * node.body.length + 1;
+    if (expanded > MAX_EXPANDED_NODES) {
+      errors.push({
+        path: `${path}.iterations`,
+        message: `loop expands to ${expanded} nodes; the limit is ${MAX_EXPANDED_NODES}`,
+      });
     }
   }
 }
@@ -497,15 +612,19 @@ export function parseDurationMs(raw: string): number {
 }
 
 function findCycle(definition: WorkflowDefinition): { path: string; chain: string[] } | null {
+  return findCycleInNodes(definition.nodes, 'nodes');
+}
+
+function findCycleInNodes(nodes: NodeDefinition[], pathPrefix: string): { path: string; chain: string[] } | null {
   const indexById = new Map<string, number>();
-  definition.nodes.forEach((node, index) => indexById.set(node.id, index));
-  const state = new Array<number>(definition.nodes.length).fill(0);
+  nodes.forEach((node, index) => indexById.set(node.id, index));
+  const state = new Array<number>(nodes.length).fill(0);
   const stack: number[] = [];
 
   const visit = (nodeIndex: number): { path: string; chain: string[] } | null => {
     state[nodeIndex] = 1;
     stack.push(nodeIndex);
-    const node = definition.nodes[nodeIndex]!;
+    const node = nodes[nodeIndex]!;
     for (let needIndex = 0; needIndex < node.needs.length; needIndex += 1) {
       const need = node.needs[needIndex]!;
       const target = indexById.get(need);
@@ -516,9 +635,9 @@ function findCycle(definition: WorkflowDefinition): { path: string; chain: strin
       } else if (state[target] === 1) {
         const start = stack.indexOf(target);
         if (start < 0) return null;
-        const chain = stack.slice(start).map((index) => definition.nodes[index]!.id);
-        chain.push(definition.nodes[target]!.id);
-        return { path: `nodes[${nodeIndex}].needs[${needIndex}]`, chain };
+        const chain = stack.slice(start).map((index) => nodes[index]!.id);
+        chain.push(nodes[target]!.id);
+        return { path: `${pathPrefix}[${nodeIndex}].needs[${needIndex}]`, chain };
       }
     }
     stack.pop();
@@ -526,7 +645,7 @@ function findCycle(definition: WorkflowDefinition): { path: string; chain: strin
     return null;
   };
 
-  for (let index = 0; index < definition.nodes.length; index += 1) {
+  for (let index = 0; index < nodes.length; index += 1) {
     if (state[index] === 0) {
       const found = visit(index);
       if (found !== null) return found;
@@ -538,18 +657,8 @@ function findCycle(definition: WorkflowDefinition): { path: string; chain: strin
 /** Canonical JSON used for hashing: fixed key order, sorted fields/nodes/needs. */
 export function canonicalJson(definition: WorkflowDefinition): string {
   const nodes = definition.nodes
-    .map((node) => ({
-      id: node.id,
-      type: node.type,
-      title: node.title,
-      needs: [...node.needs].sort(),
-      ...(node.join === undefined ? {} : { join: node.join }),
-      ...(node.on_failure === undefined ? {} : { on_failure: node.on_failure }),
-      ...(node.instructions === undefined ? {} : { instructions: node.instructions }),
-      ...(node.output === undefined ? {} : { output: canonicalFieldSet(node.output) }),
-      ...(node.duration === undefined ? {} : { duration: node.duration }),
-    }))
-    .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
+    .map(canonicalNode)
+    .sort((left, right) => String(left.id).localeCompare(String(right.id)));
 
   const canonical = {
     name: definition.name,
@@ -559,6 +668,32 @@ export function canonicalJson(definition: WorkflowDefinition): string {
     nodes,
   };
   return JSON.stringify(canonical);
+}
+
+function canonicalNode(node: NodeDefinition): Record<string, unknown> {
+  if (node.type === 'loop') {
+    return {
+      id: node.id,
+      type: node.type,
+      title: node.title,
+      needs: [...node.needs].sort(),
+      ...(node.iterations === undefined ? {} : { iterations: node.iterations }),
+      ...(node.body === undefined
+        ? {}
+        : { body: node.body.map(canonicalNode).sort((left, right) => String(left.id).localeCompare(String(right.id))) }),
+    };
+  }
+  return {
+    id: node.id,
+    type: node.type,
+    title: node.title,
+    needs: [...node.needs].sort(),
+    ...(node.join === undefined ? {} : { join: node.join }),
+    ...(node.on_failure === undefined ? {} : { on_failure: node.on_failure }),
+    ...(node.instructions === undefined ? {} : { instructions: node.instructions }),
+    ...(node.output === undefined ? {} : { output: canonicalFieldSet(node.output) }),
+    ...(node.duration === undefined ? {} : { duration: node.duration }),
+  };
 }
 
 function canonicalFieldSet(set: FieldSet): { fields: Record<string, unknown> } {
@@ -604,6 +739,92 @@ export function definitionFromJson(json: string): WorkflowDefinition {
     throw AppError.internal(`stored workflow definition is invalid: ${JSON.stringify(errors)}`);
   }
   return definition;
+}
+
+export interface LoopContext {
+  node_id: string;
+  iteration: number;
+  iterations: number;
+}
+
+/** Expand fixed-count loop nodes into ordinary DAG nodes. */
+export function expandDefinition(definition: WorkflowDefinition): WorkflowDefinition {
+  const nodes: NodeDefinition[] = [];
+
+  for (const node of definition.nodes) {
+    if (node.type !== 'loop') {
+      nodes.push(cloneNode(node));
+      continue;
+    }
+    const body = node.body ?? [];
+    const iterations = node.iterations ?? 0;
+    const sinks = bodySinks(body);
+    for (let iteration = 1; iteration <= iterations; iteration += 1) {
+      for (const bodyNode of body) {
+        const needs = bodyNode.needs.length > 0
+          ? bodyNode.needs.map((need) => syntheticNodeId(node.id, iteration, need))
+          : iteration === 1
+            ? [...node.needs]
+            : sinks.map((sink) => syntheticNodeId(node.id, iteration - 1, sink));
+        nodes.push({
+          ...cloneNode(bodyNode),
+          id: syntheticNodeId(node.id, iteration, bodyNode.id),
+          needs,
+        });
+      }
+    }
+    nodes.push({
+      id: node.id,
+      type: 'join',
+      title: node.title,
+      needs: sinks.map((sink) => syntheticNodeId(node.id, iterations, sink)),
+      join: 'all',
+    });
+  }
+
+  return {
+    ...definition,
+    nodes,
+  };
+}
+
+export function expandedNodeCount(definition: WorkflowDefinition): number {
+  return expandDefinition(definition).nodes.length;
+}
+
+export function syntheticNodeId(loopId: string, iteration: number, bodyId: string): string {
+  return `${loopId}#${iteration}.${bodyId}`;
+}
+
+export function parseLoopNodeId(id: string): { loop_id: string; iteration: number; body_id: string } | null {
+  const match = /^(.*)#(\d+)\.(.+)$/.exec(id);
+  if (match === null) return null;
+  const iteration = Number(match[2]);
+  if (!Number.isSafeInteger(iteration) || iteration < 1) return null;
+  return { loop_id: match[1]!, iteration, body_id: match[3]! };
+}
+
+export function loopContext(definition: WorkflowDefinition, nodeId: string): LoopContext | null {
+  const parsed = parseLoopNodeId(nodeId);
+  if (parsed === null) return null;
+  const loop = definition.nodes.find((node) => node.id === parsed.loop_id && node.type === 'loop');
+  if (loop === undefined) return null;
+  return { node_id: parsed.loop_id, iteration: parsed.iteration, iterations: loop.iterations ?? 0 };
+}
+
+function bodySinks(body: NodeDefinition[]): string[] {
+  const needed = new Set<string>();
+  for (const node of body) for (const need of node.needs) needed.add(need);
+  return body.filter((node) => !needed.has(node.id)).map((node) => node.id);
+}
+
+function cloneNode(node: NodeDefinition): NodeDefinition {
+  return {
+    ...node,
+    needs: [...node.needs],
+    ...(node.output === undefined ? {} : { output: { fields: { ...node.output.fields } } }),
+    ...(node.body === undefined ? {} : { body: node.body.map(cloneNode) }),
+  };
 }
 
 function charLength(value: string): number {
