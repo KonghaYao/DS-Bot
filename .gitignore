@@ -3,3 +3,5 @@
 /.claude/
 .DS_Store
 *.log
+/ts/node_modules/
+/ts/dist/
