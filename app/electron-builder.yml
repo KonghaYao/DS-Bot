@@ -20,6 +20,8 @@ asarUnpack:
   - node_modules/ds-bot/office.js
   # Bots and local agent CLIs read bundled skill files and references from disk on demand.
   - node_modules/ds-bot/src/host/skills/**
+  # The use-lightflow workflow skill and its references, read the same way.
+  - node_modules/@konghaoyao/dsh-lightflow/skill/**
   # Automatic unpacking misses versioned Linux libraries such as libvips-cpp.so.8.18.7.
   - node_modules/@img/sharp*/**
   # The signed "DSH Computer Use" helper and the Cua Driver binaries are programs;
