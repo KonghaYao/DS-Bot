@@ -32,6 +32,7 @@
     "./web-search": "./web-search.js",
     "./web-fetch": "./web-fetch.js",
     "./code-mode": "./code-mode.js",
+    "./lightflow": "./src/lightflow/index.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -45,6 +46,7 @@
     "src/client/inks.js",
     "src/shared/",
     "src/office/",
+    "src/lightflow/",
     "client.js",
     "link.js",
     "office.js",

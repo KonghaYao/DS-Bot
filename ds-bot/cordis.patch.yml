@@ -14,6 +14,16 @@
     # and an isolated browser fallback for WAF-protected or JS-rendered pages.
     - id: web-fetch-auto
       name: ds-bot/web-fetch
+    # Lightflow's workflow tools: nine lightflow_* tools, the use-lightflow skill and the
+    # /lightflow/summary and /lightflow/graph routes, all driving the local `lightflow`
+    # CLI. Copied from lightflow/integrations/dsh-lightflow so the profile mounts one
+    # bundle (see MERGE_PLAN.md). `binary` and `dataDir` stay empty: the CLI is found
+    # through LIGHTFLOW_BIN, common install paths and PATH, data through ~/.lightflow.
+    - id: lightflow
+      name: ds-bot/lightflow
+      config:
+        binary: ''
+        dataDir: ''
 
 # A config override replaces the whole entry config, so searchProvider and
 # fetchProvider are both stated. A profile patch that names another

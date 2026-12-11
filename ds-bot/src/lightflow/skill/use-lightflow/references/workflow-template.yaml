@@ -1,0 +1,40 @@
+name: herdr-dispatch
+description: Two dependent agent tasks dispatched to herdr workers, with free-form content.
+
+policy:
+  join: all
+  on_failure: fail_run
+
+input:
+  fields:
+    topic:
+      type: string
+      required: true
+      description: Subject for the note.
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: draft
+    type: agent
+    title: Draft the note
+    needs: [start]
+    instructions: |
+      Write a short note (2-4 sentences) about the run input `topic`.
+      Put the note in `content` and give a one-line summary.
+      No structured output is required.
+
+  - id: review
+    type: agent
+    title: Review the note
+    needs: [draft]
+    instructions: |
+      Read `upstream.draft.content` from the task detail. Write a short review
+      (one strength, one improvement) and put it in `content`.
+
+  - id: finish
+    type: noop
+    title: Done
+    needs: [review]
