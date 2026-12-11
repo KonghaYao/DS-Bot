@@ -256,6 +256,27 @@ the Server only, ws (MIT, Copyright (c) 2011 Einar Otto Stangvik, (c) 2013
 Arnout Kazemier and contributors, (c) 2016 Luigi Pinca and contributors).
 
 ==============================================================================
+Lightflow (merged into this repository)
+==============================================================================
+
+lightflow/ is the Lightflow project, merged here with its history by git
+subtree at KonghaYao/lightflow commit 82604fdcb (tag v0.5.0, 2026-12-04),
+from https://github.com/KonghaYao/lightflow.
+
+Copyright 2026 KonghaYao, licensed under the Apache License, Version 2.0 (see
+lightflow/LICENSE).
+
+The source repository carried no LICENSE file at merge time. This license was
+granted by the copyright owner, KonghaYao, when the project was merged into
+DS Bot; it does not claim that the upstream repository already shipped an
+Apache-2.0 license file.
+
+Lightflow's engine (lightflow/ts) is Bun-only and does not run inside the DS
+Bot process: the DSH plugin in lightflow/integrations/dsh-lightflow calls the
+external `lightflow` command, whose releases are published at
+https://github.com/KonghaYao/lightflow/releases.
+
+==============================================================================
 Projects that gave us ideas (no code copied)
 ==============================================================================
 
