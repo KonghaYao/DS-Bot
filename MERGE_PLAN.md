@@ -3,15 +3,16 @@
 - 日期：2026-12-11
 - 状态：阶段 2 已执行，合入 fork（KonghaYao/DS-Bot）的 `dev`；不向上游 Fei-Craft/DS-Bot 发 PR，`main` 未动
 - 基线 commit：`dev` = `cf2a01917`；lightflow 并入的是 `82604fdcb`（tag `v0.5.0`）
-- 拍板记录：Chief 定案 **1A / 2A / 3A / 4A**（结论见 §10）
+- 拍板记录：Chief 定案 **1A / 2A / 3A / 4A**（结论见 §10）；**1A 已被 §11 的 1B（单 bundle 内嵌）取代**，以 §11 为准
 
-## 1. 结论
+## 1. 结论（当前形态，见 §11）
 
-**单仓库、两个包、app 层挂载。**
+**单仓库、单 bundle：profile 只挂 `ds-bot`，lightflow 的 9 个工具、技能与两条路由由它提供。**
 
-- `lightflow/` 用 `git subtree`（不 squash）原样并入 DS-Bot 根目录，保留 20 个提交的完整历史；内部结构一字未改，后续 `git subtree pull` 可直接跟进上游。
-- lightflow 的 DSH 插件包 `@konghaoyao/dsh-lightflow@0.9.0` **原样**作为第二个 bundle，由桌面 app 的 profile 挂载（`app/src/profile.mjs` 的 `BUNDLES`）。
-- `ds-bot/` 包**零改动**：`exports` / `files` / `inject` / `cordis.patch.yml` / `client.js` 全部未动。npm 安装 DS Bot 插件的用户不会被迫带上 lightflow。
+- `lightflow/` 用 `git subtree`（不 squash）并入 DS Bot 根目录，保留 20 个提交的完整历史，作为源码与历史留存。
+- lightflow 的 host 侧能力已复制进 `ds-bot/src/lightflow/`，由 `ds-bot/cordis.patch.yml` 以 `id: lightflow` / `name: ds-bot/lightflow` 挂载；app 的 `BUNDLES` 只剩 `ds-bot`。
+- `lightflow/` 不再作为 bundle 挂载，app 也不再依赖 `@konghaoyao/dsh-lightflow`。
+- 下节 §2 起的清单描述的是 1A 阶段的落地，其中「app 层挂载」已被 §11 取代。
 
 ## 2. 实际落地清单
 
@@ -160,9 +161,11 @@ git subtree pull --prefix=lightflow lightflow main
 
 ### 10.1 采纳的方案（Chief 定案 1A / 2A / 3A / 4A）
 
+> 1A 已被 §11 的 1B 取代；下表保留当时的决策记录。2A / 3A / 4A 仍然有效。
+
 | 编号 | 决定 |
 | --- | --- |
-| 1A | 挂载层走 **app 层**：lightflow 作为并列 bundle 进 `app` 的 `BUNDLES`；`ds-bot` 包的 `inject` / `exports` / `cordis.patch.yml` 零改动 |
+| 1A（已取代） | 挂载层走 **app 层**：lightflow 作为并列 bundle 进 `app` 的 `BUNDLES`；`ds-bot` 包的 `inject` / `exports` / `cordis.patch.yml` 零改动 |
 | 2A | **只并入源码 + 运行时外部 `lightflow` CLI（0.5.0）**：不 vendor 分平台二进制，不把 Bun 引擎接进 Node/Electron |
 | 3A | **本期只落工具 + 技能 + 两条同源路由**：Workflows 面板另开分支 |
 | 4A | **补 Apache-2.0 + NOTICE**：版权人 KonghaYao 本次授予，NOTICE 写明源仓库无 LICENSE |
@@ -208,3 +211,73 @@ git subtree pull --prefix=lightflow lightflow main
 - **Workflows 面板未并入**：`src/client.ts` 1731 行，需要 DSH 的 `sidebarRightTabs` / `sidebarRight` 服务，而桌面端兼容桥（`app/ui/src/dsh-client-bridge.js`）只提供 `slots` / `locale` / `connection` / `remote` / `theme` / `layout`。桌面端因此只有宿主能力（9 工具、技能、2 条路由），面板静默不激活、不报错。移植需另开分支搬到 `app/ui` 右栏（`RIGHT_PANE_TAB_SLOT` 已在），约 1.4k 行并过 UI 架构守卫。
 - 外部 `lightflow` CLI 未内置；未安装时工具给出安装提示（含上游 0.9.0 插件自带的旧版本号字样）。
 - 分平台二进制分发、引擎测试并入主 CI 之外的更严格矩阵，均未做。
+
+## 11. 追加决定：改走 1B，单 bundle 内嵌（取代 1A）
+
+用户要求「本地 dsbot 包含 lightflow，只有一个 plugin」，因此不再让 profile 挂两个 bundle。
+
+### 11.1 形态
+
+- profile 的 `BUNDLES` 只有 `@deepseek-ai/dsh-base` → `dsbot-engine` → 语音输入 → `ds-bot`；`lightflow/` 不再是 bundle，app 也不再依赖 `@konghaoyao/dsh-lightflow`。
+- lightflow 的 host 侧能力复制进 `ds-bot/src/lightflow/`，由 ds-bot 自己的 bundle patch 挂载：
+  ```yaml
+  - id: lightflow
+    name: ds-bot/lightflow
+    config:
+      binary: ''
+      dataDir: ''
+  ```
+- 入口经 `ds-bot/package.json` 的 `exports["./lightflow"] = "./src/lightflow/index.js"` 暴露，`files` 增 `src/lightflow/`；`inject` 仍是 row 自己的 `['tools','webServer','skills']`，ds-bot 主插件的 inject 不变。
+- `lightflow/` 目录保留（源码、上游历史、示例、文档），只作为来源与参考，不再参与运行时挂载。
+
+### 11.2 复制的文件与必要的三处偏差
+
+从 `lightflow/integrations/dsh-lightflow/build/` 逐字节复制，目标保持「包的根」对应 `ds-bot/src/lightflow/`：
+
+```
+ds-bot/src/lightflow/index.js          ← build/index.js
+ds-bot/src/lightflow/lib/*.js          ← build/lib/*.js
+ds-bot/src/lightflow/skill/use-lightflow/**  ← skill/use-lightflow/**
+```
+
+必要偏差（否则在 ds-bot 里跑不起来或被 lint 拦下），其余字节一致：
+
+1. `lib/skill.js`：`SKILL_DIR` 由 `join(HERE, '..', '..', 'skill', …)` 改为 `join(HERE, '..', 'skill', …)`。原来 `lib` 之上有 `build/` 一层，现在直接是 `src/lightflow/`。
+2. `index.js` 与 `lib/graph.js`：`catch (_invalidUrl)` / `catch (_unknownRun)` 改成可选 catch 绑定 `catch {}`；ds-bot 的 oxlint 把未使用的 catch 形参当 error（lightflow 自己的 lint 没这条）。
+3. 无其它改动：`build/client.js`（面板）、`locale/`、`icon.svg` 未复制——面板本期不做（3A），也不再有 client bundle 需要加载。
+
+### 11.3 app 侧
+
+- `app/src/profile.mjs`：`BUNDLES` 去掉 `'@konghaoyao/dsh-lightflow'`，注释改为「ds-bot 的 bundle patch 顺带挂载 lightflow」。
+- `app/package.json` / `app/package-lock.json`：删除 `@konghaoyao/dsh-lightflow` 依赖。
+- `app/electron-builder.yml`：技能解包路径改为 `node_modules/ds-bot/src/lightflow/skill/**`。
+
+### 11.4 证据（本机实跑）
+
+| 项 | 结果 |
+| --- | --- |
+| `ds-bot`: `npm run build` | exit 0 |
+| `ds-bot`: `npm run lint` | `Found 229 warnings and 0 errors.`（1209 文件） |
+| `ds-bot`: `npm test` | `tests 10142 / pass 10122 / fail 12 / skipped 8`（10139 旧测试 + 新增 3 个） |
+| 失败集合 | 基线 11 项 + `prev_day survives restart across midnight …`；该文件隔离重跑 `28 pass / 0 fail`，属既有负载敏感 flake，无新增稳定失败 |
+| 新回归测试 `ds-bot/test/lightflow-plugin.test.js` | 3 pass / 0 fail：9 个工具 + 2 条路由 + `use-lightflow` 技能；`SKILL_PATH` 存在；没有 skills 服务的宿主也能挂上工具 |
+| `npm pack --dry-run` | 355 个文件，其中 `src/lightflow/` 13 个（入口 + 4 个 lib + 8 个 skill 文件） |
+| 单包冒烟（`import('ds-bot/lightflow')`，从 app 的 `node_modules/ds-bot` 解析） | name/inject 正确，9 工具 / 2 路由 / skill 注册；真实 CLI（隔离 `LIGHTFLOW_HOME` + 端口 18790）：define v1 → run → task_list → task_show → complete → run `succeeded`；临时 daemon 已停、目录已删 |
+| `app`: `npm ci` | exit 0，`node_modules/@konghaoyao` 不再存在 |
+| `app`: `npm run build` | exit 0，`✓ built in 737ms` |
+
+### 11.5 维护方式
+
+lightflow 上游更新后，重新同步到 ds-bot：
+
+```sh
+git subtree pull --prefix=lightflow lightflow main
+cd lightflow/ts && bun install --frozen-lockfile
+cd ../integrations/dsh-lightflow && npm run build
+cp build/index.js ../../ds-bot/src/lightflow/index.js
+cp build/lib/*.js ../../ds-bot/src/lightflow/lib/
+cp -R skill/. ../../ds-bot/src/lightflow/skill/
+# 然后重新应用 §11.2 的三处偏差，并跑 ds-bot 的 build / lint / lightflow-plugin 测试
+```
+
+面板（Workflows）仍按 3A 未做：桌面端需要 `sidebarRightTabs` / `sidebarRight` 服务，另开分支移植到 `app/ui` 右栏。
