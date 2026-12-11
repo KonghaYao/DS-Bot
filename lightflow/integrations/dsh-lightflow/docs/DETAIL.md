@@ -168,7 +168,7 @@ Tool invocations run synchronously with a 60-second timeout and a 10 MiB stdout 
 
 ## Install
 
-1. Open **Plugins > Add plugin** and paste `github:KonghaYao/lightflow#path:/integrations/dsh-lightflow` (web profiles can use `dsh plugin --profile web add`), or choose a local `integrations/dsh-lightflow` directory.
+1. Open **Plugins > Add plugin** and paste `github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow` (web profiles can use `dsh plugin --profile web add`), or choose a local `lightflow/integrations/dsh-lightflow` directory.
 2. Confirm the `lightflow` bundle and its `lightflow` plugin row appear, then enable it if it is not enabled.
 3. Run `lightflow_workflow_list` once; an empty list confirms the binary path and data directory work. The first call auto-starts the daemon.
 

@@ -38,7 +38,7 @@ DSH 桌面版：
 2. 重新 Add 同一个 Git spec：
 
    ```text
-   github:KonghaYao/lightflow#path:/integrations/dsh-lightflow
+   github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow
    ```
 
 3. 确认 `@konghaoyao/dsh-lightflow` 是 **0.9.0**，并且 bundle 和 `lightflow` 行都启用
@@ -48,7 +48,7 @@ CLI/Web profile：
 
 ```bash
 dsh plugin --profile web add \
-  'github:KonghaYao/lightflow#path:/integrations/dsh-lightflow'
+  'github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow'
 ```
 
 然后调用一次 `lightflow_workflow_list`。如果工具不可用，先看 [INSTALL.md 的排错一节](../INSTALL.md)。

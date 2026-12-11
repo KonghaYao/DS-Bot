@@ -42,10 +42,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/KonghaYao/lightflow.git",
-    "directory": "integrations/dsh-lightflow"
+    "url": "https://github.com/KonghaYao/DS-Bot.git",
+    "directory": "lightflow/integrations/dsh-lightflow"
   },
-  "homepage": "https://github.com/KonghaYao/lightflow/tree/main/integrations/dsh-lightflow",
+  "homepage": "https://github.com/KonghaYao/DS-Bot/tree/dev/lightflow/integrations/dsh-lightflow",
   "scripts": {
     "build": "../../ts/node_modules/.bin/tsc -p tsconfig.json",
     "typecheck": "../../ts/node_modules/.bin/tsc -p tsconfig.json --noEmit"

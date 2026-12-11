@@ -712,15 +712,15 @@ The bundle is installed from this repository; no npm release is required.
 2. In DSH open **Plugins → Add plugin** and paste:
 
    ```text
-   github:KonghaYao/lightflow#path:/integrations/dsh-lightflow
+   github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow
    ```
 
 3. Enable the `@konghaoyao/dsh-lightflow` bundle and its `lightflow` row.
 
 For a web/custom CLI profile, use
-`dsh plugin --profile web add 'github:KonghaYao/lightflow#path:/integrations/dsh-lightflow'`
+`dsh plugin --profile web add 'github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow'`
 and enable the bundle in **Plugins**. A local checkout can be installed by
-choosing its `integrations/dsh-lightflow` directory instead.
+choosing its `lightflow/integrations/dsh-lightflow` directory instead.
 
 The plugin resolves `binary` from its config, `LIGHTFLOW_BIN`, common install
 locations (`~/.local/bin`, mise shims, Cargo, Homebrew, `/usr/local/bin`), and

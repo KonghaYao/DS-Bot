@@ -10,13 +10,13 @@ From DSH, open **Plugins > Add plugin** and paste the Git spec for this
 subdirectory:
 
 ```text
-github:KonghaYao/lightflow#path:/integrations/dsh-lightflow
+github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow
 ```
 
 For a web/custom CLI profile, run
-`dsh plugin --profile web add 'github:KonghaYao/lightflow#path:/integrations/dsh-lightflow'`
+`dsh plugin --profile web add 'github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow'`
 and enable the bundle in **Plugins**. A local checkout can also be installed by
-choosing the `integrations/dsh-lightflow` directory. The bundle inserts a
+choosing the `lightflow/integrations/dsh-lightflow` directory. The bundle inserts a
 `lightflow` plugin row; no build step or npm dependency is required.
 
 The CLI must be installed separately (`mise use -g github:KonghaYao/lightflow@0.5.0`)

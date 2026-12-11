@@ -26,7 +26,7 @@
 
 1. 装 CLI：`mise use -g github:KonghaYao/lightflow@0.5.0`
 2. DSH **Plugins → Add plugin**：
-   `github:KonghaYao/lightflow#path:/integrations/dsh-lightflow`
+   `github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow`
 3. 启用 `@konghaoyao/dsh-lightflow`，刷新页面
 4. `hc ls` 找一个空闲 herdr agent，然后说：
    “用 use-lightflow，把任务派给 t1q”
@@ -132,18 +132,18 @@ lightflow --version
 3. 粘贴 Git spec：
 
    ```text
-   github:KonghaYao/lightflow#path:/integrations/dsh-lightflow
+   github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow
    ```
 
 4. 安装完成后确认 **`@konghaoyao/dsh-lightflow`** 和它的 `lightflow` row 都是启用状态
 
-> `#path:/integrations/dsh-lightflow` 不能少：插件是这个 monorepo 的子目录，不是仓库根。
+> `#path:/lightflow/integrations/dsh-lightflow` 不能少：插件是仓库里的子目录，不是仓库根。
 
 ### CLI / Web profile
 
 ```bash
 dsh plugin --profile web add \
-  'github:KonghaYao/lightflow#path:/integrations/dsh-lightflow'
+  'github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow'
 ```
 
 然后在 **Plugins** 里启用 `@konghaoyao/dsh-lightflow` bundle。
@@ -151,8 +151,8 @@ dsh plugin --profile web add \
 ### 本地开发（可选）
 
 ```bash
-git clone https://github.com/KonghaYao/lightflow.git
-cd lightflow/ts
+git clone https://github.com/KonghaYao/DS-Bot.git
+cd DS-Bot/lightflow/ts
 bun install
 bun run build
 # 产物：ts/dist/lightflow
@@ -345,9 +345,9 @@ lightflow_workflow_define(yaml=skill 里的 references/workflow-template.yaml)
 
 **插件安装失败 / 无法访问 GitHub**
 
-- 确认能 `git ls-remote https://github.com/KonghaYao/lightflow.git`
-- 公司网络/代理下，改用本地 clone + 选择 `integrations/dsh-lightflow` 目录
-- spec 必须是 `github:KonghaYao/lightflow#path:/integrations/dsh-lightflow`
+- 确认能 `git ls-remote https://github.com/KonghaYao/DS-Bot.git`
+- 公司网络/代理下，改用本地 clone + 选择 `lightflow/integrations/dsh-lightflow` 目录
+- spec 必须是 `github:KonghaYao/DS-Bot#path:/lightflow/integrations/dsh-lightflow`
 
 **插件装了但工具不可用**
 
