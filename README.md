@@ -130,6 +130,10 @@ Connect coding-agent CLIs already installed on your computer (Claude Code, Codex
 
 Because it uses the CLI's own tools, shared capabilities and connectors in DS Bot are not passed into it, and switching between model and local-agent modes starts a fresh conversation part. Only CLIs that reject MCP servers altogether run without team tools. Note that Cursor CLI saves the last chosen model as its own global default (`~/.cursor`); keep **CLI default** if you do not want to change your terminal default.
 
+### Workflows (Lightflow)
+
+DS Bot bundles Lightflow's workflow tools: define a YAML DAG, start a run, and let Bots pick up the node tasks it hands out. The tools call the local `lightflow` command, so the machine needs one: `mise use -g github:KonghaYao/lightflow@0.5.0`, a release binary, or `LIGHTFLOW_BIN`. A missing command fails the tool call with that hint. Lightflow itself lives in `lightflow/` (see `lightflow/README.md`); DS Bot's own desktop interface has no Workflows panel yet.
+
 ### Browser
 
 Each bot has its own isolated browser with separate logins, and in the desktop app can import cookies and supported `localStorage` from files or local browsers (including Chrome/Edge, Safari, Brave, Arc, Firefox and Zen). For interactive browsing, set `browserPlugin` to `refs`, `script` or `task` in the DSH profile and restart DS Bot; **Settings → Tools → Browser** explains setup and manages per-site action grants. Posting, uploading, downloading and deleting require approval unless preauthorized; logins, CAPTCHAs and payments hand control back to you.
