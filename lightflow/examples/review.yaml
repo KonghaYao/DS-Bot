@@ -1,0 +1,77 @@
+name: review-pr
+description: Review a pull request before merge
+
+policy:
+  join: all
+  on_failure: fail_run
+
+input:
+  fields:
+    repo:
+      type: string
+      required: true
+      description: "owner/name"
+    pr:
+      type: integer
+      required: true
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: review-api
+    type: agent
+    title: Review API changes
+    instructions: |
+      Inspect the API diff for the pull request, then approve or reject.
+      Report a risk level and, optionally, a list of findings.
+    needs: [start]
+    output:
+      fields:
+        risk:
+          type: string
+          required: true
+          enum: [low, medium, high]
+        findings:
+          type: array
+          required: false
+
+  - id: review-ui
+    type: agent
+    title: Review UI changes
+    instructions: |
+      Inspect the UI diff for the pull request, then approve or reject.
+      Report a risk level and explain anything that needs a follow-up.
+    needs: [start]
+    output:
+      fields:
+        risk:
+          type: string
+          required: true
+          enum: [low, medium, high]
+
+  - id: merge
+    type: join
+    title: Both reviews approved
+    needs: [review-api, review-ui]
+
+  - id: signoff
+    type: agent
+    title: Final sign-off
+    instructions: |
+      Summarize the upstream reviews for the pull request and give the final
+      release decision.
+    needs: [merge]
+    output:
+      fields:
+        verdict:
+          type: string
+          required: true
+          enum: [ship, hold]
+
+  - id: cooldown
+    type: delay
+    title: Wait before release
+    duration: 30s
+    needs: [signoff]

@@ -1,0 +1,46 @@
+name: loop-demo
+description: Iterate a critique and revise stage three times, then finish.
+
+policy:
+  join: all
+  on_failure: fail_run
+
+input:
+  fields:
+    topic:
+      type: string
+      required: true
+      description: Subject for the iterative notes.
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: improve
+    type: loop
+    title: Critique and revise
+    needs: [start]
+    iterations: 3
+    body:
+      - id: critique
+        type: agent
+        title: Critique the current note
+        instructions: |
+          Read the run input `topic` and the upstream results. In iteration 1,
+          find the weak points of the topic. In later iterations, review the
+          previous iteration's `content` and point out what still needs work.
+          Submit the critique in `content`; no structured output is required.
+      - id: revise
+        type: agent
+        title: Revise the note
+        needs: [critique]
+        instructions: |
+          Read the critique in the same iteration and the previous iteration's
+          revision when present. Produce a better note in `content`, keeping it
+          short enough to review in the next iteration.
+
+  - id: finish
+    type: noop
+    title: Done
+    needs: [improve]

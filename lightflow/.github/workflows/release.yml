@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: bun-linux-x64
+            asset: x86_64-unknown-linux-gnu
+          - target: bun-linux-arm64
+            asset: aarch64-unknown-linux-gnu
+          - target: bun-darwin-arm64
+            asset: aarch64-apple-darwin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.2
+
+      - name: Read version from ts/package.json
+        id: version
+        shell: bash
+        run: |
+          version="$(node -p "require('./ts/package.json').version")"
+          if [[ "${GITHUB_REF}" == refs/tags/* && "${GITHUB_REF#refs/tags/}" != "v${version}" ]]; then
+            echo "::error::tag ${GITHUB_REF#refs/tags/} does not match ts/package.json version ${version}"
+            exit 1
+          fi
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+      - name: Build and package
+        shell: bash
+        working-directory: ts
+        run: |
+          cp ../ui/index.html src/ui.html.txt
+          bun install --frozen-lockfile
+          bun test
+          bun build --compile --minify --target=${{ matrix.target }} \
+            src/main.ts --outfile "../dist/lightflow"
+          version="${{ steps.version.outputs.version }}"
+          asset="lightflow-${version}-${{ matrix.asset }}.tar.gz"
+          mkdir -p ../release
+          cp ../dist/lightflow ../release/lightflow
+          chmod +x ../release/lightflow
+          tar -C ../release -czf "../release/${asset}" lightflow
+          tar -tzf "../release/${asset}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lightflow-${{ matrix.asset }}
+          path: release/lightflow-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    name: release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum lightflow-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/lightflow-*.tar.gz
+            dist/SHA256SUMS

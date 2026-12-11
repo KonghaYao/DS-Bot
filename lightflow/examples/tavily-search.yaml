@@ -1,0 +1,252 @@
+name: tavily-research
+description: Run a Tavily web search, extract the strongest sources, and produce a cited research brief.
+
+input:
+  fields:
+    query:
+      type: string
+      required: true
+      description: Research question or search query.
+    max_results:
+      type: integer
+      required: false
+      description: "Number of search results to keep, 1-10; defaults to 5."
+
+policy:
+  join: all
+  on_failure: fail_run
+
+nodes:
+  - id: start
+    type: noop
+    title: Start
+
+  - id: search-broad
+    type: agent
+    title: Broad Tavily search
+    needs: [start]
+    output:
+      fields:
+        results:
+          type: array
+          required: true
+        query:
+          type: string
+          required: true
+    instructions: |
+      Read this run's input from the task detail. It contains `query` and an
+      optional `max_results` (integer, 1-10; use 5 when it is absent). Keep results
+      to at most `max_results`.
+
+      Run a broad Tavily web search with the bundled helper from the repository
+      root:
+
+        node scripts/tavily.mjs search "<query>" --max-results <n> --depth basic
+
+      If the helper is unavailable, make the equivalent request directly:
+
+        curl -sS -X POST https://tavily.claude-code-best.win/search \
+          -H 'Content-Type: application/json' \
+          -d '{"query":"<query>","search_depth":"basic","max_results":<n>,"include_answer":false}'
+
+      The response has a `results` array. Keep the top results in relevance
+      order, and trim each result's `content` to at most 400 characters.
+
+      Decision and summary: only approve this task after the search call has
+      actually succeeded and you have received results. If the search fails,
+      times out, or returns no usable results, reject the task and say so in the
+      summary. Write a short summary of what was searched and how many results
+      were kept. Never invent results.
+
+      Complete with exactly this JSON object (all top-level fields typed as
+      declared; `score` is a number and `content` is the trimmed text):
+
+        {
+          "results": [
+            {
+              "title": "Result title",
+              "url": "https://example.com/page",
+              "content": "Trimmed snippet, <= 400 characters",
+              "score": 0.9
+            }
+          ],
+          "query": "the query you searched"
+        }
+
+  - id: search-deep
+    type: agent
+    title: Deep Tavily search with answer
+    needs: [start]
+    output:
+      fields:
+        results:
+          type: array
+          required: true
+        answer:
+          type: string
+          required: false
+    instructions: |
+      Read this run's input from the task detail. It contains `query` and an
+      optional `max_results` (integer, 1-10; use 5 when it is absent). For this
+      deep pass use at most 3 results: `min(3, max_results)`.
+
+      Run an advanced Tavily search that also asks for a generated answer, from
+      the repository root:
+
+        node scripts/tavily.mjs search "<query>" --max-results <k> --depth advanced --answer
+
+      If the helper is unavailable, make the equivalent request directly:
+
+        curl -sS -X POST https://tavily.claude-code-best.win/search \
+          -H 'Content-Type: application/json' \
+          -d '{"query":"<query>","search_depth":"advanced","max_results":<k>,"include_answer":true}'
+
+      The response has a `results` array and may have an `answer` string. Keep
+      the results in relevance order and trim each `content` to at most 400
+      characters. Use the returned `answer` verbatim when it is present; do not
+      fabricate one.
+
+      Decision and summary: only approve this task after the search call has
+      actually succeeded. If it fails, times out, or returns no usable results,
+      reject the task and explain why in the summary. Write a short summary of
+      what was searched, how many results were kept, and whether a generated
+      answer was returned.
+
+      Complete with exactly this JSON object. `results` is required; `answer`
+      is optional (omit it, or include the returned string):
+
+        {
+          "results": [
+            {
+              "title": "Result title",
+              "url": "https://example.com/page",
+              "content": "Trimmed snippet, <= 400 characters",
+              "score": 0.9
+            }
+          ],
+          "answer": "Tavily's generated answer, when present"
+        }
+
+  - id: collect
+    type: join
+    title: Both searches returned
+    needs: [search-broad, search-deep]
+
+  - id: extract
+    type: agent
+    title: Extract top sources
+    needs: [collect]
+    output:
+      fields:
+        sources:
+          type: array
+          required: true
+        skipped:
+          type: array
+          required: false
+    instructions: |
+      Read the upstream outputs in this task detail: `search-broad.results`,
+      `search-deep.results`, and `search-deep.answer` (when present), plus the
+      run input `query`.
+
+      Choose up to 3 distinct, most relevant URLs for the query (deduplicate by
+      URL, ignore empty or obviously irrelevant pages, and prefer authoritative
+      sources that the two searches agree on).
+
+      Extract their full text with the helper from the repository root:
+
+        node scripts/tavily.mjs extract <url> [<url> ...]
+
+      If the helper is unavailable, make the equivalent request directly:
+
+        curl -sS -X POST https://tavily.claude-code-best.win/extract \
+          -H 'Content-Type: application/json' \
+          -d '{"urls":["<url>","<url>"]}'
+
+      The response has a `results` array with `url`, `title`, and `content`
+      (raw_content may also be present). Keep at most 2000 characters of
+      `content` per document; prefer `content`, falling back to `raw_content`
+      when `content` is missing.
+
+      Decision and summary: approve only once extraction has actually been
+      attempted and you have at least one usable document. If every extraction
+      failed, reject the task and explain which URLs failed in the summary. When
+      some URLs fail, still approve with the successful ones and list the
+      failures in `skipped`; summarize how many URLs you selected, how many
+      extracted, and how many were skipped.
+
+      Complete with exactly this JSON object. `sources` is required; `skipped`
+      is optional, an array of objects describing URLs that could not be
+      extracted:
+
+        {
+          "sources": [
+            {
+              "url": "https://example.com/page",
+              "title": "Source title",
+              "content": "Extracted text, <= 2000 characters"
+            }
+          ],
+          "skipped": [
+            {
+              "url": "https://example.com/failed",
+              "reason": "extraction failed"
+            }
+          ]
+        }
+
+  - id: synthesize
+    type: agent
+    title: Write the cited brief
+    needs: [extract]
+    output:
+      fields:
+        answer:
+          type: string
+          required: true
+        citations:
+          type: array
+          required: true
+        confidence:
+          type: string
+          required: true
+          enum: [low, medium, high]
+    instructions: |
+      Read the upstream outputs in this task detail: `search-broad.results`,
+      `search-deep.results`, `search-deep.answer` (when present), and
+      `extract.sources` / `extract.skipped` (when present), plus the run input
+      `query`.
+
+      Write a research brief that directly answers `query` in at most 400 words.
+      Base every claim on the upstream search results or extracted sources; do
+      not invent facts. Prefer the extracted source text when it is available,
+      and use `search-deep.answer` only as a lead to verify against sources.
+      Add inline numeric citations like [1] and [2] in the text, and list each
+      cited source in `citations` with a 1-based integer `index` that matches
+      the inline marker. Only cite URLs that actually appear upstream.
+
+      Decision and summary: approve only after the brief is written and every
+      inline citation has a matching entry in `citations`. Reject if the
+      upstream material is unusable; do not approve a brief built from invented
+      sources. Summarize the brief's main conclusion and how many sources it
+      cites.
+
+      Complete with exactly this JSON object; all three fields are required and
+      `confidence` must be one of `low`, `medium`, or `high`:
+
+        {
+          "answer": "The research brief in <= 400 words, with inline [1] citations.",
+          "citations": [
+            {
+              "index": 1,
+              "url": "https://example.com/page",
+              "title": "Source title"
+            }
+          ],
+          "confidence": "medium"
+        }
+
+  - id: finish
+    type: noop
+    title: Done
+    needs: [synthesize]

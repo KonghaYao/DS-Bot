@@ -1,0 +1,22 @@
+{
+  "name": "lightflow-ts",
+  "version": "0.5.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run src/main.ts",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun run sync-ui && bun build --compile --minify src/main.ts --outfile dist/lightflow",
+    "sync-ui": "cp ../ui/index.html src/ui.html.txt"
+  },
+  "dependencies": {
+    "commander": "^15.1.0",
+    "uuid": "^14.0.3",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2"
+  }
+}

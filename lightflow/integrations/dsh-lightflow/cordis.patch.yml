@@ -1,0 +1,6 @@
+- insert:
+    - id: lightflow
+      name: '@konghaoyao/dsh-lightflow'
+      config:
+        binary: ''
+        dataDir: ''
