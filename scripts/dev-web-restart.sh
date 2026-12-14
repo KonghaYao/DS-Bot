@@ -72,10 +72,25 @@ if [ -n "${URL:-}" ] && command -v open >/dev/null 2>&1; then
 else
   OPENED=0
 fi
+CHANGED=0
+[ -n "${BEFORE:-}" ] && [ "$BEFORE" != "$AFTER" ] && CHANGED=1
+NEW_HOST=$(lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -1)
+# One machine-readable line per restart, so the next turn can confirm the loop
+# without reading a token out of the log.
+{
+  echo "time=$(date '+%Y-%m-%dT%H:%M:%S%z')"
+  echo "port=$PORT"
+  echo "old_host=${HOST_PID:-none}"
+  echo "old_launcher=${LAUNCHER_PID:-none}"
+  echo "new_host=${NEW_HOST:-none}"
+  echo "url_changed=$CHANGED"
+  echo "browser_opened=$OPENED"
+} > "$DATA/restart-last.log"
+
 if [ "$OPENED" = 1 ]; then
   echo "up on port $PORT; opened the new launch URL in the browser"
-elif [ -n "${BEFORE:-}" ] && [ "$BEFORE" = "$AFTER" ]; then
-  echo "up on port $PORT; the launch URL is unchanged — reload the open tab"
-else
+elif [ "$CHANGED" = 1 ]; then
   echo "up on port $PORT; the launch URL changed — open it from $LOG"
+else
+  echo "up on port $PORT; the launch URL is unchanged — reload the open tab"
 fi
