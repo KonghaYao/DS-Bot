@@ -56506,7 +56506,7 @@ var import_react35 = require("react");
 init_i18n();
 var MenuCaret = () => (0, import_react35.createElement)("svg", { className: "bt-model-caret", width: 12, height: 12, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true }, (0, import_react35.createElement)("path", { d: "M5.5 8l4.5 4.5L14.5 8" }));
 var localModelLabel = (model) => model.id === "default" && isLocalRoute(model.ref) ? t("CLI default") : model.name;
-function useLocalAgents(wanted) {
+function useLocalAgents(wanted, source) {
   const [view, setView] = (0, import_react35.useState)(null);
   const [scanning, setScanning] = (0, import_react35.useState)(false);
   const genRef = (0, import_react35.useRef)(0);
@@ -56521,12 +56521,13 @@ function useLocalAgents(wanted) {
       if (genRef.current === mine) setScanning(false);
     });
   };
+  const reload = (0, import_react35.useCallback)(() => load("local-agents"), []);
   (0, import_react35.useEffect)(() => {
     if (wanted) void load("local-agents");
     return () => {
       genRef.current += 1;
     };
-  }, [wanted]);
+  }, [wanted, source]);
   const profiles = (view?.profiles ?? []).filter((profile) => profile.available !== false).map((profile) => ({
     route: profile.route,
     baseRoute: profile.baseRoute,
@@ -56547,6 +56548,7 @@ function useLocalAgents(wanted) {
     herdr: view === null ? [] : herdrAgentsOf(view),
     known: view !== null,
     scanning,
+    reload,
     refresh: () => load("local-agent-refresh")
   };
 }
@@ -57240,7 +57242,7 @@ function useModelPicker({ bot, roster, actions, run: run2, onPick, onPickEffort,
   const [opening, setOpening] = (0, import_react36.useState)(0);
   const [query, setQuery] = (0, import_react36.useState)("");
   const [tab, setTab] = (0, import_react36.useState)(() => herdr ? "herdr" : local ? "local" : "model");
-  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && (tab === "local" || tab === "herdr"));
+  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && (tab === "local" || tab === "herdr"), tab);
   const reasoning = useEfforts(served, withEfforts ? current2 : void 0, actions, opening);
   const picked = reasoning?.efforts?.some((effort) => effort.id === bot.effort) ? bot.effort : void 0;
   const currentEffort = picked ?? reasoning?.defaultEffort;
@@ -77840,6 +77842,7 @@ var CONNECTORS_PAGE_CSS = `
 var import_react74 = require("react");
 init_i18n();
 init_mentions();
+var HERDR_LIST_POLL_MS = 5e3;
 var pick = (list) => list[Math.floor(Math.random() * list.length)];
 var randomLook = (avoid = {}) => {
   const shapes = DEFAULT_SHAPES.filter((shape) => shape !== avoid.shape);
@@ -77868,7 +77871,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
   const fileRef = (0, import_react74.useRef)(null);
   const dialogRef = (0, import_react74.useRef)(null);
   const portalRef = inline ? void 0 : dialogRef;
-  const localAgents = useLocalAgents(mode === "local" || mode === "herdr");
+  const localAgents = useLocalAgents(mode === "local" || mode === "herdr", mode);
   const [reading, readModels] = useAgentModels(actions);
   const [role, setRole] = (0, import_react74.useState)("");
   const [instructions, setInstructions] = (0, import_react74.useState)("");
@@ -77915,7 +77918,10 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
     readModels(agent.route);
   };
   const switchMode = (next) => {
-    if (next === mode) return;
+    if (next === mode) {
+      if (next === "herdr") void localAgents.reload();
+      return;
+    }
     if (next !== "local") {
       setAgentModel("");
       setAgentEffort(void 0);
@@ -77924,6 +77930,13 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
     setMode(next);
   };
   const pickHerdrAgent = (agent) => setHerdrModel(`${agent.route}/default`);
+  (0, import_react74.useEffect)(() => {
+    if (mode !== "herdr") return void 0;
+    const timer3 = setInterval(() => {
+      void localAgents.reload();
+    }, HERDR_LIST_POLL_MS);
+    return () => clearInterval(timer3);
+  }, [mode, localAgents.reload]);
   const defaultInfo = defaultPreset(presets, dsBotDefault);
   const createPresetError = Boolean(presetError) || agentPreset === null && defaultInfo.error;
   const createPresetNote = presetError ? t("The preset list could not be loaded.") : pickedPreset === void 0 && inheritedPreset.pending ? t("Loading…") : agentPreset ? t("The Bot runs on the {name} agent preset.", { name: presetState(agentPreset, presets, dsBotDefault).name }) : defaultInfo.fallback || defaultInfo.error ? defaultInfo.description : t("The Bot runs on the default agent preset.");

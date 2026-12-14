@@ -1,6 +1,6 @@
 // Local agent discovery, CLI logos, CLI pickers and the engine-switch confirmation shared
 // by Create Bot, Bot details and Bot settings.
-import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
+import { createElement as h, Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import { agentAvatar, isHerdrRoute, isLocalRoute, routeOf } from './agent-routes.js'
 import { call } from './api.js'
 import { runModeNotes } from './bot-draft.js'
@@ -14,7 +14,7 @@ const localModelLabel = model => (model.id === 'default' && isLocalRoute(model.r
 
 // The CLIs found on this machine and the custom agents, read when the list is about to show.
 // Terminals attached from herdr come back in `herdr`, apart from the CLIs.
-export function useLocalAgents(wanted) {
+export function useLocalAgents(wanted, source) {
   const [view, setView] = useState(null)
   const [scanning, setScanning] = useState(false)
   const genRef = useRef(0)
@@ -26,10 +26,13 @@ export function useLocalAgents(wanted) {
       .catch(() => { if (genRef.current === mine) setView(prev => prev ?? { detected: [], profiles: [], custom: [] }) })
       .finally(() => { if (genRef.current === mine) setScanning(false) })
   }
+  // Switching column or tab rescans, so a terminal started since the last scan shows up
+  // without closing the form.
+  const reload = useCallback(() => load('local-agents'), [])
   useEffect(() => {
     if (wanted) void load('local-agents')
     return () => { genRef.current += 1 }
-  }, [wanted])
+  }, [wanted, source])
   const profiles = (view?.profiles ?? [])
     .filter(profile => profile.available !== false)
     .map(profile => ({
@@ -52,6 +55,7 @@ export function useLocalAgents(wanted) {
     herdr: view === null ? [] : herdrAgentsOf(view),
     known: view !== null,
     scanning,
+    reload,
     refresh: () => load('local-agent-refresh'),
   }
 }

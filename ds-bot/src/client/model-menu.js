@@ -318,7 +318,7 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
   const [opening, setOpening] = useState(0)
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState(() => (herdr ? 'herdr' : local ? 'local' : 'model'))
-  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && (tab === 'local' || tab === 'herdr'))
+  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && (tab === 'local' || tab === 'herdr'), tab)
   const reasoning = useEfforts(served, withEfforts ? current : undefined, actions, opening)
   // The level the Bot runs on: its pick when the model serves it, else the model's own.
   const picked = reasoning?.efforts?.some(effort => effort.id === bot.effort) ? bot.effort : undefined

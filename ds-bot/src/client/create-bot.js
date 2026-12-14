@@ -1,4 +1,4 @@
-import { createElement as h, useRef, useState } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
 import { BotMark } from './mark.js'
 import { CharacterGrid } from './bot-settings.js'
 import { AvatarLibraryPanel, avatarImage } from './avatar-library.js'
@@ -14,6 +14,8 @@ import { CliList, ReadingModels, RunModeSwitch, useLocalAgents } from './agent-c
 import { agentAvatar, modelsFor, routeOf } from './agent-routes.js'
 import { hostText, t } from './i18n.js'
 import { nameProblem } from '../shared/mentions.js'
+
+const HERDR_LIST_POLL_MS = 5000
 
 const pick = list => list[Math.floor(Math.random() * list.length)]
 const randomLook = (avoid = {}) => {
@@ -46,7 +48,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const fileRef = useRef(null)
   const dialogRef = useRef(null)
   const portalRef = inline ? undefined : dialogRef
-  const localAgents = useLocalAgents(mode === 'local' || mode === 'herdr')
+  const localAgents = useLocalAgents(mode === 'local' || mode === 'herdr', mode)
   const [reading, readModels] = useAgentModels(actions)
   const [role, setRole] = useState('')
   const [instructions, setInstructions] = useState('')
@@ -90,13 +92,19 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   // Each column owns its pick: leaving one drops its selection, so a CLI route can never be
   // submitted from the herdr column (or the reverse).
   const switchMode = (next) => {
-    if (next === mode) return
+    if (next === mode) { if (next === 'herdr') void localAgents.reload(); return }
     if (next !== 'local') { setAgentModel(''); setAgentEffort(undefined) }
     if (next !== 'herdr') setHerdrModel('')
     setMode(next)
   }
   // A terminal serves one model of its own: its route's default ref.
   const pickHerdrAgent = agent => setHerdrModel(`${agent.route}/default`)
+  // A terminal started while the form is open appears without closing and reopening it.
+  useEffect(() => {
+    if (mode !== 'herdr') return undefined
+    const timer = setInterval(() => { void localAgents.reload() }, HERDR_LIST_POLL_MS)
+    return () => clearInterval(timer)
+  }, [mode, localAgents.reload])
   const defaultInfo = defaultPreset(presets, dsBotDefault)
   const createPresetError = Boolean(presetError) || (agentPreset === null && defaultInfo.error)
   const createPresetNote = presetError
