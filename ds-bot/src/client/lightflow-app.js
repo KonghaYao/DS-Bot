@@ -74,6 +74,24 @@ export function workflowListOf(summary) {
     .filter(workflow => workflow.name !== '')
 }
 
+/**
+ * The prompt the Run button puts in the composer: the picked workflow by name, the
+ * version and node count the daemon reported, then how to drive the run.
+ */
+export function runPromptOf(workflow) {
+  const name = textOf(workflow?.name)
+  if (name === '') return ''
+  const version = Number(workflow?.latest_version)
+  const hasVersion = Number.isInteger(version) && version > 0
+  const nodes = countOf(workflow?.node_count)
+  let details = ''
+  if (hasVersion && nodes > 0) details = t('v{version}, {count} nodes', { version, count: nodes })
+  else if (hasVersion) details = `v${version}`
+  else if (nodes > 0) details = t('{count} nodes', { count: nodes })
+  const meta = details === '' ? '' : t(' ({meta})', { meta: details })
+  return t('Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.', { name, meta })
+}
+
 const createdOf = value => {
   const ms = Date.parse(textOf(value))
   return Number.isNaN(ms) ? null : ms
@@ -701,7 +719,7 @@ function Dag({ model, onOpen }) {
  * The tab body. `visible` is the chat map's own: polling stops while the map or the tab
  * leaves, and the whole view unmounts when the user switches to another tab.
  */
-export function LightflowView({ visible = true }) {
+export function LightflowView({ visible = true, onRun }) {
   const [summary, setSummary] = useState(null)
   const [summaryError, setSummaryError] = useState(null)
   const [selection, setSelection] = useState({ workflow: null, run: null })
@@ -811,11 +829,22 @@ export function LightflowView({ visible = true }) {
   }
   const currentWorkflow = workflows.find(workflow => workflow.name === selection.workflow) ?? null
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find(node => node.id === detailId) ?? null
+  const runWorkflow = () => {
+    const text = currentWorkflow === null ? '' : runPromptOf(currentWorkflow)
+    if (text !== '' && typeof onRun === 'function') onRun(text)
+  }
   return h('div', { className: 'bt-sapp bt-lf' },
     h('div', { className: 'bt-sapp-bar bt-lf-bar' },
       h('span', { className: 'bt-lf-daemon', title: summaryError ?? undefined },
         h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
         status === '' ? null : h('span', null, status)),
+      h('button', {
+        type: 'button',
+        className: 'bt-soft bt-soft-sm bt-lf-run',
+        'aria-label': t('Run'),
+        disabled: currentWorkflow === null || typeof onRun !== 'function',
+        onClick: runWorkflow,
+      }, t('Run')),
       h('button', {
         type: 'button',
         className: 'bt-icon-btn bt-lf-refresh',

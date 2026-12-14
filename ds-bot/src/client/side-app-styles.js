@@ -333,7 +333,8 @@ export const SIDE_APP_CSS = `
 .bt-lf-dot[data-tone=bad]{background:var(--bt-danger)}
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn)}
-.bt-lf-refresh{margin-left:auto;flex:none}
+.bt-lf-refresh{flex:none}
+.bt-lf-run{margin-left:auto;flex:none}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}
 .bt-lf-pick{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:32px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}

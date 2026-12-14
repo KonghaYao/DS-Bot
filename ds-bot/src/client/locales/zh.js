@@ -2,6 +2,9 @@
 
 export const ZH = {
   Run: '运行',
+  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': '运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。',
+  'v{version}, {count} nodes': 'v{version}，{count} 个节点',
+  ' ({meta})': '（{meta}）',
   Offline: '离线',
   Pending: '待处理',
   Succeeded: '成功',

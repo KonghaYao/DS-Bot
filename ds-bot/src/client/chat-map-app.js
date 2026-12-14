@@ -759,9 +759,10 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     }
   }, [activeSessionId, isGroup, room, actions, allNodes])
 
-  const insertDraft = useCallback((text) => {
+  const insertDraft = useCallback((text, options = {}) => {
     if (!text) return
     actions?.draftInsert?.(activeSessionId, text)
+    if (options.keepPanel) return
     if (typeof document !== 'undefined' && document.querySelector('.bt-panel[data-overlay]')) {
       actions?.closeOverlay?.()
     }
@@ -891,7 +892,10 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     // Main body
     tab === 'lightflow'
       ? h('div', { className: 'bt-cmap-lf' },
-          h(LightflowView, { visible: visible && tab === 'lightflow' }))
+          h(LightflowView, {
+            visible: visible && tab === 'lightflow',
+            onRun: text => insertDraft(text, { keepPanel: true }),
+          }))
       : state.loading && !map
       ? h('div', { className: 'bt-cmap-skel', 'aria-busy': true },
           h('div', { className: 'bt-cmap-skel-card' }),

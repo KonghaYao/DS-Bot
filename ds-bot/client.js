@@ -50,6 +50,9 @@ var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
       Run: "运行",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。",
+      "v{version}, {count} nodes": "v{version}，{count} 个节点",
+      " ({meta})": "（{meta}）",
       Offline: "离线",
       Pending: "待处理",
       Succeeded: "成功",
@@ -4268,6 +4271,9 @@ var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
       Run: "実行",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、lightflow_task_list をポーリングして、待機中のタスクをすべて完了させたうえで実行結果を報告してください。",
+      "v{version}, {count} nodes": "v{version}、{count} ノード",
+      " ({meta})": "（{meta}）",
       Offline: "オフライン",
       Pending: "未開始",
       Succeeded: "成功",
@@ -8919,6 +8925,9 @@ var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
       Run: "실행",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': 'Lightflow 워크플로 "{name}"{meta}를 실행하세요. lightflow_run_start로 시작하고, lightflow_task_list를 폴링하며, 대기 중인 작업을 모두 완료한 다음 실행 결과를 보고하세요.',
+      "v{version}, {count} nodes": "v{version}, {count}개 노드",
+      " ({meta})": " ({meta})",
       Offline: "오프라인",
       Pending: "대기",
       Succeeded: "성공",
@@ -13615,6 +13624,9 @@ var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
       Run: "Ejecución",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Ejecuta el flujo de trabajo de Lightflow «{name}»{meta}. Inícialo con lightflow_run_start, consulta lightflow_task_list en bucle, completa todas las tareas en espera y después informa del resultado de la ejecución.",
+      "v{version}, {count} nodes": "v{version}, {count} nodos",
+      " ({meta})": " ({meta})",
       Offline: "Sin conexión",
       Pending: "Pendiente",
       Succeeded: "Completado",
@@ -18311,6 +18323,9 @@ var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
       Run: "Exécution",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Exécute le workflow Lightflow « {name} »{meta}. Lance-le avec lightflow_run_start, interroge lightflow_task_list en boucle, termine toutes les tâches en attente, puis rends compte du résultat de l’exécution.",
+      "v{version}, {count} nodes": "v{version}, {count} nœuds",
+      " ({meta})": " ({meta})",
       Offline: "Hors ligne",
       Pending: "Non démarré",
       Succeeded: "Réussi",
@@ -22962,6 +22977,9 @@ var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
       Run: "Lauf",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start, frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.",
+      "v{version}, {count} nodes": "v{version}, {count} Knoten",
+      " ({meta})": " ({meta})",
       Offline: "Offline",
       Pending: "Ausstehend",
       Succeeded: "Erfolgreich",
@@ -100316,7 +100334,8 @@ var SIDE_APP_CSS = `
 .bt-lf-dot[data-tone=bad]{background:var(--bt-danger)}
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn)}
-.bt-lf-refresh{margin-left:auto;flex:none}
+.bt-lf-refresh{flex:none}
+.bt-lf-run{margin-left:auto;flex:none}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}
 .bt-lf-pick{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:32px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
@@ -106830,6 +106849,19 @@ function workflowListOf(summary) {
     run_counts: workflow?.run_counts ?? null
   })).filter((workflow) => workflow.name !== "");
 }
+function runPromptOf(workflow) {
+  const name = textOf2(workflow?.name);
+  if (name === "") return "";
+  const version2 = Number(workflow?.latest_version);
+  const hasVersion = Number.isInteger(version2) && version2 > 0;
+  const nodes = countOf(workflow?.node_count);
+  let details = "";
+  if (hasVersion && nodes > 0) details = t("v{version}, {count} nodes", { version: version2, count: nodes });
+  else if (hasVersion) details = `v${version2}`;
+  else if (nodes > 0) details = t("{count} nodes", { count: nodes });
+  const meta = details === "" ? "" : t(" ({meta})", { meta: details });
+  return t('Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.', { name, meta });
+}
 var createdOf = (value) => {
   const ms = Date.parse(textOf2(value));
   return Number.isNaN(ms) ? null : ms;
@@ -107474,7 +107506,7 @@ function Dag({ model, onOpen }) {
     )
   );
 }
-function LightflowView({ visible = true }) {
+function LightflowView({ visible = true, onRun }) {
   const [summary, setSummary] = (0, import_react133.useState)(null);
   const [summaryError, setSummaryError] = (0, import_react133.useState)(null);
   const [selection, setSelection] = (0, import_react133.useState)({ workflow: null, run: null });
@@ -107571,6 +107603,10 @@ function LightflowView({ visible = true }) {
   };
   const currentWorkflow = workflows.find((workflow) => workflow.name === selection.workflow) ?? null;
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find((node) => node.id === detailId) ?? null;
+  const runWorkflow = () => {
+    const text = currentWorkflow === null ? "" : runPromptOf(currentWorkflow);
+    if (text !== "" && typeof onRun === "function") onRun(text);
+  };
   return (0, import_react133.createElement)(
     "div",
     { className: "bt-sapp bt-lf" },
@@ -107583,6 +107619,13 @@ function LightflowView({ visible = true }) {
         (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
         status === "" ? null : (0, import_react133.createElement)("span", null, status)
       ),
+      (0, import_react133.createElement)("button", {
+        type: "button",
+        className: "bt-soft bt-soft-sm bt-lf-run",
+        "aria-label": t("Run"),
+        disabled: currentWorkflow === null || typeof onRun !== "function",
+        onClick: runWorkflow
+      }, t("Run")),
       (0, import_react133.createElement)("button", {
         type: "button",
         className: "bt-icon-btn bt-lf-refresh",
@@ -109655,9 +109698,10 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
       actions?.closeOverlay?.();
     }
   }, [activeSessionId, isGroup2, room2, actions, allNodes]);
-  const insertDraft = (0, import_react134.useCallback)((text) => {
+  const insertDraft = (0, import_react134.useCallback)((text, options = {}) => {
     if (!text) return;
     actions?.draftInsert?.(activeSessionId, text);
+    if (options.keepPanel) return;
     if (typeof document !== "undefined" && document.querySelector(".bt-panel[data-overlay]")) {
       actions?.closeOverlay?.();
     }
@@ -109792,7 +109836,10 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
     tab === "lightflow" ? (0, import_react134.createElement)(
       "div",
       { className: "bt-cmap-lf" },
-      (0, import_react134.createElement)(LightflowView, { visible: visible && tab === "lightflow" })
+      (0, import_react134.createElement)(LightflowView, {
+        visible: visible && tab === "lightflow",
+        onRun: (text) => insertDraft(text, { keepPanel: true })
+      })
     ) : state.loading && !map ? (0, import_react134.createElement)(
       "div",
       { className: "bt-cmap-skel", "aria-busy": true },

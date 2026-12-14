@@ -57,6 +57,27 @@ test('workflow rows keep the daemon order and drop nameless entries', () => {
   assert.equal(app.runTotalOf(undefined), 0)
 })
 
+test('the Run prompt names the workflow with the version and node count the daemon gave', () => {
+  const rows = app.workflowListOf({ workflows: [workflow] })
+  assert.equal(
+    app.runPromptOf(rows[0]),
+    'Run the Lightflow workflow "review-pr" (v3, 4 nodes). Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.',
+  )
+  assert.match(app.runPromptOf({ name: 'ship', latest_version: 2, node_count: 0 }), /"ship" \(v2\)\./)
+  assert.match(app.runPromptOf({ name: 'ship', latest_version: null, node_count: 5 }), /"ship" \(5 nodes\)\./)
+  // Whatever the daemon did not report is left out instead of printed as undefined.
+  assert.equal(
+    app.runPromptOf({ name: 'ship', latest_version: null, node_count: 0 }),
+    'Run the Lightflow workflow "ship". Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.',
+  )
+  for (const row of [{ name: 'a', latest_version: null }, { name: 'b', node_count: null }, { name: 'c', latest_version: '2', node_count: '5' }]) {
+    assert.doesNotMatch(app.runPromptOf(row), /undefined/)
+  }
+  assert.match(app.runPromptOf({ name: 'c', latest_version: '2', node_count: '5' }), /"c" \(v2, 5 nodes\)\./)
+  assert.equal(app.runPromptOf(null), '')
+  assert.equal(app.runPromptOf({ name: '' }), '')
+})
+
 test('a workflow lists its own runs newest first, capped, never a foreign run', () => {
   const runs = [
     { id: 'a', workflow: 'review-pr', status: 'succeeded', created_at: '2026-12-11T07:00:00Z' },
@@ -395,6 +416,10 @@ test('the panel body is the daemon row, then the workflow and run dropdown rows'
   assert.match(markup, /class="bt-lf-pickers"/)
   const picks = markup.match(/class="bt-lf-pick"/g) ?? []
   assert.equal(picks.length, 2)
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 2)
+  // The two dropdowns and the Run action stay disabled until a workflow is picked.
+  assert.match(markup, /class="bt-soft bt-soft-sm bt-lf-run"/)
+  assert.match(markup, /aria-label="Run"/)
+  assert.match(markup, /bt-lf-run"[^>]*>Run</)
+  assert.equal((markup.match(/disabled=""/g) ?? []).length, 3)
   assert.doesNotMatch(markup, /bt-lf-list|bt-lf-wf/)
 })

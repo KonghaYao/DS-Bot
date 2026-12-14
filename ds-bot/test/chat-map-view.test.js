@@ -106,7 +106,13 @@ const sandbox = {
   navigator: { onLine: true, clipboard: { writeText: async () => {} } },
   localStorage: { getItem: () => null, setItem() {} },
   fetch: async (url, init) => {
-    let key = String(url).split('/').pop()
+    const target = String(url)
+    // The Lightflow routes answer their snapshot; the team routes wrap it in a call result.
+    if (target.startsWith('/lightflow/')) {
+      const body = responses[target.split('?')[0]] ?? null
+      return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
+    }
+    let key = target.split('/').pop()
     try {
       const body = JSON.parse(init?.body ?? 'null')
       if (typeof body?.endpoint === 'string') key = body.endpoint
@@ -213,5 +219,61 @@ test('the Lightflow view stops polling when the chat map itself is hidden', () =
   const lightflow = nodes(view.tree, node => node.type === LightflowView)[0]
   assert.ok(lightflow)
   assert.equal(lightflow.props.visible, false)
+  view.unmount()
+})
+
+test('the Run prompt Lightflow hands up becomes a composer draft, not a send', () => {
+  responses = { 'chat-map-read': mapPayload }
+  const inserts = []
+  const sent = []
+  const closed = []
+  const view = mount(ChatMapView, {
+    ...props(),
+    actions: {
+      draftInsert: (...args) => inserts.push(args),
+      send: (...args) => sent.push(args),
+      closeOverlay: () => closed.push(1),
+    },
+  })
+  buttonByText(view.tree, 'Lightflow').props.onClick()
+  const lightflow = nodes(view.tree, node => node.type === LightflowView)[0]
+  assert.ok(lightflow, 'the chat map renders the Lightflow view')
+  // The chat map is an overlay panel on a narrow window; Run still keeps it open.
+  const query = documentStub.querySelector
+  documentStub.querySelector = selector => (selector === '.bt-panel[data-overlay]' ? {} : null)
+  try {
+    lightflow.props.onRun('Run the Lightflow workflow "review-pr" (v3, 4 nodes).')
+  } finally {
+    documentStub.querySelector = query
+  }
+  assert.deepEqual(inserts, [['s1', 'Run the Lightflow workflow "review-pr" (v3, 4 nodes).']])
+  assert.deepEqual(sent, [], 'the prompt is not sent')
+  assert.deepEqual(closed, [], 'the panel stays open')
+  view.unmount()
+})
+
+test('the Run button drafts the prompt of the workflow picked in the panel', async () => {
+  responses = {
+    '/lightflow/summary': {
+      running: true,
+      workflows: [{ name: 'review-pr', latest_version: 3, node_count: 4, run_counts: {} }],
+      runs: [],
+    },
+    '/lightflow/graph': {
+      workflow: { name: 'review-pr', latest_version: 3 },
+      definition: { nodes: [{ id: 'plan', type: 'agent', title: 'Plan', needs: [] }] },
+      run: null,
+    },
+  }
+  const prompts = []
+  const view = mount(LightflowView, { visible: true, onRun: text => prompts.push(text) })
+  await settle()
+  await settle()
+  const run = buttonByText(view.tree, 'Run')
+  assert.ok(run, 'the Lightflow bar shows a Run button')
+  assert.equal(run.props['aria-label'], 'Run')
+  assert.ok(!run.props.disabled, 'picking a workflow enables Run')
+  run.props.onClick()
+  assert.deepEqual(prompts, ['Run the Lightflow workflow "review-pr" (v3, 4 nodes). Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.'])
   view.unmount()
 })
