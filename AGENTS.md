@@ -44,6 +44,21 @@ dev/bench.sh smoke 3096 8796 stop
 
 A change is done when `npm test`, the `--check` and `npm run lint` pass; CI runs them for changes affecting `ds-bot/` (and always on `dev`/`main`). Run the smoke test as well for changes to `index.js` or `src/host/`, and `npm run test:browser` for changes to `src/host/browser/` (it drives a real Chromium; install it once with `npx playwright-core install --only-shell chromium`). Use a free port for each bench, and stop every bench and process that you started.
 
+## Local web development (self-bootstrap)
+
+This checkout is developed by running DS Bot's own web host, not the Electron app. Start it with:
+
+```sh
+node app/dev-web.mjs          # data under .local-data/, host on DS_BOT_PORT (default 56800)
+```
+
+The web UI is `app/ui/dist`, which Vite builds from `ds-bot/src/client` sources:
+
+- A change under `ds-bot/src/client` is visible only after `cd app && npm run build` (the generated `ds-bot/client.js` alone does not update the web UI).
+- A change under `ds-bot/index.js` or `ds-bot/src/host/` is loaded when the host starts.
+- Restart with `scripts/dev-web-restart.sh`. It stops the running launcher and host, starts a fresh detached one, and says whether the launch URL (in `.local-data/web.log`) changed. Perform this restart yourself; do not ask the user to restart DS Bot.
+- Verify in the browser at that URL, then commit the change to `dev` without pushing. Do not build or launch the Electron app to verify.
+
 ## Branches, pull requests and issues
 
 The full workflow is in [CONTRIBUTING.md](CONTRIBUTING.md#how-we-work). The parts that an agent must follow:
