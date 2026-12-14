@@ -39,7 +39,8 @@
 新文件 `ds-bot/src/host/local-agents/herdr.js`：
 
 - `HerdrEngine`（kind = `herdr`，`engines.js` 的 `KINDS` 增加一项）。一个 engine 实例对应一条 route，一个 DSH Session 对应 `HerdrSession`；`cliSessionId` 固定为终端地址，用作会话身份（见 §4 的重启行为）。
-- `open(dshSessionId, { system })`：`hc get` 校验地址存在、`state === 'live'`、foreground 不是 shell、`status` 可读，否则抛 `LOCAL_AGENT_EXIT`，错误里带地址。每一轮开始前和 `hc send --wait` 返回后都会再做同样的检查：终端可能在发现后被回收成 shell，不能只信 `hc ls` 的旧结论。`system`（Bot 的团队指令）暂存，**第一次 prompt 时拼在正文前**发送（herdr 没有 system-prompt 通道）；宿主机重启后会再发一次，属于已知取舍。
+- `open(dshSessionId, { system })`：`hc get` 校验地址存在、`state === 'live'`、foreground 不是 shell、`status` 可读，否则抛 `LOCAL_AGENT_EXIT`，错误里带地址。每一轮开始前和 `hc send --wait` 返回后都会再做同样的检查：终端可能在发现后被回收成 shell，不能只信 `hc ls` 的旧结论。
+- **`system`（Bot 的团队指令）不注入终端，engine 直接丢弃。** 取舍与依据：herdr 没有 system-prompt 通道，而这段文本是 DS Bot 自己的团队规则、工具说明和记忆，终端 agent 既没有这些工具也用不上这些规则；实测整段（约 1 万字符）被终端当成本轮请求读进去，还把真正的用户消息挤出粘贴预算（真机反馈：同一个 Bot 的多个 Session、宿主重启都会各注入一次，第 4 次收到同一大段）。不注入的代价是终端 agent 完全按它自己的指令行事，DS Bot 的团队指令与记忆更新对它不可见（`context-runtime.js` 仍声明 `instructionChannel: 'prompt'`，语义上应改成「不投递」，留作后续）；换来的是每轮只粘贴用户消息本身，不占预算、不会被误读。adapter 侧对应的「system 变化后在下一轮 prepend `Updated team instructions`」路径也跳过 herdr（`adapter.js` 一处分支），否则记忆一更新就会把整段 system 再贴进输入框。
 - `prompt(session, blocks)`：把文本块拼成一条消息，先读基线，再用 `hc send --json --wait --timeout <剩余秒数> -- <addr> <text>` 提交并阻塞等这一轮结束（§3）。若同一会话在运行中又来一条消息，则排进队列，等当前轮结束后作为同一轮的下一次 prompt 发出（可 steer=false，见 §6）。
 - `cancel(session)`：abort 掉正在阻塞的 `hc send --wait` 子进程，然后 `hc interrupt <addr>`，失败退回 `hc keys <addr> esc`；只按停止键，不 kill 终端。`abortSession/forget/close` 只停止等待，不碰终端。
 - `toolRunning()` 恒 `false`、`canSteer()` 恒 `false`、`forkSupported = false`、不实现 `compact/fork/steer/instruct`：不支持的能力按现有 adapter 的降级路径走（compaction 报 unsupported、fork 报 unsupported、第二条消息排队）。
@@ -94,7 +95,8 @@
 
 ## 6. 失败、取消与超时
 
-- 发送失败、`hc` 不可用、参数过长（>200KB）、JSON 解析失败：emit error，结束本轮，宿主不受影响。
+- 发送失败、`hc` 不可用、消息超过粘贴上限、JSON 解析失败：emit error，结束本轮，宿主不受影响。
+- 粘贴上限：终端把一次粘贴截断在 10000 字符，且只在屏幕上提示（「粘贴已截断至 10000 字符」），agent 会拿着半截任务照常作答。engine 在发送前检查 `HERDR_MAX_PROMPT_CHARS = 9000`（对 10000 的约 10% 余量，`HERDR_PASTE_LIMIT_CHARS` 记录真实上限），超过就直接抛 `LOCAL_AGENT_INVALID`，错误里写明这条消息多少字符、上限多少，**一条 `hc` 命令都不发**（连 open 之后的 `get`/`read` 都不做），绝不静默截断。
 - 终端消失（`hc get` 失败或 `state !== live`）：`LOCAL_AGENT_EXIT`，错误里带地址。
 - 用户停止：adapter 调 `cancel()` → abort 掉阻塞中的 `hc send --wait` 子进程 → `hc interrupt` → 失败退回 `esc`；DS Bot 立即停止等待，不 emit done/error 给已中止的轮次。终端里 agent 是否真的停下由她自己的停止键决定。
 - DS Bot 关闭会话（`abortSession`/`forget`）：只停止等待（含 kill 掉自己的 `hc send --wait` 子进程），绝不按键。

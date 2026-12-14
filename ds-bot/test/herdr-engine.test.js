@@ -13,14 +13,18 @@ import { build } from 'esbuild'
 import { Context } from '@deepseek-ai/cordis'
 import { LlmRuntime } from '@deepseek-ai/dsh-llm'
 import {
+  HERDR_MAX_PROMPT_CHARS,
+  HERDR_PASTE_LIMIT_CHARS,
   HerdrEngine,
   appendedScreenLines,
   cleanHerdrScreen,
   herdrRouteOf,
   parseHerdrTerminals,
+  promptTextOf,
   replyFromBaseline,
   scanHerdrTerminals,
 } from '../src/host/local-agents/herdr.js'
+import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
 import { KINDS, engineOf, isLocalAgentRoute } from '../src/host/local-agents/engines.js'
 import { findExecutable } from '../src/host/local-agents/discover.js'
 import { install } from '../src/host/local-agents/index.js'
@@ -318,20 +322,179 @@ test('a prompt is sent with send --wait, then the new screen becomes the reply',
   assert.equal(hc.calls().slice(sendAt + 1).filter(call => call[0] === 'get').length, 1)
 })
 
-test('the system instructions ride the first prompt once', async (t) => {
+test('the team system prompt never rides a prompt, on a new session or a reused one', async (t) => {
+  const system = 'You are the team helper.\n\n' + 'A team rule that belongs to DS Bot and its own tools.\n'.repeat(20)
+  assert.ok(system.length > 1_000, 'the block is the size that used to eat the paste budget')
+  const hc = await fakeHc(t, {
+    gets: {
+      t4: [
+        terminal('done', 1), terminal('done', 1), terminal('done', 2), // session s1
+        terminal('done', 2), terminal('done', 2), terminal('done', 3), // session s2
+      ],
+    },
+    reads: {
+      t4: [
+        { text: 'old\n' }, { text: 'old\n     │  ok\n' },
+        { text: 'old\n     │  ok\n' }, { text: 'old\n     │  ok\n     │  fine\n' },
+      ],
+    },
+    sends: {
+      t4: [
+        { ok: true, started: true, status: 'done', wait: { status: 'done', turn: 2 } },
+        { ok: true, started: true, status: 'done', wait: { status: 'done', turn: 3 } },
+      ],
+    },
+  })
+  const engine = makeEngine()
+  t.after(() => engine.close())
+  // Two DSH sessions on the same terminal: each one used to get the whole block.
+  const first = await engine.open('s1', { system })
+  await engine.prompt(first, [{ type: 'text', text: 'first' }])
+  await collect(first)
+  const second = await engine.open('s2', { system })
+  await engine.prompt(second, [{ type: 'text', text: 'second' }])
+  await collect(second)
+  const sends = hc.calls().filter(call => call[0] === 'send')
+  assert.equal(sends.length, 2)
+  assert.equal(sends[0].at(-1), 'first')
+  assert.equal(sends[1].at(-1), 'second')
+})
+
+test('a prompt over the paste limit is refused before anything is sent', async (t) => {
+  const hc = await fakeHc(t, {
+    gets: { t4: [terminal('done', 1)] },
+    reads: { t4: [{ text: 'old\n' }] },
+    sends: { t4: [] },
+  })
+  const engine = makeEngine()
+  t.after(() => engine.close())
+  const session = await engine.open('s1')
+  const tooLong = 'x'.repeat(HERDR_MAX_PROMPT_CHARS + 1)
+  await engine.prompt(session, [{ type: 'text', text: tooLong }])
+  const events = await collect(session)
+  const error = events.at(-1)
+  assert.equal(error.type, 'error')
+  assert.equal(error.error.code, 'LOCAL_AGENT_INVALID')
+  assert.match(error.error.message, /too long to paste into a Herdr terminal/)
+  assert.match(error.error.message, new RegExp(`${tooLong.length} characters`))
+  assert.match(error.error.message, new RegExp(`cut at ${HERDR_PASTE_LIMIT_CHARS}`))
+  assert.match(error.error.message, new RegExp(`at most ${HERDR_MAX_PROMPT_CHARS}`))
+  assert.match(error.error.message, /nothing was sent/)
+  // The refusal comes before the terminal is even read: no send, no get, no read.
+  assert.deepEqual(hc.calls().map(call => call[0]), ['get'])
+  assert.equal(session.state, 'idle')
+  assert.equal(session.events.length, 0)
+})
+
+test('a prompt exactly at the limit is still pasted whole', async (t) => {
   const hc = await fakeHc(t, {
     gets: { t4: [terminal('done', 1), terminal('done', 1), terminal('done', 2)] },
     reads: { t4: [{ text: 'old\n' }, { text: 'old\n     │  ok\n' }] },
     sends: { t4: [{ ok: true, started: true, status: 'done', wait: { status: 'done', turn: 2 } }] },
   })
-  const engine = makeEngine()
+  const engine = makeEngine('t4', { maxPromptChars: 40 })
   t.after(() => engine.close())
-  const session = await engine.open('s1', { system: 'You are the team helper.' })
-  await engine.prompt(session, [{ type: 'text', text: 'first' }])
-  await collect(session)
-  const sends = hc.calls().filter(call => call[0] === 'send')
-  assert.equal(sends.length, 1)
-  assert.match(sends[0].at(-1), /You are the team helper\.[\s\S]*first/)
+  const session = await engine.open('s1')
+  const atLimit = 'y'.repeat(40)
+  await engine.prompt(session, [{ type: 'text', text: atLimit }])
+  const events = await collect(session)
+  assert.equal(events.at(-1).type, 'done')
+  const send = hc.calls().find(call => call[0] === 'send')
+  assert.equal(send.at(-1), atLimit)
+})
+
+// Drains an adapter stream (LLM chunks), unlike collect(), which reads engine events.
+async function drainStream(stream) {
+  let last
+  for await (const chunk of stream) last = chunk
+  return last
+}
+
+// The adapter is the second place team instructions can reach a prompt: when the
+// system prompt changes (a memory update), it prepends them to the next message.
+class FakeHerdrSession {
+  constructor() {
+    // The real session's identity is the terminal address, so a later turn knows
+    // it is not a fresh CLI session and would otherwise take the update path.
+    this.cliSessionId = 't4'
+    this.events = []
+    this.waiters = []
+    this.dead = false
+  }
+
+  next() {
+    if (this.events.length > 0) return Promise.resolve(this.events.shift())
+    return new Promise(resolve => this.waiters.push(resolve))
+  }
+
+  emit(event) {
+    const waiter = this.waiters.shift()
+    if (waiter !== undefined) waiter(event)
+    else this.events.push(event)
+  }
+}
+
+test('the adapter never prepends team instructions to a herdr prompt', async (t) => {
+  const route = 'local-herdr-t4'
+  const spec = { route, kind: 'herdr', herdr: true, address: 't4', name: 'Herdr · t4 · peri', noImages: true }
+  const opened = []
+  const prompts = []
+  const engine = {
+    forkSupported: false,
+    open(sessionId, options = {}) {
+      opened.push({ sessionId, system: options.system })
+      return Promise.resolve(new FakeHerdrSession())
+    },
+    prompt(session, blocks) {
+      prompts.push(promptTextOf(blocks))
+      session.emit({ type: 'text', text: 'ok' })
+      session.emit({ type: 'done', reason: 'stop' })
+      return Promise.resolve()
+    },
+    canSteer() { return false },
+    toolRunning() { return false },
+    cancel() {},
+    abortSession() {},
+    forget() {},
+    async close() {},
+    async listModels() { return [{ id: 'default', name: 'CLI default' }] },
+  }
+  const records = {}
+  const cwd = mkdtempSync(join(tmpdir(), 'herdr-adapter-'))
+  t.after(() => rmSync(cwd, { recursive: true, force: true }))
+  const adapter = new LocalAgentAdapter({
+    rt: { warn: () => {} },
+    customAgents: () => [],
+    profiles: () => [],
+    herdrAgents: () => [spec],
+    findExecutable: path => path,
+    spawnEngine: () => engine,
+    record: sessionId => records[sessionId],
+    saveRecord: (sessionId, record) => { records[sessionId] = record },
+    presetFor: () => 'workspace-write',
+    reviewFor: () => false,
+    cwdFor: async () => cwd,
+    probeCwd: () => cwd,
+    toolsFor: () => [{ name: 'message_bot', description: 'Message another Bot', parameters: { type: 'object', properties: {} } }],
+  })
+  t.after(() => adapter.dispose())
+  const messages = [
+    { id: 'sys', role: 'system', content: [{ type: 'text', text: 'Brief.' }], source: { kind: 'system-prompt' } },
+    { id: 'm1', role: 'user', content: [{ type: 'text', text: 'first' }], source: { kind: 'user' } },
+  ]
+  const options = { provider: route, model: 'default', sessionId: 's1', messages, tools: [{ name: 'message_bot' }], signal: AbortSignal.timeout(60_000) }
+  assert.equal((await drainStream(adapter.stream(options))).type, 'finish')
+  // A memory update changes the system text: the old path prepended all of it.
+  messages.push({ id: 'sys2', role: 'system', content: [{ type: 'text', text: 'Brief, with a newer rule.' }], source: { kind: 'system-prompt' } })
+  messages.push({ id: 'm2', role: 'user', content: [{ type: 'text', text: 'second' }], source: { kind: 'user' } })
+  assert.equal((await drainStream(adapter.stream(options))).type, 'finish')
+  assert.equal(opened.length, 1, 'one terminal session carried both turns')
+  // The first turn of a fresh terminal session replays what came before; the
+  // second carries only the new message. Neither carries the team instructions.
+  assert.equal(prompts.length, 2)
+  assert.match(prompts[0], /User: first/)
+  assert.equal(prompts[1], 'second')
+  for (const prompt of prompts) assert.doesNotMatch(prompt, /Brief|Updated team instructions/)
 })
 
 test('cancelling send --wait aborts the child and presses the stop key', async (t) => {

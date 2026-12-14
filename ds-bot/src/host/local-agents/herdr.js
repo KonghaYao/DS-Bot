@@ -23,7 +23,11 @@ const DEFAULT_TURN_TIMEOUT_MS = 10 * 60_000
 const DEFAULT_HEARTBEAT_MS = 45_000
 const DEFAULT_READ_LINES = 400
 const DEFAULT_COMMAND_TIMEOUT_MS = 20_000
-const DEFAULT_MAX_PROMPT_BYTES = 200_000
+// A terminal UI cut a paste at 10,000 characters and only said so on screen, so
+// the agent itself read a half task and answered it. Keep a margin and refuse the
+// message instead of letting the terminal cut it.
+export const HERDR_PASTE_LIMIT_CHARS = 10_000
+export const HERDR_MAX_PROMPT_CHARS = 9_000
 const TEXT_CHUNK_CHARS = 4_000
 const MAX_SCROLL_OVERLAP_LINES = 2_000
 
@@ -343,7 +347,7 @@ export class HerdrEngine {
     heartbeatMs = DEFAULT_HEARTBEAT_MS,
     readLines = DEFAULT_READ_LINES,
     commandTimeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
-    maxPromptBytes = DEFAULT_MAX_PROMPT_BYTES,
+    maxPromptChars = HERDR_MAX_PROMPT_CHARS,
   } = {}) {
     this.route = route
     this.spec = spec ?? {}
@@ -355,7 +359,7 @@ export class HerdrEngine {
     this.heartbeatMs = positive(heartbeatMs, DEFAULT_HEARTBEAT_MS)
     this.readLines = Math.max(0, Math.round(readLines))
     this.commandTimeoutMs = positive(commandTimeoutMs, DEFAULT_COMMAND_TIMEOUT_MS)
-    this.maxPromptBytes = positive(maxPromptBytes, DEFAULT_MAX_PROMPT_BYTES)
+    this.maxPromptChars = positive(maxPromptChars, HERDR_MAX_PROMPT_CHARS)
     this.forkSupported = false
     this.sessions = new Map()
     this.tail = Promise.resolve()
@@ -385,14 +389,17 @@ export class HerdrEngine {
     return [{ id: 'default', name: 'CLI default' }]
   }
 
-  open(dshSessionId, { system } = {}) {
+  // The adapter hands over the Bot's team instructions; a terminal agent already
+  // runs on its own instructions, its own tools and its own memory, and those team
+  // rules describe tools it does not have. Pasted in, they were read as the
+  // request itself and ate the paste budget, so this engine drops them.
+  open(dshSessionId) {
     let session = this.sessions.get(dshSessionId)
     if (session !== undefined && session.dead) session = undefined
     if (session === undefined) {
       session = new HerdrSession(this, dshSessionId)
       this.sessions.set(dshSessionId, session)
     }
-    if (typeof system === 'string' && system !== '' && session.system === undefined) session.system = system
     return session.attach()
   }
 
@@ -535,9 +542,14 @@ export class HerdrEngine {
   async runTurn(session, text) {
     const address = textOf(this.spec.address)
     if (address === '') throw agentError('This Bot is not attached to a Herdr terminal address any more.', 'LOCAL_AGENT_EXIT')
-    const prompt = session.takePrompt(text)
-    if (Buffer.byteLength(prompt, 'utf8') > this.maxPromptBytes) {
-      throw agentError(`This message is too large to paste into a Herdr terminal (${Buffer.byteLength(prompt, 'utf8')} bytes).`, 'LOCAL_AGENT_INVALID')
+    // hc hands the whole text to the TUI in one paste; a length the terminal cuts
+    // is refused here, so the agent never answers a truncated task. Code units
+    // overcount an astral character, which errs on the safe side.
+    if (text.length > this.maxPromptChars) {
+      throw agentError(
+        `This message is too long to paste into a Herdr terminal: ${text.length} characters, and terminal pastes are cut at ${HERDR_PASTE_LIMIT_CHARS}. DS Bot keeps a margin and sends at most ${this.maxPromptChars}, so nothing was sent — split the message into smaller ones.`,
+        'LOCAL_AGENT_INVALID',
+      )
     }
     const signal = session.begin()
     session.emit({ type: 'status', text: 'Working…' })
@@ -558,7 +570,7 @@ export class HerdrEngine {
     beats.unref?.()
     let waited
     try {
-      waited = await this.sendWait(address, prompt, timeoutSeconds, signal)
+      waited = await this.sendWait(address, text, timeoutSeconds, signal)
     } finally {
       clearInterval(beats)
     }
@@ -578,7 +590,7 @@ export class HerdrEngine {
     if (afterState === STATUS_WORKING) throw this.timeoutError(address)
     if (STATUS_ERRORS.has(afterState)) throw endedWithStatus(address, afterState)
     const after = await this.readText(address, signal)
-    const reply = replyFromBaseline(baseline, after, prompt)
+    const reply = replyFromBaseline(baseline, after, text)
     if (reply.trim() !== '') {
       for (const chunk of chunkText(reply)) session.emit({ type: 'text', text: chunk })
       return
@@ -621,8 +633,6 @@ class HerdrSession {
     this.dead = false
     this.state = 'idle'
     this.pending = []
-    this.system = undefined
-    this.systemSent = false
     this.controller = null
     this.cancelled = false
   }
@@ -662,16 +672,6 @@ class HerdrSession {
     this.state = 'queued'
     this.engine.schedule(this, text)
     return Promise.resolve()
-  }
-
-  takePrompt(text) {
-    if (this.systemSent || this.system === undefined || this.system.trim() === '') {
-      this.systemSent = true
-      return text
-    }
-    const system = this.system
-    this.systemSent = true
-    return `${system}\n\n${text}`
   }
 
   begin() {

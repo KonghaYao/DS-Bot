@@ -2088,6 +2088,11 @@ export class LocalAgentAdapter extends LlmAdapter {
         } else {
           this.deps.rt?.warn?.('local-agents: codex thread/inject_items failed for %s; will retry instructions on next turn', sessionId)
         }
+      } else if (live.spec.kind === 'herdr') {
+        // A Herdr terminal gets none of the team instructions (herdr.js drops them):
+        // pasting an update would put the whole team prompt into its input box again.
+        // The hash still advances, so a memory change is not retried every turn.
+        sentInstructions = true
       } else if (promptBlocks.length > 0 || live.spec.kind === 'acp' || live.spec.kind === 'claude') {
         promptBlocks = mergeTextBlocks([{ type: 'text', text: updated }, ...promptBlocks])
         sentInstructions = true
