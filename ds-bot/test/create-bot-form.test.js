@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
+import { nameProblem } from '../src/shared/mentions.js'
 
 // jsdom comes from the harness that test/harness-resolve.mjs found, like the dsh packages.
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -13,7 +14,7 @@ const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..
 // The Create Bot form, bundled once and rendered with the minimal React stand-in of
 // connectors-page.test.js: hooks are numbered by expansion order, effects never run.
 const { outputFiles } = await build({
-  stdin: { contents: "export { CreateBot } from './src/client/create-bot.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { CreateBot, herdrBotName } from './src/client/create-bot.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -68,6 +69,7 @@ runInNewContext(outputFiles[0].text, {
   window: { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} },
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
+const { herdrBotName } = module.exports
 
 const flatten = (node, out = []) => {
   if (node === null || node === undefined || node === false || node === true) return out
@@ -286,7 +288,7 @@ test('on Herdr agent the form hides Model and preset, lists only terminals, and 
   assert.equal(cliListProps.emptyLabel, 'No herdr agents found')
   assert.deepEqual(Array.from(cliListProps.agents), [])
   assert.equal(button('Create').props.disabled, true)
-  cliListProps.onPick({ route: 'local-herdr-t4', name: 'Herdr · t4 · peri' })
+  cliListProps.onPick({ route: 'local-herdr-t4', name: 'Herdr · t4 · peri', address: 't4' })
   const [nameInput] = collect(n => n.type === 'input' && n.props['aria-label'] === 'Name')
   nameInput.props.onChange({ target: { value: 'Peri' } })
   assert.equal(button('Create').props.disabled, false)
@@ -296,6 +298,61 @@ test('on Herdr agent the form hides Model and preset, lists only terminals, and 
   assert.equal(created[0].model, 'local-herdr-t4/default')
   assert.equal('agentPreset' in created[0], false)
   assert.equal('effort' in created[0], false)
+})
+
+const HERDR_TERMINALS = [
+  { route: 'local-herdr-pclab2-t1n', name: 'Herdr · pclab2/t1n · peri', address: 'pclab2/t1n' },
+  { route: 'local-herdr-t4', name: 'Herdr · t4 · nico', address: 't4' },
+]
+const nameInput = () => collect(n => n.type === 'input' && n.props['aria-label'] === 'Name')[0]
+
+test('a herdr terminal names the Bot after its agent and address', () => {
+  const roster = { bots: [] }
+  assert.equal(herdrBotName(roster, HERDR_TERMINALS[0]), 'peri · pclab2/t1n')
+  assert.equal(herdrBotName(roster, HERDR_TERMINALS[1]), 'nico · t4')
+  // A name without its own agent segment stands in with herdr instead of repeating the address.
+  assert.equal(herdrBotName(roster, { name: 'Herdr · t4', address: 't4' }), 'herdr · t4')
+  assert.equal(herdrBotName(roster, { name: '', address: '' }), 'herdr')
+  // Whatever a terminal calls itself, the name stays legal and inside the 40 characters.
+  const long = herdrBotName(roster, { name: `Herdr · t4 · ${'p'.repeat(60)}`, address: 't4' })
+  assert.ok(long.length <= 40)
+  assert.match(long, /^p+ · t4$/, 'the terminal address survives the cut')
+  assert.equal(nameProblem(long), undefined)
+  assert.equal(herdrBotName(roster, { name: 'Herdr · everyone' }), 'herdr')
+  assert.equal(nameProblem(herdrBotName(roster, { name: 'Herdr · t4 · per@i`x', address: 't4' })), undefined)
+})
+
+test('a herdr name already on the roster is deduped', () => {
+  assert.equal(herdrBotName({ bots: [{ name: 'nico · t4' }] }, HERDR_TERMINALS[1]), 'nico · t4 2')
+  render({ models: MODELS, bots: [{ id: 'b1', name: 'nico · t4' }] })
+  button('Herdr agent').props.onClick()
+  cliListProps.onPick(HERDR_TERMINALS[1])
+  assert.equal(nameInput().props.value, 'nico · t4 2')
+})
+
+test('picking herdr terminals fills the Bot name until the user renames it', () => {
+  render({ models: MODELS })
+  button('Herdr agent').props.onClick()
+  cliListProps.onPick(HERDR_TERMINALS[0])
+  assert.equal(nameInput().props.value, 'peri · pclab2/t1n')
+
+  // Another terminal replaces a name this form generated.
+  cliListProps.onPick(HERDR_TERMINALS[1])
+  assert.equal(nameInput().props.value, 'nico · t4')
+
+  // A name the user typed is never replaced.
+  nameInput().props.onChange({ target: { value: 'My helper' } })
+  cliListProps.onPick(HERDR_TERMINALS[0])
+  assert.equal(nameInput().props.value, 'My helper')
+
+  // Clearing it hands the name back to the terminal.
+  nameInput().props.onChange({ target: { value: '' } })
+  cliListProps.onPick(HERDR_TERMINALS[0])
+  assert.equal(nameInput().props.value, 'peri · pclab2/t1n')
+
+  // Switching engine columns leaves the name alone.
+  button('Local agent').props.onClick()
+  assert.equal(nameInput().props.value, 'peri · pclab2/t1n')
 })
 
 test('switching engine columns drops the pick that belongs to another column', () => {

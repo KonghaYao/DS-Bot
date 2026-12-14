@@ -77867,6 +77867,21 @@ var randomLook = (avoid = {}) => {
   const colors = DEFAULT_COLORS.filter((color) => color !== avoid.color);
   return { shape: pick(shapes), color: pick(colors) };
 };
+var HERDR_NAME_MAX = 40;
+var HERDR_NAME_BASE_MAX = HERDR_NAME_MAX - 4;
+var HERDR_NAME_SEP = " · ";
+var cleanNamePart = (value) => String(value ?? "").replace(/[@`\r\n]/g, "").replace(/\s+/g, " ").trim();
+function herdrBotName(roster, agent) {
+  const address = cleanNamePart(agent?.address);
+  const segments = cleanNamePart(agent?.name).split(/\s*·\s*/u);
+  const agentName = cleanNamePart(segments[segments.length - 1]);
+  const label = agentName === "" || agentName === address ? "herdr" : agentName;
+  const room2 = address === "" ? HERDR_NAME_BASE_MAX : HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - address.length;
+  const shortLabel = label.slice(0, Math.max(1, room2));
+  const base = (address === "" ? shortLabel : `${shortLabel}${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX);
+  const safe2 = nameProblem(base) === void 0 ? base : (address === "" ? "herdr" : `herdr${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX);
+  return freshBotName(roster, safe2);
+}
 function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCreated, inline = false }) {
   const [look, setLook] = (0, import_react74.useState)(() => randomLook());
   const [image, setImage] = (0, import_react74.useState)(null);
@@ -77876,6 +77891,7 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
   const [model, setModel] = (0, import_react74.useState)(() => startModel(roster));
   const [agentModel, setAgentModel] = (0, import_react74.useState)("");
   const [herdrModel, setHerdrModel] = (0, import_react74.useState)("");
+  const autoHerdrName = (0, import_react74.useRef)("");
   const [ownLook, setOwnLook] = (0, import_react74.useState)(false);
   const [effort, setEffort] = (0, import_react74.useState)(void 0);
   const [agentEffort, setAgentEffort] = (0, import_react74.useState)(void 0);
@@ -77947,7 +77963,13 @@ function CreateBot({ roster, actions, start, brief = "", onBack, canGoBack, onCr
     if (next !== "herdr") setHerdrModel("");
     setMode(next);
   };
-  const pickHerdrAgent = (agent) => setHerdrModel(`${agent.route}/default`);
+  const pickHerdrAgent = (agent) => {
+    setHerdrModel(`${agent.route}/default`);
+    if (name.trim() !== "" && name !== autoHerdrName.current) return;
+    const next = herdrBotName(roster, agent);
+    autoHerdrName.current = next;
+    setName(next);
+  };
   (0, import_react74.useEffect)(() => {
     if (mode !== "herdr") return void 0;
     const timer3 = setInterval(() => {

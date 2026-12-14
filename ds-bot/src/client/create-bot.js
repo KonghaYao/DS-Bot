@@ -24,6 +24,35 @@ const randomLook = (avoid = {}) => {
   return { shape: pick(shapes), color: pick(colors) }
 }
 
+// The Name input takes 40 characters; leave room for the " 2"…" 999" freshBotName adds
+// when the name is taken.
+const HERDR_NAME_MAX = 40
+const HERDR_NAME_BASE_MAX = HERDR_NAME_MAX - 4
+const HERDR_NAME_SEP = ' · '
+
+const cleanNamePart = value => String(value ?? '').replace(/[@`\r\n]/g, '').replace(/\s+/g, ' ').trim()
+
+/**
+ * The name a herdr terminal gives its new Bot: the agent it runs, then the terminal's
+ * address, so two terminals of one agent do not start with the same name.
+ */
+export function herdrBotName(roster, agent) {
+  const address = cleanNamePart(agent?.address)
+  const segments = cleanNamePart(agent?.name).split(/\s*·\s*/u)
+  const agentName = cleanNamePart(segments[segments.length - 1])
+  // A name that is only "Herdr · <address>" would repeat the address: herdr stands in.
+  const label = agentName === '' || agentName === address ? 'herdr' : agentName
+  // The address is the unique handle, so a long agent name is what gets cut.
+  const room = address === '' ? HERDR_NAME_BASE_MAX : HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - address.length
+  const shortLabel = label.slice(0, Math.max(1, room))
+  const base = (address === '' ? shortLabel : `${shortLabel}${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX)
+  // A lone mention word ("everyone") is refused as a Bot name even when an agent is called that.
+  const safe = nameProblem(base) === undefined
+    ? base
+    : (address === '' ? 'herdr' : `herdr${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX)
+  return freshBotName(roster, safe)
+}
+
 // The new-Bot form: what it runs on, then look, name and model. Nothing exists until Create.
 // `inline` drops the pane's header for a form shown inside Settings.
 export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBack, onCreated, inline = false }) {
@@ -35,6 +64,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const [model, setModel] = useState(() => startModel(roster))
   const [agentModel, setAgentModel] = useState('')
   const [herdrModel, setHerdrModel] = useState('')
+  const autoHerdrName = useRef('')
   const [ownLook, setOwnLook] = useState(false)
   const [effort, setEffort] = useState(undefined)
   const [agentEffort, setAgentEffort] = useState(undefined)
@@ -97,8 +127,15 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
     if (next !== 'herdr') setHerdrModel('')
     setMode(next)
   }
-  // A terminal serves one model of its own: its route's default ref.
-  const pickHerdrAgent = agent => setHerdrModel(`${agent.route}/default`)
+  // A terminal serves one model of its own: its route's default ref. Picking one also
+  // names the Bot while the name is empty or still the one this form generated.
+  const pickHerdrAgent = (agent) => {
+    setHerdrModel(`${agent.route}/default`)
+    if (name.trim() !== '' && name !== autoHerdrName.current) return
+    const next = herdrBotName(roster, agent)
+    autoHerdrName.current = next
+    setName(next)
+  }
   // A terminal started while the form is open appears without closing and reopening it.
   useEffect(() => {
     if (mode !== 'herdr') return undefined
