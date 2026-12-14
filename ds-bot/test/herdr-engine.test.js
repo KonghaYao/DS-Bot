@@ -45,7 +45,24 @@ save(state)
 const fail = (message) => { process.stderr.write(String(message) + '\n'); process.exit(1) }
 const command = argv[0]
 if (command === 'ls') { process.stdout.write(JSON.stringify(state.ls ?? { machines: [], terminals: [] })); process.exit(0) }
-const address = command === 'send' ? argv[3] : argv[argv.length - 1]
+const afterDash = argv.indexOf('--')
+const address = command === 'send' ? (afterDash >= 0 ? argv[afterDash + 1] : '') : argv[argv.length - 1]
+if (command === 'send') {
+  if (afterDash < 0) fail('send needs -- before the address')
+  const queue = (state.sends ?? {})[address]
+  if (!Array.isArray(queue) || queue.length === 0) fail('no scripted answer for send ' + address)
+  const value = queue.length > 1 ? queue.shift() : queue[0]
+  save(state)
+  if (typeof value?.__error === 'string') fail(value.__error)
+  if (Number.isFinite(value?.__delay)) await new Promise(resolve => setTimeout(resolve, value.__delay))
+  if (value?.__hang === true) await new Promise(resolve => setTimeout(resolve, 60_000))
+  const answer = { ...value }
+  delete answer.__delay
+  delete answer.__hang
+  delete answer.__error
+  process.stdout.write(JSON.stringify(answer))
+  process.exit(0)
+}
 const queueName = command === 'get' ? 'gets' : command === 'read' ? 'reads' : 'others'
 const take = () => {
   const queue = (state[queueName] ?? {})[address]
@@ -60,7 +77,7 @@ if (command === 'get' || command === 'read') {
   process.stdout.write(JSON.stringify(value))
   process.exit(0)
 }
-if (command === 'send' || command === 'interrupt' || command === 'keys') {
+if (command === 'interrupt' || command === 'keys') {
   process.stdout.write(JSON.stringify({ ok: true }))
   process.exit(0)
 }
@@ -71,7 +88,7 @@ async function fakeHc(t, initial = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'herdr-hc-'))
   const statePath = join(dir, 'state.json')
   const handler = join(dir, 'handler.mjs')
-  writeFileSync(statePath, JSON.stringify({ ls: { machines: [], terminals: [] }, gets: {}, reads: {}, calls: [], ...initial }))
+  writeFileSync(statePath, JSON.stringify({ ls: { machines: [], terminals: [] }, gets: {}, reads: {}, sends: {}, calls: [], ...initial }))
   writeFileSync(handler, HANDLER_SOURCE)
   const bin = join(dir, 'hc')
   writeFileSync(bin, `#!/bin/sh\nexec ${JSON.stringify(NODE)} ${JSON.stringify(handler)} "$@"\n`)
@@ -99,7 +116,6 @@ const makeEngine = (address = 't4', options = {}) => {
   const spec = { kind: 'herdr', address, name: `Herdr · ${address} · peri`, noImages: true }
   return new HerdrEngine(`local-herdr-${address.replaceAll('/', '-')}`, spec, {
     pollMs: 5,
-    startGraceMs: 0,
     heartbeatMs: 60_000,
     commandTimeoutMs: 10_000,
     ...options,
@@ -199,6 +215,35 @@ test('the TUI frame, prompt echo and status chrome are stripped from the reply',
   assert.equal(replyFromBaseline(baseline, `${baseline}     │  keep\n  ✻  done`).includes('keep'), true)
 })
 
+test('peri board rows and progress lines are stripped without touching prose', () => {
+  const screen = [
+    '     │  The link works.',
+    '     │  ✓ 桥接连通性自检',
+    '     │  1 个目标 · 1 个任务 · 0 个进行中',
+    '     │  ⠼ verification',
+    '     │  ✓ explorer',
+    '     │  ▼',
+    '     │  ✻ 处理耗时 0s 继续',
+    '     │  Second paragraph.',
+  ].join('\n')
+  assert.equal(replyFromBaseline('', screen), 'The link works.\nSecond paragraph.')
+  // Only the narrow board shapes go: no whitespace after ✓, or a non-leading count, stays.
+  assert.deepEqual(cleanHerdrScreen(['✓tight', '✓ real task', '⠿ spinner', '2 个任务已完成', 'normal 个目标 text']), ['✓tight', 'normal 个目标 text'])
+})
+
+test('a full redraw still answers from the prompt echo, not the old screen', () => {
+  const baseline = ['old answer about pwd', '1. pwd 输出：/root', 'DOGFOOD-OK']
+  const current = [
+    'some repainted header',
+    '                      │  ❯ 请只回复这一句：send-wait 清洗自检通过。',
+    '                        │  send-wait 清洗自检通过。',
+    '                        │  ✓ 桥接连通性自检',
+    '                        1 个目标 · 1 个任务 · 0 个进行中',
+  ]
+  const reply = replyFromBaseline(baseline, current, '请只回复这一句：send-wait 清洗自检通过。')
+  assert.equal(reply, 'send-wait 清洗自检通过。')
+})
+
 test('open refuses a terminal that is not running, and a missing one', async (t) => {
   const hc = await fakeHc(t, {
     gets: {
@@ -230,14 +275,13 @@ test('open refuses a terminal that now runs a shell or reports no agent status',
   assert.ok(hc.calls().some(call => call[0] === 'get'))
 })
 
-test('a prompt is sent, polled to done, and the new screen becomes the reply', async (t) => {
+test('a prompt is sent with send --wait, then the new screen becomes the reply', async (t) => {
   const hc = await fakeHc(t, {
     gets: {
       t4: [
         terminal('done', 10),      // open
-        terminal('done', 10),      // read before the prompt
-        terminal('working', 11),   // first poll
-        terminal('done', 11),      // the turn finished
+        terminal('done', 10),      // idle check before the send
+        terminal('done', 11),      // one re-check after the wait
       ],
     },
     reads: {
@@ -245,6 +289,9 @@ test('a prompt is sent, polled to done, and the new screen becomes the reply', a
         { complete: true, how: 'stitched', text: '     │  old baseline\n     │  shared line\n' },
         { complete: true, how: 'stitched', text: '     │  old baseline\n     │  shared line\n     │  Hello from the agent.\n     │\n     │  Second paragraph.\n   ╭─╯\n  ✻  处理耗时 3s\n  Bypass · peri · 1 shell\n' },
       ],
+    },
+    sends: {
+      t4: [{ ok: true, started: true, status: 'done', turn: 10, wait: { status: 'done', ended: true, turn: 11 } }],
     },
   })
   const engine = makeEngine()
@@ -259,15 +306,23 @@ test('a prompt is sent, polled to done, and the new screen becomes the reply', a
   assert.equal(events.at(-1).type, 'done')
   const send = hc.calls().find(call => call[0] === 'send')
   assert.ok(send, 'hc send was called')
-  assert.equal(send.includes('do the thing'), true)
-  assert.equal(send.includes('t4'), true)
-  assert.ok(hc.calls().filter(call => call[0] === 'get').length >= 3, 'the turn was polled')
+  assert.ok(send.includes('--wait'), 'send blocks on the turn')
+  assert.ok(send.includes('--timeout'), 'send carries the turn timeout')
+  assert.equal(send.includes('--if'), false, 'peri reports done when idle, so --if would refuse')
+  const dash = send.indexOf('--')
+  assert.equal(send[dash + 1], 't4')
+  assert.equal(send[dash + 2], 'do the thing')
+  assert.ok(Number(send[send.indexOf('--timeout') + 1]) >= 1)
+  // One get before the send (idle check) and one after it (re-check): no polling loop.
+  const sendAt = hc.calls().findIndex(call => call[0] === 'send')
+  assert.equal(hc.calls().slice(sendAt + 1).filter(call => call[0] === 'get').length, 1)
 })
 
 test('the system instructions ride the first prompt once', async (t) => {
   const hc = await fakeHc(t, {
-    gets: { t4: [terminal('done', 1), terminal('done', 1), terminal('working', 2), terminal('done', 2)] },
+    gets: { t4: [terminal('done', 1), terminal('done', 1), terminal('done', 2)] },
     reads: { t4: [{ text: 'old\n' }, { text: 'old\n     │  ok\n' }] },
+    sends: { t4: [{ ok: true, started: true, status: 'done', wait: { status: 'done', turn: 2 } }] },
   })
   const engine = makeEngine()
   t.after(() => engine.close())
@@ -279,10 +334,12 @@ test('the system instructions ride the first prompt once', async (t) => {
   assert.match(sends[0].at(-1), /You are the team helper\.[\s\S]*first/)
 })
 
-test('cancel presses the stop key instead of waiting for a done', async (t) => {
+test('cancelling send --wait aborts the child and presses the stop key', async (t) => {
   const hc = await fakeHc(t, {
-    gets: { t4: [terminal('done', 1), terminal('done', 1), terminal('working', 2)] },
+    gets: { t4: [terminal('done', 1), terminal('done', 1)] },
     reads: { t4: [{ text: 'old\n' }] },
+    // The send never returns on its own: only aborting it can end the turn.
+    sends: { t4: [{ __hang: true }] },
   })
   const engine = makeEngine()
   t.after(() => engine.close())
@@ -290,10 +347,14 @@ test('cancel presses the stop key instead of waiting for a done', async (t) => {
   await engine.prompt(session, [{ type: 'text', text: 'long turn' }])
   const first = await nextOf(session)
   assert.equal(first.type, 'status')
+  await waitFor(() => hc.calls().some(call => call[0] === 'send'))
   engine.cancel(session)
+  const send = hc.calls().find(call => call[0] === 'send')
+  assert.ok(send.includes('--wait'))
+  // Returning to idle proves the blocked send child was killed; the stop key follows.
+  await waitFor(() => session.state === 'idle')
   const interrupted = await waitFor(() => hc.calls().some(call => call[0] === 'interrupt'))
   assert.equal(interrupted, true)
-  await waitFor(() => session.state === 'idle')
   assert.equal(session.events.some(event => event.type === 'done' || event.type === 'error'), false)
 })
 
@@ -301,6 +362,7 @@ test('a terminal that disappears mid-turn ends the turn with an error', async (t
   const hc = await fakeHc(t, {
     gets: { t4: [terminal('done', 1), terminal('done', 1), { __error: 'no such terminal: t4' }] },
     reads: { t4: [{ text: 'old\n' }] },
+    sends: { t4: [{ ok: true, started: true, status: 'done', wait: { status: 'done', turn: 2 } }] },
   })
   const engine = makeEngine()
   t.after(() => engine.close())
@@ -314,10 +376,11 @@ test('a terminal that disappears mid-turn ends the turn with an error', async (t
   assert.ok(hc.calls().length >= 2)
 })
 
-test('a turn that never finishes reports the configured timeout', async (t) => {
+test('a send --wait that times out reports the configured turn timeout', async (t) => {
   const hc = await fakeHc(t, {
-    gets: { t4: [terminal('done', 1), terminal('done', 1), terminal('working', 2)] },
+    gets: { t4: [terminal('done', 1), terminal('done', 1)] },
     reads: { t4: [{ text: 'old\n' }] },
+    sends: { t4: [{ ok: true, started: true, status: 'working', wait: { status: 'working', ended: false } }] },
   })
   const engine = makeEngine('t4', { turnTimeoutMs: 120, pollMs: 10 })
   t.after(() => engine.close())
@@ -328,7 +391,11 @@ test('a turn that never finishes reports the configured timeout', async (t) => {
   assert.equal(error.type, 'error')
   assert.match(error.error.message, /did not finish within 1 minute/)
   assert.equal(error.error.code, 'LOCAL_AGENT_EXIT')
-  assert.ok(hc.calls().some(call => call[0] === 'get'))
+  const send = hc.calls().find(call => call[0] === 'send')
+  assert.equal(send[send.indexOf('--timeout') + 1], '1', 'turnTimeoutMs becomes send --timeout seconds')
+  // hc waited and reported `working`; no get polling follows the send.
+  const sendAt = hc.calls().findIndex(call => call[0] === 'send')
+  assert.equal(hc.calls().slice(sendAt + 1).filter(call => call[0] === 'get').length, 0)
 })
 
 test('the local-agents list discovers live agent terminals and forgets gone ones', async (t) => {
@@ -433,11 +500,11 @@ test('a terminal that is already busy is waited out before the prompt is sent', 
         terminal('done', 5),      // open
         terminal('working', 6),   // someone else's turn is still running
         terminal('done', 6),      // it finished; the prompt may go now
-        terminal('working', 7),   // our turn
-        terminal('done', 7),
+        terminal('done', 7),      // re-check after our send --wait
       ],
     },
     reads: { t4: [{ text: 'old\n' }, { text: 'old\n     │  Done now.\n' }] },
+    sends: { t4: [{ ok: true, started: true, status: 'done', wait: { status: 'done', turn: 7 } }] },
   })
   const engine = makeEngine()
   t.after(() => engine.close())
@@ -449,7 +516,69 @@ test('a terminal that is already busy is waited out before the prompt is sent', 
   assert.equal(events.filter(event => event.type === 'text').map(event => event.text).join(''), 'Done now.')
   assert.equal(events.at(-1).type, 'done')
   const send = hc.calls().find(call => call[0] === 'send')
-  assert.ok(send)
+  assert.ok(send.includes('--wait'))
+})
+
+test('a send that never starts a turn reports that the message may not have arrived', async (t) => {
+  await fakeHc(t, {
+    gets: { t4: [terminal('done', 1), terminal('done', 1)] },
+    reads: { t4: [{ text: 'old\n' }] },
+    sends: { t4: [{ ok: true, started: false }] },
+  })
+  const engine = makeEngine()
+  t.after(() => engine.close())
+  const session = await engine.open('s1')
+  await engine.prompt(session, [{ type: 'text', text: 'go' }])
+  const events = await collect(session)
+  const error = events.at(-1)
+  assert.equal(error.type, 'error')
+  assert.equal(error.error.code, 'LOCAL_AGENT_ERROR')
+  assert.match(error.error.message, /did not start a turn; the message may not have reached it/)
+})
+
+test('a blocked or cancelled turn status ends the turn as an error', async (t) => {
+  await fakeHc(t, {
+    gets: { t4: [terminal('done', 1), terminal('done', 1)], t5: [terminal('done', 1), terminal('done', 1)] },
+    reads: { t4: [{ text: 'old\n' }], t5: [{ text: 'old\n' }] },
+    sends: {
+      t4: [{ ok: true, started: true, status: 'blocked', wait: { status: 'blocked', ended: true } }],
+      t5: [{ ok: true, started: true, status: 'cancelled' }],
+    },
+  })
+  const blocked = makeEngine('t4')
+  const cancelled = makeEngine('t5')
+  t.after(() => blocked.close())
+  t.after(() => cancelled.close())
+  const blockedSession = await blocked.open('s1')
+  await blocked.prompt(blockedSession, [{ type: 'text', text: 'go' }])
+  const blockedError = (await collect(blockedSession)).at(-1)
+  assert.equal(blockedError.type, 'error')
+  assert.equal(blockedError.error.code, 'LOCAL_AGENT_ERROR')
+  assert.match(blockedError.error.message, /ended this turn with status "blocked"/)
+
+  const cancelledSession = await cancelled.open('s2')
+  await cancelled.prompt(cancelledSession, [{ type: 'text', text: 'go' }])
+  const cancelledError = (await collect(cancelledSession)).at(-1)
+  assert.equal(cancelledError.type, 'error')
+  assert.match(cancelledError.error.message, /ended this turn with status "cancelled"/)
+})
+
+test('a long send --wait keeps emitting Working… heartbeats without polling', async (t) => {
+  await fakeHc(t, {
+    gets: { t4: [terminal('done', 1), terminal('done', 1), terminal('done', 2)] },
+    reads: { t4: [{ text: 'old\n' }, { text: 'old\n     │  done\n' }] },
+    sends: { t4: [{ ok: true, started: true, status: 'done', wait: { status: 'done', turn: 2 }, __delay: 90 }] },
+  })
+  const engine = makeEngine('t4', { heartbeatMs: 15 })
+  t.after(() => engine.close())
+  const session = await engine.open('s1')
+  await engine.prompt(session, [{ type: 'text', text: 'slow' }])
+  const events = await collect(session)
+  const working = events.filter(event => event.type === 'status' && event.text === 'Working…')
+  assert.ok(working.length >= 2, 'the heartbeat fired while hc waited')
+  assert.equal(events.at(-1).type, 'done')
+  await delay(40)
+  assert.equal(session.events.length, 0, 'the heartbeat stops with the turn')
 })
 
 test('the herdr kind cannot fork or be asked to compact through DS Bot', () => {

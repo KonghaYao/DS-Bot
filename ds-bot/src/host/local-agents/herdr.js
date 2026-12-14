@@ -16,11 +16,9 @@ export const HERDR_SHELL_AGENTS = new Set([
 // `hc get` status.state values that end a turn; anything else that is not 'working'
 // still ends it, but as a failure (blocked dialog, killed program, …).
 const STATUS_WORKING = 'working'
-const STATUS_DONE = 'done'
 const STATUS_ERRORS = new Set(['blocked', 'error', 'failed', 'cancelled', 'canceled'])
 
 const DEFAULT_POLL_MS = 1_000
-const DEFAULT_START_GRACE_MS = 5_000
 const DEFAULT_TURN_TIMEOUT_MS = 10 * 60_000
 const DEFAULT_HEARTBEAT_MS = 45_000
 const DEFAULT_READ_LINES = 400
@@ -123,6 +121,8 @@ export async function scanHerdrTerminals({
 
 const agentError = (message, code = 'LOCAL_AGENT_ERROR') => Object.assign(new Error(message), { code })
 const terminalGone = address => agentError(`Herdr terminal ${address} is not running any more.`, 'LOCAL_AGENT_EXIT')
+const didNotStart = address => agentError(`Herdr agent ${address} did not start a turn; the message may not have reached it.`)
+const endedWithStatus = (address, status) => agentError(`Herdr agent ${address} ended this turn with status "${status}".`)
 
 function hcFailure(result) {
   const detail = String(result?.stderr || result?.stdout || '').trim().split(/\r?\n/u)[0]
@@ -159,6 +159,10 @@ const BORDER_ONLY = /^\s*[╭╮╰╯─━┏┓┗┛┃│┌┐└┘├┤
 const TRAILING_TIMING = /\s{2,}\d+(?:\.\d+)?s\s*$/u
 const PROMPT_CHROME = [
   /^\s*[▸❯✻✔◼▼▲◎●○◇◆※]/u,
+  // peri's task board: a check/cross followed by a label, and its summary line.
+  /^\s*[✓✗✘]\s+\S/u,
+  /^\s*[\u2800-\u28ff]/u,
+  /^\s*\d+\s*个(?:目标|任务)/u,
   /^\s*──{4,}/u,
   /\/: 命令/u,
   /Shift\+Enter/u,
@@ -233,7 +237,7 @@ function dropPromptEcho(lines, sent) {
       const current = lines[at].trim()
       if (current === '') { at += 1; continue }
       const want = wanted[matched]
-      if (current === want || want.startsWith(current) || current.startsWith(want) || want.includes(current)) {
+      if (current === want || want.startsWith(current) || current.startsWith(want)) {
         matched += 1
         at += 1
         continue
@@ -272,12 +276,32 @@ export function appendedScreenLines(baseline, current) {
 }
 
 /**
+ * The screen lines after the most recent echo of the prompt. The TUI redraws its
+ * viewport between reads, so the baseline can be gone by the time the turn ends;
+ * the echo is the part of the new screen that is certainly this turn's.
+ */
+function afterPromptEcho(lines, sent) {
+  const wanted = splitLines(sent).map(line => line.trim()).filter(line => line !== '')
+  if (wanted.length === 0) return undefined
+  const probe = wanted[0].slice(0, 40)
+  if (probe.length < 6) return undefined
+  for (let at = lines.length - 1; at >= 0; at -= 1) {
+    if (lines[at].includes(probe)) return lines.slice(at + 1)
+  }
+  return undefined
+}
+
+/**
  * The reply a turn left on the screen: the part after the baseline, with the TUI
  * frame, prompt echo and status chrome removed. A turn whose only new content was
  * chrome still answers with the raw new lines, minus the gutter.
  */
 export function replyFromBaseline(baseline, current, sent = '') {
-  const fresh = appendedScreenLines(splitLines(baseline), splitLines(current))
+  const currentLines = Array.isArray(current) ? current : splitLines(current)
+  // A full redraw hides where the baseline starts: anchor on this turn's prompt echo
+  // first, and fall back to the baseline diff only when the echo is not on screen.
+  const anchored = afterPromptEcho(currentLines, sent)
+  const fresh = anchored !== undefined ? anchored : appendedScreenLines(Array.isArray(baseline) ? baseline : splitLines(baseline), currentLines)
   const cleaned = dropPromptEcho(cleanHerdrScreen(fresh), sent)
   const body = trimBlankRuns(cleaned)
   if (body !== '') return body
@@ -315,7 +339,6 @@ export class HerdrEngine {
     command = HERDR_COMMAND,
     run = defaultHerdrRun,
     pollMs = DEFAULT_POLL_MS,
-    startGraceMs = DEFAULT_START_GRACE_MS,
     turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS,
     heartbeatMs = DEFAULT_HEARTBEAT_MS,
     readLines = DEFAULT_READ_LINES,
@@ -328,7 +351,6 @@ export class HerdrEngine {
     this.command = command
     this.run = run
     this.pollMs = positive(pollMs, DEFAULT_POLL_MS)
-    this.startGraceMs = Math.max(0, Math.round(startGraceMs))
     this.turnTimeoutMs = positive(turnTimeoutMs, DEFAULT_TURN_TIMEOUT_MS)
     this.heartbeatMs = positive(heartbeatMs, DEFAULT_HEARTBEAT_MS)
     this.readLines = Math.max(0, Math.round(readLines))
@@ -439,7 +461,8 @@ export class HerdrEngine {
    * One `hc get`, plus the checks every turn starts with: the terminal is live,
    * its foreground program is an agent and not a bare shell, and it reports a
    * readable status. A terminal can be recycled after discovery, so this is
-   * re-proved here and on every poll instead of trusted from `hc ls`.
+   * re-proved before a turn and again after `hc send --wait` instead of trusted
+   * from `hc ls`.
    */
   async terminalInfo(address, signal) {
     let info
@@ -482,12 +505,31 @@ export class HerdrEngine {
     }
   }
 
-  async sendText(address, text, signal) {
-    const result = await this.run(this.binary(), ['send', '--json', '--', address, text], {
-      timeoutMs: this.commandTimeoutMs,
+  async sendWait(address, text, timeoutSeconds, signal) {
+    const result = await this.run(this.binary(), [
+      'send', '--json', '--wait', '--timeout', String(timeoutSeconds), '--', address, text,
+    ], {
+      // hc owns the turn deadline; this only bounds a hung hc process.
+      timeoutMs: this.turnTimeoutMs + this.commandTimeoutMs,
       signal,
     })
+    if (result?.aborted === true || signal?.aborted) {
+      throw Object.assign(new Error('the turn was stopped'), { code: 'ABORTED' })
+    }
+    if (result?.timedOut === true) throw this.timeoutError(address)
     if (result?.ok !== true) throw Object.assign(hcFailure(result), { code: 'LOCAL_AGENT_ERROR' })
+    const raw = String(result.stdout ?? '').trim()
+    if (raw === '') return {}
+    try {
+      return JSON.parse(raw)
+    } catch {
+      throw agentError('hc returned output that was not JSON.')
+    }
+  }
+
+  timeoutError(address) {
+    const minutes = Math.max(1, Math.round(this.turnTimeoutMs / 60_000))
+    return agentError(`Herdr agent ${address} did not finish within ${minutes} minute${minutes === 1 ? '' : 's'}. It may still be working in its terminal; stop it there or send another message to check.`, 'LOCAL_AGENT_EXIT')
   }
 
   async runTurn(session, text) {
@@ -507,42 +549,44 @@ export class HerdrEngine {
       before = await this.waitIdle(address, signal)
     }
     const baseline = await this.readText(address, signal)
-    await this.sendText(address, prompt, signal)
-    const startedAt = Date.now()
-    const deadline = startedAt + this.turnTimeoutMs
-    let seenWorking = false
-    let lastBeat = startedAt
-    for (;;) {
-      if (signal.aborted) throw Object.assign(new Error('the turn was stopped'), { code: 'ABORTED' })
-      if (Date.now() >= deadline) {
-        const minutes = Math.max(1, Math.round(this.turnTimeoutMs / 60_000))
-        throw agentError(`Herdr agent ${address} did not finish within ${minutes} minute${minutes === 1 ? '' : 's'}. It may still be working in its terminal; stop it there or send another message to check.`, 'LOCAL_AGENT_EXIT')
-      }
-      const info = await this.terminalInfo(address, signal)
-      const state = statusStateOf(info)
-      if (state === STATUS_WORKING) {
-        seenWorking = true
-      } else if (state === STATUS_DONE || state === '') {
-        const advanced = turnOf(before) !== null && turnOf(info) !== null && turnOf(info) > turnOf(before)
-        if (seenWorking || advanced || Date.now() - startedAt >= this.startGraceMs) {
-          const after = await this.readText(address, signal)
-          const reply = replyFromBaseline(baseline, after, prompt)
-          if (reply.trim() !== '') {
-            for (const chunk of chunkText(reply)) session.emit({ type: 'text', text: chunk })
-            return
-          }
-          if (seenWorking || advanced) return
-          throw agentError(`Herdr agent ${address} did not start a turn; the message may not have reached it.`, 'LOCAL_AGENT_ERROR')
-        }
-      } else if (STATUS_ERRORS.has(state)) {
-        throw agentError(`Herdr agent ${address} ended this turn with status "${state}".`, 'LOCAL_AGENT_ERROR')
-      }
-      if (Date.now() - lastBeat >= this.heartbeatMs) {
-        lastBeat = Date.now()
-        session.emit({ type: 'status', text: 'Working…' })
-      }
-      await sleep(this.pollMs, signal)
+    const timeoutSeconds = Math.max(1, Math.ceil(this.turnTimeoutMs / 1_000))
+    // `hc send --wait` owns the wait. The timer is not a poll: it only keeps the
+    // adapter's idle watchdog from treating a slow turn as a stuck one.
+    const beats = setInterval(() => {
+      if (!signal.aborted) session.emit({ type: 'status', text: 'Working…' })
+    }, this.heartbeatMs)
+    beats.unref?.()
+    let waited
+    try {
+      waited = await this.sendWait(address, prompt, timeoutSeconds, signal)
+    } finally {
+      clearInterval(beats)
     }
+    if (waited?.error !== null && typeof waited?.error === 'object') {
+      throw agentError(textOf(waited.error.message) || 'hc send failed.')
+    }
+    if (waited?.started === false) throw didNotStart(address)
+    // hc reports the turn's end in the send response; `working` here means its
+    // `--timeout` elapsed before the turn ended.
+    const state = textOf(waited?.wait?.status) || textOf(waited?.status)
+    if (state === STATUS_WORKING) throw this.timeoutError(address)
+    if (STATUS_ERRORS.has(state)) throw endedWithStatus(address, state)
+    // One fresh get confirms the end (and that the terminal still exists), then
+    // the screen diff becomes the reply.
+    const info = await this.terminalInfo(address, signal)
+    const afterState = statusStateOf(info)
+    if (afterState === STATUS_WORKING) throw this.timeoutError(address)
+    if (STATUS_ERRORS.has(afterState)) throw endedWithStatus(address, afterState)
+    const after = await this.readText(address, signal)
+    const reply = replyFromBaseline(baseline, after, prompt)
+    if (reply.trim() !== '') {
+      for (const chunk of chunkText(reply)) session.emit({ type: 'text', text: chunk })
+      return
+    }
+    const advanced = turnOf(before) !== null && turnOf(info) !== null && turnOf(info) > turnOf(before)
+    // A started turn that left no prose (or only chrome) ends quietly, as before.
+    if (waited?.started === true || advanced) return
+    throw didNotStart(address)
   }
 }
 
