@@ -225,6 +225,7 @@ test('host chat-map lifecycle: read heuristic, AI analyze + atomic persist, stal
   const bot = { id: 'b1', sessionId: 's1', name: 'Chief', model: 'deepseek/chat' }
   const room = { id: 'r1', sessionId: 'rs1', name: 'Design', members: ['b1'], admin: 'b1', todos: roomTodos }
   let capturedPrompt = ''
+  let capturedSystem = ''
 
   const rt = {
     home,
@@ -253,6 +254,7 @@ test('host chat-map lifecycle: read heuristic, AI analyze + atomic persist, stal
     tagUsage: msgs => msgs,
     assembleLlm: async (opts) => {
       capturedPrompt = opts.messages[0].content[0].text
+      capturedSystem = opts.system ?? ''
       return {
         finish: { kind: 'stop' },
         blocks: () => [{
@@ -316,6 +318,13 @@ test('host chat-map lifecycle: read heuristic, AI analyze + atomic persist, stal
   assert.ok(analyzed.map.todos.some(item => item.text === 'Trim cold CSS bundle'))
   const disk = JSON.parse(readFileSync(join(home, 'chat-map', 'b1.json'), 'utf8'))
   assert.equal(disk.maps.current.mode, 'ai')
+
+  // A regional Chinese UI tag still names Simplified Chinese, and both the system and the
+  // user prompt state the language rule: the model must not answer in English by default.
+  const zhAnalyzed = await routes['chat-map-analyze'].handler({ body: { sessionId: 's1', lang: 'zh-CN' } })
+  assert.equal(zhAnalyzed.map.mode, 'ai')
+  assert.match(capturedSystem, /primary language/)
+  assert.match(capturedPrompt, /Simplified Chinese/)
 
   // 4. Re-reading cached AI map preserves BOTH open AI to-dos and manual to-dos.
   const cachedRead = await routes['chat-map-read'].handler({ body: { sessionId: 'b1' } })
