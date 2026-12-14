@@ -56,6 +56,17 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     previous.current = current
     if (current) actions.followPanel?.(current)
   }, [current])
+  // Entering a conversation opens its Thread map by default; a panel the user closed
+  // stays closed while the same Bot or group stays on screen.
+  const entered = useRef(null)
+  useEffect(() => {
+    if (!current) return
+    const owner = roster.byId?.[current] ?? roster.roomsById?.[current]
+    const subject = owner?.id ?? null
+    if (subject === null || entered.current === subject) return
+    entered.current = subject
+    actions.enterThreadMap?.(current)
+  }, [current, roster])
   const open = ui.details ? { id: ui.details, view: ui.view ?? 'details', renaming: ui.renaming, tab: ui.tab, side: ui.side, task: ui.task, fileTab: ui.fileTab } : null
   // A panel that no longer fits folds away: its state stays open, it just is not
   // mounted — the usual exit plays and the webview goes with it — until the room

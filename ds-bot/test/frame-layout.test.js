@@ -195,6 +195,33 @@ test('openers on a panel that fits do not yield', () => {
   assert.equal(ui.getSnapshot().panelYield, false)
 })
 
+test('entering a conversation opens its Thread map by default', () => {
+  const { ui, actions } = bench(false)
+  ui.set(state => ({ ...state, details: null, view: 'details' }))
+  actions.enterThreadMap('chief')
+  assert.equal(ui.getSnapshot().details, 'chief')
+  assert.equal(ui.getSnapshot().view, 'chat-map')
+  assert.equal(ui.getSnapshot().panelYield, false)
+
+  // A panel the user opened to another view is not replaced.
+  actions.showDetails('chief')
+  actions.enterThreadMap('writer')
+  assert.equal(ui.getSnapshot().details, 'chief')
+  assert.equal(ui.getSnapshot().view, 'details')
+
+  // An id the roster does not know leaves the panel closed.
+  ui.set(state => ({ ...state, details: null, view: 'details' }))
+  actions.enterThreadMap('nope')
+  assert.equal(ui.getSnapshot().details, null)
+
+  // A folded panel stays folded: entering does not yield the column by itself.
+  const folded = bench(true)
+  folded.ui.set(state => ({ ...state, details: null, view: 'details' }))
+  folded.actions.enterThreadMap('chief')
+  assert.equal(folded.ui.getSnapshot().view, 'chat-map')
+  assert.equal(folded.ui.getSnapshot().panelYield, false)
+})
+
 // A panel shown because the column yielded is not folded: its opener closes it,
 // and the other openers keep the yield it already has.
 test('the opener closes a panel the column yielded to', () => {

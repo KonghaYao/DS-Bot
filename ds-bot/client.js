@@ -39886,6 +39886,18 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       if (!isSideApp(view) && view !== "workspace") return;
       ui.set((state) => state.details && state.view !== view ? { ...state, view, ...view === "details" ? { tab: null } : {}, panelYield: yieldTo(state, view) } : state);
     },
+    // Entering a conversation opens its Thread map by default. An already open panel
+    // keeps the view the user chose, and a panel they closed stays closed for that
+    // conversation: overlays calls this only when the conversation on screen changes.
+    enterThreadMap: (id) => {
+      if (!id) return;
+      ui.set((state) => {
+        if (state.details) return state;
+        const snap = roster.getSnapshot();
+        if (snap.byId?.[id] === void 0 && snap.roomsById?.[id] === void 0) return state;
+        return { ...state, inbox: false, details: id, view: "chat-map", renaming: false, tab: null };
+      });
+    },
     toggleThreadMap: (id, force = false) => {
       if (!id) return;
       ui.set((state) => {
@@ -111923,6 +111935,15 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     previous.current = current2;
     if (current2) actions.followPanel?.(current2);
   }, [current2]);
+  const entered = (0, import_react138.useRef)(null);
+  (0, import_react138.useEffect)(() => {
+    if (!current2) return;
+    const owner2 = roster.byId?.[current2] ?? roster.roomsById?.[current2];
+    const subject = owner2?.id ?? null;
+    if (subject === null || entered.current === subject) return;
+    entered.current = subject;
+    actions.enterThreadMap?.(current2);
+  }, [current2, roster]);
   const open = ui.details ? { id: ui.details, view: ui.view ?? "details", renaming: ui.renaming, tab: ui.tab, side: ui.side, task: ui.task, fileTab: ui.fileTab } : null;
   const layout = frameLayout({
     viewport: frameSnap.viewport,
