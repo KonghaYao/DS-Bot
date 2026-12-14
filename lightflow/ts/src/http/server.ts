@@ -91,10 +91,15 @@ async function handle(state: HttpState, request: Request): Promise<Response> {
       const body = await readJson(request);
       const input = isRecord(body) && body.input !== undefined ? body.input : {};
       const version = isRecord(body) && body.version !== undefined ? body.version : undefined;
+      const description = isRecord(body) && body.description !== undefined ? body.description : undefined;
       if (version !== undefined && (!Number.isInteger(version) || (version as number) < 1)) {
         throw AppError.validation([{ path: 'version', message: 'expected a positive integer' }]);
       }
-      const run = state.engine.startRun(name, { input, ...(version === undefined ? {} : { version: version as number }) });
+      const run = state.engine.startRun(name, {
+        input,
+        ...(version === undefined ? {} : { version: version as number }),
+        ...(description === undefined ? {} : { description: description as string }),
+      });
       return json(run, 201);
     }
 

@@ -582,6 +582,7 @@
   .run-status { display: flex; align-items: center; }
   .run-identity { min-width: 0; }
   .run-wf { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .run-desc { margin-top: 2px; font-size: 11.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .run-id { margin-top: 2px; font-family: var(--mono); font-size: 9.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .run-progress { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
   .run-progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 9.5px; color: var(--dim); }
@@ -757,6 +758,7 @@
   .history-row:last-child { border-bottom: 0; }
   .history-row:hover { background: #f8fafc; }
   .history-main { flex: 1; min-width: 0; }
+  .history-desc { font-size: 11.5px; font-weight: 550; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .history-id { font-family: var(--mono); font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .history-time { font-size: 9.5px; color: var(--dim); font-family: var(--mono); }
   .history-dur { font-family: var(--mono); font-size: 9.5px; color: var(--dim); white-space: nowrap; }
@@ -826,6 +828,7 @@
   .run-id-copy:hover { border-color: var(--border-strong); color: var(--text); }
   .run-id-copy .icon { width: 11px; height: 11px; }
   .run-id-copy span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .run-hero-desc { font-size: 13px; font-weight: 550; line-height: 1.4; color: var(--text); overflow-wrap: anywhere; }
   .run-meta { display: flex; align-items: center; gap: 13px; flex-wrap: wrap; font-size: 10.5px; color: var(--dim); }
   .run-meta .item { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
   .run-meta .item .icon { width: 12px; height: 12px; color: #8a97a6; }
@@ -3202,7 +3205,7 @@ ${agentInputLines(definition).join("\n")}
 
 Runbook
 1. Prepare the input JSON from the fields above and save it as ./${name}-input.json.
-2. Start the run and capture the run id:  lightflow workflow run ${name} --input ./${name}-input.json --json
+2. Start the run with a short readable description of its goal and capture the run id:  lightflow workflow run ${name} --description "<short goal>" --input ./${name}-input.json --json
 3. Follow the run and read its NDJSON lines as they arrive:  lightflow run watch <run-id> --interval-ms 1000
 4. For each task_waiting line, take its task_id, then read instructions, upstream, and reply_spec:  lightflow task show <task-id> --json
    Build one reply envelope that matches reply_spec, then submit it:  lightflow task complete <task-id> --reply -
@@ -3225,7 +3228,7 @@ Runbook
 1. List workflows:  lightflow workflow list --json
 2. Inspect the one you need:  lightflow workflow show <workflow> --json
 3. Prepare its input JSON from the declared fields and save it as ./input.json.
-4. Start the run and capture the run id:  lightflow workflow run <workflow> --input ./input.json --json
+4. Start the run with a short readable description of its goal and capture the run id:  lightflow workflow run <workflow> --description "<short goal>" --input ./input.json --json
 5. Follow the run and read its NDJSON lines as they arrive:  lightflow run watch <run-id> --interval-ms 1000
 6. For each task_waiting line, take its task_id, then read instructions, upstream, and reply_spec:  lightflow task show <task-id> --json
    Build one reply envelope that matches reply_spec, then submit it:  lightflow task complete <task-id> --reply -
@@ -3578,6 +3581,7 @@ function renderWorkflowPage(sequence) {
         el("span", { class: "version-tag", text: `v${version}` }),
         isLatest ? el("span", { class: "chip accent" }, icon("check-circle"), el("span", { text: "latest" })) : null
       ),
+      detail.description ? el("p", { class: "detail-desc", text: detail.description }) : null,
       el(
         "div",
         { class: "policy-row" },
@@ -3726,6 +3730,7 @@ function runHistoryList(runs) {
         el(
           "div",
           { class: "history-main" },
+          run.description ? el("div", { class: "history-desc", text: truncate(run.description, 100), title: run.description }) : null,
           el("div", { class: "history-id", text: run.id }),
           el("div", { class: "history-time", text: `${fmtTime(run.created_at)} · ${fmtRelative(run.created_at)}` })
         ),
@@ -3903,7 +3908,7 @@ function renderRunsPage(runs) {
     list.append(
       el(
         "a",
-        { class: "run-row", href: runHref(run.id), "aria-label": `Open run ${run.id}` },
+        { class: "run-row", href: runHref(run.id), "aria-label": run.description ? `Open run: ${truncate(run.description, 80)}` : `Open run ${run.id}` },
         el("div", { class: "run-status" }, statusPill(run.status)),
         el(
           "div",
@@ -3914,6 +3919,7 @@ function renderRunsPage(runs) {
             el("span", { text: run.workflow }),
             el("span", { class: "version-tag", text: `v${run.workflow_version}` })
           ),
+          run.description ? el("div", { class: "run-desc", text: truncate(run.description, 120), title: run.description }) : null,
           el("div", { class: "run-id", text: run.id })
         ),
         el(
@@ -3957,7 +3963,7 @@ function runSelectControl(sequence, state) {
     value: state.run.id,
     options: runs.map((run) => ({
       value: run.id,
-      label: `${shortId(run.id)} · ${run.status}`,
+      label: `${run.description ? truncate(run.description, 80) : shortId(run.id)} · ${run.status}`,
     })),
     onChange: (value) => {
       if (value && value !== state.run.id) window.location.hash = runHref(value);
@@ -4140,7 +4146,7 @@ function updateRunPage(sequence) {
   const runSelect = contextTools.querySelector("select");
   if (runSelect) {
     for (const option of runSelect.options) {
-      if (option.value === run.id) option.textContent = `${shortId(run.id)} · ${run.status}`;
+      if (option.value === run.id) option.textContent = `${run.description ? truncate(run.description, 80) : shortId(run.id)} · ${run.status}`;
     }
   }
   if (state.inboxBody) {
@@ -4271,7 +4277,12 @@ function renderRunHero(host, run) {
     inputChips(run.input)
   );
 
-  const children = [top, meta];
+  const description = run.description
+    ? el("div", { class: "run-hero-desc", text: run.description })
+    : null;
+  const children = [top];
+  if (description) children.push(description);
+  children.push(meta);
   if (run.error) {
     children.push(
       el(

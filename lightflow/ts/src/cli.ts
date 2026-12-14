@@ -173,17 +173,25 @@ async function workflowCommand(globals: GlobalOptions, args: string[]): Promise<
   }
   if (sub === 'run') {
     const name = args[1];
-    if (name === undefined) throw new AppError('internal_error', 'usage: workflow run <name> [--version N] [--input <file|->]');
+    if (name === undefined) {
+      throw new AppError('internal_error', 'usage: workflow run <name> [--version N] [--input <file|->] [--description <text>]');
+    }
     const version = optionInt(args, '--version');
     const inputSource = optionValue(args, '--input');
     const input = inputSource === undefined ? {} : await readJsonObject(inputSource);
+    const description = optionValue(args, '--description');
     const { client } = await ensure(globals);
-    const run = await client.startRun(name, { input, ...(version === undefined ? {} : { version }) });
+    const run = await client.startRun(name, {
+      input,
+      ...(version === undefined ? {} : { version }),
+      ...(description === undefined ? {} : { description }),
+    });
     output(globals, run, [
       ['id', run.id],
       ['workflow', run.workflow],
       ['status', run.status],
       ['version', String(run.workflow_version)],
+      ['description', run.description ?? '-'],
     ]);
     return 0;
   }
@@ -210,6 +218,7 @@ async function runCommand(globals: GlobalOptions, args: string[]): Promise<numbe
       ['id', detail.id],
       ['workflow', detail.workflow],
       ['status', detail.status],
+      ['description', detail.description ?? '-'],
       ['progress', progressText(detail)],
       ['ended_at', detail.ended_at ?? '-'],
     ]);
@@ -429,6 +438,11 @@ Commands:
   workflow list|show <name>|versions <name>|define <file|->|run <name>
   run list|show <id>|cancel <id>|watch <id>
   task list|show <id>|complete <id>
+
+Workflow run options:
+  --version N          pin a workflow version (default: latest)
+  --input <file|->     input JSON object from a file, or - for stdin
+  --description <text> short human-readable description of what this run is for
 
 Global options:
   --json          JSON output

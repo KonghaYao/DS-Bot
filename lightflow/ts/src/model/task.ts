@@ -46,6 +46,7 @@ export interface TaskRunInfo {
   status: RunStatus;
   input: unknown;
   created_at: string;
+  description: string | null;
 }
 
 export interface UpstreamNode {

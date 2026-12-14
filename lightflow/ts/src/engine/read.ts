@@ -65,11 +65,12 @@ function u32(value: number, label: string): number {
 
 export function loadRunSummary(db: Database, runId: string): RunSummary {
   const row = db
-    .query('SELECT id, workflow_name, workflow_version, status, created_at, ended_at, error FROM runs WHERE id = ?')
+    .query('SELECT id, workflow_name, workflow_version, description, status, created_at, ended_at, error FROM runs WHERE id = ?')
     .get(runId) as {
     id: string;
     workflow_name: string;
     workflow_version: number;
+    description: string | null;
     status: string;
     created_at: number;
     ended_at: number | null;
@@ -80,6 +81,7 @@ export function loadRunSummary(db: Database, runId: string): RunSummary {
     id: row.id,
     workflow: row.workflow_name,
     workflow_version: u32(row.workflow_version, 'run workflow version'),
+    description: row.description,
     status: parseRunStatus(row.status),
     created_at: formatMs(row.created_at),
     ended_at: formatMsOpt(row.ended_at),
@@ -112,7 +114,7 @@ export function loadProgress(db: Database, runId: string): RunProgress {
 
 export function listRuns(db: Database, filter: RunFilter = {}): RunSummary[] {
   const limit = clampLimit(filter.limit);
-  let sql = 'SELECT id, workflow_name, workflow_version, status, created_at, ended_at, error FROM runs WHERE 1 = 1';
+  let sql = 'SELECT id, workflow_name, workflow_version, description, status, created_at, ended_at, error FROM runs WHERE 1 = 1';
   const params: unknown[] = [];
   if (filter.workflow !== undefined) {
     sql += ' AND workflow_name = ?';
@@ -129,6 +131,7 @@ export function listRuns(db: Database, filter: RunFilter = {}): RunSummary[] {
     id: string;
     workflow_name: string;
     workflow_version: number;
+    description: string | null;
     status: string;
     created_at: number;
     ended_at: number | null;
@@ -139,6 +142,7 @@ export function listRuns(db: Database, filter: RunFilter = {}): RunSummary[] {
     id: row.id,
     workflow: row.workflow_name,
     workflow_version: u32(row.workflow_version, 'run workflow version'),
+    description: row.description,
     status: parseRunStatus(row.status),
     created_at: formatMs(row.created_at),
     ended_at: formatMsOpt(row.ended_at),
@@ -150,7 +154,7 @@ export function listRuns(db: Database, filter: RunFilter = {}): RunSummary[] {
 export function getRun(db: Database, runId: string): RunDetail {
   const row = db
     .query(
-      `SELECT r.id, r.workflow_name, r.workflow_version, r.status, r.created_at, r.ended_at,
+      `SELECT r.id, r.workflow_name, r.workflow_version, r.description, r.status, r.created_at, r.ended_at,
               r.error, r.input_json, v.definition_json, v.yaml
        FROM runs r JOIN workflow_versions v ON v.id = r.workflow_version_id WHERE r.id = ?`,
     )
@@ -158,6 +162,7 @@ export function getRun(db: Database, runId: string): RunDetail {
     id: string;
     workflow_name: string;
     workflow_version: number;
+    description: string | null;
     status: string;
     created_at: number;
     ended_at: number | null;
@@ -174,6 +179,7 @@ export function getRun(db: Database, runId: string): RunDetail {
     id: row.id,
     workflow: row.workflow_name,
     workflow_version: u32(row.workflow_version, 'run workflow version'),
+    description: row.description,
     status: parseRunStatus(row.status),
     created_at: formatMs(row.created_at),
     ended_at: formatMsOpt(row.ended_at),
@@ -397,7 +403,8 @@ export function getTask(db: Database, taskId: string): TaskDetail {
       `SELECT n.task_id, n.run_id, n.node_id, n.node_type, n.title, n.status, n.instructions,
               n.ready_at, n.decision, n.summary, n.content, n.output_json, n.actor, n.completed_at,
               n.output_fields_json, r.workflow_name, r.workflow_version, r.status AS run_status,
-              r.input_json, r.created_at AS run_created_at, r.workflow_version_id
+              r.input_json, r.description AS run_description, r.created_at AS run_created_at,
+              r.workflow_version_id
        FROM run_nodes n JOIN runs r ON r.id = n.run_id WHERE n.task_id = ?`,
     )
     .get(taskId) as Record<string, unknown> | null;
@@ -479,6 +486,7 @@ export function getTask(db: Database, taskId: string): TaskDetail {
       status: runStatus,
       input,
       created_at: formatMs(row.run_created_at as number),
+      description: row.run_description as string | null,
     },
     upstream,
     reply_spec: replySpecFor(outputFields),

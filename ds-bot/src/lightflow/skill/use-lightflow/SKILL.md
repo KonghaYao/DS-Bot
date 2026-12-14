@@ -22,10 +22,11 @@ Lightflow 是 DAG 和状态机，herdr 是 worker 池。你是 **dispatcher**：
 - `agent` 节点承载 worker 工作；`needs` 表达依赖；`join` 会自动等齐上游；`policy.on_failure` 决定 reject 后是否终止。
 - 每个 agent 节点的 `instructions` 写清交付物、输出形状、失败条件。
 - 有结构化结果就声明 `output.fields`；只有长文本就省略 output schema，让 worker 提交 `content`。
+- 启动 run 时必填 `description`：用用户的语言写一句简短可读的目标摘要（不超过 2000 字符，不写 run id、hash 或原始 JSON），它会显示在 Lightflow 面板的 run 列表、选择器和详情里。
 
 ```text
 lightflow_workflow_define(yaml)
-lightflow_run_start(workflow, input)
+lightflow_run_start(workflow, description, input)
 ```
 
 完成标准：拿到 run id，`lightflow_run_show` 显示 `running`。

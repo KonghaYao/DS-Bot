@@ -182,6 +182,7 @@ function definitionOf(detail) {
 function trimRunRow(row) {
     return {
         id: textOf(row?.id),
+        description: typeof row?.description === 'string' ? row.description : null,
         status: textOf(row?.status),
         created_at: textOf(row?.created_at),
         ended_at: typeof row?.ended_at === 'string' ? row.ended_at : null,
@@ -191,6 +192,7 @@ function trimRunRow(row) {
 function runDetailOf(detail, fallbackId) {
     return {
         id: typeof detail?.id === 'string' && detail.id !== '' ? detail.id : fallbackId,
+        description: typeof detail?.description === 'string' ? detail.description : null,
         status: textOf(detail?.status),
         progress: detail?.progress !== null && typeof detail.progress === 'object' ? detail.progress : null,
         created_at: textOf(detail?.created_at),

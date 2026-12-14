@@ -262,13 +262,21 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
   responses = {
     '/lightflow/summary': {
       running: true,
-      workflows: [{ name: 'review-pr', latest_version: 3, node_count: 4, run_counts: {} }],
+      workflows: [{ name: 'review-pr', description: 'Review a pull request', latest_version: 3, node_count: 4, run_counts: {} }],
       runs: [],
     },
     '/lightflow/graph': {
-      workflow: { name: 'review-pr', latest_version: 3 },
+      workflow: { name: 'review-pr', description: 'Review a pull request', latest_version: 3 },
       definition: { nodes: [{ id: 'plan', type: 'agent', title: 'Plan', needs: [] }] },
-      run: null,
+      run: {
+        id: 'run-1',
+        description: 'Fix the retry loop',
+        status: 'running',
+        created_at: '2026-12-11T09:00:00Z',
+        ended_at: null,
+        progress: { total: 1, pending: 0, waiting: 0, succeeded: 1, failed: 0, skipped: 0, cancelled: 0 },
+        nodes: [],
+      },
     },
   }
   const prompts = []
@@ -280,6 +288,12 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
   assert.equal(run.props['aria-label'], 'Run')
   assert.ok(!run.props.disabled, 'picking a workflow enables Run')
   run.props.onClick()
-  assert.deepEqual(prompts, ['Run the Lightflow workflow "review-pr" (v3, 4 nodes). Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.'])
+  assert.deepEqual(prompts, ['Run the Lightflow workflow "review-pr" (v3, 4 nodes). Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.'])
+  // The panel briefs the picked workflow and run above the DAG.
+  const brief = nodes(view.tree, node => typeof node.type === 'function' && node.type.name === 'LightflowBrief')[0]
+  assert.ok(brief, 'the panel renders the workflow and run brief')
+  assert.equal(brief.props.workflow.description, 'Review a pull request')
+  assert.equal(brief.props.run.description, 'Fix the retry loop')
+  assert.equal(brief.props.progress.total, 1)
   view.unmount()
 })

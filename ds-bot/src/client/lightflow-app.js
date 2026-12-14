@@ -44,10 +44,27 @@ const STATUS_TONE = {
 }
 
 const textOf = value => (typeof value === 'string' ? value : '')
+const oneLine = value => textOf(value).replace(/\s+/g, ' ').trim()
 const listOf = value => (Array.isArray(value) ? value : [])
 const countOf = value => {
   const number = Number(value)
   return Number.isFinite(number) && number > 0 ? Math.round(number) : 0
+}
+
+const PROGRESS_KEYS = ['pending', 'waiting', 'succeeded', 'failed', 'skipped', 'cancelled']
+
+/** A run's node counts as the daemon reports them; null when there is no progress to show. */
+export function progressOf(value) {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) return null
+  const counts = {}
+  let sum = 0
+  for (const key of PROGRESS_KEYS) {
+    counts[key] = countOf(value[key])
+    sum += counts[key]
+  }
+  const total = countOf(value.total) || sum
+  if (total === 0) return null
+  return { total, ...counts }
 }
 
 /** The status word in the interface language; unknown statuses stay as the daemon said them. */
@@ -67,6 +84,7 @@ export function workflowListOf(summary) {
   return listOf(summary?.workflows)
     .map(workflow => ({
       name: textOf(workflow?.name),
+      description: oneLine(workflow?.description),
       latest_version: Number.isFinite(Number(workflow?.latest_version)) ? Number(workflow.latest_version) : null,
       node_count: countOf(workflow?.node_count),
       run_counts: workflow?.run_counts ?? null,
@@ -98,7 +116,7 @@ export function runPromptOf(workflow) {
   else if (hasVersion) details = `v${version}`
   else if (nodes > 0) details = t('{count} nodes', { count: nodes })
   const meta = details === '' ? '' : t(' ({meta})', { meta: details })
-  return t('Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.', { name, meta })
+  return t('Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.', { name, meta })
 }
 
 const createdOf = value => {
@@ -123,16 +141,37 @@ export function runListOf(summary, workflowName, limit = RECENT_RUNS) {
     .filter(run => textOf(run?.workflow) === workflowName)
     .map(run => ({
       id: textOf(run?.id),
+      workflow_version: Number.isFinite(Number(run?.workflow_version)) && Number(run.workflow_version) > 0 ? Number(run.workflow_version) : null,
+      description: oneLine(run?.description),
       status: textOf(run?.status),
       created_at: textOf(run?.created_at),
+      ended_at: textOf(run?.ended_at),
       created: createdOf(run?.created_at),
+      progress: progressOf(run?.progress),
     }))
     .filter(run => run.id !== '')
   return newestFirst(runs).slice(0, limit)
 }
 
+/** Node statuses counted from a merged DAG, for a run whose daemon reported no progress. */
+export function progressOfNodes(nodes) {
+  const counts = { pending: 0, waiting: 0, succeeded: 0, failed: 0, skipped: 0, cancelled: 0 }
+  for (const node of listOf(nodes)) {
+    const status = textOf(node?.status)
+    if (Object.hasOwn(counts, status)) counts[status] += 1
+  }
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0)
+  return total === 0 ? null : { total, ...counts }
+}
+
 /** A run's id as a row has room for it. */
 export const shortIdOf = id => textOf(id).slice(0, 8)
+
+/** The readable name of a run: its description, else the short id old runs still show. */
+export function runLabelOf(run) {
+  const description = oneLine(run?.description)
+  return description !== '' ? description : shortIdOf(run?.id)
+}
 
 /** The local clock time of a timestamp; the date is added for another day. */
 export function clockOf(value) {
@@ -417,8 +456,9 @@ const graphUrlOf = selection => {
 
 const messageOf = error => (typeof error?.message === 'string' && error.message !== '' ? error.message : String(error ?? ''))
 
-function WorkflowOption({ workflow, selected, onPick }) {
+export function WorkflowOption({ workflow, selected, onPick }) {
   const total = runTotalOf(workflow.run_counts)
+  const description = oneLine(workflow.description)
   return h('button', {
     type: 'button',
     role: 'menuitemradio',
@@ -432,6 +472,9 @@ function WorkflowOption({ workflow, selected, onPick }) {
       h('span', { className: 'bt-lf-opt-name' }, workflow.name),
       workflow.latest_version === null ? null : h('span', { className: 'bt-lf-pick-ver' }, `v${workflow.latest_version}`),
       selected ? h('span', { className: 'bt-lf-opt-check', 'aria-hidden': true }, h(CheckIcon)) : null),
+    description === ''
+      ? null
+      : h('span', { className: 'bt-lf-opt-meta bt-lf-opt-desc', title: description }, description),
     h('span', { className: 'bt-lf-opt-meta' },
       t('{count} nodes', { count: workflow.node_count }),
       h('span', { 'aria-hidden': true }, ' · '),
@@ -480,21 +523,26 @@ export function WorkflowPicker({ workflows, current, onPick }) {
           }))))
 }
 
-function RunOption({ run, selected, onPick }) {
+export function RunOption({ run, selected, onPick }) {
+  const description = oneLine(run?.description)
+  const label = runLabelOf(run)
   return h('button', {
     type: 'button',
     role: 'menuitemradio',
     'aria-checked': selected,
     className: 'bt-lf-opt bt-lf-opt-run',
-    title: run.id,
+    title: description === '' ? run.id : `${description} (${run.id})`,
     onClick: () => onPick(run.id),
   },
     h('span', { className: 'bt-lf-opt-line' },
       h('span', { className: 'bt-lf-dot', 'data-tone': toneOfStatus(run.status) }),
-      h('span', { className: 'bt-lf-opt-name bt-lf-mono' }, shortIdOf(run.id)),
+      h('span', { className: description === '' ? 'bt-lf-opt-name bt-lf-mono' : 'bt-lf-opt-name' }, label),
       h('span', { className: 'bt-lf-run-status' }, statusLabel(run.status)),
       h('span', { className: 'bt-lf-run-time' }, clockOf(run.created_at)),
-      selected ? h('span', { className: 'bt-lf-opt-check', 'aria-hidden': true }, h(CheckIcon)) : null))
+      selected ? h('span', { className: 'bt-lf-opt-check', 'aria-hidden': true }, h(CheckIcon)) : null),
+    description === ''
+      ? null
+      : h('span', { className: 'bt-lf-opt-meta bt-lf-mono' }, shortIdOf(run.id)))
 }
 
 // The run row: the run the graph is showing, newest six of the current workflow in the
@@ -502,6 +550,9 @@ function RunOption({ run, selected, onPick }) {
 export function RunPicker({ runs, run, onPick }) {
   const menu = useAnchoredMenu(280, 'left')
   const status = run === null ? '' : textOf(run.status)
+  const description = run === null ? '' : oneLine(run.description)
+  const label = run === null ? '' : runLabelOf(run)
+  const hash = run === null ? '' : shortIdOf(run.id)
   const pick = (id) => {
     menu.close()
     menu.button.current?.focus?.({ preventScroll: true })
@@ -514,7 +565,8 @@ export function RunPicker({ runs, run, onPick }) {
       className: 'bt-lf-pick',
       'aria-haspopup': 'menu',
       'aria-expanded': menu.isOpen,
-      'aria-label': `${t('Run')}: ${run === null ? '' : shortIdOf(run.id)}`,
+      'aria-label': `${t('Run')}: ${run === null ? '' : description === '' ? hash : `${description} (${hash})`}`,
+      title: run === null ? undefined : description === '' ? run.id : `${description} (${run.id})`,
       disabled: run === null || runs.length === 0,
       onClick: () => { if (menu.isOpen) menu.close(); else menu.open() },
     },
@@ -522,7 +574,7 @@ export function RunPicker({ runs, run, onPick }) {
         ? h('span', { className: 'bt-lf-pick-name' }, '—')
         : [
             h('span', { key: 'dot', className: 'bt-lf-dot', 'data-tone': toneOfStatus(status) }),
-            h('span', { key: 'id', className: 'bt-lf-run-id' }, shortIdOf(run.id)),
+            h('span', { key: 'label', className: description === '' ? 'bt-lf-pick-name bt-lf-mono' : 'bt-lf-pick-name' }, label),
             h('span', { key: 'status', className: 'bt-lf-run-status' }, statusLabel(status)),
             h('span', { key: 'time', className: 'bt-lf-run-time' }, clockOf(run.created_at)),
           ],
@@ -536,6 +588,74 @@ export function RunPicker({ runs, run, onPick }) {
             selected: run !== null && item.id === run.id,
             onPick: pick,
           }))))
+}
+
+const BRIEF_PROGRESS_KEYS = ['succeeded', 'failed', 'waiting', 'pending', 'skipped', 'cancelled']
+
+/**
+ * The picked workflow and run above the DAG: what the workflow does, which run is shown,
+ * when it ran and how far it got.
+ */
+export function LightflowBrief({ workflow = null, run = null, progress = null }) {
+  const name = textOf(workflow?.name)
+  const version = Number(workflow?.latest_version)
+  const hasVersion = Number.isInteger(version) && version > 0
+  const nodeCount = countOf(workflow?.node_count)
+  const workflowDescription = oneLine(workflow?.description)
+  const flow = name === ''
+    ? null
+    : h('div', { className: 'bt-lf-brief-flow' },
+        h('div', { className: 'bt-lf-brief-head' },
+          h('span', { className: 'bt-lf-brief-name', title: name }, name),
+          hasVersion ? h('span', { className: 'bt-lf-pick-ver' }, `v${version}`) : null,
+          nodeCount > 0 ? h('span', { className: 'bt-lf-brief-meta' }, t('{count} nodes', { count: nodeCount })) : null),
+        workflowDescription === ''
+          ? null
+          : h('div', { className: 'bt-lf-brief-desc', title: workflowDescription }, workflowDescription))
+  const runId = textOf(run?.id)
+  if (run === null || runId === '') return flow === null ? null : h('div', { className: 'bt-lf-brief' }, flow)
+  const status = textOf(run.status)
+  const tone = toneOfStatus(status)
+  const runDescription = oneLine(run.description)
+  const label = runLabelOf(run)
+  const runTitle = runDescription === '' ? runId : `${runDescription} (${runId})`
+  const created = clockOf(run.created_at)
+  const ended = clockOf(run.ended_at)
+  const duration = durationBetween(run.created_at, run.ended_at)
+  const counts = progressOf(progress) ?? progressOf(run.progress)
+  const times = []
+  if (created !== '') times.push(h('span', { key: 'created', className: 'bt-lf-brief-time' }, `${t('Created')} ${created}`))
+  if (ended !== '') times.push(h('span', { key: 'ended', className: 'bt-lf-brief-time' }, `${t('Ended')} ${ended}`))
+  if (duration !== '') times.push(h('span', { key: 'duration', className: 'bt-lf-brief-time' }, t('Ran for {duration}', { duration })))
+  // The description is the run's name; the short hash stays beside it as the old handle.
+  if (runDescription !== '') times.push(h('span', { key: 'id', className: 'bt-lf-run-id', title: runId }, shortIdOf(runId)))
+  let progressEl = null
+  if (counts !== null) {
+    const done = counts.succeeded + counts.failed + counts.skipped + counts.cancelled
+    const shown = BRIEF_PROGRESS_KEYS.filter(key => counts[key] > 0)
+    progressEl = h('div', { className: 'bt-lf-progress' },
+      h('div', { className: 'bt-lf-progress-track', 'aria-hidden': true },
+        shown.map(key => h('span', {
+          key,
+          className: 'bt-lf-seg',
+          'data-status': key,
+          style: { flexGrow: counts[key] },
+        }))),
+      h('div', { className: 'bt-lf-progress-counts' },
+        h('span', { className: 'bt-lf-progress-total', title: t('Progress') }, `${done}/${counts.total}`),
+        shown.map(key => h('span', { key, className: 'bt-lf-progress-chip' },
+          h('span', { className: 'bt-lf-dot', 'data-tone': toneOfStatus(key) }),
+          `${counts[key]} ${statusLabel(key)}`))))
+  }
+  const runEl = h('div', { className: 'bt-lf-brief-run' },
+    h('div', { className: 'bt-lf-brief-runhead' },
+      h('span', { className: 'bt-lf-brief-state', 'data-tone': tone },
+        h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
+        statusLabel(status)),
+      h('span', { className: runDescription === '' ? 'bt-lf-brief-rundesc bt-lf-mono' : 'bt-lf-brief-rundesc', title: runTitle }, label)),
+    times.length === 0 ? null : h('div', { className: 'bt-lf-brief-times' }, times),
+    progressEl)
+  return h('div', { className: 'bt-lf-brief' }, flow, runEl)
 }
 
 const jsonTextOf = (value) => {
@@ -848,6 +968,11 @@ export function LightflowView({ visible = true, onRun }) {
     setSelection({ workflow: name, run: id })
   }
   const currentWorkflow = workflows.find(workflow => workflow.name === selection.workflow) ?? null
+  const selectedRun = selection.run === null ? null : runs.find(run => run.id === selection.run) ?? null
+  const briefWorkflow = currentWorkflow ?? (shownModel === null ? null : shownModel.workflow)
+  const briefRun = shownModel?.run ?? selectedRun
+  const briefProgress = progressOf(briefRun?.progress)
+    ?? (shownModel === null ? null : progressOfNodes(shownModel.nodes))
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find(node => node.id === detailId) ?? null
   const runWorkflow = () => {
     const text = currentWorkflow === null ? '' : runPromptOf(currentWorkflow)
@@ -879,6 +1004,7 @@ export function LightflowView({ visible = true, onRun }) {
         run: shownModel === null ? null : shownModel.run,
         onPick: (id) => { if (selection.workflow !== null) pickRun(selection.workflow, id) },
       })),
+    h(LightflowBrief, { workflow: briefWorkflow, run: briefRun, progress: briefProgress }),
     h('div', { className: 'bt-lf-bottom' },
       detailNode !== null && shownModel !== null
         ? h(NodeDetail, {

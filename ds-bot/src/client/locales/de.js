@@ -2,7 +2,7 @@
 
 export const DE = {
   Run: 'Lauf',
-  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': 'Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start, frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.',
+  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start und übergib eine kurze, lesbare Beschreibung dieses Laufs als Argument description; frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.',
   'v{version}, {count} nodes': 'v{version}, {count} Knoten',
   ' ({meta})': ' ({meta})',
   Offline: 'Offline',

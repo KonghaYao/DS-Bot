@@ -2,7 +2,7 @@
 
 export const JA = {
   Run: '実行',
-  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': 'Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、lightflow_task_list をポーリングして、待機中のタスクをすべて完了させたうえで実行結果を報告してください。',
+  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、この実行の短く読みやすい説明を description 引数として渡してください。lightflow_task_list をポーリングして待機中のタスクをすべて完了させ、実行結果を報告してください。',
   'v{version}, {count} nodes': 'v{version}、{count} ノード',
   ' ({meta})': '（{meta}）',
   Offline: 'オフライン',

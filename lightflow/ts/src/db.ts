@@ -2,8 +2,9 @@
  * SQLite connection, schema, and single-daemon lock.
  *
  * The schema is byte-for-byte the Rust schema so an existing `~/.lightflow`
- * database keeps working. Fresh databases apply 0001 + 0002; an existing Rust
- * database only needs the 0002 `content` column check.
+ * database keeps working. Fresh databases apply 0001 plus the later column
+ * additions; an existing Rust database only needs the `content` and
+ * `description` column checks.
  */
 
 import { Database } from 'bun:sqlite';
@@ -109,6 +110,9 @@ function migrate(db: Database): void {
   }
   if (!columnExists(db, 'run_nodes', 'content')) {
     db.exec('ALTER TABLE run_nodes ADD COLUMN content TEXT;');
+  }
+  if (!columnExists(db, 'runs', 'description')) {
+    db.exec('ALTER TABLE runs ADD COLUMN description TEXT;');
   }
 }
 

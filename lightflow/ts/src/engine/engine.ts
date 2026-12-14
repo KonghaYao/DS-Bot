@@ -11,6 +11,7 @@ import {
   definitionToJson,
   expandDefinition,
   expandedNodeCount,
+  MAX_DESCRIPTION_LEN,
   parseDefinition,
   parseDurationMs,
   type FailurePolicy,
@@ -40,6 +41,20 @@ import { AppError, type ValidationDetail } from '../errors.ts';
 import { nowMs, parseOptionalJson, toJsonString, uuidv7 } from '../util.ts';
 import { planAdvance, type AdvanceNode, type Transition } from './advance.ts';
 import { loadRunSummary } from './read.ts';
+
+function normalizeRunDescription(value: unknown): string | null {
+  if (value === undefined) return null;
+  if (typeof value !== 'string') {
+    throw AppError.validation([{ path: 'description', message: 'description must be a string' }]);
+  }
+  const trimmed = value.trim();
+  if ([...trimmed].length > MAX_DESCRIPTION_LEN) {
+    throw AppError.validation([
+      { path: 'description', message: `description must be at most ${MAX_DESCRIPTION_LEN} characters` },
+    ]);
+  }
+  return trimmed === '' ? null : trimmed;
+}
 
 export interface AdvanceOutcome {
   transitions: number;
@@ -104,6 +119,7 @@ export class Engine {
 
   /** Start a run against a pinned version (latest when omitted). */
   startRun(workflow: string, request: StartRunRequest): RunSummary {
+    const description = normalizeRunDescription(request.description);
     const runId = this.db.transaction(() => {
       const versionRow = request.version === undefined
         ? (this.db
@@ -127,8 +143,8 @@ export class Engine {
       const id = uuidv7();
       const now = nowMs();
       this.db
-        .query('INSERT INTO runs (id, workflow_name, workflow_version_id, workflow_version, input_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .run(id, workflow, versionRow.id, versionRow.version, toJsonString(request.input), 'running', now);
+        .query('INSERT INTO runs (id, workflow_name, workflow_version_id, workflow_version, description, input_json, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(id, workflow, versionRow.id, versionRow.version, description, toJsonString(request.input), 'running', now);
 
       for (const node of execution.nodes) {
         const outputFields = node.output?.fields ?? {};
@@ -154,6 +170,7 @@ export class Engine {
         workflow,
         version: versionRow.version,
         node_count: execution.nodes.length,
+        ...(description === null ? {} : { description }),
       }, now);
       this.advanceRunTx(id, now);
       return id;

@@ -8,7 +8,7 @@ import { apply, inject, name } from '../src/lightflow/index.js'
 import { readGraph } from '../src/lightflow/lib/graph.js'
 import { SKILL_PATH } from '../src/lightflow/lib/skill.js'
 
-function mount() {
+function mount(client) {
   const tools = new Map()
   const routes = []
   const skills = []
@@ -18,7 +18,7 @@ function mount() {
     webServer: { register(route) { routes.push(route.path); return () => {} } },
     skills: { register(skill) { skills.push(skill.name); return () => {} } },
   }
-  apply(ctx, { binary: '', dataDir: '' })
+  apply(ctx, { binary: '', dataDir: '' }, client === undefined ? undefined : { client })
   return { tools, routes, skills }
 }
 
@@ -147,4 +147,58 @@ test('the graph route carries the run node fields the panel detail shows', () =>
   assert.equal(definition.on_failure, 'continue')
   assert.equal(definition.iterations, 2)
   assert.equal(result.body.definition.nodes[1].instructions, null)
+  // The workflow description is already carried; old CLIs omit the run description.
+  assert.equal(result.body.workflow.description, 'Review a change')
+  assert.equal(result.body.runs[0].description, null)
+  assert.equal(result.body.run.description, null)
+})
+
+test('the graph route carries run descriptions from the CLI', () => {
+  const client = {
+    run(command) {
+      const key = command.join(' ')
+      if (key === 'status') return { port: 8787, version: '1.0.0', pid: 1, started_at: '2026-12-11T08:00:00Z', data_dir: '/tmp/lightflow' }
+      if (key === 'workflow list') return [{ name: 'review', latest_version: 1, node_count: 1 }]
+      if (key === 'workflow show review') {
+        return {
+          name: 'review',
+          description: 'Review a change',
+          latest_version: 1,
+          definition: { policy: { join: 'all', on_failure: 'fail_run' }, nodes: [{ id: 'work', type: 'agent', title: 'Work', needs: [] }] },
+        }
+      }
+      if (key === 'run list --workflow review') {
+        return [{ id: 'run-1', workflow: 'review', description: '审查登录改动', status: 'running', created_at: '2026-12-11T09:00:00Z' }]
+      }
+      if (key === 'run show run-1') {
+        return { id: 'run-1', workflow: 'review', description: '审查登录改动', status: 'running', progress: { total: 1 }, created_at: '2026-12-11T09:00:00Z', nodes: [] }
+      }
+      throw new Error(`unexpected lightflow command: ${key}`)
+    },
+  }
+  const result = readGraph(client, { workflow: 'review', run: 'run-1' })
+  assert.equal(result.status, 200)
+  assert.equal(result.body.workflow.description, 'Review a change')
+  assert.equal(result.body.runs[0].description, '审查登录改动')
+  assert.equal(result.body.run.description, '审查登录改动')
+})
+
+test('lightflow_run_start requires a description and passes it before --input -', async () => {
+  const calls = []
+  const client = {
+    run(command, input) {
+      calls.push({ command, input })
+      return { id: 'run-1', description: '审查登录改动', status: 'running' }
+    },
+  }
+  const start = mount(client).tools.get('lightflow_run_start')
+  assert.deepEqual(start.parameters.required, ['workflow', 'description'])
+  assert.equal(start.parameters.properties.description.type, 'string')
+  assert.match(start.description, /description is required/)
+  await assert.rejects(() => start.execute({ workflow: 'review', input: {} }), /description must be a non-empty string/)
+  await assert.rejects(() => start.execute({ workflow: 'review', description: '   ', input: {} }), /description must be a non-empty string/)
+  assert.equal(calls.length, 0)
+  await start.execute({ workflow: 'review', description: '审查登录改动', input: { pr: 12 } })
+  assert.deepEqual(calls[0].command, ['workflow', 'run', 'review', '--description', '审查登录改动', '--input', '-'])
+  assert.deepEqual(JSON.parse(calls[0].input), { pr: 12 })
 })

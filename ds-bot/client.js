@@ -50,7 +50,7 @@ var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
       Run: "运行",
-      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，并把这次运行的简短可读说明作为 description 参数传入；再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。",
       "v{version}, {count} nodes": "v{version}，{count} 个节点",
       " ({meta})": "（{meta}）",
       Offline: "离线",
@@ -4271,7 +4271,7 @@ var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
       Run: "実行",
-      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、lightflow_task_list をポーリングして、待機中のタスクをすべて完了させたうえで実行結果を報告してください。",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、この実行の短く読みやすい説明を description 引数として渡してください。lightflow_task_list をポーリングして待機中のタスクをすべて完了させ、実行結果を報告してください。",
       "v{version}, {count} nodes": "v{version}、{count} ノード",
       " ({meta})": "（{meta}）",
       Offline: "オフライン",
@@ -8925,7 +8925,7 @@ var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
       Run: "실행",
-      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': 'Lightflow 워크플로 "{name}"{meta}를 실행하세요. lightflow_run_start로 시작하고, lightflow_task_list를 폴링하며, 대기 중인 작업을 모두 완료한 다음 실행 결과를 보고하세요.',
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Lightflow 워크플로 "{name}"{meta}를 실행하세요. lightflow_run_start로 시작하며 이 실행에 대한 짧고 읽기 쉬운 설명을 description 인자로 전달하세요. lightflow_task_list를 폴링해 대기 중인 작업을 모두 완료한 다음 실행 결과를 보고하세요.',
       "v{version}, {count} nodes": "v{version}, {count}개 노드",
       " ({meta})": " ({meta})",
       Offline: "오프라인",
@@ -13624,7 +13624,7 @@ var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
       Run: "Ejecución",
-      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Ejecuta el flujo de trabajo de Lightflow «{name}»{meta}. Inícialo con lightflow_run_start, consulta lightflow_task_list en bucle, completa todas las tareas en espera y después informa del resultado de la ejecución.",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Ejecuta el flujo de trabajo de Lightflow «{name}»{meta}. Inícialo con lightflow_run_start pasando una breve descripción legible de esta ejecución como argumento description; consulta lightflow_task_list en bucle, completa todas las tareas en espera e informa del resultado de la ejecución.",
       "v{version}, {count} nodes": "v{version}, {count} nodos",
       " ({meta})": " ({meta})",
       Offline: "Sin conexión",
@@ -18323,7 +18323,7 @@ var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
       Run: "Exécution",
-      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Exécute le workflow Lightflow « {name} »{meta}. Lance-le avec lightflow_run_start, interroge lightflow_task_list en boucle, termine toutes les tâches en attente, puis rends compte du résultat de l’exécution.",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Exécute le workflow Lightflow « {name} »{meta}. Lance-le avec lightflow_run_start en passant une brève description lisible de cette exécution comme argument description ; interroge lightflow_task_list en boucle, termine toutes les tâches en attente et rends compte du résultat de l’exécution.",
       "v{version}, {count} nodes": "v{version}, {count} nœuds",
       " ({meta})": " ({meta})",
       Offline: "Hors ligne",
@@ -22977,7 +22977,7 @@ var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
       Run: "Lauf",
-      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': "Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start, frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.",
+      'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start und übergib eine kurze, lesbare Beschreibung dieses Laufs als Argument description; frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.",
       "v{version}, {count} nodes": "v{version}, {count} Knoten",
       " ({meta})": " ({meta})",
       Offline: "Offline",
@@ -38624,7 +38624,7 @@ function readPage(limits) {
   const expand = (text2) => text2.replace(/\u0001(\d+)[\u0002\u0003]/g, (_, index) => expand(stash[Number(index)]));
   const flow = (text2) => text2.split("\n").map((line) => line.replace(/[ \t\f\v\u00a0\u2028\u2029]+/g, " ").trim().replace(/^· /, "")).join("\n").replace(/\n{3,}/g, "\n\n").replace(/\u0003\n\n(?=\u0001\d+\u0003)/g, "\n").trim();
   const block = (text2) => expand(flow(text2));
-  const oneLine = (text2) => block(text2).replace(/\s*\n+\s*/g, " ").trim();
+  const oneLine2 = (text2) => block(text2).replace(/\s*\n+\s*/g, " ").trim();
   const styleOf = (el) => (el.ownerDocument.defaultView || window).getComputedStyle(el);
   const childrenOf = (el) => {
     if (el.shadowRoot) return el.shadowRoot.childNodes;
@@ -38703,7 +38703,7 @@ ${fence}`;
   };
   const tableMarkdown = (table, ctx) => {
     const rows2 = [...table.rows].filter((row) => styleOf(row).display !== "none");
-    const caption = table.caption ? oneLine(children(table.caption, ctx)) : "";
+    const caption = table.caption ? oneLine2(children(table.caption, ctx)) : "";
     if (layoutTable(table, rows2)) {
       return rows2.map((row) => [...row.cells].map((cell) => `
 
@@ -38852,10 +38852,10 @@ ${body2 || "(no text)"}
     } else {
       body2 = children(el, { ...next, pre: keepsSpace });
     }
-    if (found) found.item.name = nameOf2(el, oneLine(body2), found.secret);
+    if (found) found.item.name = nameOf2(el, oneLine2(body2), found.secret);
     const level = /^h([1-6])$/.exec(tag)?.[1] || (el.getAttribute("role") === "heading" ? el.getAttribute("aria-level") || "2" : "");
     if (level) {
-      const title = oneLine(body2);
+      const title = oneLine2(body2);
       return title ? `
 
 ${"#".repeat(Math.min(6, Number(level) || 2))} ${title}${mark2}
@@ -38863,7 +38863,7 @@ ${"#".repeat(Math.min(6, Number(level) || 2))} ${title}${mark2}
 ` : mark2;
     }
     if (tag === "code" && !ctx.pre) {
-      const code = oneLine(body2);
+      const code = oneLine2(body2);
       if (!code) return mark2;
       const ticks = code.includes("`") ? "``" : "`";
       return `${ticks}${code}${ticks}${mark2}`;
@@ -100382,10 +100382,36 @@ var SIDE_APP_CSS = `
 .bt-lf-pick-meta{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums}
 .bt-lf-pick-caret{flex:none;display:inline-flex;color:var(--bt-ink-3)}
 .bt-lf-pick-caret svg{width:14px;height:14px}
-.bt-lf-run-id{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--bt-mono);font-size:10.5px}
+.bt-lf-run-id{flex:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:var(--bt-mono);font-size:10.5px;line-height:16px;color:var(--bt-ink-3)}
 .bt-lf-run-status{flex:none;color:var(--bt-ink-3);font-size:11px;line-height:16px;white-space:nowrap}
 .bt-lf-run-time{flex:none;margin-left:auto;color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-lf-mono{font-family:var(--bt-mono);font-size:11.5px;line-height:18px}
+.bt-lf-brief{flex:none;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line);background:var(--bt-main)}
+.bt-lf-brief-flow,.bt-lf-brief-run{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bt-lf-brief-head,.bt-lf-brief-runhead{display:flex;align-items:center;gap:6px;min-width:0}
+.bt-lf-brief-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:540;color:var(--bt-ink)}
+.bt-lf-brief-meta{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-lf-brief-desc{min-width:0;font-size:12px;line-height:17px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.bt-lf-brief-state{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-lf-brief-state[data-tone=ok]{color:var(--bt-green)}
+.bt-lf-brief-state[data-tone=live]{color:var(--bt-accent)}
+.bt-lf-brief-state[data-tone=bad]{color:var(--bt-danger)}
+.bt-lf-brief-state[data-tone=warn]{color:var(--bt-warn)}
+.bt-lf-brief-rundesc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:500;color:var(--bt-ink)}
+.bt-lf-brief-rundesc.bt-lf-mono{font-size:11.5px;font-weight:400;color:var(--bt-ink-2)}
+.bt-lf-brief-times{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.bt-lf-brief-time{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-lf-progress{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt-lf-progress-track{display:flex;gap:2px;height:4px;border-radius:999px;overflow:hidden;background:var(--bt-hover)}
+.bt-lf-seg{flex:1 1 0;min-width:3px;border-radius:999px}
+.bt-lf-seg[data-status=succeeded]{background:var(--bt-green)}
+.bt-lf-seg[data-status=failed]{background:var(--bt-danger)}
+.bt-lf-seg[data-status=waiting]{background:var(--bt-warn)}
+.bt-lf-seg[data-status=pending]{background:var(--bt-active)}
+.bt-lf-seg[data-status=skipped],.bt-lf-seg[data-status=cancelled]{background:var(--bt-line-2)}
+.bt-lf-progress-counts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+.bt-lf-progress-total{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-lf-progress-chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-lf-bottom{flex:1;min-height:0;display:flex;flex-direction:column}
 .bt-lf-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:8px 10px 18px;box-sizing:border-box}
 .bt-lf-flow{position:relative;min-height:48px;--bt-lf-rail-w:34px}
@@ -106868,11 +106894,25 @@ var STATUS_TONE = {
   cancelled: "muted"
 };
 var textOf2 = (value) => typeof value === "string" ? value : "";
+var oneLine = (value) => textOf2(value).replace(/\s+/g, " ").trim();
 var listOf = (value) => Array.isArray(value) ? value : [];
 var countOf = (value) => {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? Math.round(number) : 0;
 };
+var PROGRESS_KEYS = ["pending", "waiting", "succeeded", "failed", "skipped", "cancelled"];
+function progressOf(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const counts2 = {};
+  let sum = 0;
+  for (const key of PROGRESS_KEYS) {
+    counts2[key] = countOf(value[key]);
+    sum += counts2[key];
+  }
+  const total = countOf(value.total) || sum;
+  if (total === 0) return null;
+  return { total, ...counts2 };
+}
 function statusLabel(status) {
   if (typeof status !== "string" || status === "") return "";
   return Object.hasOwn(RUN_STATUS_KEY, status) ? t(RUN_STATUS_KEY[status]) : status;
@@ -106882,6 +106922,7 @@ var runTotalOf = (counts2) => countOf(counts2?.running) + countOf(counts2?.succe
 function workflowListOf(summary) {
   return listOf(summary?.workflows).map((workflow) => ({
     name: textOf2(workflow?.name),
+    description: oneLine(workflow?.description),
     latest_version: Number.isFinite(Number(workflow?.latest_version)) ? Number(workflow.latest_version) : null,
     node_count: countOf(workflow?.node_count),
     run_counts: workflow?.run_counts ?? null
@@ -106902,7 +106943,7 @@ function runPromptOf(workflow) {
   else if (hasVersion) details = `v${version2}`;
   else if (nodes > 0) details = t("{count} nodes", { count: nodes });
   const meta = details === "" ? "" : t(" ({meta})", { meta: details });
-  return t('Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.', { name, meta });
+  return t('Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.', { name, meta });
 }
 var createdOf = (value) => {
   const ms = Date.parse(textOf2(value));
@@ -106920,13 +106961,30 @@ function runListOf(summary, workflowName, limit = RECENT_RUNS) {
   if (typeof workflowName !== "string" || workflowName === "") return [];
   const runs = listOf(summary?.runs).filter((run2) => textOf2(run2?.workflow) === workflowName).map((run2) => ({
     id: textOf2(run2?.id),
+    workflow_version: Number.isFinite(Number(run2?.workflow_version)) && Number(run2.workflow_version) > 0 ? Number(run2.workflow_version) : null,
+    description: oneLine(run2?.description),
     status: textOf2(run2?.status),
     created_at: textOf2(run2?.created_at),
-    created: createdOf(run2?.created_at)
+    ended_at: textOf2(run2?.ended_at),
+    created: createdOf(run2?.created_at),
+    progress: progressOf(run2?.progress)
   })).filter((run2) => run2.id !== "");
   return newestFirst(runs).slice(0, limit);
 }
+function progressOfNodes(nodes) {
+  const counts2 = { pending: 0, waiting: 0, succeeded: 0, failed: 0, skipped: 0, cancelled: 0 };
+  for (const node of listOf(nodes)) {
+    const status = textOf2(node?.status);
+    if (Object.hasOwn(counts2, status)) counts2[status] += 1;
+  }
+  const total = Object.values(counts2).reduce((sum, count) => sum + count, 0);
+  return total === 0 ? null : { total, ...counts2 };
+}
 var shortIdOf = (id) => textOf2(id).slice(0, 8);
+function runLabelOf(run2) {
+  const description = oneLine(run2?.description);
+  return description !== "" ? description : shortIdOf(run2?.id);
+}
 function clockOf(value) {
   const ms = createdOf(value);
   if (ms === null) return "";
@@ -107175,6 +107233,7 @@ var graphUrlOf = (selection) => {
 var messageOf = (error) => typeof error?.message === "string" && error.message !== "" ? error.message : String(error ?? "");
 function WorkflowOption({ workflow, selected, onPick }) {
   const total = runTotalOf(workflow.run_counts);
+  const description = oneLine(workflow.description);
   return (0, import_react133.createElement)(
     "button",
     {
@@ -107193,6 +107252,7 @@ function WorkflowOption({ workflow, selected, onPick }) {
       workflow.latest_version === null ? null : (0, import_react133.createElement)("span", { className: "bt-lf-pick-ver" }, `v${workflow.latest_version}`),
       selected ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-check", "aria-hidden": true }, (0, import_react133.createElement)(CheckIcon)) : null
     ),
+    description === "" ? null : (0, import_react133.createElement)("span", { className: "bt-lf-opt-meta bt-lf-opt-desc", title: description }, description),
     (0, import_react133.createElement)(
       "span",
       { className: "bt-lf-opt-meta" },
@@ -107253,6 +107313,8 @@ function WorkflowPicker({ workflows, current: current2, onPick }) {
   );
 }
 function RunOption({ run: run2, selected, onPick }) {
+  const description = oneLine(run2?.description);
+  const label = runLabelOf(run2);
   return (0, import_react133.createElement)(
     "button",
     {
@@ -107260,23 +107322,27 @@ function RunOption({ run: run2, selected, onPick }) {
       role: "menuitemradio",
       "aria-checked": selected,
       className: "bt-lf-opt bt-lf-opt-run",
-      title: run2.id,
+      title: description === "" ? run2.id : `${description} (${run2.id})`,
       onClick: () => onPick(run2.id)
     },
     (0, import_react133.createElement)(
       "span",
       { className: "bt-lf-opt-line" },
       (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": toneOfStatus(run2.status) }),
-      (0, import_react133.createElement)("span", { className: "bt-lf-opt-name bt-lf-mono" }, shortIdOf(run2.id)),
+      (0, import_react133.createElement)("span", { className: description === "" ? "bt-lf-opt-name bt-lf-mono" : "bt-lf-opt-name" }, label),
       (0, import_react133.createElement)("span", { className: "bt-lf-run-status" }, statusLabel(run2.status)),
       (0, import_react133.createElement)("span", { className: "bt-lf-run-time" }, clockOf(run2.created_at)),
       selected ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-check", "aria-hidden": true }, (0, import_react133.createElement)(CheckIcon)) : null
-    )
+    ),
+    description === "" ? null : (0, import_react133.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id))
   );
 }
 function RunPicker({ runs, run: run2, onPick }) {
   const menu = useAnchoredMenu(280, "left");
   const status = run2 === null ? "" : textOf2(run2.status);
+  const description = run2 === null ? "" : oneLine(run2.description);
+  const label = run2 === null ? "" : runLabelOf(run2);
+  const hash = run2 === null ? "" : shortIdOf(run2.id);
   const pick2 = (id) => {
     menu.close();
     menu.button.current?.focus?.({ preventScroll: true });
@@ -107293,7 +107359,8 @@ function RunPicker({ runs, run: run2, onPick }) {
         className: "bt-lf-pick",
         "aria-haspopup": "menu",
         "aria-expanded": menu.isOpen,
-        "aria-label": `${t("Run")}: ${run2 === null ? "" : shortIdOf(run2.id)}`,
+        "aria-label": `${t("Run")}: ${run2 === null ? "" : description === "" ? hash : `${description} (${hash})`}`,
+        title: run2 === null ? void 0 : description === "" ? run2.id : `${description} (${run2.id})`,
         disabled: run2 === null || runs.length === 0,
         onClick: () => {
           if (menu.isOpen) menu.close();
@@ -107302,7 +107369,7 @@ function RunPicker({ runs, run: run2, onPick }) {
       },
       run2 === null ? (0, import_react133.createElement)("span", { className: "bt-lf-pick-name" }, "—") : [
         (0, import_react133.createElement)("span", { key: "dot", className: "bt-lf-dot", "data-tone": toneOfStatus(status) }),
-        (0, import_react133.createElement)("span", { key: "id", className: "bt-lf-run-id" }, shortIdOf(run2.id)),
+        (0, import_react133.createElement)("span", { key: "label", className: description === "" ? "bt-lf-pick-name bt-lf-mono" : "bt-lf-pick-name" }, label),
         (0, import_react133.createElement)("span", { key: "status", className: "bt-lf-run-status" }, statusLabel(status)),
         (0, import_react133.createElement)("span", { key: "time", className: "bt-lf-run-time" }, clockOf(run2.created_at))
       ],
@@ -107319,6 +107386,90 @@ function RunPicker({ runs, run: run2, onPick }) {
       }))
     )
   );
+}
+var BRIEF_PROGRESS_KEYS = ["succeeded", "failed", "waiting", "pending", "skipped", "cancelled"];
+function LightflowBrief({ workflow = null, run: run2 = null, progress = null }) {
+  const name = textOf2(workflow?.name);
+  const version2 = Number(workflow?.latest_version);
+  const hasVersion = Number.isInteger(version2) && version2 > 0;
+  const nodeCount = countOf(workflow?.node_count);
+  const workflowDescription = oneLine(workflow?.description);
+  const flow = name === "" ? null : (0, import_react133.createElement)(
+    "div",
+    { className: "bt-lf-brief-flow" },
+    (0, import_react133.createElement)(
+      "div",
+      { className: "bt-lf-brief-head" },
+      (0, import_react133.createElement)("span", { className: "bt-lf-brief-name", title: name }, name),
+      hasVersion ? (0, import_react133.createElement)("span", { className: "bt-lf-pick-ver" }, `v${version2}`) : null,
+      nodeCount > 0 ? (0, import_react133.createElement)("span", { className: "bt-lf-brief-meta" }, t("{count} nodes", { count: nodeCount })) : null
+    ),
+    workflowDescription === "" ? null : (0, import_react133.createElement)("div", { className: "bt-lf-brief-desc", title: workflowDescription }, workflowDescription)
+  );
+  const runId = textOf2(run2?.id);
+  if (run2 === null || runId === "") return flow === null ? null : (0, import_react133.createElement)("div", { className: "bt-lf-brief" }, flow);
+  const status = textOf2(run2.status);
+  const tone = toneOfStatus(status);
+  const runDescription = oneLine(run2.description);
+  const label = runLabelOf(run2);
+  const runTitle = runDescription === "" ? runId : `${runDescription} (${runId})`;
+  const created = clockOf(run2.created_at);
+  const ended = clockOf(run2.ended_at);
+  const duration = durationBetween(run2.created_at, run2.ended_at);
+  const counts2 = progressOf(progress) ?? progressOf(run2.progress);
+  const times = [];
+  if (created !== "") times.push((0, import_react133.createElement)("span", { key: "created", className: "bt-lf-brief-time" }, `${t("Created")} ${created}`));
+  if (ended !== "") times.push((0, import_react133.createElement)("span", { key: "ended", className: "bt-lf-brief-time" }, `${t("Ended")} ${ended}`));
+  if (duration !== "") times.push((0, import_react133.createElement)("span", { key: "duration", className: "bt-lf-brief-time" }, t("Ran for {duration}", { duration })));
+  if (runDescription !== "") times.push((0, import_react133.createElement)("span", { key: "id", className: "bt-lf-run-id", title: runId }, shortIdOf(runId)));
+  let progressEl = null;
+  if (counts2 !== null) {
+    const done = counts2.succeeded + counts2.failed + counts2.skipped + counts2.cancelled;
+    const shown = BRIEF_PROGRESS_KEYS.filter((key) => counts2[key] > 0);
+    progressEl = (0, import_react133.createElement)(
+      "div",
+      { className: "bt-lf-progress" },
+      (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-progress-track", "aria-hidden": true },
+        shown.map((key) => (0, import_react133.createElement)("span", {
+          key,
+          className: "bt-lf-seg",
+          "data-status": key,
+          style: { flexGrow: counts2[key] }
+        }))
+      ),
+      (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-progress-counts" },
+        (0, import_react133.createElement)("span", { className: "bt-lf-progress-total", title: t("Progress") }, `${done}/${counts2.total}`),
+        shown.map((key) => (0, import_react133.createElement)(
+          "span",
+          { key, className: "bt-lf-progress-chip" },
+          (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": toneOfStatus(key) }),
+          `${counts2[key]} ${statusLabel(key)}`
+        ))
+      )
+    );
+  }
+  const runEl = (0, import_react133.createElement)(
+    "div",
+    { className: "bt-lf-brief-run" },
+    (0, import_react133.createElement)(
+      "div",
+      { className: "bt-lf-brief-runhead" },
+      (0, import_react133.createElement)(
+        "span",
+        { className: "bt-lf-brief-state", "data-tone": tone },
+        (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
+        statusLabel(status)
+      ),
+      (0, import_react133.createElement)("span", { className: runDescription === "" ? "bt-lf-brief-rundesc bt-lf-mono" : "bt-lf-brief-rundesc", title: runTitle }, label)
+    ),
+    times.length === 0 ? null : (0, import_react133.createElement)("div", { className: "bt-lf-brief-times" }, times),
+    progressEl
+  );
+  return (0, import_react133.createElement)("div", { className: "bt-lf-brief" }, flow, runEl);
 }
 var jsonTextOf = (value) => {
   try {
@@ -107652,6 +107803,10 @@ function LightflowView({ visible = true, onRun }) {
     setSelection({ workflow: name, run: id });
   };
   const currentWorkflow = workflows.find((workflow) => workflow.name === selection.workflow) ?? null;
+  const selectedRun = selection.run === null ? null : runs.find((run2) => run2.id === selection.run) ?? null;
+  const briefWorkflow = currentWorkflow ?? (shownModel === null ? null : shownModel.workflow);
+  const briefRun = shownModel?.run ?? selectedRun;
+  const briefProgress = progressOf(briefRun?.progress) ?? (shownModel === null ? null : progressOfNodes(shownModel.nodes));
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find((node) => node.id === detailId) ?? null;
   const runWorkflow = () => {
     const text = currentWorkflow === null ? "" : runPromptOf(currentWorkflow);
@@ -107696,6 +107851,7 @@ function LightflowView({ visible = true, onRun }) {
         }
       })
     ),
+    (0, import_react133.createElement)(LightflowBrief, { workflow: briefWorkflow, run: briefRun, progress: briefProgress }),
     (0, import_react133.createElement)(
       "div",
       { className: "bt-lf-bottom" },

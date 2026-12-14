@@ -82,21 +82,29 @@ export function apply(ctx, config, options = {}) {
         tool({
             name: 'lightflow_run_start',
             description: 'Start a run of a defined workflow, pinning the given version (default: latest) and validating input against the workflow input schema. '
-                + 'Returns the new run with id and status. Then poll lightflow_task_list with that run_id; Lightflow does not push notifications.',
+                + 'Every run carries a short human-readable description of what it is for (the goal the user asked for), which the Lightflow panel shows '
+                + 'in the run list, run selector, and run detail instead of only a run id, so description is required. '
+                + 'Returns the new run with id, description, and status. Then poll lightflow_task_list with that run_id; Lightflow does not push notifications.',
             parameters: objectSchema({
                 workflow: { type: 'string', description: 'Name of an existing workflow.' },
+                description: {
+                    type: 'string',
+                    description: 'Short human-readable description of what this run is for: the user\'s request or goal, in the user\'s language '
+                        + '(at most 2000 characters). Write the goal itself, not a run id, hash, or raw input JSON.',
+                },
                 version: { type: 'integer', description: 'Optional positive workflow version to pin; defaults to the latest.' },
                 input: {
                     type: 'object',
                     additionalProperties: true,
                     description: 'Workflow input object; omit for {} when the workflow requires no input fields.',
                 },
-            }, ['workflow']),
+            }, ['workflow', 'description']),
             async execute(args) {
                 const command = ['workflow', 'run', requiredText(args, 'workflow')];
                 const version = optionalVersion(args);
                 if (version !== undefined)
                     command.push('--version', String(version));
+                command.push('--description', requiredText(args, 'description'));
                 command.push('--input', '-');
                 const input = optionalObject(args, 'input') ?? {};
                 return client.run(command, JSON.stringify(input));
@@ -105,7 +113,7 @@ export function apply(ctx, config, options = {}) {
         tool({
             name: 'lightflow_run_list',
             description: 'List Lightflow runs, optionally filtered by workflow and status. '
-                + 'Returns {runs}. Poll this or lightflow_run_show to detect a terminal status.',
+                + 'Each run carries its description. Returns {runs}. Poll this or lightflow_run_show to detect a terminal status.',
             parameters: objectSchema({
                 workflow: { type: 'string', description: 'Only runs of this workflow.' },
                 status: {
@@ -131,7 +139,7 @@ export function apply(ctx, config, options = {}) {
         }),
         tool({
             name: 'lightflow_run_show',
-            description: 'Read one run: status, progress, pinned definition, input, node timeline, and events. '
+            description: 'Read one run: description, status, progress, pinned definition, input, node timeline, and events. '
                 + 'Poll while the status is running; finished runs stay readable.',
             parameters: objectSchema({
                 run_id: { type: 'string', description: 'Run id from lightflow_run_start or lightflow_run_list.' },

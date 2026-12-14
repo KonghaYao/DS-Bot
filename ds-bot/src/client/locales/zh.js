@@ -2,7 +2,7 @@
 
 export const ZH = {
   Run: '运行',
-  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, poll lightflow_task_list, and complete every waiting task, then report the run result.': '运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。',
+  'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': '运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，并把这次运行的简短可读说明作为 description 参数传入；再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。',
   'v{version}, {count} nodes': 'v{version}，{count} 个节点',
   ' ({meta})': '（{meta}）',
   Offline: '离线',

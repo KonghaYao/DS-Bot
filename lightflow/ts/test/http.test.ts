@@ -90,6 +90,31 @@ describe('http', () => {
     expect(run.body.status).toBe('running');
   });
 
+  test('a run started over HTTP keeps its description and rejects a non-string', async () => {
+    const yaml = readFileSync(new URL('../../examples/content-demo.yaml', import.meta.url), 'utf8');
+    await json('/api/workflows', { method: 'POST', body: yaml });
+    const started = await json('/api/workflows/content-demo/runs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input: { topic: 'http' }, description: '  Check the HTTP run description  ' }),
+    });
+    expect(started.status).toBe(201);
+    expect(started.body.description).toBe('Check the HTTP run description');
+    const detail = await json(`/api/runs/${started.body.id}`);
+    expect(detail.body.description).toBe('Check the HTTP run description');
+    const listed = await json('/api/runs?workflow=content-demo');
+    expect(listed.body.find((row: any) => row.id === started.body.id).description).toBe('Check the HTTP run description');
+
+    const bad = await json('/api/workflows/content-demo/runs', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ input: { topic: 'http' }, description: 123 }),
+    });
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe('validation_error');
+    expect(bad.body.error.details[0].path).toBe('description');
+  });
+
   test('unknown route and invalid body use the error envelope', async () => {
     const missing = await json('/api/nope');
     expect(missing.status).toBe(404);

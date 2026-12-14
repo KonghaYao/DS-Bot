@@ -119,6 +119,7 @@ test('Main Bot is told to orchestrate multi-stage work with Lightflow', (t) => {
   const main = prompt('main')
   const worker = prompt('worker')
   assert.match(main, /orchestrate it with Lightflow instead of a long chain of delegate_work calls/)
+  assert.match(main, /lightflow_run_start with a short readable description of the run goal \(the description is required/)
   for (const tool of ['lightflow_workflow_define', 'lightflow_run_start', 'lightflow_task_list', 'lightflow_task_complete']) {
     assert.match(main, new RegExp(tool))
   }

@@ -42,6 +42,8 @@ export function nodeStatusIsActive(status: NodeStatus): boolean {
 export interface StartRunRequest {
   version?: number;
   input: unknown;
+  /** Short human-readable description of what this run is for. */
+  description?: string;
 }
 
 export interface RunProgress {
@@ -71,6 +73,7 @@ export interface RunSummary {
   id: string;
   workflow: string;
   workflow_version: number;
+  description: string | null;
   status: RunStatus;
   created_at: string;
   ended_at: string | null;
