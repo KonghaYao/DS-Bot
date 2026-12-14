@@ -1,9 +1,10 @@
 #!/bin/sh
 # Restart the local web host DS Bot is developed in (app/dev-web.mjs).
 #
-# Only host-side code (ds-bot/index.js, ds-bot/src/host/) needs this. The UI is
-# app/ui/dist, served from disk per request, so a client change needs
-# `cd app && npm run build` and a browser refresh — no restart.
+# Changes under ds-bot/ hot-reload through DSH's HMR, and the UI is app/ui/dist,
+# served from disk per request: a client change needs `cd app && npm run build` and
+# a browser refresh. This script is for a change to the launcher itself
+# (app/dev-web.mjs, app/src/host.mjs), or when DSH reports `restart required`.
 #
 # The launch token is created per host process, so the URL changes on every
 # restart; this script opens the new one in the browser itself.
