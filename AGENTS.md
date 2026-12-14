@@ -56,7 +56,7 @@ The web UI is `app/ui/dist`, which Vite builds from `ds-bot/src/client` sources:
 
 - A change under `ds-bot/src/client` is visible only after `cd app && npm run build` (the generated `ds-bot/client.js` alone does not update the web UI).
 - A change under `ds-bot/index.js` or `ds-bot/src/host/` is loaded when the host starts.
-- Restart with `scripts/dev-web-restart.sh`. It stops the running launcher and host, starts a fresh detached one, and says whether the launch URL (in `.local-data/web.log`) changed. Perform this restart yourself; do not ask the user to restart DS Bot.
+- Restart with `scripts/dev-web-restart.sh`. It stops the running launcher and host, starts a fresh detached one, and opens the new launch URL in the browser: the launch token is per process, so the URL changes on every restart. Perform this restart yourself; do not ask the user to restart DS Bot. Schedule it after your reply has been sent (a detached short delay is fine), so the restart never cuts the turn that asked for it.
 - Verify in the browser at that URL, then commit the change to `dev` without pushing. Do not build or launch the Electron app to verify.
 
 ## Branches, pull requests and issues

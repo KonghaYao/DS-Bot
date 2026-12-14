@@ -62,7 +62,19 @@ if ! lsof -nP -iTCP:"$PORT" -sTCP:LISTEN -t >/dev/null 2>&1; then
 fi
 
 AFTER=$(url_hash)
-if [ -n "${BEFORE:-}" ] && [ "$BEFORE" = "$AFTER" ]; then
+URL=$(sed -n 's/^URL: //p' "$LOG" 2>/dev/null | head -1)
+# The launch token is per process, so the URL changes on every restart. Open the new
+# one straight away: that both lands the browser on the fresh UI and refreshes the
+# signed auth cookie, so nobody has to read the token out of the log.
+if [ -n "${URL:-}" ] && command -v open >/dev/null 2>&1; then
+  open "$URL" >/dev/null 2>&1 || true
+  OPENED=1
+else
+  OPENED=0
+fi
+if [ "$OPENED" = 1 ]; then
+  echo "up on port $PORT; opened the new launch URL in the browser"
+elif [ -n "${BEFORE:-}" ] && [ "$BEFORE" = "$AFTER" ]; then
   echo "up on port $PORT; the launch URL is unchanged — reload the open tab"
 else
   echo "up on port $PORT; the launch URL changed — open it from $LOG"
