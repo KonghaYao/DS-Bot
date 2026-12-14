@@ -25,7 +25,6 @@
   "main": "plugin.js",
   "exports": {
     ".": "./plugin.js",
-    "./dev/hmr-entry": "./dev/hmr-entry.js",
     "./socket-tos-guard": "./src/host/socket-tos-guard.js",
     "./client": "./client.js",
     "./plugin-sdk": "./src/host/plugins/sdk.js",
@@ -41,7 +40,6 @@
     "bin/",
     "plugin.js",
     "index.js",
-    "dev/hmr-entry.js",
     "src/host/",
     "src/client/agent-logos.js",
     "src/client/agent-routes.js",

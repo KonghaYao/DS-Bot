@@ -52,16 +52,10 @@ This checkout is developed by running DS Bot's own web host, not the Electron ap
 node app/dev-web.mjs          # data under .local-data/, host on DS_BOT_PORT (default 56800)
 ```
 
-The launcher gives the host DSH's own HMR instead of a restart of its own:
+The web UI is `app/ui/dist`, which Vite builds from `ds-bot/src/client` sources:
 
-- It writes the dev profile's patch layer (`.local-data/home/profiles/ds-bot/cordis.patch.yml`): DSH's `hmr` row with `root: ["."]` over `ds-bot/`, and the `ds-bot/dev/hmr-entry` entry, which imports the host statically so HMR can replace the plugin. `ds-bot/plugin.js` imports the host lazily (#1237), so production keeps that isolation and only the dev entry gives it up.
-- It symlinks `app/node_modules/@deepseek-ai` into `ds-bot/node_modules` and starts the host without `--preserve-symlinks`: the plugin then loads from this checkout's real paths, which is what HMR matches edited files against.
-
-What a change needs:
-
-- A change under `ds-bot/index.js`, `ds-bot/plugin.js` or `ds-bot/src/host/` reloads the plugin in place when the file is saved — the host process, its port and its launch URL stay. Read `.local-data/web.log` when DSH reports `restart required`; only then restart.
 - A change under `ds-bot/src/client` needs `cd app && npm run build` (the generated `ds-bot/client.js` alone does not update the web UI), then a browser reload — the engine serves `app/ui/dist` from disk per request, so no restart.
-- A change to the launcher itself (`app/dev-web.mjs`, `app/src/host.mjs`) is loaded when the host starts, so it needs a restart.
+- A change under `ds-bot/index.js` or `ds-bot/src/host/` is loaded when the host starts, so it needs a restart. Do not turn on DSH HMR source watching (`hmr.config.root`) for `ds-bot` in its place: HMR replaces only the changed modules, so the plugin's module-level store state outlives the swap (`stopped`, ELOCKLOST on team writes) and the old instance's DSH tool registrations stay on live Agents (new "already registered" errors, team tools not served).
 - Restart with `scripts/dev-web-restart.sh`. It waits for the old host to exit, starts a fresh detached one, holds six seconds to catch a start that dies at once, retries once, keeps the run's output in `.local-data/web.<stamp>.log`, and opens the new launch URL in the browser (the launch token is per process, so the URL changes every restart). Perform the restart yourself; do not ask the user. Schedule it after your reply has been sent so it never cuts the turn that asked for it.
 - Verify in the browser, then commit the change to `dev` without pushing. Do not build or launch the Electron app to verify.
 
