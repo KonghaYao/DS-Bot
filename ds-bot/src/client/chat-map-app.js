@@ -420,7 +420,7 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
   const roomSeq = room?.seq ?? 0
   const roomTodoSig = isGroup ? (room?.todos ?? []).map(item => `${item.id}:${item.done ? 1 : 0}`).join(',') : ''
 
-  const [tab, setTab] = useState('lightflow')
+  const [tab, setTab] = useState('flow')
   const [range, setRange] = useState('current')
   const [state, setState] = useState({
     loading: true,
@@ -814,12 +814,6 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
         value: tab,
       },
       h('button', {
-        key: 'lightflow',
-        type: 'button',
-        'aria-pressed': tab === 'lightflow',
-        onClick: () => setTab('lightflow'),
-      }, t('Lightflow')),
-      h('button', {
         key: 'flow',
         type: 'button',
         'aria-pressed': tab === 'flow',
@@ -830,7 +824,13 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
         type: 'button',
         'aria-pressed': tab === 'todos',
         onClick: () => setTab('todos'),
-      }, t('To-dos'), openTodos.length > 0 ? h('span', { className: 'bt-sapp-count' }, openTodos.length) : null)),
+      }, t('To-dos'), openTodos.length > 0 ? h('span', { className: 'bt-sapp-count' }, openTodos.length) : null),
+      h('button', {
+        key: 'lightflow',
+        type: 'button',
+        'aria-pressed': tab === 'lightflow',
+        onClick: () => setTab('lightflow'),
+      }, t('Lightflow'))),
       state.hasEarlierParts && tab !== 'lightflow'
         ? h('button', {
             type: 'button',

@@ -109423,7 +109423,7 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   const running = useSessionStatus((map2) => map2?.get?.(activeSessionId)?.running === true);
   const roomSeq = room2?.seq ?? 0;
   const roomTodoSig = isGroup2 ? (room2?.todos ?? []).map((item) => `${item.id}:${item.done ? 1 : 0}`).join(",") : "";
-  const [tab, setTab] = (0, import_react134.useState)("lightflow");
+  const [tab, setTab] = (0, import_react134.useState)("flow");
   const [range, setRange] = (0, import_react134.useState)("current");
   const [state, setState] = (0, import_react134.useState)({
     loading: true,
@@ -109786,12 +109786,6 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
           value: tab
         },
         (0, import_react134.createElement)("button", {
-          key: "lightflow",
-          type: "button",
-          "aria-pressed": tab === "lightflow",
-          onClick: () => setTab("lightflow")
-        }, t("Lightflow")),
-        (0, import_react134.createElement)("button", {
           key: "flow",
           type: "button",
           "aria-pressed": tab === "flow",
@@ -109805,7 +109799,13 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
           type: "button",
           "aria-pressed": tab === "todos",
           onClick: () => setTab("todos")
-        }, t("To-dos"), openTodos.length > 0 ? (0, import_react134.createElement)("span", { className: "bt-sapp-count" }, openTodos.length) : null)
+        }, t("To-dos"), openTodos.length > 0 ? (0, import_react134.createElement)("span", { className: "bt-sapp-count" }, openTodos.length) : null),
+        (0, import_react134.createElement)("button", {
+          key: "lightflow",
+          type: "button",
+          "aria-pressed": tab === "lightflow",
+          onClick: () => setTab("lightflow")
+        }, t("Lightflow"))
       ),
       state.hasEarlierParts && tab !== "lightflow" ? (0, import_react134.createElement)("button", {
         type: "button",
