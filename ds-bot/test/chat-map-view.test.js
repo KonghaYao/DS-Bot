@@ -289,10 +289,13 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
   assert.ok(!run.props.disabled, 'picking a workflow enables Run')
   run.props.onClick()
   assert.deepEqual(prompts, ['Run the Lightflow workflow "review-pr" (v3, 4 nodes). Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.'])
-  // The panel briefs the picked workflow and run above the DAG.
+  // The run description sits on the run row; the strip keeps times and progress.
+  const runRow = nodes(view.tree, node => typeof node.type === 'function' && node.type.name === 'RunPicker')[0]
+  assert.ok(runRow, 'the panel renders the run row')
+  assert.equal(runRow.props.workflow.description, 'Review a pull request')
+  assert.equal(runRow.props.run.description, 'Fix the retry loop')
   const brief = nodes(view.tree, node => typeof node.type === 'function' && node.type.name === 'LightflowBrief')[0]
-  assert.ok(brief, 'the panel renders the workflow and run brief')
-  assert.equal(brief.props.workflow.description, 'Review a pull request')
+  assert.ok(brief, 'the panel renders the run brief')
   assert.equal(brief.props.run.description, 'Fix the retry loop')
   assert.equal(brief.props.progress.total, 1)
   view.unmount()

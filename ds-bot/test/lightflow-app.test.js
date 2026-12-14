@@ -131,6 +131,8 @@ test('a run keeps its description, version, end time and progress counts', () =>
   assert.equal(old.progress, null)
   assert.equal(app.runLabelOf(run), 'Fix the retry loop in the client')
   assert.equal(app.runLabelOf(old), 'old')
+  // Runs older than the description field borrow their workflow's description for the row.
+  assert.equal(app.runLabelOf(old, 'Review a pull request'), 'Review a pull request')
   assert.equal(app.progressOf(null), null)
   assert.equal(app.progressOf({}), null)
   assert.equal(
@@ -446,12 +448,20 @@ test('the run row shows the run description and falls back to its short id', () 
   assert.match(oldMarkup, /class="bt-lf-pick-name bt-lf-mono">run-old</)
   assert.match(oldMarkup, /aria-label="Run: run-old"/)
   assert.doesNotMatch(oldMarkup, /bt-lf-run-id/)
+  // A run older than the description field borrows its workflow's description on the row.
+  const oldRuns = app.runListOf({ runs: [{ ...old, workflow: 'review-pr' }] }, 'review-pr')
+  const workflowRow = app.workflowListOf({ workflows: [workflow] })[0]
+  const inheritedMarkup = render(app.RunPicker, { runs: oldRuns, run: old, workflow: workflowRow, onPick() {} })
+  assert.match(inheritedMarkup, /class="bt-lf-pick-name">Review a pull request</)
+  assert.match(inheritedMarkup, /title="Review a pull request \(run-old\)"/)
+  const inheritedOption = render(app.RunOption, { run: old, workflow: workflowRow, selected: false, onPick() {} })
+  assert.match(inheritedOption, /class="bt-lf-opt-name">Review a pull request</)
+  assert.match(inheritedOption, /class="bt-lf-opt-meta bt-lf-mono">run-old</)
   const empty = render(app.RunPicker, { runs: [], run: null, onPick() {} })
   assert.match(empty, /disabled=""/)
 })
 
-test('the panel briefs the picked workflow and run above the DAG', () => {
-  const rows = app.workflowListOf({ workflows: [workflow] })
+test('the panel briefs the picked run with its times and progress above the DAG', () => {
   const run = {
     id: 'run-12345678',
     description: 'Fix the retry loop',
@@ -460,15 +470,8 @@ test('the panel briefs the picked workflow and run above the DAG', () => {
     ended_at: '2026-12-11T09:01:30Z',
     progress: { total: 4, pending: 1, waiting: 0, succeeded: 2, failed: 1, skipped: 0, cancelled: 0 },
   }
-  const markup = render(app.LightflowBrief, { workflow: rows[0], run })
+  const markup = render(app.LightflowBrief, { run })
   assert.match(markup, /class="bt-lf-brief"/)
-  assert.match(markup, /class="bt-lf-brief-name" title="review-pr">review-pr</)
-  assert.match(markup, /v3/)
-  assert.match(markup, /4 nodes/)
-  assert.match(markup, /Review a pull request/)
-  assert.match(markup, /Fix the retry loop/)
-  assert.match(markup, /Succeeded/)
-  assert.match(markup, /class="bt-lf-run-id" title="run-12345678">run-1234</)
   assert.match(markup, /bt-lf-brief-time/)
   assert.match(markup, /Created/)
   assert.match(markup, /Ended/)
@@ -478,27 +481,17 @@ test('the panel briefs the picked workflow and run above the DAG', () => {
   assert.match(markup, /1 Failed/)
   assert.match(markup, /1 Pending/)
   assert.match(markup, /bt-lf-seg/)
+  // The description and the workflow identity belong to the picker rows, not this strip.
+  assert.doesNotMatch(markup, /Fix the retry loop/)
+  assert.doesNotMatch(markup, /bt-lf-brief-(name|desc|state|run)/)
   // Progress can come from the DAG when the run object has none.
   const fromNodes = render(app.LightflowBrief, {
-    workflow: rows[0],
     run: { id: 'run-x', status: 'running', created_at: '2026-12-11T09:00:00Z' },
     progress: app.progressOfNodes([{ status: 'succeeded' }, { status: 'pending' }]),
   })
   assert.match(fromNodes, /1\/2/)
-  // An old run without description keeps the short hash, with no end time or progress.
-  const oldMarkup = render(app.LightflowBrief, {
-    workflow: rows[0],
-    run: { id: 'run-old', status: 'running', created_at: '2026-12-11T09:00:00Z' },
-  })
-  assert.match(oldMarkup, /class="bt-lf-brief-rundesc bt-lf-mono" title="run-old">run-old</)
-  assert.doesNotMatch(oldMarkup, /Ran for/)
-  assert.doesNotMatch(oldMarkup, /bt-lf-progress/)
-  // A workflow without a run still briefs the workflow, and an empty brief renders nothing.
-  const flowOnly = render(app.LightflowBrief, { workflow: rows[0] })
-  assert.match(flowOnly, /Review a pull request/)
-  assert.doesNotMatch(flowOnly, /bt-lf-brief-run/)
-  const bareFlow = render(app.LightflowBrief, { workflow: app.workflowListOf({ workflows: [{ name: 'bare' }] })[0] })
-  assert.doesNotMatch(bareFlow, /bt-lf-brief-desc/)
+  // A run with neither times nor progress leaves no strip, and so does no run at all.
+  assert.equal(render(app.LightflowBrief, { run: { id: 'run-bare', status: 'running' } }), '')
   assert.equal(render(app.LightflowBrief, {}), '')
 })
 

@@ -100387,18 +100387,6 @@ var SIDE_APP_CSS = `
 .bt-lf-run-time{flex:none;margin-left:auto;color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-lf-mono{font-family:var(--bt-mono);font-size:11.5px;line-height:18px}
 .bt-lf-brief{flex:none;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line);background:var(--bt-main)}
-.bt-lf-brief-flow,.bt-lf-brief-run{display:flex;flex-direction:column;gap:3px;min-width:0}
-.bt-lf-brief-head,.bt-lf-brief-runhead{display:flex;align-items:center;gap:6px;min-width:0}
-.bt-lf-brief-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:540;color:var(--bt-ink)}
-.bt-lf-brief-meta{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-lf-brief-desc{min-width:0;font-size:12px;line-height:17px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.bt-lf-brief-state{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-lf-brief-state[data-tone=ok]{color:var(--bt-green)}
-.bt-lf-brief-state[data-tone=live]{color:var(--bt-accent)}
-.bt-lf-brief-state[data-tone=bad]{color:var(--bt-danger)}
-.bt-lf-brief-state[data-tone=warn]{color:var(--bt-warn)}
-.bt-lf-brief-rundesc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:500;color:var(--bt-ink)}
-.bt-lf-brief-rundesc.bt-lf-mono{font-size:11.5px;font-weight:400;color:var(--bt-ink-2)}
 .bt-lf-brief-times{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
 .bt-lf-brief-time{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-lf-progress{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -106981,9 +106969,11 @@ function progressOfNodes(nodes) {
   return total === 0 ? null : { total, ...counts2 };
 }
 var shortIdOf = (id) => textOf2(id).slice(0, 8);
-function runLabelOf(run2) {
+function runLabelOf(run2, fallback = "") {
   const description = oneLine(run2?.description);
-  return description !== "" ? description : shortIdOf(run2?.id);
+  if (description !== "") return description;
+  const inherited = oneLine(fallback);
+  return inherited !== "" ? inherited : shortIdOf(run2?.id);
 }
 function clockOf(value) {
   const ms = createdOf(value);
@@ -107312,9 +107302,11 @@ function WorkflowPicker({ workflows, current: current2, onPick }) {
     )
   );
 }
-function RunOption({ run: run2, selected, onPick }) {
+function RunOption({ run: run2, workflow, selected, onPick }) {
   const description = oneLine(run2?.description);
-  const label = runLabelOf(run2);
+  const inherited = oneLine(workflow?.description);
+  const label = runLabelOf(run2, inherited);
+  const named = description !== "" || inherited !== "";
   return (0, import_react133.createElement)(
     "button",
     {
@@ -107322,26 +107314,28 @@ function RunOption({ run: run2, selected, onPick }) {
       role: "menuitemradio",
       "aria-checked": selected,
       className: "bt-lf-opt bt-lf-opt-run",
-      title: description === "" ? run2.id : `${description} (${run2.id})`,
+      title: named ? `${label} (${run2.id})` : run2.id,
       onClick: () => onPick(run2.id)
     },
     (0, import_react133.createElement)(
       "span",
       { className: "bt-lf-opt-line" },
       (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": toneOfStatus(run2.status) }),
-      (0, import_react133.createElement)("span", { className: description === "" ? "bt-lf-opt-name bt-lf-mono" : "bt-lf-opt-name" }, label),
+      (0, import_react133.createElement)("span", { className: named ? "bt-lf-opt-name" : "bt-lf-opt-name bt-lf-mono" }, label),
       (0, import_react133.createElement)("span", { className: "bt-lf-run-status" }, statusLabel(run2.status)),
       (0, import_react133.createElement)("span", { className: "bt-lf-run-time" }, clockOf(run2.created_at)),
       selected ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-check", "aria-hidden": true }, (0, import_react133.createElement)(CheckIcon)) : null
     ),
-    description === "" ? null : (0, import_react133.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id))
+    named ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id)) : null
   );
 }
-function RunPicker({ runs, run: run2, onPick }) {
+function RunPicker({ runs, run: run2, workflow, onPick }) {
   const menu = useAnchoredMenu(280, "left");
   const status = run2 === null ? "" : textOf2(run2.status);
   const description = run2 === null ? "" : oneLine(run2.description);
-  const label = run2 === null ? "" : runLabelOf(run2);
+  const inherited = oneLine(workflow?.description);
+  const named = run2 !== null && (description !== "" || inherited !== "");
+  const label = run2 === null ? "" : runLabelOf(run2, inherited);
   const hash = run2 === null ? "" : shortIdOf(run2.id);
   const pick2 = (id) => {
     menu.close();
@@ -107359,8 +107353,8 @@ function RunPicker({ runs, run: run2, onPick }) {
         className: "bt-lf-pick",
         "aria-haspopup": "menu",
         "aria-expanded": menu.isOpen,
-        "aria-label": `${t("Run")}: ${run2 === null ? "" : description === "" ? hash : `${description} (${hash})`}`,
-        title: run2 === null ? void 0 : description === "" ? run2.id : `${description} (${run2.id})`,
+        "aria-label": `${t("Run")}: ${run2 === null ? "" : named ? `${label} (${hash})` : hash}`,
+        title: run2 === null ? void 0 : named ? `${label} (${run2.id})` : run2.id,
         disabled: run2 === null || runs.length === 0,
         onClick: () => {
           if (menu.isOpen) menu.close();
@@ -107369,7 +107363,7 @@ function RunPicker({ runs, run: run2, onPick }) {
       },
       run2 === null ? (0, import_react133.createElement)("span", { className: "bt-lf-pick-name" }, "—") : [
         (0, import_react133.createElement)("span", { key: "dot", className: "bt-lf-dot", "data-tone": toneOfStatus(status) }),
-        (0, import_react133.createElement)("span", { key: "label", className: description === "" ? "bt-lf-pick-name bt-lf-mono" : "bt-lf-pick-name" }, label),
+        (0, import_react133.createElement)("span", { key: "label", className: named ? "bt-lf-pick-name" : "bt-lf-pick-name bt-lf-mono" }, label),
         (0, import_react133.createElement)("span", { key: "status", className: "bt-lf-run-status" }, statusLabel(status)),
         (0, import_react133.createElement)("span", { key: "time", className: "bt-lf-run-time" }, clockOf(run2.created_at))
       ],
@@ -107381,6 +107375,7 @@ function RunPicker({ runs, run: run2, onPick }) {
       runs.map((item) => (0, import_react133.createElement)(RunOption, {
         key: item.id,
         run: item,
+        workflow,
         selected: run2 !== null && item.id === run2.id,
         onPick: pick2
       }))
@@ -107388,31 +107383,9 @@ function RunPicker({ runs, run: run2, onPick }) {
   );
 }
 var BRIEF_PROGRESS_KEYS = ["succeeded", "failed", "waiting", "pending", "skipped", "cancelled"];
-function LightflowBrief({ workflow = null, run: run2 = null, progress = null }) {
-  const name = textOf2(workflow?.name);
-  const version2 = Number(workflow?.latest_version);
-  const hasVersion = Number.isInteger(version2) && version2 > 0;
-  const nodeCount = countOf(workflow?.node_count);
-  const workflowDescription = oneLine(workflow?.description);
-  const flow = name === "" ? null : (0, import_react133.createElement)(
-    "div",
-    { className: "bt-lf-brief-flow" },
-    (0, import_react133.createElement)(
-      "div",
-      { className: "bt-lf-brief-head" },
-      (0, import_react133.createElement)("span", { className: "bt-lf-brief-name", title: name }, name),
-      hasVersion ? (0, import_react133.createElement)("span", { className: "bt-lf-pick-ver" }, `v${version2}`) : null,
-      nodeCount > 0 ? (0, import_react133.createElement)("span", { className: "bt-lf-brief-meta" }, t("{count} nodes", { count: nodeCount })) : null
-    ),
-    workflowDescription === "" ? null : (0, import_react133.createElement)("div", { className: "bt-lf-brief-desc", title: workflowDescription }, workflowDescription)
-  );
+function LightflowBrief({ run: run2 = null, progress = null }) {
   const runId = textOf2(run2?.id);
-  if (run2 === null || runId === "") return flow === null ? null : (0, import_react133.createElement)("div", { className: "bt-lf-brief" }, flow);
-  const status = textOf2(run2.status);
-  const tone = toneOfStatus(status);
-  const runDescription = oneLine(run2.description);
-  const label = runLabelOf(run2);
-  const runTitle = runDescription === "" ? runId : `${runDescription} (${runId})`;
+  if (runId === "") return null;
   const created = clockOf(run2.created_at);
   const ended = clockOf(run2.ended_at);
   const duration = durationBetween(run2.created_at, run2.ended_at);
@@ -107421,7 +107394,6 @@ function LightflowBrief({ workflow = null, run: run2 = null, progress = null }) 
   if (created !== "") times.push((0, import_react133.createElement)("span", { key: "created", className: "bt-lf-brief-time" }, `${t("Created")} ${created}`));
   if (ended !== "") times.push((0, import_react133.createElement)("span", { key: "ended", className: "bt-lf-brief-time" }, `${t("Ended")} ${ended}`));
   if (duration !== "") times.push((0, import_react133.createElement)("span", { key: "duration", className: "bt-lf-brief-time" }, t("Ran for {duration}", { duration })));
-  if (runDescription !== "") times.push((0, import_react133.createElement)("span", { key: "id", className: "bt-lf-run-id", title: runId }, shortIdOf(runId)));
   let progressEl = null;
   if (counts2 !== null) {
     const done = counts2.succeeded + counts2.failed + counts2.skipped + counts2.cancelled;
@@ -107452,24 +107424,13 @@ function LightflowBrief({ workflow = null, run: run2 = null, progress = null }) 
       )
     );
   }
-  const runEl = (0, import_react133.createElement)(
+  if (times.length === 0 && progressEl === null) return null;
+  return (0, import_react133.createElement)(
     "div",
-    { className: "bt-lf-brief-run" },
-    (0, import_react133.createElement)(
-      "div",
-      { className: "bt-lf-brief-runhead" },
-      (0, import_react133.createElement)(
-        "span",
-        { className: "bt-lf-brief-state", "data-tone": tone },
-        (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
-        statusLabel(status)
-      ),
-      (0, import_react133.createElement)("span", { className: runDescription === "" ? "bt-lf-brief-rundesc bt-lf-mono" : "bt-lf-brief-rundesc", title: runTitle }, label)
-    ),
+    { className: "bt-lf-brief" },
     times.length === 0 ? null : (0, import_react133.createElement)("div", { className: "bt-lf-brief-times" }, times),
     progressEl
   );
-  return (0, import_react133.createElement)("div", { className: "bt-lf-brief" }, flow, runEl);
 }
 var jsonTextOf = (value) => {
   try {
@@ -107846,12 +107807,13 @@ function LightflowView({ visible = true, onRun }) {
       (0, import_react133.createElement)(RunPicker, {
         runs,
         run: shownModel === null ? null : shownModel.run,
+        workflow: briefWorkflow,
         onPick: (id) => {
           if (selection.workflow !== null) pickRun(selection.workflow, id);
         }
       })
     ),
-    (0, import_react133.createElement)(LightflowBrief, { workflow: briefWorkflow, run: briefRun, progress: briefProgress }),
+    (0, import_react133.createElement)(LightflowBrief, { run: briefRun, progress: briefProgress }),
     (0, import_react133.createElement)(
       "div",
       { className: "bt-lf-bottom" },

@@ -352,18 +352,6 @@ export const SIDE_APP_CSS = `
 .bt-lf-run-time{flex:none;margin-left:auto;color:var(--bt-ink-3);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-lf-mono{font-family:var(--bt-mono);font-size:11.5px;line-height:18px}
 .bt-lf-brief{flex:none;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line);background:var(--bt-main)}
-.bt-lf-brief-flow,.bt-lf-brief-run{display:flex;flex-direction:column;gap:3px;min-width:0}
-.bt-lf-brief-head,.bt-lf-brief-runhead{display:flex;align-items:center;gap:6px;min-width:0}
-.bt-lf-brief-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:540;color:var(--bt-ink)}
-.bt-lf-brief-meta{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-lf-brief-desc{min-width:0;font-size:12px;line-height:17px;color:var(--bt-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-.bt-lf-brief-state{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-lf-brief-state[data-tone=ok]{color:var(--bt-green)}
-.bt-lf-brief-state[data-tone=live]{color:var(--bt-accent)}
-.bt-lf-brief-state[data-tone=bad]{color:var(--bt-danger)}
-.bt-lf-brief-state[data-tone=warn]{color:var(--bt-warn)}
-.bt-lf-brief-rundesc{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;line-height:18px;font-weight:500;color:var(--bt-ink)}
-.bt-lf-brief-rundesc.bt-lf-mono{font-size:11.5px;font-weight:400;color:var(--bt-ink-2)}
 .bt-lf-brief-times{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
 .bt-lf-brief-time{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-lf-progress{display:flex;flex-direction:column;gap:4px;min-width:0}
