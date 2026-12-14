@@ -159,7 +159,7 @@ function computeGraph(client, { workflow: requestedWorkflow, run: requestedRun }
         },
     };
 }
-/** Keep only the definition topology the graph draws. */
+/** Keep only the definition topology the graph draws, plus what the node detail shows. */
 function definitionOf(detail) {
     const definition = detail?.definition;
     const nodes = asList(definition?.nodes).map((node) => ({
@@ -169,6 +169,9 @@ function definitionOf(detail) {
         needs: stringList(node?.needs),
         iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
         mode: typeof node?.mode === 'string' ? node.mode : null,
+        join: typeof node?.join === 'string' ? node.join : null,
+        on_failure: typeof node?.on_failure === 'string' ? node.on_failure : null,
+        instructions: typeof node?.instructions === 'string' ? node.instructions : null,
     }));
     const policy = definition?.policy !== null && typeof definition?.policy === 'object' && !Array.isArray(definition.policy)
         ? definition.policy
@@ -184,12 +187,12 @@ function trimRunRow(row) {
         ended_at: typeof row?.ended_at === 'string' ? row.ended_at : null,
     };
 }
-/** Shape `run show` into the graph's run node list. */
+/** Shape `run show` into the graph's run node list, field names kept for the node detail. */
 function runDetailOf(detail, fallbackId) {
     return {
         id: typeof detail?.id === 'string' && detail.id !== '' ? detail.id : fallbackId,
         status: textOf(detail?.status),
-        progress: detail?.progress !== null && typeof detail?.progress === 'object' ? detail.progress : null,
+        progress: detail?.progress !== null && typeof detail.progress === 'object' ? detail.progress : null,
         created_at: textOf(detail?.created_at),
         ended_at: typeof detail?.ended_at === 'string' ? detail.ended_at : null,
         nodes: asList(detail?.nodes).map((node) => ({
@@ -197,10 +200,21 @@ function runDetailOf(detail, fallbackId) {
             type: textOf(node?.type),
             title: textOf(node?.title),
             status: textOf(node?.status),
+            needs: stringList(node?.needs),
+            task_id: textOf(node?.task_id),
+            join: typeof node?.join === 'string' ? node.join : null,
+            on_failure: typeof node?.on_failure === 'string' ? node.on_failure : null,
+            instructions: typeof node?.instructions === 'string' ? node.instructions : null,
+            output_fields: node?.output_fields ?? null,
             decision: node?.decision ?? null,
             summary: node?.summary ?? null,
             content: typeof node?.content === 'string' ? node.content : null,
-            needs: stringList(node?.needs),
+            output: node?.output ?? null,
+            actor: typeof node?.actor === 'string' ? node.actor : null,
+            error: typeof node?.error === 'string' ? node.error : null,
+            waiting_since: typeof node?.waiting_since === 'string' ? node.waiting_since : null,
+            not_before: typeof node?.not_before === 'string' ? node.not_before : null,
+            completed_at: typeof node?.completed_at === 'string' ? node.completed_at : null,
         })),
     };
 }

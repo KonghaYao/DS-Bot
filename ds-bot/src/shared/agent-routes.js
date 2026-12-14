@@ -9,6 +9,7 @@ import { AGENT_LOGOS } from './agent-logos.js'
 // Profile routes ('local-claude-code@work') inherit their base CLI's logo & badge.
 const PREFIX = 'local-'
 const CUSTOM_PREFIX = `${PREFIX}acp-`
+const HERDR_PREFIX = `${PREFIX}herdr-`
 const PROFILE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
 
 export function splitProfileRoute(route) {
@@ -71,8 +72,14 @@ export const badgeOf = (engine) => {
   return cli !== undefined && Object.hasOwn(AGENT_BADGES, cli) ? AGENT_BADGES[cli] : undefined
 }
 
-// A model ref's provider part is a local-agent route when the CLIs serve it.
-export const isLocalRoute = ref => badgeOf(String(ref ?? '').split('/')[0]) !== undefined
+// A terminal route ('local-herdr-t4'). These agents have no logo or badge of their own.
+export const isHerdrRoute = route => typeof route === 'string' && route.startsWith(HERDR_PREFIX)
+
+// A model ref's provider part is a local-agent route when a CLI or a herdr terminal serves it.
+export const isLocalRoute = (ref) => {
+  const provider = String(ref ?? '').split('/')[0]
+  return isHerdrRoute(provider) || badgeOf(provider) !== undefined
+}
 
 export const routeOf = ref => String(ref ?? '').split('/')[0]
 

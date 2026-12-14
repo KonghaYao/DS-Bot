@@ -184,6 +184,7 @@ test('the drawer `···` lists browser, a side chat, column tabs, and built-in 
   }
   menuItem(withBrowser, 'side-app:chat-map').onPick()
   assert.deepEqual(views, ['chat-map'])
+  assert.equal(menuItem(withBrowser, 'side-app:lightflow'), undefined)
 })
 
 test('a bot in a window without a browser still gets Side chat and Thread map in the `···`', () => {

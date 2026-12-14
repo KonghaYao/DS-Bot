@@ -6,9 +6,9 @@ import { BotMark } from './mark.js'
 import { KeyIcon } from './secret-card.js'
 import { SPRING_POP, SPRING_SHAPE, SPRING_SLIDE, SPRING_TAP, Segmented, spring, stepMenuFocus, useLinger } from './motion.js'
 import { t } from './i18n.js'
-import { botEngineOf, isEngineSwitch, isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
+import { botEngineOf, isEngineSwitch, isHerdrRoute, isLocalRoute, modelsFor, routeOf } from './agent-routes.js'
 import { engineSwitchPatch } from './bot-draft.js'
-import { AgentLogo, EngineSwitchConfirm, LocalAgentMenuList, mergeLocalAgents, useLocalAgents } from './agent-cards.js'
+import { AgentLogo, EngineSwitchConfirm, HerdrAgentMenuList, LocalAgentMenuList, mergeLocalAgents, useLocalAgents } from './agent-cards.js'
 import { lruGet, lruSet } from './memo.js'
 import { Slider } from './ui/slider.js'
 import { DeepView } from './ui/deep-view.js'
@@ -312,12 +312,13 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
   const current = bot.model ?? bot.appliedModel ?? (inherited ? fallbackModel : undefined)
   const shown = modelOf({ ...bot, model: current }, roster)
   const currentEngine = botEngineOf(bot)
-  const local = isLocalRoute(current)
+  const herdr = isHerdrRoute(currentEngine)
+  const local = !herdr && isLocalRoute(current)
   const served = servedOf(roster, current)
   const [opening, setOpening] = useState(0)
   const [query, setQuery] = useState('')
-  const [tab, setTab] = useState(() => (local ? 'local' : 'model'))
-  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && tab === 'local')
+  const [tab, setTab] = useState(() => (herdr ? 'herdr' : local ? 'local' : 'model'))
+  const localAgents = useLocalAgents(allowEngineSwitch && isOpen && (tab === 'local' || tab === 'herdr'))
   const reasoning = useEfforts(served, withEfforts ? current : undefined, actions, opening)
   // The level the Bot runs on: its pick when the model serves it, else the model's own.
   const picked = reasoning?.efforts?.some(effort => effort.id === bot.effort) ? bot.effort : undefined
@@ -326,13 +327,13 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
     ? (reasoning?.efforts?.length > 0 ? t('Default') : undefined)
     : reasoning.efforts.find(effort => effort.id === currentEffort)?.name ?? currentEffort
   const models = allowEngineSwitch ? modelsFor(roster.models) : modelsFor(roster.models, current)
-  const activeTab = allowEngineSwitch ? tab : (local ? 'local' : 'model')
+  const activeTab = allowEngineSwitch ? tab : (herdr ? 'herdr' : local ? 'local' : 'model')
   const manageLocal = actions?.openSettings ? () => actions.openSettings('local-agents') : undefined
   return {
-    bot, roster, actions, shown, current, currentEngine, inherited, local, reasoning, picked, effortLabel, models, opening, query, setQuery,
+    bot, roster, actions, shown, current, currentEngine, inherited, local, herdr, reasoning, picked, effortLabel, models, opening, query, setQuery,
     reading, readingRoute, readModels, withEfforts, allowEngineSwitch, tab: activeTab, localAgents,
     manage: allowEngineSwitch
-      ? (activeTab === 'local' ? manageLocal : manageModels(actions))
+      ? (activeTab === 'local' ? manageLocal : activeTab === 'herdr' ? undefined : manageModels(actions))
       : (local ? undefined : manageModels(actions)),
     hasEfforts: withEfforts && effortStops(reasoning).length > 0,
     switchTab: (next) => {
@@ -340,20 +341,23 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
       setTab(next)
       setQuery('')
       if (next === 'local') {
-        if (currentEngine) readModels(currentEngine)
-      } else {
+        if (currentEngine && !isHerdrRoute(currentEngine)) readModels(currentEngine)
+      } else if (next === 'model') {
         effortCache.clear()
         void actions?.refreshModels?.()
       }
     },
     // DSH settings can change the list at any time, so opening asks again.
     opened: () => {
-      const startTab = local ? 'local' : 'model'
+      const startTab = herdr ? 'herdr' : local ? 'local' : 'model'
       if (allowEngineSwitch) setTab(startTab)
-      if (local) readModels(routeOf(current))
-      else {
-        effortCache.clear()
-        void actions?.refreshModels?.()
+      // A terminal serves no model list to probe, so the herdr column just lists terminals.
+      if (!herdr) {
+        if (local) readModels(routeOf(current))
+        else {
+          effortCache.clear()
+          void actions?.refreshModels?.()
+        }
       }
       setQuery('')
       setOpening(count => count + 1)
@@ -368,7 +372,8 @@ function useModelPicker({ bot, roster, actions, run, onPick, onPickEffort, withE
 }
 
 const modelTrigger = (picker, { wide, compact, disabled, button, isOpen, onClick, unsetLabel }) => {
-  const { shown, models, withEfforts, effortLabel, inherited, local, current } = picker
+  const { shown, models, withEfforts, effortLabel, inherited, local, herdr, current } = picker
+  const localAgent = local || herdr
   const emptyLabel = unsetLabel ?? t('Choose a model')
   const accessibleName = unsetLabel !== undefined ? `${picker.bot.name}: ${shown?.name ?? unsetLabel}` : t('Model: {model}', { model: shown?.name ?? t('none') })
   if (compact) {
@@ -387,7 +392,7 @@ const modelTrigger = (picker, { wide, compact, disabled, button, isOpen, onClick
     sub ? h('span', { className: 'bt-model-compact-effort' }, sub) : null,
     h(Caret))
   }
-  const hasCatalog = local ? modelsFor(picker.roster?.models, current).length > 0 : models.length > 0
+  const hasCatalog = localAgent ? modelsFor(picker.roster?.models, current).length > 0 : models.length > 0
   return h('button', {
     ref: button, type: 'button', className: 'bt-model-trigger', 'data-wide': wide || undefined,
     disabled,
@@ -395,7 +400,7 @@ const modelTrigger = (picker, { wide, compact, disabled, button, isOpen, onClick
     'data-missing': shown !== undefined && !shown.served && hasCatalog ? '' : undefined, onClick,
     'data-empty': !shown || undefined,
   },
-  local ? h(AgentLogo, { route: routeOf(current), name: shown?.provider ?? '', size: 16, className: 'bt-model-cli-logo' }) : null,
+  localAgent ? h(AgentLogo, { route: routeOf(current), name: shown?.provider ?? '', size: 16, className: 'bt-model-cli-logo' }) : null,
   h('span', { className: 'bt-model-copy' },
     h(wide ? 'span' : Fragment, wide ? { className: 'bt-model-label' } : null,
     h('span', { className: 'bt-model-name' }, shown?.name ?? emptyLabel),
@@ -411,7 +416,8 @@ const modelEngineTabs = (picker) => {
   return h('div', { className: 'bt-model-tabs', role: 'presentation' },
     h(Segmented, { label: t('Engine'), value: picker.tab },
       h('button', { type: 'button', 'aria-pressed': picker.tab === 'model', onClick: () => picker.switchTab('model') }, t('Models')),
-      h('button', { type: 'button', 'aria-pressed': picker.tab === 'local', onClick: () => picker.switchTab('local') }, t('Local agents'))))
+      h('button', { type: 'button', 'aria-pressed': picker.tab === 'local', onClick: () => picker.switchTab('local') }, t('Local agents')),
+      h('button', { type: 'button', 'aria-pressed': picker.tab === 'herdr', onClick: () => picker.switchTab('herdr') }, t('Herdr agents'))))
 }
 
 // The query box sits inside the menu and takes focus on open, so the arrow keys are
@@ -420,15 +426,18 @@ const modelEngineTabs = (picker) => {
 // up, the last) menuitemradio, matching how the trigger behaves. Escape is left to
 // bubble so the menu's window handler closes it from the input too.
 const modelSearch = ({ models, query, setQuery, allowEngineSwitch, tab, localAgents, roster, currentEngine }, menu) => {
-  const inLocal = allowEngineSwitch && tab === 'local'
-  const show = inLocal
-    ? mergeLocalAgents(localAgents.agents, roster.models, currentEngine).length > 0
-    : models.length > 0
+  const inHerdr = allowEngineSwitch && tab === 'herdr'
+  const inLocal = !inHerdr && allowEngineSwitch && tab === 'local'
+  const show = inHerdr
+    ? mergeLocalAgents(localAgents.herdr, roster.models, currentEngine, { source: 'herdr' }).length > 0
+    : inLocal
+      ? mergeLocalAgents(localAgents.agents, roster.models, currentEngine).length > 0
+      : models.length > 0
   return show ? h('div', { className: 'bt-model-search', role: 'presentation' },
     h('input', {
       type: 'search', className: 'bt-input bt-model-search-input',
-      placeholder: inLocal ? t('Search local agents…') : t('Search models…'),
-      'aria-label': inLocal ? t('Search local agents') : t('Search models'),
+      placeholder: inHerdr ? t('Search herdr agents…') : inLocal ? t('Search local agents…') : t('Search models…'),
+      'aria-label': inHerdr ? t('Search herdr agents') : inLocal ? t('Search local agents') : t('Search models'),
       value: query, autoFocus: true, autoComplete: 'off', spellCheck: false,
       onChange: event => setQuery(event.target.value),
       onKeyDown: event => {
@@ -439,6 +448,20 @@ const modelSearch = ({ models, query, setQuery, allowEngineSwitch, tab, localAge
 
 const modelScroll = (picker, pick, unsetLabel, close) => {
   const { roster, models, current, currentEngine, local, reading, readingRoute, readModels, opening, query, allowEngineSwitch, tab, localAgents, actions } = picker
+  if (allowEngineSwitch && tab === 'herdr') {
+    return h('div', { className: 'bt-model-scroll' },
+      h(HerdrAgentMenuList, {
+        herdr: localAgents.herdr,
+        known: localAgents.known,
+        scanning: localAgents.scanning,
+        refresh: localAgents.refresh,
+        rosterModels: roster.models,
+        current,
+        currentEngine,
+        query,
+        onPick: pick,
+      }))
+  }
   if (allowEngineSwitch && tab === 'local') {
     return h('div', { className: 'bt-model-scroll' },
       h(LocalAgentMenuList, {

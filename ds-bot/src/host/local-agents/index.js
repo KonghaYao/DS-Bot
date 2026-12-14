@@ -14,9 +14,11 @@ import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
 import { ClaudeEngine } from './claude.js'
+import { HerdrEngine, herdrAddressHash, herdrRouteOf, herdrSpecOf, scanHerdrTerminals } from './herdr.js'
 import { ACCOUNT_ADAPTERS, AccountManager, accountIdOf } from './accounts.js'
 import {
   ENGINES,
+  HERDR_ROUTE_PREFIX,
   customRoute,
   defaultProfileDir,
   engineOf as engineSpecOf,
@@ -140,15 +142,23 @@ function ownPresetOf(rt, sessionId) {
 
 const spawnEngineWithHooks = (kind, route, spec, hooks) => (kind === 'acp' ? new AcpEngine(route, spec, { findExecutable })
   : kind === 'codex' ? new CodexEngine(route, spec, { findExecutable, ...hooks })
-    : new ClaudeEngine(route, spec, { findExecutable, ...hooks }))
+    : kind === 'herdr' ? new HerdrEngine(route, spec, { findExecutable })
+      : new ClaudeEngine(route, spec, { findExecutable, ...hooks }))
 
 export function install(rt, {
   probeSignIn: checkSignIn = probeSignIn,
   probeVersion: checkVersion = probeVersion,
   findExecutable: locateExecutable = findExecutable,
   refreshSearchDirs: refreshDirs = refreshSearchDirs,
+  // A test that exercises discovery passes `scanHerdrTerminals` itself: under the
+  // Node test runner the real scanner stays off so unit tests never see a live
+  // herdr server on the machine.
+  herdrScan = undefined,
   now = Date.now,
 } = {}) {
+  const herdrScanner = typeof herdrScan === 'function'
+    ? herdrScan
+    : (process.env.NODE_TEST_CONTEXT ? undefined : scanHerdrTerminals)
   const { ctx, state } = rt
   const ownOf = (object, key) => (typeof rt.own === 'function'
     ? rt.own(object, key)
@@ -161,6 +171,7 @@ export function install(rt, {
     live.profiles ??= []
     live.retiredProfiles ??= []
     live.sessions ??= {}
+    live.herdrRoutes ??= {}
     if (!live.windows || typeof live.windows !== 'object' || Array.isArray(live.windows)) live.windows = {}
     return live
   }
@@ -176,7 +187,41 @@ export function install(rt, {
   const profileRouteId = () => store().profiles
     .filter(profile => ENGINES[profile?.baseRoute] !== undefined && supportsProfiles(profile.baseRoute) && isValidProfileId(profile?.id))
     .map(profile => profileRoute(profile.baseRoute, profile.id))
-  const allRoutes = () => [...Object.keys(ENGINES), ...profileRouteId(), ...customRouteId()]
+  const allRoutes = () => [...Object.keys(ENGINES), ...profileRouteId(), ...customRouteId(), ...herdrSpecs().map(spec => spec.route)]
+
+  // ---- attached herdr terminals ------------------------------------------------
+  // The live terminals `hc ls` reported last, and every route this host has ever
+  // attached, so a Bot whose terminal is temporarily gone still resolves to a spec
+  // that names the address in its error instead of an unknown route.
+  const herdr = { live: new Map(), scanning: null }
+  const isHerdrAgentRoute = route => typeof route === 'string' && route.startsWith(HERDR_ROUTE_PREFIX)
+  const herdrKnownRoutes = () => {
+    const live = store()
+    if (live.herdrRoutes === null || typeof live.herdrRoutes !== 'object' || Array.isArray(live.herdrRoutes)) live.herdrRoutes = {}
+    return live.herdrRoutes
+  }
+  const herdrSpecs = () => {
+    const specs = []
+    const seen = new Set()
+    for (const [route, spec] of herdr.live) {
+      specs.push(spec)
+      seen.add(route)
+    }
+    for (const [route, entry] of Object.entries(herdrKnownRoutes())) {
+      if (seen.has(route)) continue
+      specs.push(herdrSpecOf({ route, ...entry }))
+    }
+    return specs
+  }
+  const herdrSpecFor = route => herdr.live.get(route) ?? (() => {
+    const entry = herdrKnownRoutes()[route]
+    return entry === undefined ? undefined : herdrSpecOf({ route, ...entry })
+  })()
+  const usedHerdrRoutes = () => usedRefs()
+    .map(ref => splitRef(ref)?.provider)
+    .filter(route => isHerdrAgentRoute(route) && herdrSpecFor(route) !== undefined)
+  const servedHerdrRoutes = () => [...new Set([...herdr.live.keys(), ...usedHerdrRoutes()])]
+  const specFor = route => engineSpecOf(route, customAgents(), store().profiles, { home: rt.home, herdr: herdrSpecs() })
 
   // Only CLIs found on this machine get a route; the scan result feeds the page.
   const found = new Map()
@@ -198,8 +243,69 @@ export function install(rt, {
       if (splitProfileRoute(route)?.baseRoute === baseRoute) clearProfileProbe(route)
     }
   }
+  // `hc ls` is cheap and local: every scan (startup, Settings, the Create Bot
+  // refresh) re-reads the attached terminals so new and gone terminals show up.
+  async function scanHerdr() {
+    if (disposed) return
+    if (herdrScanner === undefined) return
+    if (herdr.scanning !== null) {
+      await herdr.scanning
+      return
+    }
+    const run = (async () => {
+      let terminals = []
+      try {
+        terminals = await herdrScanner({ findExecutable: locateExecutable })
+      } catch {
+        terminals = []
+      }
+      if (disposed) return
+      const known = herdrKnownRoutes()
+      const byAddress = new Map()
+      for (const [route, entry] of Object.entries(known)) {
+        if (typeof entry?.address === 'string' && !byAddress.has(entry.address)) byAddress.set(entry.address, route)
+      }
+      const taken = new Set(Object.keys(known))
+      const next = new Map()
+      let changed = false
+      for (const terminal of terminals) {
+        let route = byAddress.get(terminal.address)
+        if (route === undefined) {
+          const base = herdrRouteOf(terminal.address)
+          route = base
+          if (taken.has(route) || next.has(route)) route = `${base}-${herdrAddressHash(terminal.address)}`
+          let suffix = 2
+          while (taken.has(route) || next.has(route)) {
+            route = `${base}-${herdrAddressHash(terminal.address)}-${suffix}`
+            suffix += 1
+          }
+        }
+        taken.add(route)
+        next.set(route, herdrSpecOf({ route, ...terminal }))
+        const entry = { address: terminal.address, agent: terminal.agent, cwd: terminal.cwd }
+        const previous = known[route]
+        if (previous === undefined || previous.address !== entry.address || previous.agent !== entry.agent || previous.cwd !== entry.cwd) {
+          known[route] = entry
+          changed = true
+        }
+      }
+      const changedLive = next.size !== herdr.live.size || [...next.keys()].some(route => !herdr.live.has(route))
+      herdr.live.clear()
+      for (const [route, spec] of next) herdr.live.set(route, spec)
+      if (changed && rt.readOnly?.() === undefined) void rt.save?.().catch(() => {})
+      if (changedLive) applyRoutes()
+    })()
+    herdr.scanning = run
+    try {
+      await run
+    } finally {
+      if (herdr.scanning === run) herdr.scanning = null
+    }
+  }
   async function scan(options) {
     await refreshDirs(options)
+    if (disposed) return []
+    await scanHerdr()
     if (disposed) return []
     for (const route of Object.keys(ENGINES)) {
       const spec = ENGINES[route]
@@ -270,7 +376,7 @@ export function install(rt, {
       clearProfileProbe(route)
       return
     }
-    const spec = engineSpecOf(route, [], store().profiles, { home: rt.home })
+    const spec = specFor(route)
     let entry = profileProbes.get(route)
     if (entry === undefined) {
       entry = {}
@@ -357,8 +463,17 @@ export function install(rt, {
   // A signed-out CLI or a slow one never holds back the list for long: each check is bounded.
   async function freshList({ forceSignIn = false, forceVersion = forceSignIn } = {}) {
     await Promise.all([probeVersions({ force: forceVersion }), probeSignIns({ force: forceSignIn })])
-    return { available: supported(), detected: detected(), profiles: profilesView(), custom: customView() }
+    return { available: supported(), detected: detected(), profiles: profilesView(), custom: customView(), herdr: herdrView() }
   }
+  const herdrView = () => [...herdr.live.values()].map(spec => ({
+    route: spec.route,
+    address: spec.address,
+    agent: spec.agent,
+    cwd: spec.cwd === '' ? null : spec.cwd,
+    name: spec.name,
+    status: spec.status === '' ? null : spec.status,
+    turn: spec.turn,
+  }))
 
   const sameEngineCandidates = (requestedRoute) => {
     const baseRoute = baseRouteOf(requestedRoute)
@@ -434,6 +549,7 @@ export function install(rt, {
     home: rt.home,
     customAgents,
     profiles,
+    herdrAgents: herdrSpecs,
     findExecutable,
     spawnEngine,
     versionForBase: baseRoute => found.get(baseRoute)?.version,
@@ -605,7 +721,7 @@ export function install(rt, {
   // A route a Bot runs on stays registered when its CLI goes away: the turn then fails
   // with the repair card, and nothing moves the Bot to another run mode by itself.
   const activeProfileRoutes = () => profileRouteId().filter(route => found.has(splitProfileRoute(route).baseRoute))
-  const servedRoutes = () => [...new Set([...found.keys(), ...activeProfileRoutes(), ...customRouteId(), ...usedRefs().map(ref => splitRef(ref)?.provider).filter(isLocalAgentRoute)])]
+  const servedRoutes = () => [...new Set([...found.keys(), ...activeProfileRoutes(), ...customRouteId(), ...servedHerdrRoutes(), ...usedRefs().map(ref => splitRef(ref)?.provider).filter(isLocalAgentRoute)])]
   function applyRoutes() {
     if (!supported()) return
     const candidates = servedRoutes()
@@ -720,7 +836,7 @@ export function install(rt, {
     }
     const route = splitRef(ref)?.provider ?? null
     const baseRoute = route ? (splitProfileRoute(route)?.baseRoute ?? route) : null
-    const spec = baseRoute ? engineSpecOf(baseRoute, customAgents()) : undefined
+    const spec = baseRoute ? specFor(baseRoute) : undefined
     const engineKind = spec?.kind ?? null
     // Codex (`turn/steer`) and Claude Code (`stream-json` stdin) accept mid-turn steer;
     // ACP engines process one prompt at a time and queue follow-ups as the next turn.
@@ -811,7 +927,7 @@ export function install(rt, {
   const profileViewOf = (profile) => {
     const route = profileRoute(profile.baseRoute, profile.id)
     const baseFound = found.get(profile.baseRoute)
-    const spec = engineSpecOf(route, [], store().profiles, { home: rt.home })
+    const spec = specFor(route)
     const pState = profileProbes.get(route)
     const available = Boolean(baseFound && registeredRoutes.has(route))
     const quota = quotaProbes.peek(route)
@@ -896,7 +1012,7 @@ export function install(rt, {
     }
     const split = splitProfileRoute(route)
     if (split === null) return null
-    const spec = engineSpecOf(route, [], store().profiles, { home: rt.home })
+    const spec = specFor(route)
     if (spec?.quota === undefined) return null
     return { route, baseRoute: split.baseRoute, spec, isProfile: true }
   }
@@ -953,7 +1069,7 @@ export function install(rt, {
       if (ENGINES[profile?.baseRoute] === undefined || !isValidProfileId(profile?.id)) continue
       const route = profileRoute(profile.baseRoute, profile.id)
       const baseFound = found.get(profile.baseRoute)
-      const spec = engineSpecOf(route, [], store().profiles, { home: rt.home })
+      const spec = specFor(route)
       if (baseFound !== undefined && registeredRoutes.has(route) && supportsQuota(spec?.quota, baseFound.version)) {
         routes.push(route)
       }
@@ -1411,7 +1527,7 @@ export function install(rt, {
   }
 
   function accountViewOf(route, identity = null) {
-    const spec = engineSpecOf(route, customAgents(), store().profiles, { home: rt.home })
+    const spec = specFor(route)
     if (spec === undefined) return undefined
     const split = splitProfileRoute(route)
     const isGlobal = split === null
@@ -1596,6 +1712,7 @@ export function install(rt, {
   Object.assign(rt, {
     isLocalAgentRoute, isLocalAgentRef, engineOf, engineOfBot, localAgentOf, isLocalAgentSession,
     localAgentCapability,
+    localAgentKindOf: route => specFor(route)?.kind ?? null,
     localAgentRoutes: allRoutes, localAgentsEndpoint, localAgentModels, localAgentWorkspaceModels,
     localAgentSessionCwd: (sessionId, route) => adapter.sessionCwd(sessionId, route),
     withLocalAgentWorkspaceModels: (...args) => adapter.withWorkspaceModels(...args),

@@ -11,7 +11,7 @@ import { probeAntigravityQuota, probeClaudeQuota, probeCodexQuota, probeGrokQuot
 import { isInjectedGitConfigEnvKey } from '../git-config-env.js'
 import { isBundledExecutable } from './discover.js'
 
-export const KINDS = ['acp', 'codex', 'claude']
+export const KINDS = ['acp', 'codex', 'claude', 'herdr']
 export const PROFILE_SEPARATOR = '@'
 const PROFILE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/
 const ENV_KEY_RE = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/
@@ -34,6 +34,9 @@ const BLOCKED_PROFILE_ENV_PREFIX = ['DS_BOT_', 'DSH_', 'ANTIGRAVITY_', 'AGY_', '
 // ships (`opencode`) took that provider's name and the LLM service failed to
 // load with a duplicate adapter.
 export const ROUTE_PREFIX = 'local-'
+// Attached herdr terminals own their own route namespace: their address is the
+// identity, and the routes are registered at runtime from `hc ls`.
+export const HERDR_ROUTE_PREFIX = `${ROUTE_PREFIX}herdr-`
 
 const QODER_CN_COMMANDS = ['qoderclicn', 'qodercn', 'qoder-cn']
 const QODER_CN_SIGN_IN = { file: ['.qoder-cn', '.auth', 'user'] }
@@ -731,8 +734,10 @@ export function grokSocketIsolationAvailable(version) {
   return compareVersions(version, MIN_GROK_SOCKET_VERSION) >= 0
 }
 
-export function engineOf(route, custom = [], profiles = [], { home, platform = process.platform } = {}) {
+export function engineOf(route, custom = [], profiles = [], { home, platform = process.platform, herdr = [] } = {}) {
   if (ENGINES[route] !== undefined) return ENGINES[route]
+  const attached = Array.isArray(herdr) ? herdr.find(entry => entry?.route === route) : undefined
+  if (attached !== undefined) return attached
   if (route.startsWith(CUSTOM_PREFIX)) {
     const entry = custom.find(agent => agent.id === route.slice(CUSTOM_PREFIX.length))
     if (entry !== undefined) return { name: entry.name, kind: 'acp', command: entry.command, args: entry.args ?? [], custom: true }
@@ -803,7 +808,8 @@ export function engineOf(route, custom = [], profiles = [], { home, platform = p
   return undefined
 }
 
-export const isLocalAgentRoute = route => typeof route === 'string' && (ENGINES[route] !== undefined || route.startsWith(CUSTOM_PREFIX) || isProfileRoute(route))
+export const isLocalAgentRoute = route => typeof route === 'string'
+  && (ENGINES[route] !== undefined || route.startsWith(CUSTOM_PREFIX) || route.startsWith(HERDR_ROUTE_PREFIX) || isProfileRoute(route))
 
 // A custom agent the user typed: a bare command name, an absolute path or
 // ~/path; args without NUL or newlines (they would smuggle extra arguments).

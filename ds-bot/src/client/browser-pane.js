@@ -60,7 +60,6 @@ attachSideAppView('chat-map', {
     useSessionStatus,
   }),
 })
-
 export { ImportCard, ImportMenu, PreviewCard, RemoteDebugCard, SafariPermissionCard, orderImportSources, siteMatchesHost }
 
 export const PANEL_LINGER_MS = 300

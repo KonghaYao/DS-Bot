@@ -32,6 +32,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const [mode, setMode] = useState('model')
   const [model, setModel] = useState(() => startModel(roster))
   const [agentModel, setAgentModel] = useState('')
+  const [herdrModel, setHerdrModel] = useState('')
   const [ownLook, setOwnLook] = useState(false)
   const [effort, setEffort] = useState(undefined)
   const [agentEffort, setAgentEffort] = useState(undefined)
@@ -45,26 +46,27 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const fileRef = useRef(null)
   const dialogRef = useRef(null)
   const portalRef = inline ? undefined : dialogRef
-  const localAgents = useLocalAgents(mode === 'local')
+  const localAgents = useLocalAgents(mode === 'local' || mode === 'herdr')
   const [reading, readModels] = useAgentModels(actions)
   const [role, setRole] = useState('')
   const [instructions, setInstructions] = useState('')
   const local = mode === 'local'
-  const chosen = local ? agentModel : model
-  const chosenEffort = local ? agentEffort : effort
+  const herdr = mode === 'herdr'
+  const chosen = herdr ? herdrModel : local ? agentModel : model
+  const chosenEffort = herdr ? undefined : local ? agentEffort : effort
   useEscape(onBack)
   useCloseLayer(onBack)
   const fallbackName = freshBotName(roster, t('New Bot'))
   const finalName = name.trim() || fallbackName
   const clash = roster.bots.some(bot => bot.name.toLowerCase() === finalName.toLowerCase())
   const problem = nameProblem(finalName)
-  const blocked = busy || clash || Boolean(problem) || (local && chosen === '')
+  const blocked = busy || clash || Boolean(problem) || ((local || herdr) && chosen === '')
   const create = async () => {
     if (blocked) return
     setError('')
     setBusy(true)
     try {
-      const bot = await actions.createBot(createPayload({ name: finalName, look, image, model: chosen, effort: chosenEffort, brief, role: inline ? role : undefined, instructions: inline ? instructions : undefined, agentPreset: local ? undefined : pickedPreset, ownLook, sectionId: start?.sectionId }))
+      const bot = await actions.createBot(createPayload({ name: finalName, look, image, model: chosen, effort: chosenEffort, brief, role: inline ? role : undefined, instructions: inline ? instructions : undefined, agentPreset: local || herdr ? undefined : pickedPreset, ownLook, sectionId: start?.sectionId }))
       onCreated(bot)
     } catch (failure) {
       setError(failure?.message ?? String(failure))
@@ -85,6 +87,16 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
     }
     readModels(agent.route)
   }
+  // Each column owns its pick: leaving one drops its selection, so a CLI route can never be
+  // submitted from the herdr column (or the reverse).
+  const switchMode = (next) => {
+    if (next === mode) return
+    if (next !== 'local') { setAgentModel(''); setAgentEffort(undefined) }
+    if (next !== 'herdr') setHerdrModel('')
+    setMode(next)
+  }
+  // A terminal serves one model of its own: its route's default ref.
+  const pickHerdrAgent = agent => setHerdrModel(`${agent.route}/default`)
   const defaultInfo = defaultPreset(presets, dsBotDefault)
   const createPresetError = Boolean(presetError) || (agentPreset === null && defaultInfo.error)
   const createPresetNote = presetError
@@ -99,7 +111,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
   const worn = local && chosen !== '' && !ownLook ? agentAvatar(routeOf(chosen))?.image : undefined
   const previewLook = image ? { ...look, image } : worn ? { ...look, image: worn } : look
   const card = h('div', { className: 'bt-create-card' },
-    h(RunModeSwitch, { mode, setMode }),
+    h(RunModeSwitch, { mode, setMode: switchMode }),
     h('div', { className: 'bt-create-preview' },
       // The key remounts the mark, so every new pick plays the pop.
       h('span', { key: `${look.shape}:${look.color}:${previewLook.image ? 'photo' : ''}`, className: 'bt-create-pop' },
@@ -138,8 +150,18 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
       h('textarea', { className: 'bt-input bt-input-area', value: instructions, placeholder: t('What this Bot is responsible for…'), 'aria-label': t('Instructions'), onChange: event => setInstructions(event.target.value) })) : null,
     local ? h('div', { className: 'bt-field' },
       h('span', { className: 'bt-field-label' }, t('Local agent')),
-      h(CliList, { ...localAgents, selected: routeOf(chosen), onPick: pickAgent, actions })) : null,
-    !local || chosen !== '' ? h('div', { className: 'bt-field' },
+      h(CliList, {
+        agents: localAgents.agents, known: localAgents.known, scanning: localAgents.scanning,
+        refresh: localAgents.refresh, selected: routeOf(chosen), onPick: pickAgent, actions,
+      })) : null,
+    herdr ? h('div', { className: 'bt-field' },
+      h('span', { className: 'bt-field-label' }, t('Herdr agent')),
+      h(CliList, {
+        agents: localAgents.herdr, known: localAgents.known, scanning: localAgents.scanning,
+        refresh: localAgents.refresh, selected: herdrModel === '' ? '' : routeOf(herdrModel),
+        onPick: pickHerdrAgent, emptyLabel: 'No herdr agents found',
+      })) : null,
+    !herdr && (!local || chosen !== '') ? h('div', { className: 'bt-field' },
       h('span', { className: 'bt-field-label' }, t('Model'), local && reading ? h(ReadingModels) : null),
       h(ModelMenu, { bot: { id: 'new-bot', name: finalName, model: chosen || undefined, effort: chosenEffort }, roster, actions, wide: true, portalRef, onPick: (ref) => { if (local) { if (ref !== agentModel) { setAgentModel(ref); setAgentEffort(undefined) } return } if (ref !== model) { setModel(ref); setEffort(undefined) } }, onPickEffort: picked => (local ? setAgentEffort(picked ?? null) : setEffort(picked ?? null)) }),
       h('span', { className: 'bt-note' }, chosen
@@ -147,7 +169,7 @@ export function CreateBot({ roster, actions, start, brief = '', onBack, canGoBac
         : modelsFor(roster.models).length > 0
           ? t('Pick a model here, or the Bot asks for one in its chat.')
           : t('Add a provider and a model in DeepSeek Harness first, or pick one in the Bot\'s chat later.'))) : null,
-    !local ? h('div', { className: 'bt-field' },
+    !local && !herdr ? h('div', { className: 'bt-field' },
       h('span', { className: 'bt-field-label' }, t('Agent preset')),
       h(AgentPresetMenu, { value: agentPreset, presets, dsBotDefault, error: presetError, onPick: setPickedPreset, onRefresh: refreshPresets, allowReselect: true, wide: true, portalRef }),
       h('span', { className: createPresetError ? 'bt-note bt-danger' : 'bt-note', role: createPresetError ? 'alert' : undefined }, createPresetNote)) : null,

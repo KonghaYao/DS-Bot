@@ -1,0 +1,217 @@
+// The Thread map's third tab: Lightflow lives inside the chat map side app, not in the
+// panel's own Side App list. The view is a client module, so it is bundled across the
+// same boundary the client uses and driven with a minimal React stand-in.
+import assert from 'node:assert/strict'
+import { dirname } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { build } from 'esbuild'
+
+const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
+const { outputFiles } = await build({
+  stdin: {
+    contents: "export { ChatMapView } from './src/client/chat-map-app.js'\n"
+      + "export { LightflowView } from './src/client/lightflow-app.js'\n",
+    resolveDir: PLUGIN,
+  },
+  bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
+  external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
+})
+
+let instance = null
+const slot = () => instance.slots[instance.cursor++] ??= {}
+const react = {
+  Fragment: 'fragment',
+  createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
+  createContext: (value) => { const ctx = { value }; ctx.Provider = ({ children }) => children; return ctx },
+  useContext: ctx => ctx.value,
+  useState(initial) {
+    const own = instance
+    const entry = slot()
+    if (!('value' in entry)) entry.value = typeof initial === 'function' ? initial() : initial
+    return [entry.value, (next) => {
+      const value = typeof next === 'function' ? next(entry.value) : next
+      if (Object.is(value, entry.value)) return
+      entry.value = value
+      own.update()
+    }]
+  },
+  useRef(initial) {
+    const entry = slot()
+    entry.ref ??= { current: initial }
+    return entry.ref
+  },
+  useEffect(run, deps) {
+    const entry = slot()
+    if (entry.deps && deps && deps.every((dep, index) => Object.is(dep, entry.deps[index]))) return
+    entry.deps = deps
+    instance.effects.push(() => { entry.cleanup?.(); entry.cleanup = run() })
+  },
+  useLayoutEffect(run, deps) {
+    const entry = slot()
+    if (entry.deps && deps && deps.every((dep, index) => Object.is(dep, entry.deps[index]))) return
+    entry.deps = deps
+    instance.effects.push(() => { entry.cleanup?.(); entry.cleanup = run() })
+  },
+  useMemo: make => make(),
+  // Memoized like the real hook: effects list callbacks in their deps, and a fresh
+  // identity each render would reload the map forever.
+  useCallback(fn, deps) {
+    const entry = slot()
+    if (!entry.fn || !deps || !entry.deps || deps.some((dep, index) => !Object.is(dep, entry.deps[index]))) {
+      entry.fn = fn
+      entry.deps = deps
+    }
+    return entry.fn
+  },
+  useId: () => 'cm-id',
+  useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+  memo: component => component,
+  forwardRef: component => component,
+}
+
+function mount(Component, firstProps) {
+  const self = {
+    props: firstProps, slots: [], cursor: 0, effects: [], tree: null, busy: false, again: false,
+    update() {
+      if (self.busy) { self.again = true; return }
+      self.busy = true
+      do {
+        self.again = false
+        instance = self
+        self.cursor = 0
+        self.effects = []
+        try { self.tree = Component(self.props) } finally { instance = null }
+        assert.equal(self.cursor, self.hookCount ??= self.cursor, 'hook count changed between renders')
+        for (const effect of self.effects) effect()
+      } while (self.again)
+      self.busy = false
+    },
+  }
+  self.update()
+  return {
+    get tree() { return self.tree },
+    rerender(props) { self.props = props; self.update() },
+    unmount() { for (const entry of self.slots) entry?.cleanup?.() },
+  }
+}
+
+let responses = {}
+const documentStub = { querySelector: () => null, addEventListener() {}, removeEventListener() {}, hidden: false, body: {} }
+const windowStub = { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} }
+const sandbox = {
+  document: documentStub,
+  window: windowStub,
+  navigator: { onLine: true, clipboard: { writeText: async () => {} } },
+  localStorage: { getItem: () => null, setItem() {} },
+  fetch: async (url, init) => {
+    let key = String(url).split('/').pop()
+    try {
+      const body = JSON.parse(init?.body ?? 'null')
+      if (typeof body?.endpoint === 'string') key = body.endpoint
+    } catch { /* not a JSON request */ }
+    const body = { ok: true, value: responses[key] ?? null }
+    return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
+  },
+  setTimeout, clearTimeout, setInterval, clearInterval, AbortController,
+  URL, URLSearchParams, btoa, unescape, encodeURIComponent, console,
+}
+const module = { exports: {} }
+runInNewContext(outputFiles[0].text, {
+  ...sandbox,
+  module, exports: module.exports,
+  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
+})
+const { ChatMapView, LightflowView } = module.exports
+
+const flatten = (node, out = []) => {
+  if (node === null || node === undefined || node === false || node === true) return out
+  if (Array.isArray(node)) { node.forEach(child => flatten(child, out)); return out }
+  if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out }
+  flatten(node.children, out)
+  return out
+}
+const nodes = (tree, match) => {
+  if (!tree || typeof tree !== 'object') return []
+  return [...(match(tree) ? [tree] : []), ...(tree.children ?? []).flatMap(child => nodes(child, match))]
+}
+const buttonByText = (tree, text) => nodes(tree, node => node.type === 'button' && flatten(node).join('') === text)[0]
+const classed = (tree, className) => nodes(tree, node => typeof node.props?.className === 'string' && node.props.className.split(/\s+/).includes(className))
+const settle = () => new Promise(done => setTimeout(done, 15))
+
+const mapPayload = {
+  analyzing: false,
+  hasEarlierParts: true,
+  partCount: 2,
+  staleCount: 0,
+  lastError: '',
+  map: {
+    scopeId: 's1',
+    scopeRange: 'current',
+    mode: 'heuristic',
+    sourceTurnCount: 1,
+    origin: { nodeId: 'n1', title: 'OAuth loop', turn: 1, sessionId: 's1' },
+    nodes: [{
+      id: 'n1', kind: 'origin', branchId: 'main', turn: 1, endTurn: 1,
+      title: 'OAuth loop', prompt: 'Fix the loop', response: 'Done', sessionId: 's1',
+      isCurrentPart: true, todos: [],
+    }],
+    branches: [{ id: 'main', status: 'merged' }],
+    todos: [],
+  },
+}
+const props = () => ({
+  subject: 'bot-1',
+  roster: { byId: { 'bot-1': { id: 'bot-1', sessionId: 's1' } }, roomsById: {} },
+  actions: {},
+  visible: true,
+  useSessions: () => '',
+  useSessionStatus: () => false,
+})
+
+test('Lightflow is the third chat-map tab and only it shows the Lightflow view', async () => {
+  responses = { 'chat-map-read': mapPayload }
+  const view = mount(ChatMapView, props())
+  await settle()
+
+  // Flow owns the toolbar while it is shown.
+  assert.equal(buttonByText(view.tree, 'Flow').props['aria-pressed'], true)
+  assert.equal(buttonByText(view.tree, 'To-dos').props['aria-pressed'], false)
+  assert.equal(buttonByText(view.tree, 'Lightflow').props['aria-pressed'], false)
+  assert.equal(classed(view.tree, 'bt-cmap-scope').length, 1)
+  assert.ok(buttonByText(view.tree, 'Analyze'), 'flow tab shows its Analyze action')
+  assert.equal(classed(view.tree, 'bt-cmap-status').length, 1, 'flow tab shows its status line')
+  assert.equal(nodes(view.tree, node => node.type === LightflowView).length, 0)
+
+  buttonByText(view.tree, 'Lightflow').props.onClick()
+  assert.equal(buttonByText(view.tree, 'Lightflow').props['aria-pressed'], true)
+  // The Segmented control stays; the flow-only controls and status line do not.
+  assert.ok(buttonByText(view.tree, 'Flow'))
+  assert.ok(buttonByText(view.tree, 'To-dos'))
+  assert.equal(classed(view.tree, 'bt-cmap-scope').length, 0)
+  assert.equal(buttonByText(view.tree, 'Analyze'), undefined)
+  assert.equal(buttonByText(view.tree, 'Update'), undefined)
+  assert.equal(classed(view.tree, 'bt-cmap-status').length, 0)
+  const lightflow = nodes(view.tree, node => node.type === LightflowView)[0]
+  assert.ok(lightflow, 'the Lightflow view renders in the chat map body')
+  assert.equal(lightflow.props.visible, true)
+  assert.equal(classed(view.tree, 'bt-cmap-lf').length, 1)
+
+  // Back to Flow: its own controls return.
+  buttonByText(view.tree, 'Flow').props.onClick()
+  assert.equal(nodes(view.tree, node => node.type === LightflowView).length, 0)
+  assert.equal(classed(view.tree, 'bt-cmap-scope').length, 1)
+  assert.ok(buttonByText(view.tree, 'Analyze'))
+  view.unmount()
+})
+
+test('the Lightflow view stops polling when the chat map itself is hidden', () => {
+  responses = { 'chat-map-read': mapPayload }
+  const view = mount(ChatMapView, { ...props(), visible: false })
+  buttonByText(view.tree, 'Lightflow').props.onClick()
+  const lightflow = nodes(view.tree, node => node.type === LightflowView)[0]
+  assert.ok(lightflow)
+  assert.equal(lightflow.props.visible, false)
+  view.unmount()
+})

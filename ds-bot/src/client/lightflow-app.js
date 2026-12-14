@@ -1,0 +1,850 @@
+// The Lightflow tab of the Thread map: the local daemon's workflow list above, the
+// selected workflow's DAG below, beside the conversation. Everything it shows comes from
+// the plugin's same-origin read-only routes (`/lightflow/summary`, `/lightflow/graph`);
+// the panel never contacts the daemon's own port.
+import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
+import { Collapse, PopoverMenu, useAnchoredMenu } from './ui/popover.js'
+import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
+import { t } from './i18n.js'
+
+// Both routes cache their CLI probe for 2 s on the host, so a 5 s panel poll is free.
+export const LIGHTFLOW_POLL_MS = 5000
+const SUMMARY_ROUTE = '/lightflow/summary'
+const GRAPH_ROUTE = '/lightflow/graph'
+
+// The DAG is a vertical flow like the conversation's thread map: rank groups stacked
+// as rows, and one rail on the left where dependencies run in lanes. Row heights come
+// from measurement, so only a long chain scrolls and nothing is clipped.
+export const FLOW_ROW_FALLBACK = 56
+export const FLOW_LANE_GAP = 14
+export const FLOW_POINT_INSET = 14
+export const FLOW_LANE_PAD = 6
+export const FLOW_MAX_LANES = 4
+const RECENT_RUNS = 6
+
+const RUN_STATUS_KEY = {
+  running: 'Running',
+  succeeded: 'Succeeded',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
+  waiting: 'Waiting',
+  pending: 'Pending',
+  skipped: 'Skipped',
+}
+
+const STATUS_TONE = {
+  running: 'live',
+  waiting: 'warn',
+  pending: 'idle',
+  succeeded: 'ok',
+  failed: 'bad',
+  skipped: 'muted',
+  cancelled: 'muted',
+}
+
+const textOf = value => (typeof value === 'string' ? value : '')
+const listOf = value => (Array.isArray(value) ? value : [])
+const countOf = value => {
+  const number = Number(value)
+  return Number.isFinite(number) && number > 0 ? Math.round(number) : 0
+}
+
+/** The status word in the interface language; unknown statuses stay as the daemon said them. */
+export function statusLabel(status) {
+  if (typeof status !== 'string' || status === '') return ''
+  return Object.hasOwn(RUN_STATUS_KEY, status) ? t(RUN_STATUS_KEY[status]) : status
+}
+
+/** The status tone a dot or a node border reads from. */
+export const toneOfStatus = status => (typeof status === 'string' && Object.hasOwn(STATUS_TONE, status) ? STATUS_TONE[status] : 'idle')
+
+/** All runs a workflow ever had, from its run counters. */
+export const runTotalOf = counts => countOf(counts?.running) + countOf(counts?.succeeded) + countOf(counts?.failed) + countOf(counts?.cancelled)
+
+/** The workflow rows the panel lists, in the daemon's own order. */
+export function workflowListOf(summary) {
+  return listOf(summary?.workflows)
+    .map(workflow => ({
+      name: textOf(workflow?.name),
+      latest_version: Number.isFinite(Number(workflow?.latest_version)) ? Number(workflow.latest_version) : null,
+      node_count: countOf(workflow?.node_count),
+      run_counts: workflow?.run_counts ?? null,
+    }))
+    .filter(workflow => workflow.name !== '')
+}
+
+const createdOf = value => {
+  const ms = Date.parse(textOf(value))
+  return Number.isNaN(ms) ? null : ms
+}
+
+/** Newest first; undated rows keep their place after the dated ones. */
+function newestFirst(rows) {
+  return [...rows].sort((left, right) => {
+    if (left.created === null && right.created === null) return 0
+    if (left.created === null) return 1
+    if (right.created === null) return -1
+    return right.created - left.created
+  })
+}
+
+/** The runs of one workflow, newest first, as the DAG head and the run rows list them. */
+export function runListOf(summary, workflowName, limit = RECENT_RUNS) {
+  if (typeof workflowName !== 'string' || workflowName === '') return []
+  const runs = listOf(summary?.runs)
+    .filter(run => textOf(run?.workflow) === workflowName)
+    .map(run => ({
+      id: textOf(run?.id),
+      status: textOf(run?.status),
+      created_at: textOf(run?.created_at),
+      created: createdOf(run?.created_at),
+    }))
+    .filter(run => run.id !== '')
+  return newestFirst(runs).slice(0, limit)
+}
+
+/** A run's id as a row has room for it. */
+export const shortIdOf = id => textOf(id).slice(0, 8)
+
+/** The local clock time of a timestamp; the date is added for another day. */
+export function clockOf(value) {
+  const ms = createdOf(value)
+  if (ms === null) return ''
+  const date = new Date(ms)
+  const now = new Date()
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mm = String(date.getMinutes()).padStart(2, '0')
+  const clock = `${hh}:${mm}`
+  if (date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()) return clock
+  return `${date.getMonth() + 1}/${date.getDate()} ${clock}`
+}
+
+const nodeNeeds = value => listOf(value).filter(need => typeof need === 'string' && need !== '')
+
+const definitionNodeOf = node => ({
+  id: textOf(node?.id),
+  type: textOf(node?.type),
+  title: textOf(node?.title),
+  needs: nodeNeeds(node?.needs),
+  iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
+  mode: textOf(node?.mode),
+  join: textOf(node?.join),
+  on_failure: textOf(node?.on_failure),
+  instructions: textOf(node?.instructions),
+})
+
+// Every field `run show` carries, kept under the CLI's own names for the node detail.
+const runNodeOf = node => ({
+  id: textOf(node?.node_id),
+  type: textOf(node?.type),
+  title: textOf(node?.title),
+  needs: nodeNeeds(node?.needs),
+  status: textOf(node?.status),
+  task_id: textOf(node?.task_id),
+  join: textOf(node?.join),
+  on_failure: textOf(node?.on_failure),
+  instructions: textOf(node?.instructions),
+  output_fields: node?.output_fields ?? null,
+  decision: node?.decision ?? null,
+  summary: node?.summary ?? null,
+  content: typeof node?.content === 'string' ? node.content : null,
+  output: node?.output ?? null,
+  actor: textOf(node?.actor),
+  error: textOf(node?.error),
+  waiting_since: textOf(node?.waiting_since),
+  not_before: textOf(node?.not_before),
+  completed_at: textOf(node?.completed_at),
+})
+
+const EMPTY_RUN_NODE = {
+  status: '', task_id: '', actor: '', error: '', waiting_since: '', not_before: '', completed_at: '',
+  decision: null, summary: null, content: null, output: null, output_fields: null,
+}
+
+/**
+ * The definition's topology with the selected run's node statuses merged in.
+ * A run may name nodes the stored definition does not have any more; those win.
+ * Definitions without a run still carry their own instructions and flags.
+ */
+export function dagModelOf(graph) {
+  const definition = listOf(graph?.definition?.nodes).map(definitionNodeOf)
+  const runNodes = listOf(graph?.run?.nodes).map(runNodeOf)
+  const runtime = new Map()
+  for (const node of runNodes) if (node.id !== '') runtime.set(node.id, node)
+  const base = definition.length > 0 ? definition : runNodes
+  const nodes = base
+    .filter(node => node.id !== '')
+    .map((node) => {
+      const nodeRun = runtime.get(node.id) ?? null
+      return {
+        ...node,
+        ...(nodeRun === null ? EMPTY_RUN_NODE : nodeRun),
+        id: node.id,
+        type: node.type !== '' ? node.type : textOf(nodeRun?.type),
+        title: node.title !== '' ? node.title : textOf(nodeRun?.title) || node.id,
+        needs: node.needs.length > 0 ? node.needs : (nodeRun?.needs ?? []),
+        join: node.join !== '' ? node.join : textOf(nodeRun?.join),
+        on_failure: node.on_failure !== '' ? node.on_failure : textOf(nodeRun?.on_failure),
+        instructions: node.instructions !== '' ? node.instructions : textOf(nodeRun?.instructions),
+      }
+    })
+  return {
+    workflow: graph?.workflow ?? null,
+    run: graph?.run ?? null,
+    policy: graph?.definition?.policy ?? null,
+    nodes,
+    layout: layoutDag(nodes),
+  }
+}
+
+/** A span of two timestamps as a short, unit-suffixed duration; empty when unusable. */
+export function durationBetween(from, to) {
+  const start = Date.parse(textOf(from))
+  const end = Date.parse(textOf(to))
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return ''
+  const elapsed = end - start
+  if (elapsed < 1000) return `${Math.round(elapsed)}ms`
+  const seconds = Math.round(elapsed / 1000)
+  if (seconds < 60) return `${seconds}s`
+  const minutes = Math.floor(seconds / 60)
+  const restSeconds = seconds % 60
+  if (minutes < 60) return restSeconds === 0 ? `${minutes}m` : `${minutes}m ${restSeconds}s`
+  const hours = Math.floor(minutes / 60)
+  const restMinutes = minutes % 60
+  return restMinutes === 0 ? `${hours}h` : `${hours}h ${restMinutes}m`
+}
+
+/** Everything the node detail shows, with dependencies resolved to their titles. */
+export function nodeDetailOf(node, nodes) {
+  const byId = new Map(listOf(nodes).map(item => [item.id, item]))
+  const status = textOf(node?.status)
+  return {
+    id: textOf(node?.id),
+    title: textOf(node?.title) || textOf(node?.id),
+    type: textOf(node?.type),
+    mode: textOf(node?.mode),
+    iterations: Number.isInteger(node?.iterations) && node.iterations > 0 ? node.iterations : null,
+    status,
+    statusLabel: statusLabel(status),
+    tone: toneOfStatus(status),
+    needs: nodeNeeds(node?.needs).map(id => ({ id, title: textOf(byId.get(id)?.title) || id })),
+    join: textOf(node?.join),
+    onFailure: textOf(node?.on_failure),
+    actor: textOf(node?.actor),
+    taskId: textOf(node?.task_id),
+    waitingSince: textOf(node?.waiting_since),
+    notBefore: textOf(node?.not_before),
+    completedAt: textOf(node?.completed_at),
+    duration: durationBetween(node?.waiting_since, node?.completed_at),
+    decision: node?.decision ?? null,
+    summary: textOf(node?.summary),
+    content: textOf(node?.content),
+    output: node?.output ?? null,
+    outputFields: node?.output_fields ?? null,
+    error: textOf(node?.error),
+    instructions: textOf(node?.instructions),
+  }
+}
+
+/**
+ * Longest-path ranks: a node sits one level below its deepest dependency, and
+ * siblings share a level. Cycle-safe (a need that loops back is treated as rank 0).
+ * Returns the rows in rank order plus the levels, so the flow can group them.
+ *
+ * @returns {{nodes: object[], ranks: {rank: number, nodes: object[]}[]}}
+ */
+export function layoutDag(nodes) {
+  const list = Array.isArray(nodes) ? nodes.filter(node => node && typeof node.id === 'string' && node.id !== '') : []
+  const byId = new Map()
+  for (const node of list) if (!byId.has(node.id)) byId.set(node.id, node)
+  const rankMemo = new Map()
+  const visiting = new Set()
+  const rankOf = (id) => {
+    const known = rankMemo.get(id)
+    if (known !== undefined) return known
+    if (visiting.has(id)) return 0
+    visiting.add(id)
+    let rank = 0
+    for (const need of listOf(byId.get(id)?.needs)) {
+      if (!byId.has(need)) continue
+      rank = Math.max(rank, rankOf(need) + 1)
+    }
+    visiting.delete(id)
+    rankMemo.set(id, rank)
+    return rank
+  }
+  const byRank = new Map()
+  for (const node of byId.values()) {
+    const rank = rankOf(node.id)
+    if (!byRank.has(rank)) byRank.set(rank, [])
+    byRank.get(rank).push({ ...node, rank })
+  }
+  const ranks = [...byRank.keys()]
+    .sort((left, right) => left - right)
+    .map(rank => ({ rank, nodes: byRank.get(rank) }))
+  return { nodes: ranks.flatMap(group => group.nodes), ranks }
+}
+
+const edgeToneOf = status => (status === 'running' ? 'live' : status === 'failed' ? 'bad' : '')
+const pointToneOf = status => (status === 'running' ? 'live' : status === 'failed' ? 'bad' : '')
+
+/**
+ * Route the rail beside the measured rows: a dependency leaves the parent row's dot,
+ * runs down a lane and comes back into the child row's dot with rounded corners. An
+ * edge between adjacent rows is a straight segment on the spine.
+ *
+ * @param {object[]} nodes rows in rank order
+ * @param {Record<string, number>|null} centers measured row centers, by node id
+ * @returns {{railWidth: number, height: number, edges: object[], points: object[]}}
+ */
+export function buildFlowGraph(nodes, centers = null, options = {}) {
+  const list = Array.isArray(nodes) ? nodes : []
+  const laneGap = options.laneGap ?? FLOW_LANE_GAP
+  const pointInset = options.pointInset ?? FLOW_POINT_INSET
+  const lanePad = options.lanePad ?? FLOW_LANE_PAD
+  const maxLanes = Math.max(1, options.maxLanes ?? FLOW_MAX_LANES)
+  const fallback = options.rowHeight ?? FLOW_ROW_FALLBACK
+  const index = new Map()
+  for (let row = 0; row < list.length; row += 1) if (!index.has(list[row].id)) index.set(list[row].id, row)
+  const centerOf = (node, row) => {
+    const measured = centers !== null && typeof centers === 'object' && Object.hasOwn(centers, node.id) ? centers[node.id] : undefined
+    return Number.isFinite(measured) ? measured : row * fallback + fallback / 2
+  }
+  const rows = list.map((node, row) => ({ node, row, y: centerOf(node, row) }))
+
+  const candidates = []
+  for (const row of rows) {
+    for (const need of listOf(row.node.needs)) {
+      const from = index.get(need)
+      if (from === undefined || from >= row.row) continue
+      candidates.push({
+        from,
+        to: row.row,
+        fromId: list[from].id,
+        toId: row.node.id,
+        id: `${list[from].id}\u0000${row.node.id}`,
+        tone: edgeToneOf(row.node.status),
+      })
+    }
+  }
+  candidates.sort((left, right) => left.from - right.from || left.to - right.to)
+
+  // Interval packing: one lane per dependency spanning the same rows. Past the cap the
+  // lane that frees up first is reused instead of growing the rail without end.
+  const laneEnd = []
+  const assignments = []
+  let topLane = -1
+  for (const edge of candidates) {
+    const adjacent = edge.to === edge.from + 1
+    let lane = 0
+    if (!adjacent) {
+      lane = -1
+      for (let candidateLane = 0; candidateLane < maxLanes; candidateLane += 1) {
+        if ((laneEnd[candidateLane] ?? -1) < edge.from) { lane = candidateLane; break }
+      }
+      if (lane < 0) {
+        lane = 0
+        for (let candidateLane = 1; candidateLane < maxLanes; candidateLane += 1) {
+          if ((laneEnd[candidateLane] ?? -1) < (laneEnd[lane] ?? -1)) lane = candidateLane
+        }
+      }
+      laneEnd[lane] = Math.max(laneEnd[lane] ?? -1, edge.to)
+      if (lane > topLane) topLane = lane
+    }
+    assignments.push({ ...edge, adjacent, lane })
+  }
+
+  const laneCount = Math.max(1, topLane + 1)
+  const railWidth = pointInset + laneCount * laneGap + lanePad
+  const pointX = railWidth - pointInset
+  const laneX = lane => pointX - (lane + 1) * laneGap
+  const edges = assignments.map((edge) => {
+    const y1 = rows[edge.from].y
+    const y2 = rows[edge.to].y
+    if (edge.adjacent) return { id: edge.id, from: edge.fromId, to: edge.toId, lane: 0, tone: edge.tone, d: `M ${pointX} ${y1} L ${pointX} ${y2}` }
+    const x = laneX(edge.lane)
+    const radius = Math.max(0, Math.min(6, (y2 - y1) / 2 - 0.5, laneGap - 2))
+    const d = radius > 0
+      ? `M ${pointX} ${y1} L ${x + radius} ${y1} Q ${x} ${y1} ${x} ${y1 + radius} L ${x} ${y2 - radius} Q ${x} ${y2} ${x + radius} ${y2} L ${pointX} ${y2}`
+      : `M ${pointX} ${y1} L ${x} ${y1} L ${x} ${y2} L ${pointX} ${y2}`
+    return { id: edge.id, from: edge.fromId, to: edge.toId, lane: edge.lane, tone: edge.tone, d }
+  })
+  const points = rows.map(row => ({ id: row.node.id, x: pointX, y: row.y, tone: pointToneOf(row.node.status) }))
+  const lastY = rows.length > 0 ? rows[rows.length - 1].y : 0
+  return { railWidth, height: Math.round(lastY + fallback / 2), edges, points }
+}
+
+async function readJson(url, signal) {
+  if (typeof fetch !== 'function') throw new Error('fetch is unavailable')
+  const response = await fetch(url, { credentials: 'same-origin', headers: { accept: 'application/json' }, signal })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  return response.json()
+}
+
+const graphUrlOf = selection => {
+  const params = new URLSearchParams({ workflow: selection.workflow })
+  if (typeof selection.run === 'string' && selection.run !== '') params.set('run', selection.run)
+  return `${GRAPH_ROUTE}?${params.toString()}`
+}
+
+const messageOf = error => (typeof error?.message === 'string' && error.message !== '' ? error.message : String(error ?? ''))
+
+function WorkflowOption({ workflow, selected, onPick }) {
+  const total = runTotalOf(workflow.run_counts)
+  return h('button', {
+    type: 'button',
+    role: 'menuitemradio',
+    'aria-checked': selected,
+    className: 'bt-lf-opt',
+    'data-selected': selected || undefined,
+    title: workflow.name,
+    onClick: () => onPick(workflow.name),
+  },
+    h('span', { className: 'bt-lf-opt-line' },
+      h('span', { className: 'bt-lf-opt-name' }, workflow.name),
+      workflow.latest_version === null ? null : h('span', { className: 'bt-lf-pick-ver' }, `v${workflow.latest_version}`),
+      selected ? h('span', { className: 'bt-lf-opt-check', 'aria-hidden': true }, h(CheckIcon)) : null),
+    h('span', { className: 'bt-lf-opt-meta' },
+      t('{count} nodes', { count: workflow.node_count }),
+      h('span', { 'aria-hidden': true }, ' · '),
+      t('{count} runs', { count: total })))
+}
+
+// The workflow row: one line showing the picked workflow, its version and counts; the
+// whole list opens in the shared anchored menu rather than staying in the panel.
+export function WorkflowPicker({ workflows, current, onPick }) {
+  const menu = useAnchoredMenu(280, 'left')
+  const pick = (name) => {
+    menu.close()
+    menu.button.current?.focus?.({ preventScroll: true })
+    if (current === null || name !== current.name) onPick(name)
+  }
+  const version = current === null ? null : current.latest_version
+  return h('div', { className: 'bt-lf-pickrow' },
+    h('button', {
+      ref: menu.button,
+      type: 'button',
+      className: 'bt-lf-pick',
+      'aria-haspopup': 'menu',
+      'aria-expanded': menu.isOpen,
+      'aria-label': `${t('Workflow')}: ${current === null ? '' : current.name}`,
+      title: current === null ? undefined : current.name,
+      disabled: workflows.length === 0,
+      onClick: () => { if (menu.isOpen) menu.close(); else menu.open() },
+    },
+      h('span', { className: 'bt-lf-pick-name' }, current === null ? '—' : current.name),
+      version === null ? null : h('span', { className: 'bt-lf-pick-ver' }, `v${version}`),
+      current === null
+        ? null
+        : h('span', { className: 'bt-lf-pick-meta' },
+            t('{count} nodes', { count: current.node_count }),
+            h('span', { 'aria-hidden': true }, ' · '),
+            t('{count} runs', { count: runTotalOf(current.run_counts) })),
+      h('span', { className: 'bt-lf-pick-caret', 'aria-hidden': true }, h(ChevronDownIcon))),
+    menu.shownPlace === null
+      ? null
+      : h(PopoverMenu, { menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label: t('Workflow') },
+          workflows.map(workflow => h(WorkflowOption, {
+            key: workflow.name,
+            workflow,
+            selected: current !== null && workflow.name === current.name,
+            onPick: pick,
+          }))))
+}
+
+function RunOption({ run, selected, onPick }) {
+  return h('button', {
+    type: 'button',
+    role: 'menuitemradio',
+    'aria-checked': selected,
+    className: 'bt-lf-opt bt-lf-opt-run',
+    title: run.id,
+    onClick: () => onPick(run.id),
+  },
+    h('span', { className: 'bt-lf-opt-line' },
+      h('span', { className: 'bt-lf-dot', 'data-tone': toneOfStatus(run.status) }),
+      h('span', { className: 'bt-lf-opt-name bt-lf-mono' }, shortIdOf(run.id)),
+      h('span', { className: 'bt-lf-run-status' }, statusLabel(run.status)),
+      h('span', { className: 'bt-lf-run-time' }, clockOf(run.created_at)),
+      selected ? h('span', { className: 'bt-lf-opt-check', 'aria-hidden': true }, h(CheckIcon)) : null))
+}
+
+// The run row: the run the graph is showing, newest six of the current workflow in the
+// menu. It cannot be opened while the workflow has no run yet.
+export function RunPicker({ runs, run, onPick }) {
+  const menu = useAnchoredMenu(280, 'left')
+  const status = run === null ? '' : textOf(run.status)
+  const pick = (id) => {
+    menu.close()
+    menu.button.current?.focus?.({ preventScroll: true })
+    if (run === null || id !== run.id) onPick(id)
+  }
+  return h('div', { className: 'bt-lf-pickrow' },
+    h('button', {
+      ref: menu.button,
+      type: 'button',
+      className: 'bt-lf-pick',
+      'aria-haspopup': 'menu',
+      'aria-expanded': menu.isOpen,
+      'aria-label': `${t('Run')}: ${run === null ? '' : shortIdOf(run.id)}`,
+      disabled: run === null || runs.length === 0,
+      onClick: () => { if (menu.isOpen) menu.close(); else menu.open() },
+    },
+      run === null
+        ? h('span', { className: 'bt-lf-pick-name' }, '—')
+        : [
+            h('span', { key: 'dot', className: 'bt-lf-dot', 'data-tone': toneOfStatus(status) }),
+            h('span', { key: 'id', className: 'bt-lf-run-id' }, shortIdOf(run.id)),
+            h('span', { key: 'status', className: 'bt-lf-run-status' }, statusLabel(status)),
+            h('span', { key: 'time', className: 'bt-lf-run-time' }, clockOf(run.created_at)),
+          ],
+      h('span', { className: 'bt-lf-pick-caret', 'aria-hidden': true }, h(ChevronDownIcon))),
+    menu.shownPlace === null
+      ? null
+      : h(PopoverMenu, { menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label: t('Run') },
+          runs.map(item => h(RunOption, {
+            key: item.id,
+            run: item,
+            selected: run !== null && item.id === run.id,
+            onPick: pick,
+          }))))
+}
+
+const jsonTextOf = (value) => {
+  try {
+    const text = JSON.stringify(value, null, 2)
+    return typeof text === 'string' ? text : String(value ?? '')
+  } catch {
+    return String(value ?? '')
+  }
+}
+
+function DetailField({ label, children, mono = false, title }) {
+  return h('div', { className: 'bt-lf-field' },
+    h('span', { className: 'bt-lf-field-key' }, label),
+    h('span', { className: mono ? 'bt-lf-field-value bt-lf-mono' : 'bt-lf-field-value', title }, children))
+}
+
+function DetailBlock({ label, text, muted = false, danger = false }) {
+  return h('div', { className: 'bt-lf-block', 'data-tone': danger ? 'danger' : undefined },
+    h('span', { className: 'bt-lf-block-key' }, label),
+    h('pre', { className: ['bt-lf-pre', muted ? 'bt-lf-pre-muted' : ''].filter(Boolean).join(' ') }, text))
+}
+
+/**
+ * One node in the panel's lower half: a small read-only inspector over the run node's
+ * own fields. Escape or the back button returns to the flow.
+ */
+export function NodeDetail({ node, nodes, onBack, defaultInstructionsOpen = false }) {
+  const [instructionsOpen, setInstructionsOpen] = useState(defaultInstructionsOpen)
+  const back = useRef(null)
+  useEscape(onBack, true, { priority: ESCAPE_PRIORITY.PANEL })
+  useEffect(() => { back.current?.focus?.({ preventScroll: true }) }, [])
+  const detail = useMemo(() => nodeDetailOf(node, nodes), [node, nodes])
+  const needsText = detail.needs.length === 0 ? '—' : detail.needs.map(item => item.title).join(', ')
+  const needsIds = detail.needs.length === 0 ? undefined : detail.needs.map(item => item.id).join(', ')
+  const completedText = detail.completedAt === ''
+    ? ''
+    : `${clockOf(detail.completedAt)}${detail.duration === '' ? '' : ` · ${detail.duration}`}`
+  const blocks = []
+  if (detail.decision !== null && detail.decision !== '') {
+    blocks.push(h(DetailBlock, {
+      key: 'decision',
+      label: 'decision',
+      text: typeof detail.decision === 'string' ? detail.decision : jsonTextOf(detail.decision),
+    }))
+  }
+  if (detail.summary !== '') blocks.push(h(DetailBlock, { key: 'summary', label: 'summary', text: detail.summary }))
+  if (detail.content !== '') blocks.push(h(DetailBlock, { key: 'content', label: 'content', text: detail.content }))
+  if (detail.output !== null) blocks.push(h(DetailBlock, { key: 'output', label: 'output', text: jsonTextOf(detail.output) }))
+  if (detail.outputFields !== null) blocks.push(h(DetailBlock, { key: 'output_fields', label: 'output_fields', text: jsonTextOf(detail.outputFields) }))
+  if (detail.error !== '') blocks.push(h(DetailBlock, { key: 'error', label: 'error', text: detail.error, danger: true }))
+  if (detail.instructions !== '') {
+    blocks.push(h('div', { key: 'instructions', className: 'bt-lf-block' },
+      h('button', {
+        type: 'button',
+        className: 'bt-lf-block-head',
+        'aria-expanded': instructionsOpen,
+        onClick: () => setInstructionsOpen(value => !value),
+      },
+        h('span', { className: 'bt-lf-block-key' }, 'instructions'),
+        h('span', { className: 'bt-lf-block-caret', 'aria-hidden': true }, h(instructionsOpen ? ChevronDownIcon : ChevronRightIcon))),
+      h(Collapse, { open: instructionsOpen },
+        h('pre', { className: 'bt-lf-pre bt-lf-pre-muted' }, detail.instructions))))
+  }
+  return h('div', { className: 'bt-lf-detail' },
+    h('div', { className: 'bt-lf-detail-head' },
+      h('button', {
+        ref: back,
+        type: 'button',
+        className: 'bt-icon-btn bt-lf-back',
+        'aria-label': t('Back'),
+        title: t('Back'),
+        onClick: onBack,
+      }, h(ChevronLeftIcon)),
+      h('span', { className: 'bt-lf-detail-title', title: detail.id }, detail.title),
+      detail.status === ''
+        ? null
+        : h('span', { className: 'bt-lf-detail-state' },
+            h('span', { className: 'bt-lf-dot', 'data-tone': detail.tone }),
+            detail.statusLabel)),
+    h('div', { className: 'bt-lf-detail-scroll' },
+      h('div', { className: 'bt-lf-detail-top' },
+        h('span', { className: 'bt-lf-type' }, detail.type === '' ? '—' : detail.type),
+        detail.mode === '' ? null : h('span', { className: 'bt-lf-type' }, detail.mode),
+        detail.iterations === null ? null : h('span', { className: 'bt-lf-tag' }, `×${detail.iterations}`)),
+      h('div', { className: 'bt-lf-fields' },
+        h(DetailField, { key: 'id', label: 'id', mono: true }, detail.id),
+        h(DetailField, { key: 'needs', label: 'needs', title: needsIds }, needsText),
+        detail.join === '' ? null : h(DetailField, { key: 'join', label: 'join' }, detail.join),
+        detail.onFailure === '' ? null : h(DetailField, { key: 'on_failure', label: 'on_failure' }, detail.onFailure),
+        detail.actor === '' ? null : h(DetailField, { key: 'actor', label: 'actor' }, detail.actor),
+        detail.taskId === '' ? null : h(DetailField, { key: 'task_id', label: 'task_id', mono: true, title: detail.taskId }, shortIdOf(detail.taskId)),
+        detail.waitingSince === '' ? null : h(DetailField, { key: 'waiting_since', label: 'waiting_since' }, clockOf(detail.waitingSince)),
+        detail.notBefore === '' ? null : h(DetailField, { key: 'not_before', label: 'not_before' }, clockOf(detail.notBefore)),
+        completedText === '' ? null : h(DetailField, { key: 'completed_at', label: 'completed_at' }, completedText)),
+      blocks.length === 0 ? null : h('div', { className: 'bt-lf-detail-body' }, blocks)))
+}
+
+const sameCenters = (left, right) => {
+  const leftKeys = Object.keys(left)
+  const rightKeys = Object.keys(right)
+  if (leftKeys.length !== rightKeys.length) return false
+  return rightKeys.every(key => left[key] === right[key])
+}
+
+function NodeRow({ node, register, onOpen }) {
+  const tone = toneOfStatus(node.status)
+  const tags = node.type !== '' || node.iterations !== null
+  return h('button', {
+    ref: el => register(node.id, el),
+    type: 'button',
+    className: 'bt-lf-row',
+    'data-tone': tone === 'live' || tone === 'bad' ? tone : undefined,
+    'data-current': node.status === 'running' || node.status === 'waiting' ? '' : undefined,
+    title: node.needs.length > 0 ? `${node.title} ← ${node.needs.join(', ')}` : node.title,
+    onClick: () => onOpen(node.id),
+  },
+    h('span', { className: 'bt-lf-row-head' },
+      h('span', { className: 'bt-lf-row-title' }, node.title),
+      node.status === ''
+        ? null
+        : h('span', { className: 'bt-lf-row-state' },
+            h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
+            statusLabel(node.status))),
+    tags
+      ? h('span', { className: 'bt-lf-row-tags' },
+          node.type === '' ? null : h('span', { className: 'bt-lf-type' }, node.type),
+          node.iterations === null ? null : h('span', { className: 'bt-lf-tag' }, `×${node.iterations}`))
+      : null)
+}
+
+// The DAG as a vertical flow: rank groups of cards with one measured rail beside them,
+// like the conversation's thread map, instead of a separately positioned canvas.
+function Dag({ model, onOpen }) {
+  const ordered = model.layout.nodes
+  const rowsKey = ordered.map(node => node.id).join('\u0000')
+  const flow = useRef(null)
+  const anchors = useRef(new Map())
+  const [centers, setCenters] = useState({})
+  const [height, setHeight] = useState(0)
+  const register = useCallback((id, el) => {
+    if (el) anchors.current.set(id, el)
+    else anchors.current.delete(id)
+  }, [])
+  const measure = useCallback(() => {
+    const box = flow.current
+    if (!box || typeof box.getBoundingClientRect !== 'function') return
+    const boxRect = box.getBoundingClientRect()
+    const next = {}
+    for (const [id, el] of anchors.current) {
+      if (typeof el.getBoundingClientRect !== 'function') continue
+      const rect = el.getBoundingClientRect()
+      next[id] = Math.round((rect.top + rect.height / 2 - boxRect.top) * 2) / 2
+    }
+    setCenters(previous => (sameCenters(previous, next) ? previous : next))
+    setHeight(Math.round(boxRect.height))
+  }, [])
+  useLayoutEffect(() => {
+    measure()
+    const box = flow.current
+    if (!box || typeof ResizeObserver !== 'function') return undefined
+    const observer = new ResizeObserver(measure)
+    observer.observe(box)
+    for (const el of anchors.current.values()) observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure, rowsKey])
+  const rail = useMemo(() => buildFlowGraph(ordered, centers), [ordered, centers])
+  const railHeight = Math.max(rail.height, height)
+  return h('div', { className: 'bt-lf-scroll' },
+    h('div', { ref: flow, className: 'bt-lf-flow', style: { '--bt-lf-rail-w': `${rail.railWidth}px` } },
+      h('svg', {
+        className: 'bt-lf-rail',
+        width: rail.railWidth,
+        height: railHeight,
+        viewBox: `0 0 ${rail.railWidth} ${railHeight}`,
+        'aria-hidden': true,
+      },
+      rail.edges.map(edge => h('path', { key: `e:${edge.id}`, d: edge.d, className: 'bt-lf-edge', 'data-tone': edge.tone || undefined })),
+      rail.points.map(point => (point.tone === 'live'
+        ? h('g', { key: `p:${point.id}` },
+            h('circle', { cx: point.x, cy: point.y, r: 7, className: 'bt-lf-pt-halo' }),
+            h('circle', { cx: point.x, cy: point.y, r: 3, className: 'bt-lf-pt', 'data-tone': point.tone }))
+        : h('circle', { key: `p:${point.id}`, cx: point.x, cy: point.y, r: 2.6, className: 'bt-lf-pt', 'data-tone': point.tone || undefined })))),
+      h('div', { className: 'bt-lf-rows' },
+        model.layout.ranks.map(group => h('div', { key: group.rank, className: 'bt-lf-rank' },
+          group.nodes.map(node => h(NodeRow, { key: node.id, node, register, onOpen })))))))
+}
+
+/**
+ * The tab body. `visible` is the chat map's own: polling stops while the map or the tab
+ * leaves, and the whole view unmounts when the user switches to another tab.
+ */
+export function LightflowView({ visible = true }) {
+  const [summary, setSummary] = useState(null)
+  const [summaryError, setSummaryError] = useState(null)
+  const [selection, setSelection] = useState({ workflow: null, run: null })
+  const [graph, setGraph] = useState(null)
+  const [graphError, setGraphError] = useState(null)
+  const [reload, setReload] = useState(0)
+  const [graphTick, setGraphTick] = useState(0)
+  const [detailId, setDetailId] = useState(null)
+  const picked = useRef(false)
+
+  useEffect(() => {
+    if (!visible) return undefined
+    const controller = new AbortController()
+    let live = true
+    const load = () => {
+      void readJson(SUMMARY_ROUTE, controller.signal).then(
+        (body) => {
+          if (!live) return
+          const next = body !== null && typeof body === 'object' ? body : null
+          setSummary(next)
+          setSummaryError(next !== null && next.running === false ? messageOf(next.error ?? 'offline') : null)
+        },
+        (error) => {
+          if (!live || error?.name === 'AbortError') return
+          setSummaryError(messageOf(error))
+        },
+      )
+    }
+    load()
+    const timer = setInterval(load, LIGHTFLOW_POLL_MS)
+    return () => {
+      live = false
+      controller.abort()
+      clearInterval(timer)
+    }
+  }, [visible, reload])
+
+  const workflows = workflowListOf(summary)
+  const runs = runListOf(summary, selection.workflow)
+
+  // Show the first workflow whose run is still going (else the first one) once the
+  // daemon answers; any pick of the user's own holds from then on.
+  useEffect(() => {
+    if (!visible || picked.current || selection.workflow !== null || workflows.length === 0) return
+    const preferred = workflows.find(workflow => countOf(workflow.run_counts?.running) > 0) ?? workflows[0]
+    picked.current = true
+    setSelection({ workflow: preferred.name, run: null })
+  }, [visible, summary, selection.workflow])
+
+  useEffect(() => {
+    if (!visible || selection.workflow === null) return undefined
+    const controller = new AbortController()
+    let live = true
+    setGraphError(null)
+    const load = () => {
+      void readJson(graphUrlOf(selection), controller.signal).then(
+        (body) => {
+          if (!live) return
+          if (body === null || typeof body !== 'object' || body.workflow === null || body.workflow === undefined) {
+            setGraphError(typeof body?.error === 'string' && body.error !== '' ? body.error : 'no workflow')
+            return
+          }
+          setGraph(body)
+          setGraphError(null)
+        },
+        (error) => {
+          if (!live || error?.name === 'AbortError') return
+          setGraphError(messageOf(error))
+        },
+      )
+    }
+    load()
+    return () => {
+      live = false
+      controller.abort()
+    }
+  }, [visible, selection.workflow, selection.run, reload, graphTick])
+
+  // A running run's node statuses move on their own; poll only while it is running.
+  const running = textOf(graph?.run?.status) === 'running'
+  useEffect(() => {
+    if (!visible || !running) return undefined
+    const timer = setInterval(() => setGraphTick(tick => tick + 1), LIGHTFLOW_POLL_MS)
+    return () => clearInterval(timer)
+  }, [visible, running])
+
+  const model = useMemo(() => (graph === null ? null : dagModelOf(graph)), [graph])
+  const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null
+  const runningCount = countOf(summary?.counts?.running)
+  const totalRuns = countOf(summary?.counts?.runs)
+  const offline = summaryError !== null
+  const status = offline
+    ? t('Offline')
+    : runningCount > 0
+      ? t('{count} running', { count: runningCount })
+      : totalRuns > 0 ? t('{count} runs', { count: totalRuns }) : ''
+  const tone = offline ? 'bad' : summary === null ? 'idle' : 'ok'
+  const pickWorkflow = (name) => {
+    picked.current = true
+    setDetailId(null)
+    setSelection({ workflow: name, run: null })
+  }
+  const pickRun = (name, id) => {
+    picked.current = true
+    setDetailId(null)
+    setSelection({ workflow: name, run: id })
+  }
+  const currentWorkflow = workflows.find(workflow => workflow.name === selection.workflow) ?? null
+  const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find(node => node.id === detailId) ?? null
+  return h('div', { className: 'bt-sapp bt-lf' },
+    h('div', { className: 'bt-sapp-bar bt-lf-bar' },
+      h('span', { className: 'bt-lf-daemon', title: summaryError ?? undefined },
+        h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
+        status === '' ? null : h('span', null, status)),
+      h('button', {
+        type: 'button',
+        className: 'bt-icon-btn bt-lf-refresh',
+        'aria-label': t('Refresh'),
+        title: t('Refresh'),
+        onClick: () => setReload(value => value + 1),
+      }, h(RefreshIcon))),
+    h('div', { className: 'bt-lf-pickers' },
+      h(WorkflowPicker, { workflows, current: currentWorkflow, onPick: pickWorkflow }),
+      h(RunPicker, {
+        runs,
+        run: shownModel === null ? null : shownModel.run,
+        onPick: (id) => { if (selection.workflow !== null) pickRun(selection.workflow, id) },
+      })),
+    h('div', { className: 'bt-lf-bottom' },
+      detailNode !== null && shownModel !== null
+        ? h(NodeDetail, {
+            key: `detail:${detailNode.id}`,
+            node: detailNode,
+            nodes: shownModel.nodes,
+            onBack: () => setDetailId(null),
+          })
+        : shownModel !== null && shownModel.layout.nodes.length > 0
+          ? h(Dag, { model: shownModel, onOpen: setDetailId })
+          : graphError !== null && summaryError === null
+            ? h('div', { className: 'bt-lf-state' },
+                h('span', { className: 'bt-lf-dot', 'data-tone': 'bad' }),
+                h('span', { className: 'bt-lf-state-text', title: graphError }, graphError),
+                h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setReload(value => value + 1) }, t('Retry')))
+            : null))
+}
+

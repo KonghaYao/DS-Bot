@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { apply, inject, name } from '../src/lightflow/index.js'
+import { readGraph } from '../src/lightflow/lib/graph.js'
 import { SKILL_PATH } from '../src/lightflow/lib/skill.js'
 
 function mount() {
@@ -54,4 +55,96 @@ test('a host without a skills service still mounts the tools', () => {
   }
   apply(ctx, {})
   assert.equal(tools.size, 9)
+})
+
+test('the graph route carries the run node fields the panel detail shows', () => {
+  const client = {
+    run(command) {
+      const key = command.join(' ')
+      if (key === 'status') return { port: 8787, version: '1.0.0', pid: 1, started_at: '2026-12-11T08:00:00Z', data_dir: '/tmp/lightflow' }
+      if (key === 'workflow list') return [{ name: 'review', latest_version: 2, node_count: 2 }]
+      if (key === 'workflow show review') {
+        return {
+          name: 'review',
+          description: 'Review a change',
+          latest_version: 2,
+          definition: {
+            policy: { join: 'all', on_failure: 'fail_run' },
+            nodes: [
+              { id: 'work', type: 'agent', title: 'Work', needs: [], iterations: 2, mode: 'single', join: 'any', on_failure: 'continue', instructions: 'do it' },
+              { id: 'plain', type: 'noop', title: 'Plain', needs: ['work'] },
+            ],
+          },
+        }
+      }
+      if (key === 'run list --workflow review') return [{ id: 'run-1', workflow: 'review', status: 'running', created_at: '2026-12-11T09:00:00Z' }]
+      if (key === 'run show run-1') {
+        return {
+          id: 'run-1',
+          workflow: 'review',
+          status: 'running',
+          progress: { total: 2 },
+          created_at: '2026-12-11T09:00:00Z',
+          nodes: [
+            {
+              node_id: 'work',
+              task_id: 'task-12345678',
+              type: 'agent',
+              title: 'Work',
+              status: 'succeeded',
+              needs: [],
+              join: 'all',
+              on_failure: 'continue',
+              instructions: 'do it',
+              output_fields: { result: { type: 'string' } },
+              decision: 'approve',
+              summary: 'ok',
+              content: 'body',
+              output: { ok: true },
+              actor: 'reviewer',
+              error: null,
+              waiting_since: '2026-12-11T09:00:00Z',
+              not_before: '2026-12-11T09:00:10Z',
+              completed_at: '2026-12-11T09:01:30Z',
+            },
+            { node_id: 'plain', type: 'noop', title: 'Plain', status: 'pending', needs: ['work'] },
+          ],
+        }
+      }
+      throw new Error(`unexpected lightflow command: ${key}`)
+    },
+  }
+  const result = readGraph(client, { workflow: 'review' })
+  assert.equal(result.status, 200)
+  const node = result.body.run.nodes[0]
+  assert.equal(node.task_id, 'task-12345678')
+  assert.equal(node.join, 'all')
+  assert.equal(node.on_failure, 'continue')
+  assert.equal(node.instructions, 'do it')
+  assert.deepEqual(node.output_fields, { result: { type: 'string' } })
+  assert.equal(node.decision, 'approve')
+  assert.equal(node.summary, 'ok')
+  assert.equal(node.content, 'body')
+  assert.deepEqual(node.output, { ok: true })
+  assert.equal(node.actor, 'reviewer')
+  assert.equal(node.error, null)
+  assert.equal(node.waiting_since, '2026-12-11T09:00:00Z')
+  assert.equal(node.not_before, '2026-12-11T09:00:10Z')
+  assert.equal(node.completed_at, '2026-12-11T09:01:30Z')
+  // A run node without the optional fields keeps the payload's shape, not `undefined`.
+  const plain = result.body.run.nodes[1]
+  assert.equal(plain.task_id, '')
+  assert.equal(plain.join, null)
+  assert.equal(plain.output_fields, null)
+  assert.equal(plain.output, null)
+  assert.equal(plain.actor, null)
+  assert.equal(plain.waiting_since, null)
+  assert.equal(plain.completed_at, null)
+  // The definition side carries what the detail needs when the run has no node yet.
+  const definition = result.body.definition.nodes[0]
+  assert.equal(definition.instructions, 'do it')
+  assert.equal(definition.join, 'any')
+  assert.equal(definition.on_failure, 'continue')
+  assert.equal(definition.iterations, 2)
+  assert.equal(result.body.definition.nodes[1].instructions, null)
 })

@@ -151,17 +151,20 @@ function parseContextWindowLimitFromError(errorOrFailure, fallbackMessage) {
 }
 
 export function capabilitiesForKind(kind) {
-  const normalized = kind === 'codex' || kind === 'claude' || kind === 'acp' ? kind : 'model'
-  const isLocal = normalized !== 'model'
+  const local = kind === 'codex' || kind === 'claude' || kind === 'acp' || kind === 'herdr'
+  const normalized = local ? kind : 'model'
+  const isLocal = local
   return {
     kind: normalized,
     isLocal,
     midTurnHook: !isLocal,
-    compactionMode: !isLocal ? 'checkpoint' : normalized === 'acp' ? 'self' : 'command',
+    // An attached Herdr terminal condenses only if its own agent does: DS Bot has
+    // no compaction command for it, same as an ACP agent that compacts itself.
+    compactionMode: !isLocal ? 'checkpoint' : normalized === 'codex' || normalized === 'claude' ? 'command' : 'self',
     selfCompacts: isLocal,
     canFork: !isLocal,
     canMoveToBackground: true,
-    instructionChannel: normalized === 'codex' ? 'developer' : normalized === 'acp' ? 'prompt' : 'system',
+    instructionChannel: normalized === 'codex' ? 'developer' : normalized === 'acp' || normalized === 'herdr' ? 'prompt' : 'system',
     prunesToolResults: !isLocal,
     sessionCanBeLost: isLocal,
   }
@@ -670,7 +673,7 @@ export function install(rt) {
     const provider = providerOf(target, route)
     if (provider !== undefined && isLocalProvider(provider)) {
       const spec = engineOf(provider, state?.localAgents?.custom)
-      const base = capabilitiesForKind(spec?.kind ?? 'acp')
+      const base = capabilitiesForKind(rt.localAgentKindOf?.(provider) ?? spec?.kind ?? 'acp')
       return { ...base, canFork: rt.localAgentSupportsFork?.(provider) === true }
     }
     if (provider === undefined) {
@@ -680,7 +683,7 @@ export function install(rt) {
         const ref = rt.localAgentOf?.(bot) ?? bot?.model ?? bot?.appliedModel
         const parsed = splitRef(ref)
         const spec = parsed?.provider ? engineOf(parsed.provider, state?.localAgents?.custom) : undefined
-        const base = capabilitiesForKind(spec?.kind ?? 'acp')
+        const base = capabilitiesForKind((parsed?.provider ? rt.localAgentKindOf?.(parsed.provider) : undefined) ?? spec?.kind ?? 'acp')
         return { ...base, canFork: parsed?.provider ? rt.localAgentSupportsFork?.(parsed.provider) === true : false }
       }
     }

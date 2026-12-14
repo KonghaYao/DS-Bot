@@ -1,7 +1,7 @@
 // Local agent discovery, CLI logos, CLI pickers and the engine-switch confirmation shared
 // by Create Bot, Bot details and Bot settings.
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
-import { agentAvatar, isLocalRoute, routeOf } from './agent-routes.js'
+import { agentAvatar, isHerdrRoute, isLocalRoute, routeOf } from './agent-routes.js'
 import { call } from './api.js'
 import { runModeNotes } from './bot-draft.js'
 import { CheckIcon } from './icons.js'
@@ -13,6 +13,7 @@ const MenuCaret = () => h('svg', { className: 'bt-model-caret', width: 12, heigh
 const localModelLabel = model => (model.id === 'default' && isLocalRoute(model.ref) ? t('CLI default') : model.name)
 
 // The CLIs found on this machine and the custom agents, read when the list is about to show.
+// Terminals attached from herdr come back in `herdr`, apart from the CLIs.
 export function useLocalAgents(wanted) {
   const [view, setView] = useState(null)
   const [scanning, setScanning] = useState(false)
@@ -46,7 +47,33 @@ export function useLocalAgents(wanted) {
     ...profiles,
     ...view.custom.filter(agent => agent.available !== false).map(agent => ({ route: agent.route, name: agent.name, command: agent.command, args: agent.args, signedIn: null })),
   ]
-  return { agents, known: view !== null, scanning, refresh: () => load('local-agent-refresh') }
+  return {
+    agents,
+    herdr: view === null ? [] : herdrAgentsOf(view),
+    known: view !== null,
+    scanning,
+    refresh: () => load('local-agent-refresh'),
+  }
+}
+
+// Agents already running in a herdr terminal, attached rather than started by DS Bot.
+// They carry no sign-in and no version: the row shows the terminal's folder instead.
+export function herdrAgentsOf(view) {
+  const entries = Array.isArray(view?.herdr) ? view.herdr : []
+  return entries
+    .filter(entry => typeof entry?.route === 'string' && entry.route !== '')
+    .map(entry => ({
+      route: entry.route,
+      name: typeof entry.name === 'string' && entry.name !== '' ? entry.name : `Herdr · ${entry.address ?? ''}`,
+      herdr: true,
+      address: typeof entry.address === 'string' ? entry.address : '',
+      cwd: typeof entry.cwd === 'string' ? entry.cwd : '',
+      status: typeof entry.status === 'string' ? entry.status : null,
+      turn: Number.isInteger(entry.turn) ? entry.turn : null,
+      version: null,
+      signedIn: null,
+      signIn: null,
+    }))
 }
 
 // Strips a repeated CLI name ("codex-cli 0.166.0") and trailing build hash ("(91c3aec)")
@@ -76,7 +103,7 @@ function cliMeta(agent) {
     return h('span', { className: 'bt-cli-meta', 'data-state': String(agent.signedIn) },
       h('i', { className: 'bt-cli-dot', 'aria-hidden': true }), t(SIGNED_IN[agent.signedIn]))
   }
-  const detail = shortVersion(agent.version) || [agent.command, ...(agent.args ?? [])].filter(Boolean).join(' ')
+  const detail = shortVersion(agent.version) || (agent.herdr ? agent.cwd : '') || [agent.command, ...(agent.args ?? [])].filter(Boolean).join(' ')
   return detail ? h('span', { className: 'bt-cli-meta' }, detail) : null
 }
 
@@ -99,15 +126,16 @@ function CliCard({ agent, selected, onPick }) {
       : null)
 }
 
-// The cards, or what to do when this machine has none.
-export function CliList({ agents, known, scanning, refresh, selected, onPick, actions }) {
+// The cards, or what to do when this machine has none. `emptyLabel` is the translation key
+// for the no-agents line; the Settings shortcut only appears for the CLI list.
+export function CliList({ agents, known, scanning, refresh, selected, onPick, actions, emptyLabel = 'No agent CLIs found' }) {
   if (!known) return h('div', { className: 'bt-cli-none' }, h('div', { className: 'bt-empty' }, t('Looking for agent CLIs…')))
   if (agents.length === 0) {
     return h('div', { className: 'bt-cli-none' },
-      h('div', { className: 'bt-empty' }, scanning ? t('Looking for agent CLIs…') : t('No agent CLIs found')),
+      h('div', { className: 'bt-empty' }, scanning ? t('Looking for agent CLIs…') : t(emptyLabel)),
       h('div', { className: 'bt-cli-none-actions' },
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: scanning, onClick: refresh }, t('Refresh')),
-        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openSettings?.('local-agents') }, t('Local agents'))))
+        actions?.openSettings ? h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => actions.openSettings('local-agents') }, t('Local agents')) : null))
   }
   return h('div', { className: 'bt-cli-list' }, agents.map(agent => h(CliCard, {
     key: agent.route, agent, selected: selected === agent.route, onPick: () => onPick(agent),
@@ -128,24 +156,26 @@ export function localAgentModelsFor(rosterModels, agent) {
   }]
 }
 
-// Keeps the Bot's current local CLI visible while the async local-agents scan is still in flight,
-// and appends any already-registered CLI routes present in roster.models.
-export function mergeLocalAgents(agents, rosterModels, currentEngine) {
+// Keeps the Bot's current local agent visible while the async local-agents scan is still in
+// flight, and appends any already-registered routes present in roster.models. One source at a
+// time: herdr terminals never mix into the CLI list or the other way around.
+export function mergeLocalAgents(agents, rosterModels, currentEngine, { source = 'local' } = {}) {
+  const herdr = source === 'herdr'
   const seen = new Set()
   const out = []
   for (const agent of agents ?? []) {
-    if (!agent?.route || seen.has(agent.route)) continue
+    if (!agent?.route || seen.has(agent.route) || isHerdrRoute(agent.route) !== herdr) continue
     seen.add(agent.route)
     out.push(agent)
   }
   const fallbackRoutes = new Map()
   for (const model of rosterModels ?? []) {
     const route = routeOf(model?.ref)
-    if (!isLocalRoute(model?.ref) || seen.has(route) || fallbackRoutes.has(route)) continue
-    fallbackRoutes.set(route, { route, name: model.providerName ?? route, signedIn: null })
+    if (!isLocalRoute(model?.ref) || isHerdrRoute(route) !== herdr || seen.has(route) || fallbackRoutes.has(route)) continue
+    fallbackRoutes.set(route, { route, name: model.providerName ?? route, signedIn: null, ...(herdr ? { herdr: true } : {}) })
   }
-  if (currentEngine && isLocalRoute(currentEngine) && !seen.has(currentEngine) && !fallbackRoutes.has(currentEngine)) {
-    fallbackRoutes.set(currentEngine, { route: currentEngine, name: currentEngine, signedIn: null })
+  if (currentEngine && isLocalRoute(currentEngine) && isHerdrRoute(currentEngine) === herdr && !seen.has(currentEngine) && !fallbackRoutes.has(currentEngine)) {
+    fallbackRoutes.set(currentEngine, { route: currentEngine, name: currentEngine, signedIn: null, ...(herdr ? { herdr: true } : {}) })
   }
   for (const entry of fallbackRoutes.values()) out.push(entry)
   return out
@@ -273,9 +303,44 @@ export function LocalAgentMenuList({ agents, known, scanning, refresh, rosterMod
   })
 }
 
+// Attached herdr terminals inside the unified ModelMenu's Herdr agents tab. A terminal runs
+// whatever model its own agent was started on, so the row itself is the choice: its one model
+// ref is `route/default`, the shape every local-agent route serves.
+export function HerdrAgentMenuList({ herdr, known, scanning, refresh, rosterModels, current, currentEngine, query = '', onPick }) {
+  const merged = mergeLocalAgents(herdr, rosterModels, currentEngine, { source: 'herdr' })
+  const tokens = typeof query === 'string' ? query.trim().toLowerCase().split(/\s+/).filter(Boolean) : []
+  const rows = tokens.length === 0 ? merged : merged.filter((agent) => {
+    const hay = `${agent.name ?? ''} ${agent.route ?? ''} ${agent.cwd ?? ''} ${agent.status ?? ''}`.toLowerCase()
+    return tokens.every(token => hay.includes(token))
+  })
+  const currentRoute = routeOf(current)
+  if (!known && merged.length === 0) {
+    return h('div', { className: 'bt-model-none', role: 'status' }, t('Looking for agent CLIs…'))
+  }
+  if (merged.length === 0) {
+    return h('div', { className: 'bt-cli-none bt-cli-none-menu' },
+      h('div', { className: 'bt-empty' }, scanning ? t('Looking for agent CLIs…') : t('No herdr agents found')),
+      h('div', { className: 'bt-cli-none-actions' },
+        h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: scanning, onClick: refresh }, t('Refresh'))))
+  }
+  if (rows.length === 0) return h('div', { className: 'bt-model-none', role: 'status' }, t('No matching local agents.'))
+  return rows.map(agent => h('button', {
+    key: agent.route, type: 'button', role: 'menuitemradio',
+    className: 'bt-cli-herdr-item',
+    'aria-checked': currentRoute === agent.route, 'aria-description': agent.route,
+    onClick: () => onPick(`${agent.route}/default`, { agent }),
+  },
+  h(AgentLogo, { route: agent.route, name: agent.name, size: 18, className: 'bt-cli-menu-logo' }),
+  h('span', { className: 'bt-cli-herdr-copy' },
+    h('span', { className: 'bt-menu-label' }, agent.name),
+    agent.cwd ? h('span', { className: 'bt-cli-herdr-meta' }, agent.cwd) : null),
+  h('span', { className: 'bt-model-tick', 'aria-hidden': true }, currentRoute === agent.route ? h(CheckIcon) : null)))
+}
+
 export const RunModeSwitch = ({ mode, setMode }) => h(Segmented, { label: t('Engine'), value: mode },
   h('button', { type: 'button', 'aria-pressed': mode === 'model', onClick: () => setMode('model') }, t('Built-in engine')),
-  h('button', { type: 'button', 'aria-pressed': mode === 'local', onClick: () => setMode('local') }, t('Local agent')))
+  h('button', { type: 'button', 'aria-pressed': mode === 'local', onClick: () => setMode('local') }, t('Local agent')),
+  h('button', { type: 'button', 'aria-pressed': mode === 'herdr', onClick: () => setMode('herdr') }, t('Herdr agent')))
 
 export const ReadingModels = () => h('span', { className: 'bt-loading' },
   h('i', { className: 'bt-loading-spin', 'aria-hidden': true }), t('Reading models…'))
@@ -342,6 +407,11 @@ export const AGENT_CARDS_CSS = `
 .bt-cli-menu-login{flex:none;min-height:22px;padding:0 6px}
 .bt-menu button.bt-cli-model-item{padding-left:28px}
 .bt-cli-reading{padding:4px 8px 6px 28px;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
+.bt-cli-herdr-item{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:7px 8px;border:0;border-radius:8px;background:none;color:var(--bt-ink);font:inherit;text-align:left;cursor:pointer}
+.bt-cli-herdr-item:hover{background:var(--bt-hover)}
+.bt-cli-herdr-item:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-cli-herdr-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:1px}
+.bt-cli-herdr-meta{font-size:11.5px;line-height:15px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-runmode{display:flex;flex-direction:column;gap:12px;padding:0 12px 12px}
 .bt-runmode-confirm{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px;border:1px solid var(--bt-line);border-radius:12px;background:var(--bt-hover)}
 .bt-runmode-head{display:flex;align-items:center;gap:8px;min-width:0}

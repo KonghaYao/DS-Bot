@@ -77,10 +77,17 @@ const sandbox = {
   },
   document: { activeElement: null, body: {} },
   navigator: { clipboard: { writeText: async () => {} } },
-  fetch: async (url) => {
-    const key = String(url).split('/').pop()
+  fetch: async (url, init) => {
+    // The bot channel posts `{ endpoint }` to one route; the fixtures are keyed by endpoint.
+    let key = String(url).split('/').pop()
+    try {
+      const body = JSON.parse(init?.body ?? 'null')
+      if (typeof body?.endpoint === 'string') key = body.endpoint
+    } catch { /* not a JSON request */ }
     const payload = fetchResponses[key] ?? { detected: [], profiles: [], custom: [] }
-    return { ok: true, status: 200, text: async () => JSON.stringify(payload), json: async () => payload }
+    // The bot channel answers `{ ok: true, value }`; `call` unwraps `value`.
+    const body = { ok: true, value: payload }
+    return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
   },
   setTimeout, clearTimeout, btoa, unescape, encodeURIComponent,
 }
@@ -104,9 +111,9 @@ runInNewContext(bundle.outputFiles[0].text, {
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: tree => tree } : {}),
 })
 const {
-  botEngineOf, engineOfRef, isEngineSwitch,
+  botEngineOf, engineOfRef, isEngineSwitch, isHerdrRoute,
   localAgentModelsFor, mergeLocalAgents, filterLocalAgents,
-  LocalAgentMenuList, EngineSwitchConfirm,
+  LocalAgentMenuList, HerdrAgentMenuList, CliList, EngineSwitchConfirm,
   ModelMenu, engineSwitchPatch,
 } = mod.exports
 
@@ -157,6 +164,18 @@ test('engineOfRef, botEngineOf and isEngineSwitch distinguish same-engine vs cro
   assert.equal(isEngineSwitch(claudeBot, 'local-claude-code@work/default'), true)
   assert.equal(isEngineSwitch(modelBot, ''), false)
   assert.equal(isEngineSwitch(modelBot, null), false)
+
+  // An attached herdr terminal is another local-agent engine, not a built-in model.
+  assert.equal(isHerdrRoute('local-herdr-t4'), true)
+  assert.equal(isHerdrRoute('local-herdr-kk-t1d/default'), true)
+  assert.equal(isHerdrRoute('local-claude-code'), false)
+  assert.equal(engineOfRef('local-herdr-t4/default'), 'local-herdr-t4')
+  const herdrBot = { id: 'b5', name: 'Peri', model: 'local-herdr-t4/default' }
+  assert.equal(botEngineOf(herdrBot), 'local-herdr-t4')
+  assert.equal(isEngineSwitch(herdrBot, 'local-herdr-t4/default'), false)
+  assert.equal(isEngineSwitch(herdrBot, 'local-herdr-t5/default'), true)
+  assert.equal(isEngineSwitch(herdrBot, 'ds/chat'), true)
+  assert.equal(isEngineSwitch(modelBot, 'local-herdr-t4/default'), true)
 })
 
 test('localAgentModelsFor, mergeLocalAgents and filterLocalAgents support fallback defaults and search', () => {
@@ -189,6 +208,17 @@ test('localAgentModelsFor, mergeLocalAgents and filterLocalAgents support fallba
     ['local-claude-code/claude-opus-4-6'],
   ])
   assert.deepEqual(plain(filterLocalAgents(agents, rosterModels, 'nonexistent')), [])
+
+  // Sources never mix: the CLI column keeps CLIs, the herdr column keeps terminals.
+  const herdrAgent = { route: 'local-herdr-t4', name: 'Herdr · t4 · peri', herdr: true, cwd: '/Users/me/work' }
+  const mixed = [...agents, herdrAgent]
+  assert.deepEqual(plain(mergeLocalAgents(mixed, rosterModels, 'local-gemini-cli').map(a => a.route)), ['local-claude-code', 'local-codex-cli', 'local-gemini-cli'])
+  assert.deepEqual(plain(mergeLocalAgents(mixed, rosterModels, 'local-herdr-t4', { source: 'herdr' }).map(a => a.route)), ['local-herdr-t4'])
+  const herdrRoster = [...rosterModels, { ref: 'local-herdr-t4/default', id: 'default', provider: 'local-herdr-t4', providerName: 'Herdr · t4 · peri', name: 'CLI default' }]
+  // The current terminal stays visible while the scan is in flight; a CLI route does not leak in.
+  assert.deepEqual(plain(mergeLocalAgents([], herdrRoster, 'local-herdr-t4', { source: 'herdr' }).map(a => a.route)), ['local-herdr-t4'])
+  assert.deepEqual(plain(mergeLocalAgents([], herdrRoster, 'local-herdr-t4').map(a => a.route)), ['local-claude-code'])
+  assert.equal(mergeLocalAgents([], herdrRoster, 'local-herdr-t4', { source: 'herdr' })[0].herdr, true)
 })
 
 test('InlineModelMenu with allowEngineSwitch handles same-engine direct save and cross-engine inline confirmation', async () => {
@@ -388,5 +418,109 @@ test('LocalAgentMenuList keeps hook order stable across loading, empty, auto-exp
     scanning: false,
     query: '',
   })
+  view.unmount()
+})
+
+test('CliList and HerdrAgentMenuList show their own empty state and only offer Refresh', () => {
+  const cli = renderTree(CliList({ agents: [], known: true, scanning: false, refresh: () => {}, emptyLabel: 'No herdr agents found' }))
+  assert.match(JSON.stringify(cli), /No herdr agents found/)
+  assert.match(JSON.stringify(cli), /Refresh/)
+  assert.doesNotMatch(JSON.stringify(cli), /Local agents/)
+
+  const missing = renderTree(HerdrAgentMenuList({
+    herdr: [], known: true, scanning: false, refresh: () => {},
+    rosterModels: [], current: undefined, currentEngine: undefined, query: '',
+  }))
+  assert.match(JSON.stringify(missing), /No herdr agents found/)
+  assert.match(JSON.stringify(missing), /Refresh/)
+
+  const loading = renderTree(HerdrAgentMenuList({
+    herdr: [], known: false, scanning: true, refresh: () => {},
+    rosterModels: [], current: undefined, currentEngine: undefined, query: '',
+  }))
+  assert.match(JSON.stringify(loading), /Looking for agent CLIs/)
+})
+
+test('ModelMenu stages a herdr terminal pick from its own tab and keeps terminals out of Local agents', async () => {
+  const terminal = { route: 'local-herdr-t4', address: 't4', agent: 'peri', cwd: '/Users/me/work', name: 'Herdr · t4 · peri', status: 'done', turn: 3 }
+  fetchResponses = {
+    'local-agents': {
+      detected: [{ route: 'local-claude-code', name: 'Claude Code', signedIn: true }],
+      profiles: [], custom: [], herdr: [terminal],
+    },
+  }
+  const roster = {
+    ready: true,
+    models: [
+      { ref: 'ds/chat', provider: 'ds', providerName: 'DeepSeek', name: 'DeepSeek Chat' },
+      { ref: 'local-claude-code/default', id: 'default', provider: 'local-claude-code', providerName: 'Claude Code', name: 'CLI default' },
+      { ref: 'local-herdr-t4/default', id: 'default', provider: 'local-herdr-t4', providerName: 'Herdr · t4 · peri', name: 'CLI default' },
+    ],
+  }
+  const actions = {
+    updateBot: () => Promise.resolve(true),
+    agentModels: () => {},
+    refreshModels: () => {},
+    openSettings: () => {},
+  }
+  const staged = []
+  const el = ModelMenu({
+    bot: { id: 'writer', name: 'Writer', model: 'ds/chat' }, roster, actions, run: p => p,
+    inline: true, allowEngineSwitch: true, onStageEngineSwitch: next => staged.push(next),
+  })
+  const view = mount(el.type, el.props)
+  const trigger = () => nodes(view.tree, n => n.props.className === 'bt-model-trigger')[0]
+  const tab = label => nodes(view.tree, n => n.type === 'button' && n.children.includes(label))[0]
+  trigger().props.onClick()
+  assert.equal(tab('Models').props['aria-pressed'], true)
+  assert.equal(tab('Herdr agents').props['aria-pressed'], false)
+  tab('Herdr agents').props.onClick()
+  await settle()
+  const list = nodes(view.tree, n => n.type === HerdrAgentMenuList)[0]
+  assert.ok(list, 'renders HerdrAgentMenuList on the Herdr agents tab')
+  assert.deepEqual(plain(list.props.herdr.map(agent => agent.route)), ['local-herdr-t4'])
+  list.props.onPick('local-herdr-t4/default', { agent: { route: 'local-herdr-t4', name: 'Herdr · t4 · peri' } })
+  assert.equal(plain(staged.at(-1)).target, 'local-herdr-t4/default')
+
+  // The CLI column keeps only CLIs; the attached terminal never appears there.
+  trigger().props.onClick()
+  tab('Local agents').props.onClick()
+  await settle()
+  const local = nodes(view.tree, n => n.type === LocalAgentMenuList)[0]
+  assert.ok(local)
+  assert.deepEqual(plain(local.props.agents.map(agent => agent.route)), ['local-claude-code'])
+  view.unmount()
+})
+
+test('a Bot on a herdr route opens on the Herdr agents tab and shows the terminal as its model', async () => {
+  const terminal = { route: 'local-herdr-t4', address: 't4', agent: 'peri', cwd: '/Users/me/work', name: 'Herdr · t4 · peri', status: 'done', turn: 3 }
+  fetchResponses = {
+    'local-agents': { detected: [], profiles: [], custom: [], herdr: [terminal] },
+  }
+  const roster = {
+    ready: true,
+    models: [
+      { ref: 'ds/chat', provider: 'ds', providerName: 'DeepSeek', name: 'DeepSeek Chat' },
+      { ref: 'local-herdr-t4/default', id: 'default', provider: 'local-herdr-t4', providerName: 'Herdr · t4 · peri', name: 'CLI default' },
+    ],
+  }
+  const el = ModelMenu({
+    bot: { id: 'peri', name: 'Peri', model: 'local-herdr-t4/default' }, roster,
+    actions: { updateBot: () => Promise.resolve(true), agentModels: () => {}, refreshModels: () => {} },
+    run: p => p, inline: true, allowEngineSwitch: true,
+  })
+  const view = mount(el.type, el.props)
+  const trigger = nodes(view.tree, n => n.props.className === 'bt-model-trigger')[0]
+  assert.equal(nodes(trigger, n => n.props.className === 'bt-model-cli-logo').length, 1)
+  trigger.props.onClick()
+  const tab = label => nodes(view.tree, n => n.type === 'button' && n.children.includes(label))[0]
+  assert.equal(tab('Herdr agents').props['aria-pressed'], true)
+  await settle()
+  const list = nodes(view.tree, n => n.type === HerdrAgentMenuList)[0]
+  assert.ok(list)
+  assert.equal(list.props.current, 'local-herdr-t4/default')
+  // The list has no hooks, so its rows can be read straight from its props.
+  const rows = HerdrAgentMenuList(list.props)
+  assert.ok(Array.isArray(rows) && rows.some(row => row.props?.['aria-checked'] === true), 'the current terminal row is checked')
   view.unmount()
 })

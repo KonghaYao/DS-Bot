@@ -220,7 +220,10 @@ export class LocalAgentAdapter extends LlmAdapter {
   }
 
   specOf(route) {
-    return engineOf(route, this.deps.customAgents?.() ?? [], this.deps.profiles?.() ?? [], { home: this.deps.home ?? this.deps.rt?.home })
+    return engineOf(route, this.deps.customAgents?.() ?? [], this.deps.profiles?.() ?? [], {
+      home: this.deps.home ?? this.deps.rt?.home,
+      herdr: this.deps.herdrAgents?.() ?? [],
+    })
   }
 
   providerInfo(route) {
@@ -270,7 +273,9 @@ export class LocalAgentAdapter extends LlmAdapter {
   async listModels(route) {
     const spec = this.specOf(route)
     if (spec === undefined) return []
-    const supportsImage = spec.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    // A spec may declare itself text-only (an attached Herdr terminal accepts pastes).
+    const supportsImage = spec.noImages !== true
+      && (spec.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false)
     const inputModalities = supportsImage ? ['text', 'image'] : ['text']
     const scoped = this.workspaceModelScope.getStore()
     if (scoped?.route === route) return (await scoped.models).map(entry => ({ ...entry, provider: route, inputModalities }))
@@ -496,7 +501,8 @@ export class LocalAgentAdapter extends LlmAdapter {
       await this.probeModels(route, model).catch(() => [])
       listed = (await this.listModels(route).catch(() => [])).find(entry => entry.id === model)
     }
-    const supportsImage = spec?.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false
+    const supportsImage = spec?.noImages !== true
+      && (spec?.kind !== 'acp' || this.engines.get(route)?.supportsImages?.() !== false)
     return {
       provider: route,
       id: model,
@@ -1951,7 +1957,7 @@ export class LocalAgentAdapter extends LlmAdapter {
               return instructions
             }
           : undefined,
-        system: live.spec.kind === 'claude' ? instructions : undefined,
+        system: live.spec.kind === 'claude' || live.spec.kind === 'herdr' ? instructions : undefined,
       }), {
         onOpenError: async (error) => {
           if (live.spec.kind === 'codex' || error?.code === 'LOCAL_AGENT_SESSION_LOST') await this.closeLive(live)
@@ -2034,7 +2040,8 @@ export class LocalAgentAdapter extends LlmAdapter {
     const needsReplay = fresh || resumeDropped
     const canSteer = live.engine.canSteer?.(live.engineSession) !== false
     const willDispatchNow = needsReplay || remaining.length > 0 || (settled.length > 0 && !canSteer)
-    const supportsImages = live.spec.kind !== 'acp' || live.engine.supportsImages?.(live.engineSession) !== false
+    const supportsImages = live.spec.noImages !== true
+      && (live.spec.kind !== 'acp' || live.engine.supportsImages?.(live.engineSession) !== false)
     // Whether a reply already follows each message anywhere in this request's
     // full history decides the offloaded-image wording (#2976); replay and delta
     // rendering hand the message through so the placeholder matches its position.

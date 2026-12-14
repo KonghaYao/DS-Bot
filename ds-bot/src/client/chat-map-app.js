@@ -10,6 +10,7 @@ import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, ListCheckIcon,
 import { findMessageRow, highlightMessage } from './message-jump.js'
 import { currentPart, turnOutlineOf } from './text.js'
 import { Segmented } from './ui/controls.js'
+import { LightflowView } from './lightflow-app.js'
 import { applyBranchCollapse, computeFlowGraph, lineageOf } from '../shared/chat-map.js'
 
 const SparkIcon = () => h('svg', { width: 13, height: 13, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
@@ -822,8 +823,14 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
         type: 'button',
         'aria-pressed': tab === 'todos',
         onClick: () => setTab('todos'),
-      }, t('To-dos'), openTodos.length > 0 ? h('span', { className: 'bt-sapp-count' }, openTodos.length) : null)),
-      state.hasEarlierParts
+      }, t('To-dos'), openTodos.length > 0 ? h('span', { className: 'bt-sapp-count' }, openTodos.length) : null),
+      h('button', {
+        key: 'lightflow',
+        type: 'button',
+        'aria-pressed': tab === 'lightflow',
+        onClick: () => setTab('lightflow'),
+      }, t('Lightflow'))),
+      state.hasEarlierParts && tab !== 'lightflow'
         ? h('button', {
             type: 'button',
             className: 'bt-cmap-scope',
@@ -832,7 +839,7 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
             onClick: () => setRange(prev => (prev === 'all' ? 'current' : 'all')),
           }, range === 'all' ? t('All parts') : t('This part'))
         : null,
-      h('div', { className: 'bt-cmap-bar-end' },
+      tab === 'lightflow' ? null : h('div', { className: 'bt-cmap-bar-end' },
         state.analyzing
           ? h('button', {
               type: 'button',
@@ -860,7 +867,7 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
               : null))),
 
     // Quiet single-line status bar when informative.
-    state.error
+    tab === 'lightflow' ? null : state.error
       ? h('div', { className: 'bt-sapp-status bt-cmap-status', 'data-status': 'error', role: 'alert' },
           h('span', { className: 'bt-cmap-status-msg' }, state.error),
           !readOnly && hasNodes
@@ -882,7 +889,10 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
                 : null)),
 
     // Main body
-    state.loading && !map
+    tab === 'lightflow'
+      ? h('div', { className: 'bt-cmap-lf' },
+          h(LightflowView, { visible: visible && tab === 'lightflow' }))
+      : state.loading && !map
       ? h('div', { className: 'bt-cmap-skel', 'aria-busy': true },
           h('div', { className: 'bt-cmap-skel-card' }),
           [0, 1, 2, 3].map(idx => h('div', { key: idx, className: 'bt-cmap-skel-row' },
