@@ -113,6 +113,18 @@ test('Main Bot is told to give a new Bot a short role label, not a two-to-four c
   assert.doesNotMatch(main, /two-to-four/i)
 })
 
+test('Main Bot is told to orchestrate multi-stage work with Lightflow', (t) => {
+  const { ctx, prompt } = start()
+  t.after(() => ctx.dispose())
+  const main = prompt('main')
+  const worker = prompt('worker')
+  assert.match(main, /orchestrate it with Lightflow instead of a long chain of delegate_work calls/)
+  for (const tool of ['lightflow_workflow_define', 'lightflow_run_start', 'lightflow_task_list', 'lightflow_task_complete']) {
+    assert.match(main, new RegExp(tool))
+  }
+  assert.doesNotMatch(worker, /lightflow_workflow_define/)
+})
+
 test('Main Bot gets coordination rules with direct-work escape hatches and no retired tool names', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
