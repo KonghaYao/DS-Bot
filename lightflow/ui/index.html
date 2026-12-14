@@ -1223,7 +1223,6 @@
       </span>
       <span class="brand-text">
         <span class="brand-name">Lightflow</span>
-        <span class="brand-sub">Execution console</span>
       </span>
     </a>
 
@@ -1264,10 +1263,6 @@
       </div>
     </section>
 
-    <p class="readonly-note">
-      <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-      <span><b>Read-only console</b>GET requests only · mutations stay in the CLI</span>
-    </p>
   </aside>
 
   <div class="shell-main">
@@ -2317,12 +2312,6 @@ function mountCanvas(host, options) {
     host.append(el("div", { class: "canvas-empty", text: "This workflow has no nodes." }));
   }
   host.append(
-    el(
-      "div",
-      { class: "canvas-hint" },
-      icon("graph"),
-      el("span", { text: "Drag to pan · Scroll to zoom" })
-    ),
     el("div", { class: "canvas-mode-badge", text: options.badge || mode })
   );
 
@@ -2817,7 +2806,7 @@ function fieldList(fields) {
 }
 
 function needChips(needs, byId) {
-  if (!needs || needs.length === 0) return el("p", { class: "muted-note", text: "Root node — no upstream dependencies." });
+  if (!needs || needs.length === 0) return el("p", { class: "muted-note", text: "Root node." });
   const wrap = el("div", { class: "needs" });
   for (const need of needs) {
     const node = byId ? byId.get(need) : null;
@@ -3069,10 +3058,6 @@ function openTaskInspector(task) {
       inspectorSection(
         "Complete via CLI",
         [
-          el("p", {
-            class: "muted-note",
-            text: "Read-only page. Copy this command, edit the placeholders, and run it in a terminal.",
-          }),
           el("pre", { class: "code tall", text: command }),
         ],
         command
@@ -3316,7 +3301,6 @@ function renderWorkflowsPage(workflows, details, runs) {
   const intro = el(
     "div",
     { class: "page-intro" },
-    el("p", { class: "lede" }, "Immutable definitions, pinned to every run. Each card previews its dependency graph."),
     el(
       "div",
       { class: "stat-strip" },
@@ -3336,7 +3320,6 @@ function renderWorkflowsPage(workflows, details, runs) {
       emptyState({
         iconName: "workflows",
         title: "No workflows defined yet",
-        text: "Define one from the CLI and it will appear here automatically: lightflow workflow define examples/review.yaml",
         actions: [
           copyActionButton("lightflow workflow define examples/review.yaml", "Copy define command", "Define command copied"),
         ],
@@ -3359,12 +3342,7 @@ function renderWorkflowsPage(workflows, details, runs) {
       "div",
       { class: "wf-head" },
       el("span", { class: "type-icon large" }, icon("workflows")),
-      el(
-        "div",
-        { class: "wf-head-text" },
-        el("div", { class: "wf-title", text: workflow.name }),
-        el("div", { class: "wf-desc", text: workflow.description || "No description." })
-      ),
+      el("div", { class: "wf-head-text" }, el("div", { class: "wf-title", text: workflow.name })),
       el("span", { class: "wf-chevron" }, icon("chevron-right"))
     );
 
@@ -3403,7 +3381,7 @@ function renderWorkflowsPage(workflows, details, runs) {
       "div",
       { class: "wf-last" },
       lastRun ? statusPill(lastRun.status, { mini: true }) : el("span", { class: "chip" }, "No runs"),
-      lastRun ? el("span", { text: "last run" }) : el("span", { text: "Start one from the CLI" }),
+      lastRun ? el("span", { text: "last run" }) : null,
       lastRun
         ? el("span", { class: "time", text: fmtRelative(lastRun.created_at), title: fmtTime(lastRun.created_at) })
         : null
@@ -3429,19 +3407,11 @@ function defineWorkflowCard() {
       el(
         "div",
         { class: "wf-head-text" },
-        el("div", { class: "wf-title", text: "Define from the CLI" }),
-        el("div", { class: "define-desc", text: "Add or update workflow versions from a terminal. This console only reads." })
+        el("div", { class: "wf-title", text: "Define from the CLI" })
       ),
       el("span", { class: "chip" }, icon("lock"), el("span", { text: "read-only" }))
     ),
     el("div", { class: "define-command", text: command }),
-    el(
-      "div",
-      { class: "define-steps" },
-      el("div", { class: "define-step" }, el("span", { class: "step-index", text: "1" }), el("span", { text: "Write a workflow YAML file with nodes, needs, and output fields." })),
-      el("div", { class: "define-step" }, el("span", { class: "step-index", text: "2" }), el("span", { text: "Define it from a terminal; versions are immutable." })),
-      el("div", { class: "define-step" }, el("span", { class: "step-index", text: "3" }), el("span", { text: "This console refreshes and shows the new version automatically." }))
-    ),
     el(
       "div",
       { class: "define-actions" },
@@ -3458,7 +3428,7 @@ function recentRunsPanel(runs) {
     .slice(0, 6);
   const list = el("div", { class: "recent-list" });
   if (recent.length === 0) {
-    list.append(inlineEmpty("No runs yet. Start one from the CLI and it will appear here."));
+    list.append(inlineEmpty("No runs yet."));
   } else {
     for (const run of recent) {
       const summary = progressSummary(run.progress || {});
@@ -3608,7 +3578,6 @@ function renderWorkflowPage(sequence) {
         el("span", { class: "version-tag", text: `v${version}` }),
         isLatest ? el("span", { class: "chip accent" }, icon("check-circle"), el("span", { text: "latest" })) : null
       ),
-      el("p", { class: "detail-desc", text: detail.description || "No description." }),
       el(
         "div",
         { class: "policy-row" },
@@ -3879,7 +3848,6 @@ function renderRunsPage(runs) {
   const intro = el(
     "div",
     { class: "page-intro" },
-    el("p", { class: "lede" }, "Every run is pinned to an immutable workflow version. Select a run to open its execution canvas."),
     el(
       "div",
       { class: "stat-strip" },
@@ -3897,7 +3865,6 @@ function renderRunsPage(runs) {
       emptyState({
         iconName: "runs",
         title: "No runs yet",
-        text: "Start one with an agent prompt. The canvas will appear here with live node status, waiting tasks, and events.",
         actions: [copyActionButton(agentRunPrompt(), "Copy agent prompt", "Agent prompt copied — paste it into your agent")],
       })
     );
@@ -3911,7 +3878,6 @@ function renderRunsPage(runs) {
       emptyState({
         iconName: "runs",
         title: `No ${runsFilter} runs`,
-        text: "The filter hides every run in this view.",
         actions: [
           el(
             "button",
@@ -4352,9 +4318,6 @@ function renderRunTaskInbox(host, run, tasks) {
       emptyState({
         iconName: done ? "check-circle" : "inbox",
         title: done ? "No work left" : "No waiting tasks",
-        text: done
-          ? "Every agent task has been completed. This run is terminal."
-          : "Agent tasks appear here when a node starts waiting for a reply.",
       })
     );
     host.scrollTop = 0;
@@ -4588,7 +4551,6 @@ function renderTasksPage(tasks, selected) {
   const intro = el(
     "div",
     { class: "page-intro" },
-    el("p", { class: "lede" }, "Waiting agent tasks, grouped by run. Reply from the CLI with the copied completion command."),
     el(
       "div",
       { class: "stat-strip" },
@@ -4607,7 +4569,6 @@ function renderTasksPage(tasks, selected) {
       emptyState({
         iconName: "check-circle",
         title: "Inbox zero",
-        text: "No agent tasks are waiting. Start a run from the CLI and waiting nodes will appear here automatically.",
         actions: [el("a", { class: "btn", href: "#/runs" }, icon("runs"), el("span", { text: "View runs" }))],
       })
     );
@@ -4843,7 +4804,7 @@ async function route() {
     });
     renderNotFound({
       title: "Page not found",
-      message: "Unknown route. Use #/workflows, #/runs, or #/tasks.",
+      message: "Unknown route.",
       backHref: "#/workflows",
       backLabel: "Back to workflows",
     });
