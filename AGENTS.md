@@ -54,10 +54,10 @@ node app/dev-web.mjs          # data under .local-data/, host on DS_BOT_PORT (de
 
 The web UI is `app/ui/dist`, which Vite builds from `ds-bot/src/client` sources:
 
-- A change under `ds-bot/src/client` is visible only after `cd app && npm run build` (the generated `ds-bot/client.js` alone does not update the web UI).
-- A change under `ds-bot/index.js` or `ds-bot/src/host/` is loaded when the host starts.
-- Restart with `scripts/dev-web-restart.sh`. It stops the running launcher and host, starts a fresh detached one, and opens the new launch URL in the browser: the launch token is per process, so the URL changes on every restart. Perform this restart yourself; do not ask the user to restart DS Bot. Schedule it after your reply has been sent (a detached short delay is fine), so the restart never cuts the turn that asked for it.
-- Verify in the browser at that URL, then commit the change to `dev` without pushing. Do not build or launch the Electron app to verify.
+- A change under `ds-bot/src/client` needs `cd app && npm run build` (the generated `ds-bot/client.js` alone does not update the web UI), then a browser reload — the engine serves `app/ui/dist` from disk per request, so no restart.
+- A change under `ds-bot/index.js` or `ds-bot/src/host/` is loaded when the host starts, so it needs a restart.
+- Restart with `scripts/dev-web-restart.sh`. It waits for the old host to exit, starts a fresh detached one, holds six seconds to catch a start that dies at once, retries once, keeps the run's output in `.local-data/web.<stamp>.log`, and opens the new launch URL in the browser (the launch token is per process, so the URL changes every restart). Perform the restart yourself; do not ask the user. Schedule it after your reply has been sent so it never cuts the turn that asked for it.
+- Verify in the browser, then commit the change to `dev` without pushing. Do not build or launch the Electron app to verify.
 
 ## Branches, pull requests and issues
 
