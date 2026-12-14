@@ -78,6 +78,15 @@ test('the Run prompt names the workflow with the version and node count the daem
   assert.equal(app.runPromptOf({ name: '' }), '')
 })
 
+test('the panel follows the first workflow with a run in flight', () => {
+  const idle = { name: 'ship', run_counts: { running: 0, succeeded: 2 } }
+  const busy = { name: 'review-pr', run_counts: { running: 1, succeeded: 6 } }
+  assert.equal(app.activeWorkflowNameOf([idle, busy]), 'review-pr')
+  assert.equal(app.activeWorkflowNameOf([idle]), null)
+  assert.equal(app.activeWorkflowNameOf([]), null)
+  assert.equal(app.activeWorkflowNameOf(undefined), null)
+})
+
 test('a workflow lists its own runs newest first, capped, never a foreign run', () => {
   const runs = [
     { id: 'a', workflow: 'review-pr', status: 'succeeded', created_at: '2026-12-11T07:00:00Z' },

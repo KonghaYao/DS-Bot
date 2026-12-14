@@ -1,4 +1,4 @@
-// The Thread map's third tab: Lightflow lives inside the chat map side app, not in the
+// The Thread map's first tab: Lightflow lives inside the chat map side app, not in the
 // panel's own Side App list. The view is a client module, so it is bundled across the
 // same boundary the client uses and driven with a minimal React stand-in.
 import assert from 'node:assert/strict'
@@ -176,25 +176,16 @@ const props = () => ({
   useSessionStatus: () => false,
 })
 
-test('Lightflow is the third chat-map tab and only it shows the Lightflow view', async () => {
+test('the chat map opens on Lightflow, and only that tab shows the Lightflow view', async () => {
   responses = { 'chat-map-read': mapPayload }
   const view = mount(ChatMapView, props())
   await settle()
 
-  // Flow owns the toolbar while it is shown.
-  assert.equal(buttonByText(view.tree, 'Flow').props['aria-pressed'], true)
-  assert.equal(buttonByText(view.tree, 'To-dos').props['aria-pressed'], false)
-  assert.equal(buttonByText(view.tree, 'Lightflow').props['aria-pressed'], false)
-  assert.equal(classed(view.tree, 'bt-cmap-scope').length, 1)
-  assert.ok(buttonByText(view.tree, 'Analyze'), 'flow tab shows its Analyze action')
-  assert.equal(classed(view.tree, 'bt-cmap-status').length, 1, 'flow tab shows its status line')
-  assert.equal(nodes(view.tree, node => node.type === LightflowView).length, 0)
-
-  buttonByText(view.tree, 'Lightflow').props.onClick()
+  // Lightflow is the first tab and the one the map opens on.
   assert.equal(buttonByText(view.tree, 'Lightflow').props['aria-pressed'], true)
+  assert.equal(buttonByText(view.tree, 'Flow').props['aria-pressed'], false)
+  assert.equal(buttonByText(view.tree, 'To-dos').props['aria-pressed'], false)
   // The Segmented control stays; the flow-only controls and status line do not.
-  assert.ok(buttonByText(view.tree, 'Flow'))
-  assert.ok(buttonByText(view.tree, 'To-dos'))
   assert.equal(classed(view.tree, 'bt-cmap-scope').length, 0)
   assert.equal(buttonByText(view.tree, 'Analyze'), undefined)
   assert.equal(buttonByText(view.tree, 'Update'), undefined)
@@ -204,11 +195,21 @@ test('Lightflow is the third chat-map tab and only it shows the Lightflow view',
   assert.equal(lightflow.props.visible, true)
   assert.equal(classed(view.tree, 'bt-cmap-lf').length, 1)
 
-  // Back to Flow: its own controls return.
+  // Flow owns the toolbar once it is picked.
   buttonByText(view.tree, 'Flow').props.onClick()
+  assert.equal(buttonByText(view.tree, 'Flow').props['aria-pressed'], true)
+  assert.equal(buttonByText(view.tree, 'Lightflow').props['aria-pressed'], false)
   assert.equal(nodes(view.tree, node => node.type === LightflowView).length, 0)
   assert.equal(classed(view.tree, 'bt-cmap-scope').length, 1)
-  assert.ok(buttonByText(view.tree, 'Analyze'))
+  assert.ok(buttonByText(view.tree, 'Analyze'), 'flow tab shows its Analyze action')
+  assert.equal(classed(view.tree, 'bt-cmap-status').length, 1, 'flow tab shows its status line')
+
+  // And back to Lightflow: the flow-only controls leave again.
+  buttonByText(view.tree, 'Lightflow').props.onClick()
+  assert.equal(buttonByText(view.tree, 'Lightflow').props['aria-pressed'], true)
+  assert.equal(nodes(view.tree, node => node.type === LightflowView).length, 1)
+  assert.equal(classed(view.tree, 'bt-cmap-scope').length, 0)
+  assert.equal(buttonByText(view.tree, 'Analyze'), undefined)
   view.unmount()
 })
 

@@ -75,6 +75,15 @@ export function workflowListOf(summary) {
 }
 
 /**
+ * The workflow the panel follows before the user picks one: the first with a run in
+ * flight, so a run started from the chat shows up without touching the pickers.
+ */
+export function activeWorkflowNameOf(workflows) {
+  const active = (Array.isArray(workflows) ? workflows : []).find(workflow => countOf(workflow?.run_counts?.running) > 0)
+  return active !== undefined && textOf(active?.name) !== '' ? textOf(active.name) : null
+}
+
+/**
  * The prompt the Run button puts in the composer: the picked workflow by name, the
  * version and node count the daemon reported, then how to drive the run.
  */
@@ -648,7 +657,7 @@ function NodeRow({ node, register, onOpen }) {
       h('span', { className: 'bt-lf-row-title' }, node.title),
       node.status === ''
         ? null
-        : h('span', { className: 'bt-lf-row-state' },
+        : h('span', { className: 'bt-lf-row-state', 'data-tone': tone },
             h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
             statusLabel(node.status))),
     tags
@@ -729,6 +738,8 @@ export function LightflowView({ visible = true, onRun }) {
   const [graphTick, setGraphTick] = useState(0)
   const [detailId, setDetailId] = useState(null)
   const picked = useRef(false)
+  // Set once the user picks a workflow or a run: the panel stops following a new run.
+  const userPicked = useRef(false)
 
   useEffect(() => {
     if (!visible) return undefined
@@ -767,6 +778,13 @@ export function LightflowView({ visible = true, onRun }) {
     const preferred = workflows.find(workflow => countOf(workflow.run_counts?.running) > 0) ?? workflows[0]
     picked.current = true
     setSelection({ workflow: preferred.name, run: null })
+  }, [visible, summary, selection.workflow])
+
+  // Keep following whichever workflow has a run in flight until the user picks one.
+  useEffect(() => {
+    if (!visible || userPicked.current) return
+    const active = activeWorkflowNameOf(workflows)
+    if (active !== null && active !== selection.workflow) setSelection({ workflow: active, run: null })
   }, [visible, summary, selection.workflow])
 
   useEffect(() => {
@@ -819,11 +837,13 @@ export function LightflowView({ visible = true, onRun }) {
   const tone = offline ? 'bad' : summary === null ? 'idle' : 'ok'
   const pickWorkflow = (name) => {
     picked.current = true
+    userPicked.current = true
     setDetailId(null)
     setSelection({ workflow: name, run: null })
   }
   const pickRun = (name, id) => {
     picked.current = true
+    userPicked.current = true
     setDetailId(null)
     setSelection({ workflow: name, run: id })
   }

@@ -100351,11 +100351,11 @@ var SIDE_APP_CSS = `
 .bt-lf{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0;background:var(--bt-main);color:var(--bt-ink)}
 .bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-lf-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bt-ink-3)}
-.bt-lf-dot[data-tone=ok]{background:var(--bt-green)}
-.bt-lf-dot[data-tone=bad]{background:var(--bt-danger)}
-.bt-lf-dot[data-tone=live]{background:var(--bt-accent)}
-.bt-lf-dot[data-tone=warn]{background:var(--bt-warn)}
+.bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
+.bt-lf-dot[data-tone=ok]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 20%,transparent)}
+.bt-lf-dot[data-tone=bad]{background:var(--bt-danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-danger) 20%,transparent)}
+.bt-lf-dot[data-tone=live]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
+.bt-lf-dot[data-tone=warn]{background:var(--bt-warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-warn) 20%,transparent)}
 .bt-lf-refresh{flex:none}
 .bt-lf-run{margin-left:auto;flex:none}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
@@ -100397,6 +100397,10 @@ var SIDE_APP_CSS = `
 .bt-lf-row-head{display:flex;align-items:flex-start;gap:8px;min-width:0}
 .bt-lf-row-title{flex:1;min-width:0;font-size:13px;line-height:18px;font-weight:500;color:var(--bt-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .bt-lf-row-state{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:18px;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-lf-row-state[data-tone=ok]{color:var(--bt-green)}
+.bt-lf-row-state[data-tone=live]{color:var(--bt-accent)}
+.bt-lf-row-state[data-tone=bad]{color:var(--bt-danger)}
+.bt-lf-row-state[data-tone=warn]{color:var(--bt-warn)}
 .bt-lf-row-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .bt-lf-type{font-family:var(--bt-mono);font-size:10.5px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap}
 .bt-lf-tag{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -106871,6 +106875,10 @@ function workflowListOf(summary) {
     run_counts: workflow?.run_counts ?? null
   })).filter((workflow) => workflow.name !== "");
 }
+function activeWorkflowNameOf(workflows) {
+  const active = (Array.isArray(workflows) ? workflows : []).find((workflow) => countOf(workflow?.run_counts?.running) > 0);
+  return active !== void 0 && textOf2(active?.name) !== "" ? textOf2(active.name) : null;
+}
 function runPromptOf(workflow) {
   const name = textOf2(workflow?.name);
   if (name === "") return "";
@@ -107445,7 +107453,7 @@ function NodeRow({ node, register, onOpen }) {
       (0, import_react133.createElement)("span", { className: "bt-lf-row-title" }, node.title),
       node.status === "" ? null : (0, import_react133.createElement)(
         "span",
-        { className: "bt-lf-row-state" },
+        { className: "bt-lf-row-state", "data-tone": tone },
         (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
         statusLabel(node.status)
       )
@@ -107538,6 +107546,7 @@ function LightflowView({ visible = true, onRun }) {
   const [graphTick, setGraphTick] = (0, import_react133.useState)(0);
   const [detailId, setDetailId] = (0, import_react133.useState)(null);
   const picked = (0, import_react133.useRef)(false);
+  const userPicked = (0, import_react133.useRef)(false);
   (0, import_react133.useEffect)(() => {
     if (!visible) return void 0;
     const controller = new AbortController();
@@ -107571,6 +107580,11 @@ function LightflowView({ visible = true, onRun }) {
     const preferred = workflows.find((workflow) => countOf(workflow.run_counts?.running) > 0) ?? workflows[0];
     picked.current = true;
     setSelection({ workflow: preferred.name, run: null });
+  }, [visible, summary, selection.workflow]);
+  (0, import_react133.useEffect)(() => {
+    if (!visible || userPicked.current) return;
+    const active = activeWorkflowNameOf(workflows);
+    if (active !== null && active !== selection.workflow) setSelection({ workflow: active, run: null });
   }, [visible, summary, selection.workflow]);
   (0, import_react133.useEffect)(() => {
     if (!visible || selection.workflow === null) return void 0;
@@ -107615,11 +107629,13 @@ function LightflowView({ visible = true, onRun }) {
   const tone = offline ? "bad" : summary === null ? "idle" : "ok";
   const pickWorkflow = (name) => {
     picked.current = true;
+    userPicked.current = true;
     setDetailId(null);
     setSelection({ workflow: name, run: null });
   };
   const pickRun = (name, id) => {
     picked.current = true;
+    userPicked.current = true;
     setDetailId(null);
     setSelection({ workflow: name, run: id });
   };
@@ -109407,7 +109423,7 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   const running = useSessionStatus((map2) => map2?.get?.(activeSessionId)?.running === true);
   const roomSeq = room2?.seq ?? 0;
   const roomTodoSig = isGroup2 ? (room2?.todos ?? []).map((item) => `${item.id}:${item.done ? 1 : 0}`).join(",") : "";
-  const [tab, setTab] = (0, import_react134.useState)("flow");
+  const [tab, setTab] = (0, import_react134.useState)("lightflow");
   const [range, setRange] = (0, import_react134.useState)("current");
   const [state, setState] = (0, import_react134.useState)({
     loading: true,
@@ -109770,6 +109786,12 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
           value: tab
         },
         (0, import_react134.createElement)("button", {
+          key: "lightflow",
+          type: "button",
+          "aria-pressed": tab === "lightflow",
+          onClick: () => setTab("lightflow")
+        }, t("Lightflow")),
+        (0, import_react134.createElement)("button", {
           key: "flow",
           type: "button",
           "aria-pressed": tab === "flow",
@@ -109783,13 +109805,7 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
           type: "button",
           "aria-pressed": tab === "todos",
           onClick: () => setTab("todos")
-        }, t("To-dos"), openTodos.length > 0 ? (0, import_react134.createElement)("span", { className: "bt-sapp-count" }, openTodos.length) : null),
-        (0, import_react134.createElement)("button", {
-          key: "lightflow",
-          type: "button",
-          "aria-pressed": tab === "lightflow",
-          onClick: () => setTab("lightflow")
-        }, t("Lightflow"))
+        }, t("To-dos"), openTodos.length > 0 ? (0, import_react134.createElement)("span", { className: "bt-sapp-count" }, openTodos.length) : null)
       ),
       state.hasEarlierParts && tab !== "lightflow" ? (0, import_react134.createElement)("button", {
         type: "button",
