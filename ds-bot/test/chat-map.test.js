@@ -319,12 +319,12 @@ test('host chat-map lifecycle: read heuristic, AI analyze + atomic persist, stal
   const disk = JSON.parse(readFileSync(join(home, 'chat-map', 'b1.json'), 'utf8'))
   assert.equal(disk.maps.current.mode, 'ai')
 
-  // A regional Chinese UI tag still names Simplified Chinese, and both the system and the
-  // user prompt state the language rule: the model must not answer in English by default.
+  // These turns are English, so a Chinese interface tag must not translate the map; both
+  // the system and the user prompt carry the language rule.
   const zhAnalyzed = await routes['chat-map-analyze'].handler({ body: { sessionId: 's1', lang: 'zh-CN' } })
   assert.equal(zhAnalyzed.map.mode, 'ai')
-  assert.match(capturedSystem, /primary language/)
-  assert.match(capturedPrompt, /Simplified Chinese/)
+  assert.match(capturedSystem, /language the user writes in/)
+  assert.match(capturedPrompt, /conversation below is in English/)
 
   // 4. Re-reading cached AI map preserves BOTH open AI to-dos and manual to-dos.
   const cachedRead = await routes['chat-map-read'].handler({ body: { sessionId: 'b1' } })
@@ -662,6 +662,76 @@ test('host redacts secrets on cold start/localAgentAsk, blocks locked group vaul
   const grpPrompt = capturedGroupCall.messages[0].content[0].text
   assert.ok(grpPrompt.includes('Assistant (Alice): First line from relay'))
   assert.equal(grpPrompt.includes('Alice: Alice:'), false)
+})
+
+test('host chat-map analyze writes a Chinese map and retries once when the model answers in English', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'ds-bot-chat-map-lang-'))
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+
+  const events = [
+    { seq: 1, type: 'turn/start', time: 1000, data: { turn: 1 } },
+    { seq: 2, type: 'user/message', time: 1001, data: { turn: 1, text: '帮我排查登录接口的 token 刷新死循环问题' } },
+    { seq: 3, type: 'assistant/message', time: 1002, data: { turn: 1, text: '先检查鉴权中间件的重试逻辑，补一个并发刷新回归测试。\n- [ ] 补充多标签页并发刷新测试' } },
+  ]
+  const bot = { id: 'b1', sessionId: 's1', name: 'Chief', model: 'deepseek/chat' }
+  const prompts = []
+  const replies = [
+    JSON.stringify({
+      origin: { title: 'Login token refresh loop', summary: 'Investigate token refresh retry logic.', turn: 1 },
+      branches: [{ id: 'main', label: 'Login refresh loop', status: 'active' }],
+      nodes: [{ id: 'n1', title: 'Check auth middleware retry', summary: 'Add concurrent refresh regression test', kind: 'origin', branchId: 'main', parentId: null, turn: 1 }],
+      todos: [{ text: 'Add multi-tab concurrent refresh test', done: false, nodeId: 'n1', turn: 1 }],
+    }),
+    JSON.stringify({
+      origin: { title: '排查登录 token 刷新死循环', summary: '检查鉴权中间件的重试逻辑。', turn: 1 },
+      branches: [{ id: 'main', label: '登录刷新死循环', status: 'active' }],
+      nodes: [{ id: 'n1', title: '检查鉴权中间件重试逻辑', summary: '补充并发刷新回归测试', kind: 'origin', branchId: 'main', parentId: null, turn: 1 }],
+      todos: [{ text: '补充多标签页并发刷新测试', done: false, nodeId: 'n1', turn: 1 }],
+    }),
+  ]
+
+  const rt = {
+    home,
+    config: {},
+    ctx: {
+      sessionController: {
+        page: async () => ({ records: events.map(event => ({ event })), hasMore: false }),
+      },
+      llm: { resolveModelInfo: async () => ({ defaultMaxTokens: 4096, reasoning: { efforts: [{ id: 'off' }] } }) },
+      effect: () => {},
+    },
+    botOf: id => (id === 'b1' ? bot : undefined),
+    chatOf: id => (id === 'b1' ? 's1' : undefined),
+    chatOwners: new Map([['s1', 'b1']]),
+    roomOf: () => undefined,
+    roomOwners: new Map(),
+    sessionOfRoom: () => undefined,
+    pastOwners: new Map(),
+    partsOf: () => [{ sessionId: 's1' }],
+    desiredModel: async () => 'deepseek/chat',
+    defaultModel: async () => 'deepseek/chat',
+    tagUsage: msgs => msgs,
+    assembleLlm: async (opts) => {
+      prompts.push(opts.messages[0].content[0].text)
+      const text = replies[Math.min(prompts.length - 1, replies.length - 1)]
+      return { finish: { kind: 'stop' }, blocks: () => [{ type: 'text', text }] }
+    },
+    onBotDelete: () => {},
+    load: async () => {},
+    warn: () => {},
+  }
+
+  installChatMap(rt)
+  const routes = chatMapRoutes(rt)
+  // The interface is English while the conversation is Chinese: the conversation wins.
+  const analyzed = await routes['chat-map-analyze'].handler({ body: { sessionId: 'b1', lang: 'en' } })
+  assert.equal(analyzed.map.mode, 'ai')
+  assert.equal(prompts.length, 2, 'an English answer for a Chinese conversation is retried once')
+  assert.match(prompts[0], /Simplified Chinese/)
+  assert.match(prompts[0], /Reminder: .*Simplified Chinese/)
+  assert.match(prompts[1], /IMPORTANT: .*English/)
+  assert.equal(analyzed.map.origin.title, '排查登录 token 刷新死循环')
+  assert.ok(analyzed.map.todos.some(item => item.text === '补充多标签页并发刷新测试'))
 })
 
 test('host serializes concurrent mutateTodo, syncs group remove/clear-done, enforces write lease, and avoids resurrecting deleted todos or dropped scopes', async (t) => {
