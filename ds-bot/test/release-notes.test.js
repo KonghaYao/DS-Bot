@@ -876,6 +876,19 @@ test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), 
     }
   }
 
+  // Mothership builds inherit the base version's sponsored highlights.
+  // Leave these in About without claiming them or blocking the privacy notice.
+  const sponsored = makeProps({ claimResult: { claimed: true, version: '0.4.10-mothership.7' } })
+  sponsored.rosterStore.set(state => ({ ...state, releaseNotes: {
+    current: '0.4.10-mothership.7', lastSeenVersion: null, pending: ['0.4.10-mothership.7'],
+  } }))
+  await act(async () => { root.render(React.createElement(Overlays, sponsored.props)) })
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 25)) })
+  assert.deepEqual(sponsored.claimCalls, [], 'sponsored releases are only available on request')
+  assert.equal(dom.window.document.querySelector('.bt-rn-dialog'), null)
+  assert.ok(dom.window.document.querySelector('.bt-priv-dialog'))
+  await act(async () => { root.render(null) })
+
   // Subcase A: shellHeld === true, ui.settings === null, claim wins -> shows ReleaseNotesDialog first,
   // then TelemetryNotice appears after closing ReleaseNotesDialog.
   const caseA = makeProps({ claimResult: { claimed: true, version: '0.3.10' } })

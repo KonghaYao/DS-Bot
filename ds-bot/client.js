@@ -112467,7 +112467,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   }, []);
   const rnState = roster.releaseNotes;
   const rnCurrent = typeof rnState?.current === "string" ? rnState.current : null;
-  const rnPending = Array.isArray(rnState?.pending) ? rnState.pending : [];
+  const rnPending = Array.isArray(rnState?.pending) && rnState.pending.length > 0 && !Object.values(getReleaseEntry(rnCurrent)?.notes ?? {}).some((note) => note?.sponsor);
   const manualReleaseNotes = shellHeld ? null : ui.releaseNotes;
   const releaseNotesTarget = manualReleaseNotes ?? autoReleaseNotes;
   const [releaseNotesOpen, releaseNotesLeaving] = useLinger(releaseNotesTarget, DIALOG_EXIT_MS2);
@@ -112476,10 +112476,10 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     else setAutoReleaseNotes(null);
   };
   const [noticeDismissed, setNoticeDismissed] = (0, import_react138.useState)(false);
-  const releaseNotesPendingHere = roster.ready === true && !roster.readOnly && rnCurrent !== null && rnPending.length > 0 && settledClaimVersion !== rnCurrent && typeof actions.claimReleaseNotes === "function";
+  const releaseNotesPendingHere = roster.ready === true && !roster.readOnly && rnCurrent !== null && rnPending && settledClaimVersion !== rnCurrent && typeof actions.claimReleaseNotes === "function";
   const showNotice = roster.ready === true && roster.telemetryPrompt === true && !noticeDismissed && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.palette && !ui.inbox && !ui.voice && !ui.exchange && !ui.groupSearch && !ui.shortcuts && !opening && !ui.releaseNotes && !releaseNotesOpen && !releaseNotesTarget && !releaseNotesPendingHere;
   const [noticeOpen, noticeLeaving] = useLinger(showNotice ? "notice" : null, DIALOG_EXIT_MS2);
-  const canAutoRelease = roster.ready === true && !roster.readOnly && pageVisible && rnCurrent !== null && rnPending.length > 0 && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.inbox && !ui.palette && !ui.groupSearch && !ui.exchange && !ui.voice && !ui.shortcuts && !opening && !noticeOpen && !ui.releaseNotes && autoReleaseNotes === null && claimedVersionRef.current !== rnCurrent && typeof actions.claimReleaseNotes === "function";
+  const canAutoRelease = roster.ready === true && !roster.readOnly && pageVisible && rnCurrent !== null && rnPending && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.inbox && !ui.palette && !ui.groupSearch && !ui.exchange && !ui.voice && !ui.shortcuts && !opening && !noticeOpen && !ui.releaseNotes && autoReleaseNotes === null && claimedVersionRef.current !== rnCurrent && typeof actions.claimReleaseNotes === "function";
   (0, import_react138.useEffect)(() => {
     if (!canAutoRelease) return void 0;
     const version2 = rnCurrent;

@@ -10,6 +10,7 @@ import { ExchangeDialog } from './exchange.js'
 import { VoiceMode } from './voice.js'
 import { SettingsDialog } from './settings-entry.js'
 import { TelemetryNotice } from './privacy-page.js'
+import { getReleaseEntry } from '../shared/release-notes.js'
 import { ReleaseNotesDialog } from './release-notes-dialog.js'
 import { ContextMenu } from './context-menu.js'
 import { PANEL_LINGER_MS, BotPanel } from './browser-pane.js'
@@ -117,7 +118,10 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   }, [])
   const rnState = roster.releaseNotes
   const rnCurrent = typeof rnState?.current === 'string' ? rnState.current : null
-  const rnPending = Array.isArray(rnState?.pending) ? rnState.pending : []
+  // Keep sponsored release notes in About. Suppress the whole automatic
+  // dialog before claiming so the privacy notice never waits behind it.
+  const rnPending = Array.isArray(rnState?.pending) && rnState.pending.length > 0
+    && !Object.values(getReleaseEntry(rnCurrent)?.notes ?? {}).some(note => note?.sponsor)
   // While SettingsShell holds the seat, it renders manual release notes (including in Classic
   // Agent mode where Overlays is unmounted). Overlays still owns post-upgrade auto-pop and
   // handles manual release notes whenever SettingsShell is not mounted.
@@ -133,7 +137,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   const releaseNotesPendingHere = roster.ready === true
     && !roster.readOnly
     && rnCurrent !== null
-    && rnPending.length > 0
+    && rnPending
     && settledClaimVersion !== rnCurrent
     && typeof actions.claimReleaseNotes === 'function'
   const showNotice = roster.ready === true && roster.telemetryPrompt === true && !noticeDismissed
@@ -145,7 +149,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     && !roster.readOnly
     && pageVisible
     && rnCurrent !== null
-    && rnPending.length > 0
+    && rnPending
     && !settings
     && !ui.settings
     && !ui.signIn
