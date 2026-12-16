@@ -542,11 +542,12 @@ test('the panel body is the daemon row, then the workflow and run dropdown rows'
   assert.match(markup, /class="bt-lf-pickers"/)
   const picks = markup.match(/class="bt-lf-pick"/g) ?? []
   assert.equal(picks.length, 2)
-  // The two dropdowns and the Run action stay disabled until a workflow is picked.
+  // Both pickers and both run actions need an active workflow.
   assert.match(markup, /class="bt-soft bt-soft-sm bt-lf-run"/)
   assert.match(markup, /aria-label="Run"/)
   assert.match(markup, /bt-lf-run"[^>]*>Run</)
-  assert.match(markup, /aria-label="Run options"/)
+  assert.match(markup, /bt-lf-daemon.*bt-lf-refresh.*Add to draft.*bt-lf-run"/)
+  assert.doesNotMatch(markup, /Run options|bt-lf-run-menu/)
   assert.equal((markup.match(/disabled=""/g) ?? []).length, 4)
   // Nothing is picked yet, so there is no workflow or run brief.
   assert.doesNotMatch(markup, /bt-lf-brief/)

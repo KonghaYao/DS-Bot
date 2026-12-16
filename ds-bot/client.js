@@ -59,8 +59,7 @@ var init_zh = __esm({
       "Installation log": "安装日志",
       "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
       "Refresh the Lightflow panel and try again.": "Lightflow 面板已失效，请刷新后重试。",
-      "Run options": "运行选项",
-      "Edit before running": "编辑后运行",
+      "Add to draft": "填入对话框",
       "One-click install": "一键安装",
       "Set up Lightflow": "配置 Lightflow",
       "Start Lightflow": "启动 Lightflow",
@@ -4310,8 +4309,7 @@ var init_ja = __esm({
       "Installation log": "インストールログ",
       "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
       "Refresh the Lightflow panel and try again.": "Lightflow パネルを更新して、もう一度お試しください。",
-      "Run options": "実行オプション",
-      "Edit before running": "編集してから実行",
+      "Add to draft": "入力欄に追加",
       "One-click install": "ワンクリックでインストール",
       "Set up Lightflow": "Lightflow を設定",
       "Start Lightflow": "Lightflow を起動",
@@ -8994,8 +8992,7 @@ var init_ko = __esm({
       "Installation log": "설치 로그",
       "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
       "Refresh the Lightflow panel and try again.": "Lightflow 패널을 새로 고친 후 다시 시도하세요.",
-      "Run options": "실행 옵션",
-      "Edit before running": "편집 후 실행",
+      "Add to draft": "입력창에 추가",
       "One-click install": "원클릭 설치",
       "Set up Lightflow": "Lightflow 설정",
       "Start Lightflow": "Lightflow 시작",
@@ -13723,8 +13720,7 @@ var init_es = __esm({
       "Installation log": "Registro de instalación",
       "Lightflow setup requires a local workspace request.": "Configura Lightflow desde el espacio de trabajo actual.",
       "Refresh the Lightflow panel and try again.": "Actualiza el panel de Lightflow e inténtalo de nuevo.",
-      "Run options": "Opciones de ejecución",
-      "Edit before running": "Editar antes de ejecutar",
+      "Add to draft": "Añadir al borrador",
       "One-click install": "Instalar con un clic",
       "Set up Lightflow": "Configurar Lightflow",
       "Start Lightflow": "Iniciar Lightflow",
@@ -18452,8 +18448,7 @@ var init_fr = __esm({
       "Installation log": "Journal d’installation",
       "Lightflow setup requires a local workspace request.": "Configurez Lightflow depuis votre espace de travail actuel.",
       "Refresh the Lightflow panel and try again.": "Actualisez le panneau Lightflow et réessayez.",
-      "Run options": "Options d’exécution",
-      "Edit before running": "Modifier avant exécution",
+      "Add to draft": "Ajouter au brouillon",
       "One-click install": "Installer en un clic",
       "Set up Lightflow": "Configurer Lightflow",
       "Start Lightflow": "Démarrer Lightflow",
@@ -23136,8 +23131,7 @@ var init_de = __esm({
       "Installation log": "Installationsprotokoll",
       "Lightflow setup requires a local workspace request.": "Richte Lightflow im aktuellen Arbeitsbereich ein.",
       "Refresh the Lightflow panel and try again.": "Aktualisiere das Lightflow-Panel und versuche es erneut.",
-      "Run options": "Ausführungsoptionen",
-      "Edit before running": "Vor dem Start bearbeiten",
+      "Add to draft": "Zum Entwurf hinzufügen",
       "One-click install": "Mit einem Klick installieren",
       "Set up Lightflow": "Lightflow einrichten",
       "Start Lightflow": "Lightflow starten",
@@ -100450,23 +100444,25 @@ var SIDE_APP_CSS = `
 .bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
 .bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
 .bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
-.bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
+.bt-lf-bar{gap:4px;padding:8px 10px 8px 14px;height:auto}
+.bt-lf-status{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-lf-dot[data-tone=ok]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 20%,transparent)}
 .bt-lf-dot[data-tone=bad]{background:var(--bt-danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-danger) 20%,transparent)}
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-warn) 20%,transparent)}
-.bt-lf-refresh{flex:none}
-.bt-lf-run-actions{display:flex;align-items:center;margin-left:auto;flex:none;gap:1px}
-.bt-lf-run-actions .bt-lf-run{gap:6px;padding:0 10px 0 12px;border-radius:999px 0 0 999px}
-.bt-lf-run::before{content:'';width:8px;height:10px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
-.bt-lf-run-actions .bt-lf-run-menu{padding:0 8px 0 6px;border-radius:0 999px 999px 0}
-.bt-menu.bt-lf-run-options{min-width:0;border-radius:8px;box-shadow:var(--bt-glass-shadow)}
-.bt-lf-run-options .bt-menu-scroll{padding:3px}
-.bt-menu.bt-lf-run-options button{min-height:28px;padding:4px 8px;font-size:12px;gap:5px;line-height:18px}
-.bt-menu.bt-lf-run-options button svg{width:13px;height:13px;margin:0;color:var(--bt-ink-2)}
-@media (hover:none){.bt-menu.bt-lf-run-options button{min-height:38px}}
+.bt-lf-status .bt-lf-refresh{flex:none;width:26px;height:26px}
+.bt-lf-status .bt-lf-refresh svg{width:14px;height:14px}
+.bt-lf-run-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto;gap:6px}
+.bt-lf-run-actions .bt-soft{height:30px;gap:6px}
+.bt-lf-run-actions .bt-lf-draft{padding:0 8px;border-radius:8px;background:transparent;color:var(--bt-ink-2)}
+.bt-lf-run-actions .bt-lf-draft:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-lf-draft svg{width:15px;height:15px}
+.bt-lf-run-actions .bt-lf-run{padding:0 14px 0 12px;background:var(--bt-active)}
+.bt-lf-run-actions .bt-lf-run:hover{background:color-mix(in srgb,var(--bt-ink) 16%,var(--bt-main))}
+.bt-lf-run::before{content:'';width:9px;height:11px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
+@media (hover:none){.bt-lf-run-actions .bt-soft,.bt-lf-status .bt-lf-refresh{height:38px}.bt-lf-status .bt-lf-refresh{width:34px}}
 .bt-lf-run-error{color:var(--bt-danger);padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}
@@ -107791,49 +107787,6 @@ function Dag({ model, onOpen }) {
     )
   );
 }
-function RunMenu({ disabled, onEdit }) {
-  const menu = useAnchoredMenu(0);
-  const rightEdge = menu.shownPlace && menu.shownPlace.left + menu.shownPlace.width;
-  const label = t("Run options");
-  return (0, import_react133.createElement)(
-    "div",
-    null,
-    (0, import_react133.createElement)("button", {
-      ref: menu.button,
-      type: "button",
-      className: "bt-soft bt-soft-sm bt-lf-run-menu",
-      disabled,
-      "aria-haspopup": "menu",
-      "aria-expanded": menu.isOpen,
-      "aria-label": label,
-      title: label,
-      onClick: () => {
-        if (menu.isOpen) menu.close();
-        else menu.open();
-      }
-    }, (0, import_react133.createElement)(ChevronDownIcon)),
-    menu.shownPlace === null ? null : (0, import_react133.createElement)(
-      PopoverMenu,
-      {
-        menuRef: menu.menu,
-        place: menu.shownPlace,
-        leaving: menu.leaving,
-        label,
-        className: "bt-lf-run-options",
-        style: { left: "auto", right: `calc(100% - ${rightEdge}px)`, width: "max-content", maxWidth: rightEdge - 8 }
-      },
-      (0, import_react133.createElement)("button", {
-        type: "button",
-        role: "menuitem",
-        disabled,
-        onClick: () => {
-          menu.close();
-          onEdit();
-        }
-      }, (0, import_react133.createElement)(PencilIcon), t("Edit before running"))
-    )
-  );
-}
 function setupPrompt(summary) {
   if (summary.reason === "stopped") return t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.");
   const asset = lightflowAsset(summary.host);
@@ -108102,14 +108055,31 @@ function LightflowView({ visible = true, onDraft, onSend }) {
       "div",
       { className: "bt-sapp-bar bt-lf-bar" },
       (0, import_react133.createElement)(
-        "span",
-        { className: "bt-lf-daemon", title: summaryError ?? void 0 },
-        (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
-        status === "" ? null : (0, import_react133.createElement)("span", null, status)
+        "div",
+        { className: "bt-lf-status" },
+        (0, import_react133.createElement)(
+          "span",
+          { className: "bt-lf-daemon", title: summaryError ?? void 0 },
+          (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
+          status === "" ? null : (0, import_react133.createElement)("span", null, status)
+        ),
+        (0, import_react133.createElement)("button", {
+          type: "button",
+          className: "bt-icon-btn bt-lf-refresh",
+          "aria-label": t("Refresh"),
+          title: t("Refresh"),
+          onClick: () => setReload((value) => value + 1)
+        }, (0, import_react133.createElement)(RefreshIcon))
       ),
       (0, import_react133.createElement)(
         "div",
         { className: "bt-lf-run-actions" },
+        (0, import_react133.createElement)("button", {
+          type: "button",
+          className: "bt-soft bt-soft-sm bt-lf-draft",
+          disabled: !runPrompt || !onDraft || runBusy,
+          onClick: () => onDraft(runPrompt)
+        }, (0, import_react133.createElement)(PencilIcon), t("Add to draft")),
         (0, import_react133.createElement)("button", {
           type: "button",
           className: "bt-soft bt-soft-sm bt-lf-run",
@@ -108117,19 +108087,8 @@ function LightflowView({ visible = true, onDraft, onSend }) {
           "aria-live": "polite",
           disabled: !runPrompt || !onSend || runBusy,
           onClick: runWorkflow
-        }, runDelivery?.pending ? t("Sending…") : runDelivery?.sent ? t("Sent") : t("Run")),
-        (0, import_react133.createElement)(RunMenu, {
-          disabled: !runPrompt || !onDraft || runBusy,
-          onEdit: () => onDraft(runPrompt)
-        })
-      ),
-      (0, import_react133.createElement)("button", {
-        type: "button",
-        className: "bt-icon-btn bt-lf-refresh",
-        "aria-label": t("Refresh"),
-        title: t("Refresh"),
-        onClick: () => setReload((value) => value + 1)
-      }, (0, import_react133.createElement)(RefreshIcon))
+        }, runDelivery?.pending ? t("Sending…") : runDelivery?.sent ? t("Sent") : t("Run"))
+      )
     ),
     runDelivery?.error ? (0, import_react133.createElement)("div", { className: "bt-lf-run-error", role: "alert" }, runDelivery.error) : null,
     (0, import_react133.createElement)(

@@ -233,7 +233,7 @@ test('the Lightflow view stops polling when the chat map itself is hidden', () =
   view.unmount()
 })
 
-test('Edit before running inserts a draft and direct Run sends without closing the panel', () => {
+test('Add to draft inserts a draft and direct Run sends without closing the panel', () => {
   responses = { 'chat-map-read': mapPayload }
   const inserts = []
   const sent = []
@@ -265,7 +265,7 @@ test('Edit before running inserts a draft and direct Run sends without closing t
   view.unmount()
 })
 
-test('Run sends the picked workflow once and guards against double clicks', async () => {
+test('Run sends the picked workflow once and guards against double clicks', async t => {
   responses = {
     '/lightflow/summary': {
       running: true,
@@ -288,17 +288,26 @@ test('Run sends the picked workflow once and guards against double clicks', asyn
   }
   const prompts = []
   const pending = Promise.withResolvers()
-  const view = mount(LightflowView, { visible: true, onDraft: () => assert.fail('composer untouched'),
+  const drafts = []
+  const view = mount(LightflowView, { visible: true, onDraft: text => drafts.push(text),
     onSend: text => { prompts.push(text); return pending.promise } })
+  t.after(() => view.unmount())
   await settle()
   await settle()
   const run = buttonByText(view.tree, 'Run')
   assert.ok(run, 'the Lightflow bar shows a Run button')
   assert.equal(run.props['aria-label'], 'Run')
   assert.ok(!run.props.disabled, 'picking a workflow enables Run')
+  const draft = buttonByText(view.tree, 'Add to draft')
+  assert.ok(draft && !draft.props.disabled, 'the draft button is visible beside Run')
+  draft.props.onClick()
+  assert.equal(drafts.length, 1)
+  assert.equal(prompts.length, 0, 'inserting the prompt does not send')
   const request = run.props.onClick()
   run.props.onClick()
   assert.equal(buttonByText(view.tree, 'Sending…').props.disabled, true)
+  assert.equal(buttonByText(view.tree, 'Add to draft').props.disabled, true)
+  assert.deepEqual(drafts, prompts, 'both actions use the same prompt, exactly once')
   pending.resolve(true)
   await request
   assert.equal(buttonByText(view.tree, 'Sent').props.disabled, true)
@@ -312,7 +321,6 @@ test('Run sends the picked workflow once and guards against double clicks', asyn
   assert.ok(brief, 'the panel renders the run brief')
   assert.equal(brief.props.run.description, 'Fix the retry loop')
   assert.equal(brief.props.progress.total, 1)
-  view.unmount()
 })
 
 test('Lightflow sends setup to the current chat once, without drafting or running a workflow', async t => {

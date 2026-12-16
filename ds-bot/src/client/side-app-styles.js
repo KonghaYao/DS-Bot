@@ -341,23 +341,25 @@ export const SIDE_APP_CSS = `
 .bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
 .bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
 .bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
-.bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
+.bt-lf-bar{gap:4px;padding:8px 10px 8px 14px;height:auto}
+.bt-lf-status{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-lf-dot[data-tone=ok]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 20%,transparent)}
 .bt-lf-dot[data-tone=bad]{background:var(--bt-danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-danger) 20%,transparent)}
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-warn) 20%,transparent)}
-.bt-lf-refresh{flex:none}
-.bt-lf-run-actions{display:flex;align-items:center;margin-left:auto;flex:none;gap:1px}
-.bt-lf-run-actions .bt-lf-run{gap:6px;padding:0 10px 0 12px;border-radius:999px 0 0 999px}
-.bt-lf-run::before{content:'';width:8px;height:10px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
-.bt-lf-run-actions .bt-lf-run-menu{padding:0 8px 0 6px;border-radius:0 999px 999px 0}
-.bt-menu.bt-lf-run-options{min-width:0;border-radius:8px;box-shadow:var(--bt-glass-shadow)}
-.bt-lf-run-options .bt-menu-scroll{padding:3px}
-.bt-menu.bt-lf-run-options button{min-height:28px;padding:4px 8px;font-size:12px;gap:5px;line-height:18px}
-.bt-menu.bt-lf-run-options button svg{width:13px;height:13px;margin:0;color:var(--bt-ink-2)}
-@media (hover:none){.bt-menu.bt-lf-run-options button{min-height:38px}}
+.bt-lf-status .bt-lf-refresh{flex:none;width:26px;height:26px}
+.bt-lf-status .bt-lf-refresh svg{width:14px;height:14px}
+.bt-lf-run-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto;gap:6px}
+.bt-lf-run-actions .bt-soft{height:30px;gap:6px}
+.bt-lf-run-actions .bt-lf-draft{padding:0 8px;border-radius:8px;background:transparent;color:var(--bt-ink-2)}
+.bt-lf-run-actions .bt-lf-draft:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-lf-draft svg{width:15px;height:15px}
+.bt-lf-run-actions .bt-lf-run{padding:0 14px 0 12px;background:var(--bt-active)}
+.bt-lf-run-actions .bt-lf-run:hover{background:color-mix(in srgb,var(--bt-ink) 16%,var(--bt-main))}
+.bt-lf-run::before{content:'';width:9px;height:11px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
+@media (hover:none){.bt-lf-run-actions .bt-soft,.bt-lf-status .bt-lf-refresh{height:38px}.bt-lf-status .bt-lf-refresh{width:34px}}
 .bt-lf-run-error{color:var(--bt-danger);padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}

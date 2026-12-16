@@ -104,7 +104,7 @@ export function activeWorkflowNameOf(workflows) {
 }
 
 /**
- * The prompt shared by Run and Edit before running: the picked workflow by name, the
+ * The prompt shared by Run and Add to draft: the picked workflow by name, the
  * version and node count the daemon reported, then how to drive the run.
  */
 export function runPromptOf(workflow) {
@@ -850,29 +850,6 @@ function Dag({ model, onOpen }) {
           group.nodes.map(node => h(NodeRow, { key: node.id, node, register, onOpen })))))))
 }
 
-function RunMenu({ disabled, onEdit }) {
-  const menu = useAnchoredMenu(0)
-  // Anchor the single action by its right edge so translated labels size naturally.
-  const rightEdge = menu.shownPlace && menu.shownPlace.left + menu.shownPlace.width
-  const label = t('Run options')
-  return h('div', null,
-    h('button', {
-      ref: menu.button, type: 'button', className: 'bt-soft bt-soft-sm bt-lf-run-menu',
-      disabled, 'aria-haspopup': 'menu', 'aria-expanded': menu.isOpen, 'aria-label': label, title: label,
-      onClick: () => { if (menu.isOpen) menu.close(); else menu.open() },
-    }, h(ChevronDownIcon)),
-    menu.shownPlace === null ? null
-      : h(PopoverMenu, {
-          menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label,
-          className: 'bt-lf-run-options',
-          style: { left: 'auto', right: `calc(100% - ${rightEdge}px)`, width: 'max-content', maxWidth: rightEdge - 8 },
-        },
-          h('button', {
-            type: 'button', role: 'menuitem', disabled,
-            onClick: () => { menu.close(); onEdit() },
-          }, h(PencilIcon), t('Edit before running'))))
-}
-
 // Only include pinned release data in the chat request. Host errors stay in the panel.
 function setupPrompt(summary) {
   if (summary.reason === 'stopped') return t('Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.')
@@ -1140,10 +1117,24 @@ export function LightflowView({ visible = true, onDraft, onSend }) {
   }
   return h('div', { className: 'bt-sapp bt-lf' },
     h('div', { className: 'bt-sapp-bar bt-lf-bar' },
-      h('span', { className: 'bt-lf-daemon', title: summaryError ?? undefined },
-        h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
-        status === '' ? null : h('span', null, status)),
+      h('div', { className: 'bt-lf-status' },
+        h('span', { className: 'bt-lf-daemon', title: summaryError ?? undefined },
+          h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
+          status === '' ? null : h('span', null, status)),
+        h('button', {
+          type: 'button',
+          className: 'bt-icon-btn bt-lf-refresh',
+          'aria-label': t('Refresh'),
+          title: t('Refresh'),
+          onClick: () => setReload(value => value + 1),
+        }, h(RefreshIcon))),
       h('div', { className: 'bt-lf-run-actions' },
+        h('button', {
+          type: 'button',
+          className: 'bt-soft bt-soft-sm bt-lf-draft',
+          disabled: !runPrompt || !onDraft || runBusy,
+          onClick: () => onDraft(runPrompt),
+        }, h(PencilIcon), t('Add to draft')),
         h('button', {
           type: 'button',
           className: 'bt-soft bt-soft-sm bt-lf-run',
@@ -1151,18 +1142,7 @@ export function LightflowView({ visible = true, onDraft, onSend }) {
           'aria-live': 'polite',
           disabled: !runPrompt || !onSend || runBusy,
           onClick: runWorkflow,
-        }, runDelivery?.pending ? t('Sending…') : runDelivery?.sent ? t('Sent') : t('Run')),
-        h(RunMenu, {
-          disabled: !runPrompt || !onDraft || runBusy,
-          onEdit: () => onDraft(runPrompt),
-        })),
-      h('button', {
-        type: 'button',
-        className: 'bt-icon-btn bt-lf-refresh',
-        'aria-label': t('Refresh'),
-        title: t('Refresh'),
-        onClick: () => setReload(value => value + 1),
-      }, h(RefreshIcon))),
+        }, runDelivery?.pending ? t('Sending…') : runDelivery?.sent ? t('Sent') : t('Run')))),
     runDelivery?.error ? h('div', { className: 'bt-lf-run-error', role: 'alert' }, runDelivery.error) : null,
     h('div', { className: 'bt-lf-pickers' },
       h(WorkflowPicker, { workflows, current: currentWorkflow, onPick: pickWorkflow }),
