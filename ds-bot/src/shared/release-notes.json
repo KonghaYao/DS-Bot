@@ -1,6 +1,7 @@
 [
   {
     "version": "0.4.10",
+    "manualOnly": true,
     "date": "2026-12-11",
     "notes": {
       "zh": {
@@ -12,13 +13,7 @@
           "审批、选模型与群成员状态统一进对话卡片与灵动岛，聊天界面更清爽",
           "侧栏置顶支持拖拽排序，发消息秒清输入框且失败可无损重试，切聊更流畅",
           "桌面端支持第三方界面插件与授权确认，手机端支持选文档并优化传图"
-        ],
-        "sponsor": {
-          "provider": "modelgo",
-          "title": "ModelGo 已内置",
-          "body": "一个 API Key 畅用主流顶尖模型，首充最高赠 $25。",
-          "url": "https://modelgo.ai/?utm_source=dsbot&utm_medium=sponsorship&utm_content=release_notes&campaign_id=dsbot&ad_group_id=release_notes"
-        }
+        ]
       },
       "en": {
         "intro": "Unified cards and Dynamic Island, plus Code Mode, X connector, and Live Preview.",
@@ -29,13 +24,7 @@
           "Unified approvals, model picks, and member status into inline cards and the Dynamic Island",
           "Drag to reorder pinned chats, instant composer clear with safe retry, and smoother rendering",
           "Added desktop third-party UI plugins with consent checks, plus Android document picker and faster media"
-        ],
-        "sponsor": {
-          "provider": "modelgo",
-          "title": "ModelGo built in",
-          "body": "One API key for leading models. Up to $25 bonus on first top-up.",
-          "url": "https://modelgo.ai/?utm_source=dsbot&utm_medium=sponsorship&utm_content=release_notes&campaign_id=dsbot&ad_group_id=release_notes"
-        }
+        ]
       }
     }
   },

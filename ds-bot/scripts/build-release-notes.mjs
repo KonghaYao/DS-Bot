@@ -309,7 +309,7 @@ export function validateReleaseNotes(entries) {
     if (notes.en === undefined && notes.zh === undefined) {
       throw new Error(`${prefix}.notes must include at least "en" or "zh"`)
     }
-    normalized.push({ version, date, notes })
+    normalized.push({ version, date, notes, ...(entry.manualOnly === true ? { manualOnly: true } : {}) })
   }
   return normalized
 }
@@ -317,6 +317,16 @@ export function validateReleaseNotes(entries) {
 /** Merge hand-authored notes with parsed CHANGELOG.md fallback entries, newest version first. */
 export function buildReleaseNotesData({ sourceEntries, changelogText = '' }) {
   const authored = validateReleaseNotes(sourceEntries)
+  // Keep upstream promotions out of the offline bundle without bringing
+  // back automatic dialogs for releases previously shown only in About.
+  for (const entry of authored) {
+    for (const note of Object.values(entry.notes)) {
+      if (note.sponsor) {
+        entry.manualOnly = true
+        delete note.sponsor
+      }
+    }
+  }
   const byVersion = new Map(authored.map(entry => [entry.version, entry]))
   for (const fallback of parseChangelog(changelogText)) {
     if (!byVersion.has(fallback.version)) {

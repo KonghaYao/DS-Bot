@@ -7,7 +7,7 @@ export { cleanSemver, compareSemver, isNewerRelease, parseSemver, RELEASE_NOTES 
 /**
  * @typedef {{ title: string, body: string, provider?: string, url?: string, ctaLabel?: string, setupLabel?: string }} ReleaseSponsorNote
  * @typedef {{ intro?: string, items: string[], outro?: string, sponsor?: ReleaseSponsorNote } | string[]} ReleaseLocaleNotes
- * @typedef {{ version: string, date?: string, notes: Record<string, ReleaseLocaleNotes | undefined> }} ReleaseNotesEntry
+ * @typedef {{ version: string, date?: string, manualOnly?: boolean, notes: Record<string, ReleaseLocaleNotes | undefined> }} ReleaseNotesEntry
  */
 
 export const SPONSOR_PROVIDER_ID = /^(?=.{1,64}$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u

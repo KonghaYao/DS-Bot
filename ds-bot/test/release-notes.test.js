@@ -876,7 +876,7 @@ test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), 
     }
   }
 
-  // Mothership builds inherit the base version's sponsored highlights.
+  // Mothership builds inherit the base version's manual-only setting.
   // Leave these in About without claiming them or blocking the privacy notice.
   const sponsored = makeProps({ claimResult: { claimed: true, version: '0.4.10-mothership.7' } })
   sponsored.rosterStore.set(state => ({ ...state, releaseNotes: {
@@ -884,7 +884,7 @@ test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), 
   } }))
   await act(async () => { root.render(React.createElement(Overlays, sponsored.props)) })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 25)) })
-  assert.deepEqual(sponsored.claimCalls, [], 'sponsored releases are only available on request')
+  assert.deepEqual(sponsored.claimCalls, [], 'manual-only releases are only available on request')
   assert.equal(dom.window.document.querySelector('.bt-rn-dialog'), null)
   assert.ok(dom.window.document.querySelector('.bt-priv-dialog'))
   await act(async () => { root.render(null) })
@@ -1247,177 +1247,42 @@ test('validateReleaseNotes and selectReleaseNotes validate and sanitize optional
   }
 })
 
-test('ReleaseNotesDialog renders embedded sponsor block with logo, Sponsored badge, Configure route, and safe https link', withDom(async ({ dom, root }) => {
-  const { ReleaseNotesDialog } = loadWithRealReact(await getUiBundleCode())
-  const sampleReleases = [
-    {
-      version: '0.4.10',
-      date: '2026-12-11',
-      notes: {
-        en: {
-          intro: 'Built-in provider presets.',
-          items: ['Highlight A'],
-          sponsor: {
-            provider: 'modelgo',
-            title: 'ModelGo built in',
-            body: 'One API key for leading models. Up to $25 bonus on first top-up.',
-            url: 'https://modelgo.ai/?utm_source=dsbot&utm_content=release_notes',
-          },
-        },
-      },
-    },
-    {
-      version: '0.4.9',
-      date: '2026-12-09',
-      notes: { en: { items: ['Hotfix only'] } },
-    },
-  ]
+test('the release bundle keeps highlights but drops upstream sponsor copy in every language', () => {
+  const entry = getReleaseEntry('0.4.10-mothership.8')
+  assert.equal(entry.manualOnly, true)
+  for (const locale of ['zh', 'en', 'zh-TW']) {
+    const notes = selectReleaseNotes(entry, locale)
+    assert.equal(notes.items.length, 6)
+    assert.equal(notes.sponsor, undefined)
+  }
+  const [rebuilt] = buildReleaseNotesData({ sourceEntries: [{
+    version: '0.4.12', date: '2026-12-16',
+    notes: { en: { items: ['Fix startup'], sponsor: { title: 'Sponsor', body: 'Ad copy' } } },
+  }] })
+  assert.equal(rebuilt.manualOnly, true)
+  assert.deepEqual(rebuilt.notes.en, { items: ['Fix startup'] })
+})
 
-  const setupCalls = []
+test('ReleaseNotesDialog ignores sponsor blocks even in supplied release data', withDom(async ({ dom, root }) => {
+  const { ReleaseNotesDialog } = loadWithRealReact(await getUiBundleCode())
+  const sponsor = { provider: 'modelgo', title: 'ModelGo', body: 'Ad copy', url: 'https://modelgo.ai/' }
+  const probes = []
   await act(async () => {
     root.render(React.createElement(ReleaseNotesDialog, {
       current: '0.4.10',
-      releases: sampleReleases,
-      onClose: () => {},
-      onSetupProvider: id => setupCalls.push(id),
+      releases: [{ version: '0.4.10', notes: { en: { items: ['Highlight A'], sponsor } } }],
+      actions: { providers: async () => [], openSettings() {}, providerDetail: async id => probes.push(id) },
+      onClose() {},
     }))
   })
-
-  const sponsor = dom.window.document.querySelector('.bt-rn-sponsor')
-  assert.ok(sponsor, 'renders sponsor block when configured on the current version')
-  assert.ok(sponsor.querySelector('.bt-rn-sponsor-logo svg'), 'renders built-in ModelGo vector logo')
-  assert.match(sponsor.querySelector('.bt-rn-sponsor-tag').textContent, /Sponsored/)
-  assert.match(sponsor.textContent, /ModelGo built in/)
-  assert.match(sponsor.textContent, /Up to \$25 bonus/)
-
-  const setupBtn = sponsor.querySelector('.bt-rn-sponsor-setup')
-  assert.ok(setupBtn, 'renders Configure button when provider and onSetupProvider are present')
-  await act(async () => { setupBtn.click() })
-  assert.deepEqual(setupCalls, ['modelgo'])
-
-  const extLink = sponsor.querySelector('a.bt-rn-sponsor-link')
-  assert.ok(extLink, 'renders external https link')
-  assert.equal(extLink.getAttribute('href'), 'https://modelgo.ai/?utm_source=dsbot&utm_content=release_notes')
-  assert.equal(extLink.getAttribute('rel'), 'noopener noreferrer')
-  assert.match(extLink.textContent, /Get API key/)
-
-  // Version without sponsor omits the sponsor block entirely.
-  await act(async () => {
-    root.render(React.createElement(ReleaseNotesDialog, {
-      current: '0.4.9',
-      releases: sampleReleases,
-      onClose: () => {},
-      onSetupProvider: id => setupCalls.push(id),
-    }))
-  })
-  assert.equal(dom.window.document.querySelector('.bt-rn-sponsor'), null, 'omits sponsor block on versions without sponsor')
+  const dialog = dom.window.document.querySelector('.bt-rn-dialog')
+  assert.match(dialog.textContent, /Highlight A/)
+  assert.doesNotMatch(dialog.textContent, /ModelGo|Ad copy|Sponsored/)
+  assert.equal(dialog.querySelector('aside, a[href*="modelgo"]'), null)
+  assert.deepEqual(probes, [])
 }))
 
-test('Overlays sponsor Configure verifies official preset via providerDetail, hides on custom collision/readOnly/missing providers, and routes new vs configured', withDom(async ({ dom, root }) => {
-  const { Overlays } = loadWithRealReact(await getUiBundleCode())
-  const makeHarness = ({ readOnly = false, detailResult = { id: 'modelgo', preset: true, isNew: true }, includeProviders = true } = {}) => {
-    const opened = []
-    const detailCalls = []
-    const rosterStore = makeStore({
-      ready: true,
-      readOnly,
-      telemetryPrompt: false,
-      releaseNotes: { current: '0.4.10', lastSeenVersion: '0.4.10', pending: [] },
-      bots: [],
-      rooms: [],
-      models: [],
-      byId: {},
-      roomsById: {},
-      prefs: {},
-    })
-    const uiStore = makeStore({ releaseNotes: { mode: 'manual', current: '0.4.10', notesUrl: null }, settings: null, memory: null, menu: null })
-    const emptyStore = makeStore({})
-    const sessionsStore = makeStore({ byId: {} })
-    const statusStore = makeStore(new Map())
-    const updateStore = makeStore({})
-    const shellHeldStore = makeStore(false)
-    const actions = {
-      closeReleaseNotes: () => uiStore.set(s => ({ ...s, releaseNotes: null })),
-      openSettings: (page, id) => { opened.push([page, id]); uiStore.set(s => ({ ...s, settings: { page, id } })) },
-      claimReleaseNotes: async () => ({ claimed: false }),
-      ...(includeProviders ? {
-        providers: async () => ({ available: true, providers: [], addable: [] }),
-        providerDetail: async (id) => { detailCalls.push(id); return detailResult },
-      } : {}),
-    }
-    return {
-      opened,
-      detailCalls,
-      uiStore,
-      props: {
-        useRoster: rosterStore.use,
-        useUi: uiStore.use,
-        useSessions: sessionsStore.use,
-        useSessionStatus: statusStore.use,
-        useActivity: emptyStore.use,
-        useWork: emptyStore.use,
-        useComputer: emptyStore.use,
-        useRegistry: emptyStore.use,
-        useBrowserPages: emptyStore.use,
-        useBrowserTabs: emptyStore.use,
-        useBrowserHolds: emptyStore.use,
-        useBotCompletions: emptyStore.use,
-        useUpdate: updateStore.use,
-        useSettingsShellHeld: shellHeldStore.use,
-        actions,
-      },
-    }
-  }
-
-  // 1. Unconfigured official preset -> opens models / new:modelgo.
-  const fresh = makeHarness({ detailResult: { id: 'modelgo', preset: true, isNew: true } })
-  await act(async () => { root.render(React.createElement(Overlays, fresh.props)) })
-  await act(async () => { await Promise.resolve() })
-  assert.deepEqual(fresh.detailCalls, ['modelgo'])
-  const btnFresh = dom.window.document.querySelector('.bt-rn-sponsor-setup')
-  assert.ok(btnFresh, 'Configure button renders for verified official preset')
-  await act(async () => { btnFresh.click() })
-  assert.deepEqual(fresh.opened, [['models', 'new:modelgo']])
-  assert.equal(fresh.uiStore.getSnapshot().releaseNotes, null)
-
-  // 2. Already configured official preset -> opens models / provider:modelgo.
-  await act(async () => { root.render(null) })
-  const existing = makeHarness({ detailResult: { id: 'modelgo', preset: true } })
-  await act(async () => { root.render(React.createElement(Overlays, existing.props)) })
-  await act(async () => { await Promise.resolve() })
-  const btnExisting = dom.window.document.querySelector('.bt-rn-sponsor-setup')
-  assert.ok(btnExisting)
-  await act(async () => { btnExisting.click() })
-  assert.deepEqual(existing.opened, [['models', 'provider:modelgo']])
-  assert.equal(existing.uiStore.getSnapshot().releaseNotes, null)
-
-  // 3. Custom gateway colliding with provider id "modelgo" (no preset: true) -> hides Configure, keeps link.
-  await act(async () => { root.render(null) })
-  const collision = makeHarness({ detailResult: { id: 'modelgo', declared: true } })
-  await act(async () => { root.render(React.createElement(Overlays, collision.props)) })
-  await act(async () => { await Promise.resolve() })
-  assert.equal(dom.window.document.querySelector('.bt-rn-sponsor-setup'), null, 'Configure hidden on custom provider ID collision')
-  assert.ok(dom.window.document.querySelector('a.bt-rn-sponsor-link'), 'external sponsor link stays visible')
-
-  // 4. Read-only window -> hides Configure without probing, keeps link.
-  await act(async () => { root.render(null) })
-  const ro = makeHarness({ readOnly: true })
-  await act(async () => { root.render(React.createElement(Overlays, ro.props)) })
-  await act(async () => { await Promise.resolve() })
-  assert.deepEqual(ro.detailCalls, [])
-  assert.equal(dom.window.document.querySelector('.bt-rn-sponsor-setup'), null, 'Configure hidden in read-only mode')
-  assert.ok(dom.window.document.querySelector('a.bt-rn-sponsor-link'), 'external sponsor link stays visible in read-only mode')
-
-  // 5. Missing provider API -> hides Configure, keeps link.
-  await act(async () => { root.render(null) })
-  const noProviders = makeHarness({ includeProviders: false })
-  await act(async () => { root.render(React.createElement(Overlays, noProviders.props)) })
-  await act(async () => { await Promise.resolve() })
-  assert.equal(dom.window.document.querySelector('.bt-rn-sponsor-setup'), null, 'Configure hidden when providers API is unavailable')
-  assert.ok(dom.window.document.querySelector('a.bt-rn-sponsor-link'))
-}))
-
-test('SettingsShell keeps keyboard focus inside Settings dialog after sponsor Configure navigates from About to configured provider', withDom(async ({ dom, root }) => {
+test('About opens ad-free release notes and restores focus to Settings on close', withDom(async ({ dom, root }) => {
   const { SettingsShell } = loadWithRealReact(await getUiBundleCode())
   const uiStore = makeStore({ settings: { page: 'about', id: null }, releaseNotes: null })
   const rosterStore = makeStore({
@@ -1438,25 +1303,14 @@ test('SettingsShell keeps keyboard focus inside Settings dialog after sponsor Co
   const connStore = makeStore('connected')
   const deskUpdateStore = makeStore({})
   const opened = []
-  const configuredDetail = {
-    id: 'modelgo', name: 'ModelGo', family: 'pi-ai', declared: true, preset: true, sponsored: true,
-    writable: true, removable: true,
-    key: { ref: 'MODELGO_API_KEY', configured: true, writable: true, masked: 'mgk_••••' },
-    env: [], fields: ['displayName', 'baseURL', 'api', 'models', 'retryPolicy'],
-    displayName: { value: 'ModelGo', placeholder: 'ModelGo' },
-    baseURL: { value: 'https://api.modelgo.ai/v1', placeholder: 'https://api.modelgo.ai/v1' },
-    api: { value: 'openai-completions', choices: ['openai-completions', 'anthropic-messages'] },
-    models: { user: [{ id: 'claude-sonnet-4-5' }], overrides: null, inherited: [], installed: [], served: [{ id: 'claude-sonnet-4-5', ref: 'modelgo/claude-sonnet-4-5', name: 'Claude Sonnet 4.5' }], defaults: { contextWindow: 128000, maxTokens: 16384, input: ['text'] }, reasoningLevels: [], listable: true },
-    retry: null,
-  }
   const actions = {
     openSettings: (page, id) => { opened.push([page, id]); uiStore.set(s => ({ ...s, settings: { page, id } })) },
     closeSettings: () => uiStore.set(s => ({ ...s, settings: null })),
     openReleaseNotes: opts => uiStore.set(s => ({ ...s, releaseNotes: { mode: 'manual', ...opts } })),
     closeReleaseNotes: () => uiStore.set(s => ({ ...s, releaseNotes: null })),
     holdSettingsLook: () => () => {},
-    providers: async () => ({ available: true, providers: [{ id: 'modelgo', name: 'ModelGo', preset: true, sponsored: true, models: configuredDetail.models.served, key: configuredDetail.key }], addable: [] }),
-    providerDetail: async () => configuredDetail,
+    providers: async () => ({ available: true, providers: [], addable: [] }),
+    providerDetail: async () => assert.fail('release notes must not query the provider'),
     repoStars: async () => null,
     diagnostics: async () => ({}),
     surfaceMode: () => 'bot',
@@ -1492,12 +1346,16 @@ test('SettingsShell keeps keyboard focus inside Settings dialog after sponsor Co
   await act(async () => { rnTrigger.click() })
   await act(async () => { await Promise.resolve() })
 
-  const setupBtn = dom.window.document.querySelector('.bt-rn-sponsor-setup')
-  assert.ok(setupBtn, 'Configure button renders in SettingsShell ReleaseNotesDialog')
-  await act(async () => { setupBtn.click() })
-  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
-
-  assert.deepEqual(opened, [['models', 'provider:modelgo']])
+  const dialog = dom.window.document.querySelector('.bt-rn-dialog')
+  assert.ok(dialog)
+  assert.equal(dialog.querySelectorAll('.bt-rn-item').length, 6)
+  assert.equal(dialog.querySelectorAll('a').length, 1)
+  assert.ok(dialog.querySelector('.bt-rn-link'))
+  assert.equal(dialog.querySelector('.bt-rn-sponsor'), null)
+  assert.doesNotMatch(dialog.textContent, /ModelGo|Sponsored|赞助/)
+  await act(async () => { dialog.querySelector('.bt-rn-ok').click() })
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 350)) })
+  assert.deepEqual(opened, [])
   const settingsDialog = dom.window.document.querySelector('.bt-settings[role="dialog"]')
   assert.ok(settingsDialog, 'Settings dialog remains open')
   assert.notEqual(dom.window.document.activeElement, dom.window.document.body, 'focus must not drop to document.body')

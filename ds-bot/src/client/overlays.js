@@ -118,10 +118,9 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   }, [])
   const rnState = roster.releaseNotes
   const rnCurrent = typeof rnState?.current === 'string' ? rnState.current : null
-  // Keep sponsored release notes in About. Suppress the whole automatic
-  // dialog before claiming so the privacy notice never waits behind it.
+  // Manual-only notes must not block the privacy notice or trigger a claim.
   const rnPending = Array.isArray(rnState?.pending) && rnState.pending.length > 0
-    && !Object.values(getReleaseEntry(rnCurrent)?.notes ?? {}).some(note => note?.sponsor)
+    && !getReleaseEntry(rnCurrent)?.manualOnly
   // While SettingsShell holds the seat, it renders manual release notes (including in Classic
   // Agent mode where Overlays is unmounted). Overlays still owns post-upgrade auto-pop and
   // handles manual release notes whenever SettingsShell is not mounted.
@@ -300,8 +299,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       current: releaseNotesOpen.current ?? rnCurrent,
       notesUrl: releaseNotesOpen.notesUrl ?? updateNotesUrl,
       leaving: releaseNotesLeaving,
-      readOnly: Boolean(roster.readOnly),
-      actions,
       onClose: closeReleaseNotes,
     }), document.body)) : null)
 }
