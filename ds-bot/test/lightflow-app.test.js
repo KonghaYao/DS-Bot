@@ -546,8 +546,15 @@ test('the panel body is the daemon row, then the workflow and run dropdown rows'
   assert.match(markup, /class="bt-soft bt-soft-sm bt-lf-run"/)
   assert.match(markup, /aria-label="Run"/)
   assert.match(markup, /bt-lf-run"[^>]*>Run</)
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 3)
+  assert.match(markup, /aria-label="Run options"/)
+  assert.equal((markup.match(/disabled=""/g) ?? []).length, 4)
   // Nothing is picked yet, so there is no workflow or run brief.
   assert.doesNotMatch(markup, /bt-lf-brief/)
   assert.doesNotMatch(markup, /bt-lf-list|bt-lf-wf/)
+})
+
+test('runs sharing an id prefix have distinct labels in the picker and its menu', () => {
+  const runs = [{ id: '01a27ed9-321a-1234' }, { id: '01a27ed9-425b-5678' }]
+  assert.match(render(app.RunPicker, { runs, run: runs[0] }), />01a27ed9-321a</)
+  assert.match(render(app.RunOption, { runs, run: runs[1] }), />01a27ed9-425b</)
 })

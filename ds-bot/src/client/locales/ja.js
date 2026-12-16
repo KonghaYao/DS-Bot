@@ -11,6 +11,8 @@ export const JA = {
   "Installation log": "インストールログ",
   "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
   "Refresh the Lightflow panel and try again.": "Lightflow パネルを更新して、もう一度お試しください。",
+  "Run options": "実行オプション",
+  "Edit before running": "編集してから実行",
   "One-click install": "ワンクリックでインストール",
   "Set up Lightflow": "Lightflow を設定",
   "Start Lightflow": "Lightflow を起動",

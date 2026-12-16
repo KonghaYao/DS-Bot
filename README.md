@@ -149,7 +149,7 @@ DS Bot includes the panel and tools. The engine runs on the DSH host. For Mother
 
 1. Choose **One-click install** to download, verify and start the engine on the DSH host. The panel shows progress and a log if installation fails. Retry or ask the Bot for help. If already installed, choose **Start Lightflow**.
 2. Choose **Ask Bot to install** to send a request directly to the current chat. The request asks the Bot to verify and install [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) on the DSH host and check its status without running workflows. If the engine is already installed but stopped, choose **Ask Bot to start**.
-3. The panel checks automatically. You can also click **Refresh**. Choose **Try an example** and send the draft to create a workflow. Inspect its steps before clicking **Run** and sending the run request.
+3. The panel checks automatically. You can also click **Refresh**. Choose **Try an example** and send the draft to create a workflow. **Run** sends a request directly to the current chat, leaving the composer untouched. Choose **Run options → Edit before running** to add the request to your draft and edit it before sending. The panel follows live progress unless you select a historical run.
 
 Setup and example creation work without Herdr. The bundled `use-lightflow` skill uses Herdr for dispatch to terminal workers.
 

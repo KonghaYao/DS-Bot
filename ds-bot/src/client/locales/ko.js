@@ -11,6 +11,8 @@ export const KO = {
   "Installation log": "설치 로그",
   "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
   "Refresh the Lightflow panel and try again.": "Lightflow 패널을 새로 고친 후 다시 시도하세요.",
+  "Run options": "실행 옵션",
+  "Edit before running": "편집 후 실행",
   "One-click install": "원클릭 설치",
   "Set up Lightflow": "Lightflow 설정",
   "Start Lightflow": "Lightflow 시작",

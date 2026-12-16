@@ -11,6 +11,8 @@ export const DE = {
   "Installation log": "Installationsprotokoll",
   "Lightflow setup requires a local workspace request.": "Richte Lightflow im aktuellen Arbeitsbereich ein.",
   "Refresh the Lightflow panel and try again.": "Aktualisiere das Lightflow-Panel und versuche es erneut.",
+  "Run options": "Ausführungsoptionen",
+  "Edit before running": "Vor dem Start bearbeiten",
   "One-click install": "Mit einem Klick installieren",
   "Set up Lightflow": "Lightflow einrichten",
   "Start Lightflow": "Lightflow starten",

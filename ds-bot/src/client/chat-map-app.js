@@ -894,10 +894,11 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
       ? h('div', { className: 'bt-cmap-lf' },
           h(LightflowView, {
             key: activeSessionId,
-            onAskSetup: !readOnly && activeSessionId && typeof actions?.send === 'function'
+            onSend: !readOnly && activeSessionId && typeof actions?.send === 'function'
               ? text => actions.send(activeSessionId, text) : undefined,
             visible: visible && tab === 'lightflow',
-            onRun: readOnly ? undefined : (text, options = { keepPanel: true }) => insertDraft(text, options),
+            onDraft: readOnly || typeof actions?.draftInsert !== 'function' ? undefined
+              : (text, options = { keepPanel: true }) => insertDraft(text, options),
           }))
       : state.loading && !map
       ? h('div', { className: 'bt-cmap-skel', 'aria-busy': true },

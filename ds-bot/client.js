@@ -59,6 +59,8 @@ var init_zh = __esm({
       "Installation log": "安装日志",
       "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
       "Refresh the Lightflow panel and try again.": "Lightflow 面板已失效，请刷新后重试。",
+      "Run options": "运行选项",
+      "Edit before running": "编辑后运行",
       "One-click install": "一键安装",
       "Set up Lightflow": "配置 Lightflow",
       "Start Lightflow": "启动 Lightflow",
@@ -4308,6 +4310,8 @@ var init_ja = __esm({
       "Installation log": "インストールログ",
       "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
       "Refresh the Lightflow panel and try again.": "Lightflow パネルを更新して、もう一度お試しください。",
+      "Run options": "実行オプション",
+      "Edit before running": "編集してから実行",
       "One-click install": "ワンクリックでインストール",
       "Set up Lightflow": "Lightflow を設定",
       "Start Lightflow": "Lightflow を起動",
@@ -8990,6 +8994,8 @@ var init_ko = __esm({
       "Installation log": "설치 로그",
       "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
       "Refresh the Lightflow panel and try again.": "Lightflow 패널을 새로 고친 후 다시 시도하세요.",
+      "Run options": "실행 옵션",
+      "Edit before running": "편집 후 실행",
       "One-click install": "원클릭 설치",
       "Set up Lightflow": "Lightflow 설정",
       "Start Lightflow": "Lightflow 시작",
@@ -13717,6 +13723,8 @@ var init_es = __esm({
       "Installation log": "Registro de instalación",
       "Lightflow setup requires a local workspace request.": "Configura Lightflow desde el espacio de trabajo actual.",
       "Refresh the Lightflow panel and try again.": "Actualiza el panel de Lightflow e inténtalo de nuevo.",
+      "Run options": "Opciones de ejecución",
+      "Edit before running": "Editar antes de ejecutar",
       "One-click install": "Instalar con un clic",
       "Set up Lightflow": "Configurar Lightflow",
       "Start Lightflow": "Iniciar Lightflow",
@@ -18444,6 +18452,8 @@ var init_fr = __esm({
       "Installation log": "Journal d’installation",
       "Lightflow setup requires a local workspace request.": "Configurez Lightflow depuis votre espace de travail actuel.",
       "Refresh the Lightflow panel and try again.": "Actualisez le panneau Lightflow et réessayez.",
+      "Run options": "Options d’exécution",
+      "Edit before running": "Modifier avant exécution",
       "One-click install": "Installer en un clic",
       "Set up Lightflow": "Configurer Lightflow",
       "Start Lightflow": "Démarrer Lightflow",
@@ -23126,6 +23136,8 @@ var init_de = __esm({
       "Installation log": "Installationsprotokoll",
       "Lightflow setup requires a local workspace request.": "Richte Lightflow im aktuellen Arbeitsbereich ein.",
       "Refresh the Lightflow panel and try again.": "Aktualisiere das Lightflow-Panel und versuche es erneut.",
+      "Run options": "Ausführungsoptionen",
+      "Edit before running": "Vor dem Start bearbeiten",
       "One-click install": "Mit einem Klick installieren",
       "Set up Lightflow": "Lightflow einrichten",
       "Start Lightflow": "Lightflow starten",
@@ -100446,7 +100458,11 @@ var SIDE_APP_CSS = `
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-warn) 20%,transparent)}
 .bt-lf-refresh{flex:none}
-.bt-lf-run{margin-left:auto;flex:none}
+.bt-lf-run-actions{display:flex;align-items:center;margin-left:auto;flex:none;gap:1px}
+.bt-lf-run-actions .bt-lf-run{gap:6px;padding:0 10px 0 12px;border-radius:999px 0 0 999px}
+.bt-lf-run::before{content:'';width:8px;height:10px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
+.bt-lf-run-actions .bt-lf-run-menu{padding:0 8px 0 6px;border-radius:0 999px 999px 0}
+.bt-lf-run-error{color:var(--bt-danger);padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}
 .bt-lf-pick{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:32px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
@@ -107058,12 +107074,19 @@ function progressOfNodes(nodes) {
   const total = Object.values(counts2).reduce((sum, count) => sum + count, 0);
   return total === 0 ? null : { total, ...counts2 };
 }
-var shortIdOf = (id) => textOf2(id).slice(0, 8);
-function runLabelOf(run2, fallback = "") {
+function shortIdOf(id, runs = []) {
+  const value = textOf2(id);
+  let length = 8;
+  while (length < value.length && runs.some((row) => row.id !== value && textOf2(row.id).startsWith(value.slice(0, length)))) {
+    length += value[length] === "-" ? 5 : 4;
+  }
+  return value.slice(0, length);
+}
+function runLabelOf(run2, fallback = "", runs) {
   const description = oneLine(run2?.description);
   if (description !== "") return description;
   const inherited = oneLine(fallback);
-  return inherited !== "" ? inherited : shortIdOf(run2?.id);
+  return inherited !== "" ? inherited : shortIdOf(run2?.id, runs);
 }
 function clockOf(value) {
   const ms = createdOf(value);
@@ -107305,6 +107328,18 @@ async function readJson(url, signal) {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
+function needsGraphRefresh(summary, selection, graph) {
+  if (!graph || graph.run?.status === "running") return true;
+  if (selection.run !== null) return false;
+  const workflow = listOf(summary?.workflows).find((row) => row?.name === selection.workflow);
+  if (!workflow) return false;
+  if (workflow.latest_version != null && workflow.latest_version !== graph.workflow.latest_version) return true;
+  if (countOf(workflow.run_counts?.running) > 0) return true;
+  const runs = runListOf(summary, selection.workflow);
+  const latest = runs.find((run2) => run2.status === "running") ?? runs[0] ?? workflow.last_run;
+  if (!latest?.id) return !graph.run && runTotalOf(workflow.run_counts) > 0;
+  return latest.id !== graph.run?.id || latest.status && latest.status !== graph.run?.status;
+}
 var graphUrlOf = (selection) => {
   const params = new URLSearchParams({ workflow: selection.workflow });
   if (typeof selection.run === "string" && selection.run !== "") params.set("run", selection.run);
@@ -107392,10 +107427,10 @@ function WorkflowPicker({ workflows, current: current2, onPick }) {
     )
   );
 }
-function RunOption({ run: run2, workflow, selected, onPick }) {
+function RunOption({ run: run2, runs, workflow, selected, onPick }) {
   const description = oneLine(run2?.description);
   const inherited = oneLine(workflow?.description);
-  const label = runLabelOf(run2, inherited);
+  const label = runLabelOf(run2, inherited, runs);
   const named = description !== "" || inherited !== "";
   return (0, import_react133.createElement)(
     "button",
@@ -107416,7 +107451,7 @@ function RunOption({ run: run2, workflow, selected, onPick }) {
       (0, import_react133.createElement)("span", { className: "bt-lf-run-time" }, clockOf(run2.created_at)),
       selected ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-check", "aria-hidden": true }, (0, import_react133.createElement)(CheckIcon)) : null
     ),
-    named ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id)) : null
+    named ? (0, import_react133.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id, runs)) : null
   );
 }
 function RunPicker({ runs, run: run2, workflow, onPick }) {
@@ -107425,8 +107460,8 @@ function RunPicker({ runs, run: run2, workflow, onPick }) {
   const description = run2 === null ? "" : oneLine(run2.description);
   const inherited = oneLine(workflow?.description);
   const named = run2 !== null && (description !== "" || inherited !== "");
-  const label = run2 === null ? "" : runLabelOf(run2, inherited);
-  const hash = run2 === null ? "" : shortIdOf(run2.id);
+  const label = run2 === null ? "" : runLabelOf(run2, inherited, runs);
+  const hash = run2 === null ? "" : shortIdOf(run2.id, runs);
   const pick2 = (id) => {
     menu.close();
     menu.button.current?.focus?.({ preventScroll: true });
@@ -107465,6 +107500,7 @@ function RunPicker({ runs, run: run2, workflow, onPick }) {
       runs.map((item) => (0, import_react133.createElement)(RunOption, {
         key: item.id,
         run: item,
+        runs,
         workflow,
         selected: run2 !== null && item.id === run2.id,
         onPick: pick2
@@ -107750,19 +107786,54 @@ function Dag({ model, onOpen }) {
     )
   );
 }
+function RunMenu({ disabled, onEdit }) {
+  const menu = useAnchoredMenu(184);
+  const label = t("Run options");
+  return (0, import_react133.createElement)(
+    "div",
+    null,
+    (0, import_react133.createElement)("button", {
+      ref: menu.button,
+      type: "button",
+      className: "bt-soft bt-soft-sm bt-lf-run-menu",
+      disabled,
+      "aria-haspopup": "menu",
+      "aria-expanded": menu.isOpen,
+      "aria-label": label,
+      title: label,
+      onClick: () => {
+        if (menu.isOpen) menu.close();
+        else menu.open();
+      }
+    }, (0, import_react133.createElement)(ChevronDownIcon)),
+    menu.shownPlace === null ? null : (0, import_react133.createElement)(
+      PopoverMenu,
+      { menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label },
+      (0, import_react133.createElement)("button", {
+        type: "button",
+        role: "menuitem",
+        disabled,
+        onClick: () => {
+          menu.close();
+          onEdit();
+        }
+      }, (0, import_react133.createElement)(PencilIcon), t("Edit before running"))
+    )
+  );
+}
 function setupPrompt(summary) {
   if (summary.reason === "stopped") return t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.");
   const asset = lightflowAsset(summary.host);
   const prompt = t("Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.");
   return [prompt, asset?.url ?? LIGHTFLOW_RELEASE, asset ? "SHA-256: " + asset.sha : "SHA256SUMS"].join("\n");
 }
-function setupView(summary, error, onRun, refresh, install, requestError, ask, delivery) {
+function setupView(summary, error, onDraft, refresh, install, requestError, ask, delivery) {
   const missing = summary?.running === false && summary.reason === "missing";
   const stopped = summary?.running === false && summary.reason === "stopped";
   const ready = summary?.running === true && !error;
   const sending = delivery?.pending === true;
   const sent = delivery?.sent === true;
-  const direct = onRun && (summary?.canInstall || stopped);
+  const direct = onDraft && (summary?.canInstall || stopped);
   const job = summary?.setup;
   const failure = requestError || job?.error;
   const busy = job?.busy && !failure;
@@ -107804,14 +107875,14 @@ function setupView(summary, error, onRun, refresh, install, requestError, ask, d
           "button",
           { type: "button", className: "bt-soft", disabled: sending, onClick: install },
           failure ? t("Retry") : stopped ? t("Start Lightflow") : t("One-click install")
-        ) : draft && onRun ? (0, import_react133.createElement)(
+        ) : draft && onDraft ? (0, import_react133.createElement)(
           "button",
-          { type: "button", className: "bt-soft", onClick: () => onRun(draft, { keepPanel: false }) },
+          { type: "button", className: "bt-soft", onClick: () => onDraft(draft, { keepPanel: false }) },
           t("Try an example")
         ) : null,
         (0, import_react133.createElement)("button", { type: "button", className: "bt-soft", disabled: sending, onClick: refresh }, t("Refresh"))
       ),
-      draft && onRun ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
+      draft && onDraft ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
       !busy && (missing || stopped) && ask ? (0, import_react133.createElement)(
         "div",
         { className: "bt-lf-assist" },
@@ -107827,7 +107898,7 @@ function setupView(summary, error, onRun, refresh, install, requestError, ask, d
     )
   );
 }
-function LightflowView({ visible = true, onRun, onAskSetup }) {
+function LightflowView({ visible = true, onDraft, onSend }) {
   const [summary, setSummary] = (0, import_react133.useState)(null);
   const [summaryError, setSummaryError] = (0, import_react133.useState)(null);
   const [requestError, setRequestError] = (0, import_react133.useState)(null);
@@ -107836,11 +107907,11 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
   const [delivery, setDelivery] = (0, import_react133.useState)(null);
   const sending = (0, import_react133.useRef)(false);
   const ask = async () => {
-    if (sending.current || submitting || installing || !onAskSetup) return;
+    if (sending.current || submitting || installing || !onSend) return;
     sending.current = true;
     setDelivery({ pending: true });
     try {
-      await onAskSetup(setupPrompt(summary));
+      await onSend(setupPrompt(summary));
       setDelivery({ sent: true });
     } catch (error) {
       setDelivery({ error: messageOf(error) });
@@ -107865,10 +107936,20 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
     }
   };
   const [selection, setSelection] = (0, import_react133.useState)({ workflow: null, run: null });
+  const [runDelivery, setRunDelivery] = (0, import_react133.useState)(null);
+  const runLocked = (0, import_react133.useRef)(false);
+  (0, import_react133.useEffect)(() => {
+    if (!runDelivery?.sent) return void 0;
+    const timer3 = setTimeout(() => {
+      runLocked.current = false;
+      setRunDelivery(null);
+    }, 2e3);
+    return () => clearTimeout(timer3);
+  }, [runDelivery]);
   const [graph, setGraph] = (0, import_react133.useState)(null);
   const [graphError, setGraphError] = (0, import_react133.useState)(null);
   const [reload, setReload] = (0, import_react133.useState)(0);
-  const [graphTick, setGraphTick] = (0, import_react133.useState)(0);
+  const pollGraph = (0, import_react133.useRef)(null);
   const [detailId, setDetailId] = (0, import_react133.useState)(null);
   const picked = (0, import_react133.useRef)(false);
   const userPicked = (0, import_react133.useRef)(false);
@@ -107876,12 +107957,16 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
     if (!visible) return void 0;
     const controller = new AbortController();
     let live = true;
+    let pending = false;
     const load = () => {
+      if (pending) return;
+      pending = true;
       void readJson(SUMMARY_ROUTE, controller.signal).then(
         (body) => {
           if (!live) return;
           const next = body?.running === false || body?.running === true && Array.isArray(body.workflows) ? body : null;
           setSummary(next);
+          if (next?.running) pollGraph.current?.(next);
           setSummaryError(next?.running === true && !next.error ? null : messageOf(next?.error ?? t("Offline")));
         },
         (error) => {
@@ -107889,7 +107974,9 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
           setSummary(null);
           setSummaryError(messageOf(error));
         }
-      );
+      ).finally(() => {
+        pending = false;
+      });
     };
     load();
     const timer3 = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS);
@@ -107916,45 +108003,46 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
     if (!visible || selection.workflow === null) return void 0;
     const controller = new AbortController();
     let live = true;
+    let pending = false;
+    let latest = null;
     setGraphError(null);
-    const load = () => {
-      void readJson(graphUrlOf(selection), controller.signal).then(
-        (body) => {
-          if (!live) return;
-          if (body === null || typeof body !== "object" || body.workflow === null || body.workflow === void 0) {
-            setGraphError(typeof body?.error === "string" && body.error !== "" ? body.error : "no workflow");
-            return;
-          }
-          setGraph(body);
-          setGraphError(null);
-        },
-        (error) => {
-          if (!live || error?.name === "AbortError") return;
-          setGraphError(messageOf(error));
-        }
-      );
+    const load = async () => {
+      if (pending) return;
+      pending = true;
+      try {
+        const body = await readJson(graphUrlOf(selection), controller.signal);
+        if (!live) return;
+        if (!body?.workflow) throw new Error(textOf2(body?.error) || "no workflow");
+        latest = body;
+        setGraph(body);
+        setGraphError(null);
+      } catch (error) {
+        if (!live || error?.name === "AbortError") return;
+        latest = null;
+        setGraphError(messageOf(error));
+      } finally {
+        pending = false;
+      }
     };
-    load();
+    pollGraph.current = (snapshot) => {
+      if (needsGraphRefresh(snapshot, selection, latest)) void load();
+    };
+    void load();
     return () => {
       live = false;
+      pollGraph.current = null;
       controller.abort();
     };
-  }, [visible, selection.workflow, selection.run, reload, graphTick]);
-  const running = textOf2(graph?.run?.status) === "running";
-  (0, import_react133.useEffect)(() => {
-    if (!visible || !running) return void 0;
-    const timer3 = setInterval(() => setGraphTick((tick) => tick + 1), LIGHTFLOW_POLL_MS);
-    return () => clearInterval(timer3);
-  }, [visible, running]);
+  }, [visible, selection.workflow, selection.run, reload]);
   const model = (0, import_react133.useMemo)(() => graph === null ? null : dagModelOf(graph), [graph]);
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null;
   if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
     const view = submitting ? { ...summary, setup: { busy: true } } : summary;
-    return setupView(view, summaryError, onRun, () => {
+    return setupView(view, summaryError, onDraft, () => {
       setDelivery(null);
       setRequestError(null);
       setReload((value) => value + 1);
-    }, install, requestError, onAskSetup ? ask : null, delivery);
+    }, install, requestError, onSend ? ask : null, delivery);
   }
   const runningCount = countOf(summary?.counts?.running);
   const totalRuns = countOf(summary?.counts?.runs);
@@ -107979,9 +108067,20 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
   const briefRun = shownModel?.run ?? selectedRun;
   const briefProgress = progressOf(briefRun?.progress) ?? (shownModel === null ? null : progressOfNodes(shownModel.nodes));
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find((node) => node.id === detailId) ?? null;
-  const runWorkflow = () => {
-    const text = currentWorkflow === null ? "" : runPromptOf(currentWorkflow);
-    if (text !== "" && typeof onRun === "function") onRun(text);
+  const runPrompt = currentWorkflow === null ? "" : runPromptOf(currentWorkflow);
+  const runBusy = Boolean(runDelivery?.pending || runDelivery?.sent);
+  const runWorkflow = async () => {
+    if (!runPrompt || !onSend || runLocked.current) return;
+    runLocked.current = true;
+    setRunDelivery({ pending: true });
+    try {
+      await onSend(runPrompt);
+      setSelection((current2) => current2 === selection && current2.run !== null ? { workflow: current2.workflow, run: null } : current2);
+      setRunDelivery({ sent: true });
+    } catch (error) {
+      runLocked.current = false;
+      setRunDelivery({ error: messageOf(error) });
+    }
   };
   return (0, import_react133.createElement)(
     "div",
@@ -107995,13 +108094,22 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
         (0, import_react133.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
         status === "" ? null : (0, import_react133.createElement)("span", null, status)
       ),
-      (0, import_react133.createElement)("button", {
-        type: "button",
-        className: "bt-soft bt-soft-sm bt-lf-run",
-        "aria-label": t("Run"),
-        disabled: currentWorkflow === null || typeof onRun !== "function",
-        onClick: runWorkflow
-      }, t("Run")),
+      (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-run-actions" },
+        (0, import_react133.createElement)("button", {
+          type: "button",
+          className: "bt-soft bt-soft-sm bt-lf-run",
+          "aria-label": t("Run"),
+          "aria-live": "polite",
+          disabled: !runPrompt || !onSend || runBusy,
+          onClick: runWorkflow
+        }, runDelivery?.pending ? t("Sending…") : runDelivery?.sent ? t("Sent") : t("Run")),
+        (0, import_react133.createElement)(RunMenu, {
+          disabled: !runPrompt || !onDraft || runBusy,
+          onEdit: () => onDraft(runPrompt)
+        })
+      ),
       (0, import_react133.createElement)("button", {
         type: "button",
         className: "bt-icon-btn bt-lf-refresh",
@@ -108010,6 +108118,7 @@ function LightflowView({ visible = true, onRun, onAskSetup }) {
         onClick: () => setReload((value) => value + 1)
       }, (0, import_react133.createElement)(RefreshIcon))
     ),
+    runDelivery?.error ? (0, import_react133.createElement)("div", { className: "bt-lf-run-error", role: "alert" }, runDelivery.error) : null,
     (0, import_react133.createElement)(
       "div",
       { className: "bt-lf-pickers" },
@@ -110216,9 +110325,9 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
       { className: "bt-cmap-lf" },
       (0, import_react134.createElement)(LightflowView, {
         key: activeSessionId,
-        onAskSetup: !readOnly && activeSessionId && typeof actions?.send === "function" ? (text) => actions.send(activeSessionId, text) : void 0,
+        onSend: !readOnly && activeSessionId && typeof actions?.send === "function" ? (text) => actions.send(activeSessionId, text) : void 0,
         visible: visible && tab === "lightflow",
-        onRun: readOnly ? void 0 : (text, options = { keepPanel: true }) => insertDraft(text, options)
+        onDraft: readOnly || typeof actions?.draftInsert !== "function" ? void 0 : (text, options = { keepPanel: true }) => insertDraft(text, options)
       })
     ) : state.loading && !map ? (0, import_react134.createElement)(
       "div",

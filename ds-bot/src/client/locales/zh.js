@@ -11,6 +11,8 @@ export const ZH = {
   "Installation log": "安装日志",
   "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
   "Refresh the Lightflow panel and try again.": "Lightflow 面板已失效，请刷新后重试。",
+  "Run options": "运行选项",
+  "Edit before running": "编辑后运行",
   "One-click install": "一键安装",
   "Set up Lightflow": "配置 Lightflow",
   "Start Lightflow": "启动 Lightflow",
