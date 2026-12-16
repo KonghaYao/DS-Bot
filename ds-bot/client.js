@@ -45684,6 +45684,10 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 @keyframes bt-fade-out{from{opacity:1}to{opacity:0}}
 [data-bt-composer]{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:0!important;min-height:44px!important;border-radius:22px!important;padding:7.5px!important;box-sizing:border-box;background:var(--bt-glass-bg)!important;border:.5px solid var(--bt-glass-rim)!important;box-shadow:var(--bt-glass-shadow),0 0 0 1px rgba(228,228,228,.04)!important;transition:border-color .15s ease,background-color .15s ease,${spring(SPRING_SHAPE, "border-radius")}!important}
 [data-bt-composer]:hover,[data-bt-composer]:focus-within{border-color:var(--bt-line-2)!important}
+/* DSH inserts drafts with literal trailing newlines. A CSS-only word joiner
+   gives the final empty line its height before the first IME keystroke.
+   Leave Lexical's managed BRs and non-text chips alone. */
+[data-bt-composer] [data-bt-composer-input]>p:last-child>[data-lexical-text]:last-child::after{content:"\\2060"}
 /* Embedded phone browsers may report zero safe-area insets even when the screen
    corners clip content. Keep a minimum gutter as well as honoring larger insets. */
 @media (max-width:${DSH_NARROW - 1}px) and (pointer:coarse){
