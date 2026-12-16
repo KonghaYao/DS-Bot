@@ -106,7 +106,6 @@ import { DSH_PASTE_CSS, PasteGuard } from './paste-card-dsh.js'
 import { OPENING_CSS, bindOpeningWait } from './opening.js'
 import { noticeApprovals } from './approval-notices.js'
 import { listedOpener } from './open-listed.js'
-import { installTitle } from './branding.js'
 import { pollDelay } from './polling.js'
 import { installMotionRest } from './motion-rest.js'
 import { agentSessionToReuse, singleFlight } from './agent-new.js'
@@ -121,7 +120,6 @@ const WINDOWS = globalThis.navigator?.userAgentData?.platform === 'Windows' || S
 const SuppressTakeover = () => h('span', { 'data-bt-suppress-takeover': '', hidden: true })
 
 export function apply(ctx) {
-  ctx.effect(() => installTitle(document), 'ds-bot: window title')
   // Install synchronously when `locale` is already active so cold-start `state` pulls
   // and desktop tray labels use the user's language on the first tick, while the child
   // `ctx.inject(['locale'], ...)` fiber handles late arrival and reloads.

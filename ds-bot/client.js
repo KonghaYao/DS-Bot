@@ -113747,18 +113747,6 @@ function listedOpener({ list, open, refresh, current: current2, begin, done, fai
   };
 }
 
-// src/client/branding.js
-function installTitle(document2, Observer = globalThis.MutationObserver) {
-  const update = () => {
-    if (document2.title !== "DS Bot") document2.title = "DS Bot";
-  };
-  update();
-  const title = document2.head?.querySelector("title") ?? null;
-  const observer2 = new Observer(update);
-  if (title !== null) observer2.observe(title, { childList: true, characterData: true, subtree: true });
-  return () => observer2.disconnect();
-}
-
 // src/client/agent-new.js
 function agentSessionToReuse(list, latest, pending) {
   if (pending !== void 0 && list.byId[pending] === void 0) return pending;
@@ -114308,7 +114296,6 @@ var inject = ["sessions", "uiWorkspace", "uiConversation", "uiSession", "slots",
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || String(globalThis.navigator?.platform ?? "").startsWith("Win");
 var SuppressTakeover = () => (0, import_react142.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });
 function apply(ctx) {
-  ctx.effect(() => installTitle(document), "ds-bot: window title");
   ctx.effect(() => {
     const initialLocale = ctx.get("locale");
     let offInitial = initialLocale ? installLocale(initialLocale) : null;

@@ -940,6 +940,28 @@ test('regression guard: removing uiSession from built client.js inject must fail
   }
 })
 
+test('the built client leaves the initial and subsequent workbench titles to the host', async (t) => {
+  const domEnv = installDomGlobals(t)
+  const { document, window } = domEnv
+  const host = await createStrictClientHost(t)
+  try {
+    const built = loadBuiltClientBundle(window)
+    const fiber = await host.root.plugin({ name: 'ds-bot', inject: built.inject, apply: built.apply })
+    assert.deepEqual(host.calls.fiberErrors, [])
+    assert.equal(document.title, 'DSH')
+
+    // Reasserting a fixed title here would loop with the host's own title observer.
+    document.title = 'Session — Mothership(Test@Cloud)'
+    await delay(0)
+    assert.equal(document.title, 'Session — Mothership(Test@Cloud)')
+    await fiber.dispose()
+    assert.equal(document.title, 'Session — Mothership(Test@Cloud)')
+  } finally {
+    await host.root.fiber.dispose()
+    domEnv.dispose()
+  }
+})
+
 test('built client.js mounts cleanly on strict split-service DSH host (#2383/#2384), exercises all slots and renders key UI', async (t) => {
   const domEnv = installDomGlobals(t)
   const { window, document } = domEnv

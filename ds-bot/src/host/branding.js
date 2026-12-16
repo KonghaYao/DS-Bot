@@ -21,7 +21,6 @@ const MANIFEST = JSON.stringify({
 // DSH below a path prefix then resolves the same routes without configuration.
 export function brandHtml(html) {
   return html
-    .replace('<title>DeepSeek Harness</title>', '<title>DS Bot</title>')
     .replace('content="DSH"', 'content="DS Bot"')
     .replace('href="./manifest.webmanifest"', 'href="./ds-bot/manifest.webmanifest"')
     .replace('href="./apple-touch-icon.png"', 'href="./ds-bot/apple-touch-icon.png"')

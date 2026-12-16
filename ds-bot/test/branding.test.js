@@ -1,65 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { brandHtml, install } from '../src/host/branding.js'
-import { installTitle } from '../src/client/branding.js'
 
-test('the browser title stays DS Bot after the host script updates it', () => {
-  let callback
-  let disconnected = false
-  class Observer {
-    constructor(fn) { callback = fn }
-    observe() {}
-    disconnect() { disconnected = true }
-  }
-  const document = { title: 'DeepSeek Harness', head: { querySelector: () => ({}) } }
-  const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'DS Bot')
-  document.title = 'DeepSeek Harness'
-  callback()
-  assert.equal(document.title, 'DS Bot')
-  dispose()
-  assert.equal(disconnected, true)
-})
-
-test('a document without a title element still gets the DS Bot title', () => {
-  class Observer {
-    observe() { assert.fail('nothing to observe') }
-    disconnect() {}
-  }
-  const document = { title: 'DeepSeek Harness', head: { querySelector: () => null } }
-  const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'DS Bot')
-  assert.doesNotThrow(dispose)
-})
-
-test('a title element created by setting document.title is observed', () => {
-  let observed = null
-  let callback
-  class Observer {
-    constructor(fn) { callback = fn }
-    observe(target) { observed = target }
-    disconnect() {}
-  }
-  let currentTitle = ''
-  let titleElement = null
-  const document = {
-    get title() { return currentTitle },
-    set title(value) {
-      currentTitle = value
-      titleElement ??= { tagName: 'TITLE' }
-    },
-    head: { querySelector: () => titleElement },
-  }
-  const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'DS Bot')
-  assert.equal(observed, titleElement)
-  document.title = 'DeepSeek Harness'
-  callback()
-  assert.equal(document.title, 'DS Bot')
-  dispose()
-})
-
-test('the Web index and install metadata use DS Bot branding', () => {
+test('the Web index keeps the host title and brands the install metadata', () => {
   const html = brandHtml(`<!doctype html><head>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -68,12 +11,12 @@ test('the Web index and install metadata use DS Bot branding', () => {
     <link rel="icon" href="./favicon.svg" media="(prefers-color-scheme: light)" />
     <title>DeepSeek Harness</title>
   </head>`)
-  assert.match(html, /<title>DS Bot<\/title>/)
+  assert.match(html, /<title>DeepSeek Harness<\/title>/)
   assert.match(html, /content="DS Bot"/)
   assert.match(html, /href="\.\/ds-bot\/manifest\.webmanifest"/)
   assert.match(html, /href="\.\/ds-bot\/apple-touch-icon\.png"/)
   assert.equal(html.match(/href="\.\/ds-bot\/icon\.svg"/g)?.length, 2)
-  assert.doesNotMatch(html, /DeepSeek Harness|content="DSH"/)
+  assert.doesNotMatch(html, /content="DSH"/)
 })
 
 test('the PWA routes serve a scoped manifest and original DS Bot icons', () => {
