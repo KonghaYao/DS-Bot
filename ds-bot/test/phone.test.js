@@ -291,6 +291,10 @@ test('the host enforces a default-deny browser allowlist across every channel ro
   assert.equal(remoteAccessError({ deviceId: 'x', kind: 'phone' }, 'local-agent-quota').code, 'bot/refused')
   assert.equal(remoteAccessError({ deviceId: 'x', kind: 'browser' }, 'local-agent-quota').code, 'bot/refused')
   assert.equal(COMPUTER_ONLY_ENDPOINTS.has('local-agent-quota'), true)
+  assert.equal(COMPUTER_ONLY_ENDPOINTS.has('lightflow-install'), true)
+  for (const kind of ['phone', 'browser']) {
+    assert.equal(remoteAccessError({ deviceId: 'x', kind }, 'lightflow-install').code, 'bot/refused')
+  }
   assert.equal(remoteAccessError({ deviceId: 'x', kind: 'phone' }, 'folder-pick').message, 'Folders are chosen in a window on the computer')
   assert.equal(remoteAccessError({ deviceId: 'x', kind: 'phone' }, 'computer-open-settings').code, 'bot/refused')
   assert.equal(remoteAccessError({ deviceId: 'x', kind: 'phone' }, 'computer-shot').code, 'bot/refused')
