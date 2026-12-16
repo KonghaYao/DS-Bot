@@ -147,7 +147,7 @@ In a Bot conversation, click the branch icon at the top and open **Thread map â†
 
 DS Bot includes the panel and tools. The engine runs on the DSH host. For Mothership, install it inside the cloud workspace.
 
-1. Choose **Ask Bot to set up**, review the draft in chat and send it. If the engine is already installed but stopped, choose **Ask Bot to start** and send the draft.
+1. Choose **One-click install** to download, verify and start the engine on the DSH host. The panel shows progress and a log if installation fails. Retry or follow the manual steps below. If already installed, choose **Start Lightflow**.
 2. For manual setup, expand **Manual setup**, copy the install command and review it in the DSH terminal before running it. The command downloads [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) for the DSH host (Linux x64, Linux ARM64 or Apple silicon Mac), verifies SHA-256, installs it to `~/.local/bin/lightflow` and starts the service. It requires neither mise nor sudo. If you lack terminal access, ask the workspace administrator.
 3. The panel checks automatically. You can also click **Refresh**. Choose **Try an example** and send the draft to create a workflow. Inspect its steps before clicking **Run** and sending the run request.
 

@@ -330,6 +330,9 @@ export const SIDE_APP_CSS = `
 .bt-lf-symbol{display:inline-flex;padding:10px;background:var(--bt-hover);color:var(--bt-accent);border-radius:12px}
 .bt-lf-symbol svg{width:22px;height:22px}
 .bt-lf-setup strong{display:block;margin:12px 0 6px;color:var(--bt-ink);font-size:17px;font-weight:600}
+.bt-lf-progress-info,.bt-lf-log{margin-top:16px;color:var(--bt-ink)}
+.bt-lf-progress-info progress{display:block;width:100%;height:8px;margin-top:10px;accent-color:var(--bt-accent)}
+.bt-lf-log code{color:var(--bt-danger);user-select:text}
 .bt-lf-intro{margin-bottom:10px}
 .bt-lf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}

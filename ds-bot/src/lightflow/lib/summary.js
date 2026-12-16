@@ -16,6 +16,7 @@ const LIST_TIMEOUT_MS = 10_000;
 const DEFAULT_PORT = 8787;
 /** Per-client cached computation: the value and the instant it stops being authoritative. */
 const caches = new WeakMap();
+export function resetSummary(client) { caches.delete(client); }
 /**
  * Read the daemon's global state.
  *

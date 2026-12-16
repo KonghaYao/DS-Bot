@@ -7,9 +7,16 @@ const assets = {
   'darwin-arm64': ['aarch64-apple-darwin', '5a5b12d3dca6fd23ba6a219264f0359e3fb3e8da81db4a16edaec138ca5051ff'],
 }
 
-export function lightflowInstallCommand(host) {
+export function lightflowAsset(host) {
   if (typeof host !== 'string' || !Object.hasOwn(assets, host)) return null
   const [target, sha] = assets[host]
+  return { url: `https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-${target}.tar.gz`, sha }
+}
+
+export function lightflowInstallCommand(host) {
+  const asset = lightflowAsset(host)
+  if (!asset) return null
+  const { url, sha } = asset
   const check = host === 'darwin-arm64' ? 'shasum -a 256' : 'sha256sum'
   return [
     '(',
@@ -18,7 +25,7 @@ export function lightflowInstallCommand(host) {
     "trap 'rm -rf \"$tmp\"' EXIT",
     'bin="$HOME/.local/bin/lightflow"',
     'if [ -e "$bin" ] || [ -L "$bin" ]; then echo "$bin already exists" >&2; exit 1; fi',
-    `curl -fsSL -o "$tmp/lightflow.tar.gz" https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-${target}.tar.gz`,
+    `curl -fsSL -o "$tmp/lightflow.tar.gz" ${url}`,
     `echo "${sha}  $tmp/lightflow.tar.gz" | ${check} -c -`,
     'tar -xzf "$tmp/lightflow.tar.gz" -C "$tmp" lightflow',
     'mkdir -p "$HOME/.local/bin"',

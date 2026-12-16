@@ -7,6 +7,7 @@ import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, RefreshI
 import { Collapse, PopoverMenu, useAnchoredMenu } from './ui/popover.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { t } from './i18n.js'
+import { call } from './api.js'
 import { writeClipboard } from './dsh-primitives.js'
 import { LIGHTFLOW_RELEASE, lightflowInstallCommand } from '../shared/lightflow-release.js'
 
@@ -848,14 +849,26 @@ function InstallCommand({ command }) {
 
 // The panel only probes status. Setup and example actions use the same editable
 // composer draft as Run, so opening the tab never starts or installs anything.
-function setupView(summary, error, onRun, refresh) {
+function setupView(summary, error, onRun, refresh, install, requestError) {
   const missing = summary?.running === false && summary.reason === 'missing'
   const stopped = summary?.running === false && summary.reason === 'stopped'
   const ready = summary?.running === true && !error
   const command = missing ? lightflowInstallCommand(summary.host) : null
-  const title = missing ? t('Set up Lightflow') : stopped ? t('Start Lightflow')
+  const direct = onRun && (summary?.canInstall || stopped)
+  const job = summary?.setup
+  const failure = requestError || job?.error
+  const busy = job?.busy && !failure
+  const steps = {
+    download: t('Download Lightflow'),
+    verify: t('Verify SHA-256'),
+    install: t('Install Lightflow'),
+    start: t('Start Lightflow'),
+  }
+  const title = failure ? t('Lightflow setup failed') : busy ? stopped ? t('Start Lightflow') : t('Installing…') : missing ? t('Set up Lightflow') : stopped ? t('Start Lightflow')
     : ready ? t('Create your first workflow') : t('Could not load Lightflow')
-  const note = missing ? t('DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.')
+  const note = failure ? t('Check the log below. Retry or use manual setup.')
+    : missing && (busy || direct) ? t('Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.')
+    : missing ? t('DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.')
     : stopped ? t('The engine is installed. Listing workflows starts it without running any tasks.')
       : ready ? t('Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.')
         : t('Check the DSH connection and the Lightflow service, then refresh.')
@@ -866,14 +879,22 @@ function setupView(summary, error, onRun, refresh) {
     h('div', { className: 'bt-lf-setup' },
       h('span', { className: 'bt-lf-symbol', 'aria-hidden': true }, h(ThreadMapIcon)),
       h('strong', { role: 'status' }, title),
-      missing ? h('div', { className: 'bt-lf-intro' }, t('Plan tasks in steps and track each step as it runs.')) : null,
+      missing && !busy && !failure ? h('div', { className: 'bt-lf-intro' }, t('Plan tasks in steps and track each step as it runs.')) : null,
       h('div', null, note),
-      h('div', { className: 'bt-lf-actions' },
-        draft && onRun ? h('button', { type: 'button', className: 'bt-soft', onClick: () => onRun(draft, { keepPanel: false }) },
+      busy ? h('div', { className: 'bt-lf-progress-info', role: 'status' },
+        h('span', null, steps[job.step] ?? t('Installing…'), job.percent != null ? ` · ${job.percent}%` : ''),
+        h('progress', { max: 100, value: job.percent ?? undefined, 'aria-label': steps[job.step] ?? t('Installing…') })) : null,
+      failure ? h('div', { className: 'bt-lf-log', role: 'alert' },
+        t('Installation log'),
+        h('code', { tabIndex: 0 }, [...(job?.log ?? []).map(step => (step === job.step ? '✗ ' : '✓ ') + steps[step]), failure].join('\n'))) : null,
+      busy ? null : h('div', { className: 'bt-lf-actions' },
+        direct ? h('button', { type: 'button', className: 'bt-soft', onClick: install },
+          failure ? t('Retry') : stopped ? t('Start Lightflow') : t('One-click install'))
+        : draft && onRun ? h('button', { type: 'button', className: 'bt-soft', onClick: () => onRun(draft, { keepPanel: false }) },
           missing ? t('Ask Bot to set up') : stopped ? t('Ask Bot to start') : t('Try an example')) : null,
         h('button', { type: 'button', className: 'bt-soft', onClick: refresh }, t('Refresh'))),
-      draft && onRun ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
-      missing || stopped ? h('details', null,
+      !busy && !direct && draft && onRun ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
+      !busy && (missing || stopped) ? h('details', { open: failure ? true : undefined },
         h('summary', null, t('Manual setup')),
         missing ? h('div', null,
           command ? h('div', null,
@@ -894,6 +915,23 @@ function setupView(summary, error, onRun, refresh) {
 export function LightflowView({ visible = true, onRun }) {
   const [summary, setSummary] = useState(null)
   const [summaryError, setSummaryError] = useState(null)
+  const [requestError, setRequestError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const installing = Boolean(summary?.setup?.busy)
+  const install = async () => {
+    if (submitting || installing) return
+    setRequestError(null)
+    setSubmitting(true)
+    try {
+      const setup = await call('lightflow-install', {})
+      setSummary(previous => ({ ...previous, setup }))
+      setReload(value => value + 1)
+    } catch (error) {
+      setRequestError(messageOf(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
   const [selection, setSelection] = useState({ workflow: null, run: null })
   const [graph, setGraph] = useState(null)
   const [graphError, setGraphError] = useState(null)
@@ -924,13 +962,13 @@ export function LightflowView({ visible = true, onRun }) {
       )
     }
     load()
-    const timer = setInterval(load, LIGHTFLOW_POLL_MS)
+    const timer = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS)
     return () => {
       live = false
       controller.abort()
       clearInterval(timer)
     }
-  }, [visible, reload])
+  }, [visible, reload, installing])
 
   const workflows = workflowListOf(summary)
   const runs = runListOf(summary, selection.workflow)
@@ -991,7 +1029,11 @@ export function LightflowView({ visible = true, onRun }) {
   const model = useMemo(() => (graph === null ? null : dagModelOf(graph)), [graph])
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null
   if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
-    return setupView(summary, summaryError, onRun, () => setReload(value => value + 1))
+    const view = submitting ? { ...summary, setup: { busy: true } } : summary
+    return setupView(view, summaryError, onRun, () => {
+      setRequestError(null)
+      setReload(value => value + 1)
+    }, install, requestError)
   }
   const runningCount = countOf(summary?.counts?.running)
   const totalRuns = countOf(summary?.counts?.runs)

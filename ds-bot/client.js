@@ -50,6 +50,14 @@ var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
       "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",
+      "Download Lightflow": "下载 Lightflow",
+      "Verify SHA-256": "校验 SHA-256",
+      "Install Lightflow": "安装 Lightflow",
+      "Lightflow setup failed": "Lightflow 配置失败",
+      "Check the log below. Retry or use manual setup.": "请查看下方日志。你可以重试，或按下方步骤手动配置。",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "将在运行 DSH 的主机上为当前用户安装并启动 Lightflow 0.5.0，安装目录为 ~/.local/bin。",
+      "Installation log": "安装日志",
+      "One-click install": "一键安装",
       "Set up Lightflow": "配置 Lightflow",
       "Start Lightflow": "启动 Lightflow",
       "Create your first workflow": "创建第一个工作流",
@@ -4290,6 +4298,14 @@ var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
       "Plan tasks in steps and track each step as it runs.": "タスクをステップに分け、それぞれの進捗を確認できます。",
+      "Download Lightflow": "Lightflow をダウンロード",
+      "Verify SHA-256": "SHA-256 を検証",
+      "Install Lightflow": "Lightflow をインストール",
+      "Lightflow setup failed": "Lightflow の設定に失敗しました",
+      "Check the log below. Retry or use manual setup.": "ログを確認し、再試行するか手動で設定してください。",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH ホストの ~/.local/bin に Lightflow 0.5.0 をインストールし、現在のユーザーで起動します。",
+      "Installation log": "インストールログ",
+      "One-click install": "ワンクリックでインストール",
       "Set up Lightflow": "Lightflow を設定",
       "Start Lightflow": "Lightflow を起動",
       "Create your first workflow": "最初のワークフローを作成",
@@ -8963,6 +8979,14 @@ var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
       "Plan tasks in steps and track each step as it runs.": "작업을 단계별로 나누고 각 단계의 진행 상황을 확인하세요.",
+      "Download Lightflow": "Lightflow 다운로드",
+      "Verify SHA-256": "SHA-256 검증",
+      "Install Lightflow": "Lightflow 설치",
+      "Lightflow setup failed": "Lightflow 설정 실패",
+      "Check the log below. Retry or use manual setup.": "로그를 확인한 후 다시 시도하거나 수동으로 설정하세요.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH 호스트의 ~/.local/bin에 Lightflow 0.5.0을 설치하고 현재 사용자로 시작합니다.",
+      "Installation log": "설치 로그",
+      "One-click install": "원클릭 설치",
       "Set up Lightflow": "Lightflow 설정",
       "Start Lightflow": "Lightflow 시작",
       "Create your first workflow": "첫 워크플로 만들기",
@@ -13681,6 +13705,14 @@ var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
       "Plan tasks in steps and track each step as it runs.": "Divide las tareas en pasos y sigue su progreso.",
+      "Download Lightflow": "Descargar Lightflow",
+      "Verify SHA-256": "Verificar SHA-256",
+      "Install Lightflow": "Instalar Lightflow",
+      "Lightflow setup failed": "Error al configurar Lightflow",
+      "Check the log below. Retry or use manual setup.": "Consulta el registro. Vuelve a intentarlo o usa la configuración manual.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Se instalará Lightflow 0.5.0 en ~/.local/bin del servidor DSH y se iniciará para el usuario actual.",
+      "Installation log": "Registro de instalación",
+      "One-click install": "Instalar con un clic",
       "Set up Lightflow": "Configurar Lightflow",
       "Start Lightflow": "Iniciar Lightflow",
       "Create your first workflow": "Crea tu primer flujo de trabajo",
@@ -18399,6 +18431,14 @@ var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
       "Plan tasks in steps and track each step as it runs.": "Découpez vos tâches en étapes et suivez leur progression.",
+      "Download Lightflow": "Télécharger Lightflow",
+      "Verify SHA-256": "Vérifier le SHA-256",
+      "Install Lightflow": "Installer Lightflow",
+      "Lightflow setup failed": "Échec de la configuration de Lightflow",
+      "Check the log below. Retry or use manual setup.": "Consultez le journal. Réessayez ou configurez manuellement.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 sera installé dans ~/.local/bin sur le serveur DSH et démarré pour l’utilisateur actuel.",
+      "Installation log": "Journal d’installation",
+      "One-click install": "Installer en un clic",
       "Set up Lightflow": "Configurer Lightflow",
       "Start Lightflow": "Démarrer Lightflow",
       "Create your first workflow": "Créer votre premier workflow",
@@ -23072,6 +23112,14 @@ var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
       "Plan tasks in steps and track each step as it runs.": "Teile Aufgaben in Schritte auf und verfolge deren Fortschritt.",
+      "Download Lightflow": "Lightflow herunterladen",
+      "Verify SHA-256": "SHA-256 prüfen",
+      "Install Lightflow": "Lightflow installieren",
+      "Lightflow setup failed": "Einrichtung von Lightflow fehlgeschlagen",
+      "Check the log below. Retry or use manual setup.": "Prüfe das Protokoll. Versuche es erneut oder richte Lightflow manuell ein.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 wird auf dem DSH-Host in ~/.local/bin installiert und für den aktuellen Benutzer gestartet.",
+      "Installation log": "Installationsprotokoll",
+      "One-click install": "Mit einem Klick installieren",
       "Set up Lightflow": "Lightflow einrichten",
       "Start Lightflow": "Lightflow starten",
       "Create your first workflow": "Ersten Workflow erstellen",
@@ -100490,6 +100538,9 @@ var SIDE_APP_CSS = `
 .bt-lf-symbol{display:inline-flex;padding:10px;background:var(--bt-hover);color:var(--bt-accent);border-radius:12px}
 .bt-lf-symbol svg{width:22px;height:22px}
 .bt-lf-setup strong{display:block;margin:12px 0 6px;color:var(--bt-ink);font-size:17px;font-weight:600}
+.bt-lf-progress-info,.bt-lf-log{margin-top:16px;color:var(--bt-ink)}
+.bt-lf-progress-info progress{display:block;width:100%;height:8px;margin-top:10px;accent-color:var(--bt-accent)}
+.bt-lf-log code{color:var(--bt-danger);user-select:text}
 .bt-lf-intro{margin-bottom:10px}
 .bt-lf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
@@ -106997,9 +107048,15 @@ var assets = {
   "linux-arm64": ["aarch64-unknown-linux-gnu", "58a28ca2c18b6e9097d4a59ca7a0cabd7addf9deb0ef52bfaeb19bf63b5191f1"],
   "darwin-arm64": ["aarch64-apple-darwin", "5a5b12d3dca6fd23ba6a219264f0359e3fb3e8da81db4a16edaec138ca5051ff"]
 };
-function lightflowInstallCommand(host) {
+function lightflowAsset(host) {
   if (typeof host !== "string" || !Object.hasOwn(assets, host)) return null;
   const [target, sha] = assets[host];
+  return { url: `https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-${target}.tar.gz`, sha };
+}
+function lightflowInstallCommand(host) {
+  const asset = lightflowAsset(host);
+  if (!asset) return null;
+  const { url, sha } = asset;
   const check = host === "darwin-arm64" ? "shasum -a 256" : "sha256sum";
   return [
     "(",
@@ -107008,7 +107065,7 @@ function lightflowInstallCommand(host) {
     `trap 'rm -rf "$tmp"' EXIT`,
     'bin="$HOME/.local/bin/lightflow"',
     'if [ -e "$bin" ] || [ -L "$bin" ]; then echo "$bin already exists" >&2; exit 1; fi',
-    `curl -fsSL -o "$tmp/lightflow.tar.gz" https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-${target}.tar.gz`,
+    `curl -fsSL -o "$tmp/lightflow.tar.gz" ${url}`,
     `echo "${sha}  $tmp/lightflow.tar.gz" | ${check} -c -`,
     'tar -xzf "$tmp/lightflow.tar.gz" -C "$tmp" lightflow',
     'mkdir -p "$HOME/.local/bin"',
@@ -107851,13 +107908,23 @@ function InstallCommand({ command }) {
     (0, import_react133.createElement)("code", { tabIndex: 0 }, command)
   );
 }
-function setupView(summary, error, onRun, refresh) {
+function setupView(summary, error, onRun, refresh, install, requestError) {
   const missing = summary?.running === false && summary.reason === "missing";
   const stopped = summary?.running === false && summary.reason === "stopped";
   const ready = summary?.running === true && !error;
   const command = missing ? lightflowInstallCommand(summary.host) : null;
-  const title = missing ? t("Set up Lightflow") : stopped ? t("Start Lightflow") : ready ? t("Create your first workflow") : t("Could not load Lightflow");
-  const note = missing ? t("DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.") : stopped ? t("The engine is installed. Listing workflows starts it without running any tasks.") : ready ? t("Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.") : t("Check the DSH connection and the Lightflow service, then refresh.");
+  const direct = onRun && (summary?.canInstall || stopped);
+  const job = summary?.setup;
+  const failure = requestError || job?.error;
+  const busy = job?.busy && !failure;
+  const steps = {
+    download: t("Download Lightflow"),
+    verify: t("Verify SHA-256"),
+    install: t("Install Lightflow"),
+    start: t("Start Lightflow")
+  };
+  const title = failure ? t("Lightflow setup failed") : busy ? stopped ? t("Start Lightflow") : t("Installing…") : missing ? t("Set up Lightflow") : stopped ? t("Start Lightflow") : ready ? t("Create your first workflow") : t("Could not load Lightflow");
+  const note = failure ? t("Check the log below. Retry or use manual setup.") : missing && (busy || direct) ? t("Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.") : missing ? t("DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.") : stopped ? t("The engine is installed. Listing workflows starts it without running any tasks.") : ready ? t("Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.") : t("Check the DSH connection and the Lightflow service, then refresh.");
   const draft = missing ? t("Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.") : stopped ? t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.") : ready ? t("Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.") : "";
   return (0, import_react133.createElement)(
     "div",
@@ -107867,22 +107934,38 @@ function setupView(summary, error, onRun, refresh) {
       { className: "bt-lf-setup" },
       (0, import_react133.createElement)("span", { className: "bt-lf-symbol", "aria-hidden": true }, (0, import_react133.createElement)(ThreadMapIcon)),
       (0, import_react133.createElement)("strong", { role: "status" }, title),
-      missing ? (0, import_react133.createElement)("div", { className: "bt-lf-intro" }, t("Plan tasks in steps and track each step as it runs.")) : null,
+      missing && !busy && !failure ? (0, import_react133.createElement)("div", { className: "bt-lf-intro" }, t("Plan tasks in steps and track each step as it runs.")) : null,
       (0, import_react133.createElement)("div", null, note),
-      (0, import_react133.createElement)(
+      busy ? (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-progress-info", role: "status" },
+        (0, import_react133.createElement)("span", null, steps[job.step] ?? t("Installing…"), job.percent != null ? ` · ${job.percent}%` : ""),
+        (0, import_react133.createElement)("progress", { max: 100, value: job.percent ?? void 0, "aria-label": steps[job.step] ?? t("Installing…") })
+      ) : null,
+      failure ? (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-log", role: "alert" },
+        t("Installation log"),
+        (0, import_react133.createElement)("code", { tabIndex: 0 }, [...(job?.log ?? []).map((step) => (step === job.step ? "✗ " : "✓ ") + steps[step]), failure].join("\n"))
+      ) : null,
+      busy ? null : (0, import_react133.createElement)(
         "div",
         { className: "bt-lf-actions" },
-        draft && onRun ? (0, import_react133.createElement)(
+        direct ? (0, import_react133.createElement)(
+          "button",
+          { type: "button", className: "bt-soft", onClick: install },
+          failure ? t("Retry") : stopped ? t("Start Lightflow") : t("One-click install")
+        ) : draft && onRun ? (0, import_react133.createElement)(
           "button",
           { type: "button", className: "bt-soft", onClick: () => onRun(draft, { keepPanel: false }) },
           missing ? t("Ask Bot to set up") : stopped ? t("Ask Bot to start") : t("Try an example")
         ) : null,
         (0, import_react133.createElement)("button", { type: "button", className: "bt-soft", onClick: refresh }, t("Refresh"))
       ),
-      draft && onRun ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
-      missing || stopped ? (0, import_react133.createElement)(
+      !busy && !direct && draft && onRun ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
+      !busy && (missing || stopped) ? (0, import_react133.createElement)(
         "details",
-        null,
+        { open: failure ? true : void 0 },
         (0, import_react133.createElement)("summary", null, t("Manual setup")),
         missing ? (0, import_react133.createElement)(
           "div",
@@ -107910,6 +107993,23 @@ function setupView(summary, error, onRun, refresh) {
 function LightflowView({ visible = true, onRun }) {
   const [summary, setSummary] = (0, import_react133.useState)(null);
   const [summaryError, setSummaryError] = (0, import_react133.useState)(null);
+  const [requestError, setRequestError] = (0, import_react133.useState)(null);
+  const [submitting, setSubmitting] = (0, import_react133.useState)(false);
+  const installing = Boolean(summary?.setup?.busy);
+  const install = async () => {
+    if (submitting || installing) return;
+    setRequestError(null);
+    setSubmitting(true);
+    try {
+      const setup = await call("lightflow-install", {});
+      setSummary((previous) => ({ ...previous, setup }));
+      setReload((value) => value + 1);
+    } catch (error) {
+      setRequestError(messageOf(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
   const [selection, setSelection] = (0, import_react133.useState)({ workflow: null, run: null });
   const [graph, setGraph] = (0, import_react133.useState)(null);
   const [graphError, setGraphError] = (0, import_react133.useState)(null);
@@ -107938,13 +108038,13 @@ function LightflowView({ visible = true, onRun }) {
       );
     };
     load();
-    const timer3 = setInterval(load, LIGHTFLOW_POLL_MS);
+    const timer3 = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS);
     return () => {
       live = false;
       controller.abort();
       clearInterval(timer3);
     };
-  }, [visible, reload]);
+  }, [visible, reload, installing]);
   const workflows = workflowListOf(summary);
   const runs = runListOf(summary, selection.workflow);
   (0, import_react133.useEffect)(() => {
@@ -107995,7 +108095,11 @@ function LightflowView({ visible = true, onRun }) {
   const model = (0, import_react133.useMemo)(() => graph === null ? null : dagModelOf(graph), [graph]);
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null;
   if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
-    return setupView(summary, summaryError, onRun, () => setReload((value) => value + 1));
+    const view = submitting ? { ...summary, setup: { busy: true } } : summary;
+    return setupView(view, summaryError, onRun, () => {
+      setRequestError(null);
+      setReload((value) => value + 1);
+    }, install, requestError);
   }
   const runningCount = countOf(summary?.counts?.running);
   const totalRuns = countOf(summary?.counts?.runs);

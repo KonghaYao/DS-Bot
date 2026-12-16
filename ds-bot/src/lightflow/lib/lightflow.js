@@ -58,10 +58,11 @@ export function resolveBinary(config) {
  * is sent.
  */
 export function createClient(config) {
-    const binary = resolveBinary(config);
+    const binaryPath = () => resolveBinary(config);
     const dataDir = config?.dataDir || process.env.LIGHTFLOW_HOME || '';
     return {
-        binary,
+        // Recheck the user bin directory after an install without restarting DSH.
+        get binary() { return binaryPath(); },
         dataDir,
         /**
          * Run one CLI subcommand and return its parsed JSON value.
@@ -77,6 +78,7 @@ export function createClient(config) {
                 ...(dataDir ? ['--data-dir', dataDir] : []),
                 ...subcommand,
             ];
+            const binary = binaryPath();
             let stdout;
             try {
                 stdout = execFileSync(binary, args, {

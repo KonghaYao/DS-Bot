@@ -2,6 +2,14 @@
 
 export const ZH = {
   "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",
+  "Download Lightflow": "下载 Lightflow",
+  "Verify SHA-256": "校验 SHA-256",
+  "Install Lightflow": "安装 Lightflow",
+  "Lightflow setup failed": "Lightflow 配置失败",
+  "Check the log below. Retry or use manual setup.": "请查看下方日志。你可以重试，或按下方步骤手动配置。",
+  "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "将在运行 DSH 的主机上为当前用户安装并启动 Lightflow 0.5.0，安装目录为 ~/.local/bin。",
+  "Installation log": "安装日志",
+  "One-click install": "一键安装",
   "Set up Lightflow": "配置 Lightflow",
   "Start Lightflow": "启动 Lightflow",
   "Create your first workflow": "创建第一个工作流",

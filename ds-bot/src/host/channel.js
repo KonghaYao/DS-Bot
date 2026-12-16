@@ -23,6 +23,7 @@ import { phoneRoutes } from './phone.js'
 import { providerRoutes } from './providers.js'
 import { telemetryRoutes } from './telemetry.js'
 import { sideAppRoutes } from './side-app.js'
+import { lightflowRoutes } from '../lightflow/lib/installer.js'
 import { chatMapRoutes } from './chat-map.js'
 import { localAgentAccountRoutes } from './local-agents/index.js'
 import { xaiPlanRoutes } from './xai-plan.js'
@@ -794,6 +795,7 @@ export function install(rt) {
   })
   registerChannelRoutes('side-app', sideAppRoutes(rt))
   registerChannelRoutes('chat-map', chatMapRoutes(rt))
+  registerChannelRoutes('lightflow', lightflowRoutes())
   registerChannelRoutes('cloud-auth', cloudAuthRoutes(rt))
   registerChannelRoutes('staged-uploads', {
     'stage-upload-start': { handler: async ({ body, meta }) => unwrapStagedResult(await stagedUploads.start(body, meta)) },
@@ -3303,7 +3305,9 @@ export function install(rt) {
         let requestOrigin
         try { requestOrigin = new URL(request.url).origin } catch { requestOrigin = undefined }
         const endpoint = String(body?.endpoint ?? '')
-        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin })
+        const sameOriginJson = request.headers?.get?.('sec-fetch-site') === 'same-origin'
+          && request.headers.get('content-type')?.split(';')[0] === 'application/json'
+        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, sameOriginJson })
         const headers = { 'content-type': 'application/json' }
         if (endpoint === 'session-trace' || endpoint === 'session-subagents') headers['cache-control'] = 'no-store'
         return new Response(JSON.stringify(result), { status: 200, headers })

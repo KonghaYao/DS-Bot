@@ -2,6 +2,14 @@
 
 export const KO = {
   "Plan tasks in steps and track each step as it runs.": "작업을 단계별로 나누고 각 단계의 진행 상황을 확인하세요.",
+  "Download Lightflow": "Lightflow 다운로드",
+  "Verify SHA-256": "SHA-256 검증",
+  "Install Lightflow": "Lightflow 설치",
+  "Lightflow setup failed": "Lightflow 설정 실패",
+  "Check the log below. Retry or use manual setup.": "로그를 확인한 후 다시 시도하거나 수동으로 설정하세요.",
+  "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH 호스트의 ~/.local/bin에 Lightflow 0.5.0을 설치하고 현재 사용자로 시작합니다.",
+  "Installation log": "설치 로그",
+  "One-click install": "원클릭 설치",
   "Set up Lightflow": "Lightflow 설정",
   "Start Lightflow": "Lightflow 시작",
   "Create your first workflow": "첫 워크플로 만들기",

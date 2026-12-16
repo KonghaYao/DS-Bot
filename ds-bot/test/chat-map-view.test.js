@@ -325,8 +325,7 @@ test('Lightflow guides setup, start and first workflow creation without sending 
   buttonByText(view.tree, 'Refresh').props.onClick()
   await settle()
   assert.equal(nodes(view.tree, node => node.type?.name === 'InstallCommand').length, 0)
-  buttonByText(view.tree, 'Ask Bot to start').props.onClick()
-  assert.match(prompts.pop(), /lightflow_workflow_list/)
+  assert.ok(buttonByText(view.tree, 'Start Lightflow'))
   responses = { '/lightflow/summary': { running: true, workflows: [], runs: [] } }
   buttonByText(view.tree, 'Refresh').props.onClick()
   await settle()
@@ -369,4 +368,24 @@ test('setup reveals its draft on a narrow screen and skips draft actions in a re
       assert.deepEqual(closed, [1])
     }
   }
+})
+
+test('a pending Lightflow install survives reload and a failure opens the log and manual steps', async t => {
+  const show = async setup => {
+    responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'linux-x64', canInstall: true, setup } }
+    const view = mount(LightflowView, { visible: true, onRun: () => assert.fail('no model required') })
+    t.after(() => view.unmount())
+    await settle()
+    return view.tree
+  }
+  const initial = await show(undefined)
+  assert.ok(buttonByText(initial, 'One-click install'))
+  const busy = await show({ busy: true, step: 'download', percent: 34 })
+  assert.equal(buttonByText(busy, 'One-click install'), undefined)
+  assert.equal(nodes(busy, n => n.type === 'progress')[0].props.value, 34)
+  assert.doesNotMatch(flatten(busy).join(''), /draft/)
+  const failure = await show({ busy: false, step: 'verify', log: ['download', 'verify'], error: 'SHA-256 mismatch' })
+  assert.ok(buttonByText(failure, 'Retry'))
+  assert.match(flatten(failure).join(''), /SHA-256 mismatch/)
+  assert.equal(nodes(failure, n => n.type === 'details')[0].props.open, true)
 })

@@ -2,6 +2,14 @@
 
 export const DE = {
   "Plan tasks in steps and track each step as it runs.": "Teile Aufgaben in Schritte auf und verfolge deren Fortschritt.",
+  "Download Lightflow": "Lightflow herunterladen",
+  "Verify SHA-256": "SHA-256 prüfen",
+  "Install Lightflow": "Lightflow installieren",
+  "Lightflow setup failed": "Einrichtung von Lightflow fehlgeschlagen",
+  "Check the log below. Retry or use manual setup.": "Prüfe das Protokoll. Versuche es erneut oder richte Lightflow manuell ein.",
+  "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 wird auf dem DSH-Host in ~/.local/bin installiert und für den aktuellen Benutzer gestartet.",
+  "Installation log": "Installationsprotokoll",
+  "One-click install": "Mit einem Klick installieren",
   "Set up Lightflow": "Lightflow einrichten",
   "Start Lightflow": "Lightflow starten",
   "Create your first workflow": "Ersten Workflow erstellen",
