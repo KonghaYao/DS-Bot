@@ -1,7 +1,7 @@
 // Only the authenticated Bot channel can start a job. The read-only summary
 // carries its progress across tab switches, reconnects and browser reloads.
 import { execFile } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { chmod, link, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
@@ -12,21 +12,25 @@ import { readSummary, resetSummary } from './summary.js'
 const run = promisify(execFile)
 const host = process.platform + '-' + process.arch
 const maxBytes = 48 * 1024 * 1024
-const clients = new Set()
+const clients = new Map()
 const jobs = new WeakMap()
 
 export function bindLightflow(client) {
-  clients.add(client)
-  return () => clients.delete(client)
+  const setupId = randomUUID()
+  clients.set(client, setupId)
+  return () => {
+    if (clients.get(client) === setupId) clients.delete(client)
+  }
 }
 
 export function setupSummary(client) {
+  const setupId = clients.get(client)
   const job = jobs.get(client)
-  if (job?.busy) return { running: false, reason: job.reason, host, setup: job }
+  if (job?.busy) return { running: false, reason: job.reason, host, setupId, setup: job }
   const summary = readSummary(client)
   if (summary.running) return summary
   const supported = summary.reason === 'missing' && client.binary === 'lightflow' && lightflowAsset(host) !== null
-  return { ...summary, canInstall: supported, setup: job }
+  return { ...summary, canInstall: supported, setupId, setup: job }
 }
 
 async function download(asset, report, fetchArchive) {
@@ -120,10 +124,26 @@ export function lightflowRoutes() {
   return {
     'lightflow-install': {
       handler: ({ remote, meta, body }) => {
-        if (remote || !meta?.sameOriginJson || Object.keys(body).length || clients.size !== 1) {
-          throw Object.assign(new Error('Use the Lightflow panel in the active DSH workspace.'), { code: 'bot/forbidden' })
+        // Mothership forwards Content-Type but strips Origin and Fetch Metadata.
+        // Require the active panel's no-store summary proof even on direct connections.
+        const headers = meta?.lightflowHeaders
+        const site = headers?.get('sec-fetch-site')
+        const origin = headers?.get('origin')
+        // DSH may use an internal request URL while preserving the browser's Host.
+        const authority = headers?.get('host')
+        const direct = site === 'same-origin' && authority
+          && (origin === 'https://' + authority || origin === 'http://' + authority)
+        const type = headers?.get('content-type')?.split(';')[0].trim().toLowerCase()
+        if (remote || type !== 'application/json' || (site !== null && site !== 'same-origin')
+          || (origin !== null && origin !== meta.requestOrigin && !direct)
+          || !body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(key => key !== 'setupId')) {
+          throw Object.assign(new Error('Lightflow setup requires a local workspace request.'), { code: 'bot/forbidden' })
         }
-        return startSetup(clients.values().next().value)
+        const [client, setupId] = clients.entries().next().value ?? []
+        if (clients.size !== 1 || body.setupId !== setupId) {
+          throw Object.assign(new Error('Refresh the Lightflow panel and try again.'), { code: 'bot/stale' })
+        }
+        return startSetup(client)
       },
     },
   }

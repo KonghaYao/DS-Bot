@@ -9,6 +9,8 @@ export const JA = {
   "Check the log below. Retry or use manual setup.": "ログを確認し、再試行するか手動で設定してください。",
   "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH ホストの ~/.local/bin に Lightflow 0.5.0 をインストールし、現在のユーザーで起動します。",
   "Installation log": "インストールログ",
+  "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
+  "Refresh the Lightflow panel and try again.": "Lightflow パネルを更新して、もう一度お試しください。",
   "One-click install": "ワンクリックでインストール",
   "Set up Lightflow": "Lightflow を設定",
   "Start Lightflow": "Lightflow を起動",

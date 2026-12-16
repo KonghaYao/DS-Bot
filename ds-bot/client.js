@@ -57,6 +57,8 @@ var init_zh = __esm({
       "Check the log below. Retry or use manual setup.": "请查看下方日志。你可以重试，或按下方步骤手动配置。",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "将在运行 DSH 的主机上为当前用户安装并启动 Lightflow 0.5.0，安装目录为 ~/.local/bin。",
       "Installation log": "安装日志",
+      "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
+      "Refresh the Lightflow panel and try again.": "Lightflow 面板已失效，请刷新后重试。",
       "One-click install": "一键安装",
       "Set up Lightflow": "配置 Lightflow",
       "Start Lightflow": "启动 Lightflow",
@@ -4305,6 +4307,8 @@ var init_ja = __esm({
       "Check the log below. Retry or use manual setup.": "ログを確認し、再試行するか手動で設定してください。",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH ホストの ~/.local/bin に Lightflow 0.5.0 をインストールし、現在のユーザーで起動します。",
       "Installation log": "インストールログ",
+      "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
+      "Refresh the Lightflow panel and try again.": "Lightflow パネルを更新して、もう一度お試しください。",
       "One-click install": "ワンクリックでインストール",
       "Set up Lightflow": "Lightflow を設定",
       "Start Lightflow": "Lightflow を起動",
@@ -8986,6 +8990,8 @@ var init_ko = __esm({
       "Check the log below. Retry or use manual setup.": "로그를 확인한 후 다시 시도하거나 수동으로 설정하세요.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH 호스트의 ~/.local/bin에 Lightflow 0.5.0을 설치하고 현재 사용자로 시작합니다.",
       "Installation log": "설치 로그",
+      "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
+      "Refresh the Lightflow panel and try again.": "Lightflow 패널을 새로 고친 후 다시 시도하세요.",
       "One-click install": "원클릭 설치",
       "Set up Lightflow": "Lightflow 설정",
       "Start Lightflow": "Lightflow 시작",
@@ -13712,6 +13718,8 @@ var init_es = __esm({
       "Check the log below. Retry or use manual setup.": "Consulta el registro. Vuelve a intentarlo o usa la configuración manual.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Se instalará Lightflow 0.5.0 en ~/.local/bin del servidor DSH y se iniciará para el usuario actual.",
       "Installation log": "Registro de instalación",
+      "Lightflow setup requires a local workspace request.": "Configura Lightflow desde el espacio de trabajo actual.",
+      "Refresh the Lightflow panel and try again.": "Actualiza el panel de Lightflow e inténtalo de nuevo.",
       "One-click install": "Instalar con un clic",
       "Set up Lightflow": "Configurar Lightflow",
       "Start Lightflow": "Iniciar Lightflow",
@@ -18438,6 +18446,8 @@ var init_fr = __esm({
       "Check the log below. Retry or use manual setup.": "Consultez le journal. Réessayez ou configurez manuellement.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 sera installé dans ~/.local/bin sur le serveur DSH et démarré pour l’utilisateur actuel.",
       "Installation log": "Journal d’installation",
+      "Lightflow setup requires a local workspace request.": "Configurez Lightflow depuis votre espace de travail actuel.",
+      "Refresh the Lightflow panel and try again.": "Actualisez le panneau Lightflow et réessayez.",
       "One-click install": "Installer en un clic",
       "Set up Lightflow": "Configurer Lightflow",
       "Start Lightflow": "Démarrer Lightflow",
@@ -23119,6 +23129,8 @@ var init_de = __esm({
       "Check the log below. Retry or use manual setup.": "Prüfe das Protokoll. Versuche es erneut oder richte Lightflow manuell ein.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 wird auf dem DSH-Host in ~/.local/bin installiert und für den aktuellen Benutzer gestartet.",
       "Installation log": "Installationsprotokoll",
+      "Lightflow setup requires a local workspace request.": "Richte Lightflow im aktuellen Arbeitsbereich ein.",
+      "Refresh the Lightflow panel and try again.": "Aktualisiere das Lightflow-Panel und versuche es erneut.",
       "One-click install": "Mit einem Klick installieren",
       "Set up Lightflow": "Lightflow einrichten",
       "Start Lightflow": "Lightflow starten",
@@ -107884,11 +107896,12 @@ function LightflowView({ visible = true, onRun }) {
     setRequestError(null);
     setSubmitting(true);
     try {
-      const setup = await call("lightflow-install", {});
+      const setup = await call("lightflow-install", { setupId: summary?.setupId });
       setSummary((previous) => ({ ...previous, setup }));
       setReload((value) => value + 1);
     } catch (error) {
       setRequestError(messageOf(error));
+      if (error.code === "bot/stale") setReload((value) => value + 1);
     } finally {
       setSubmitting(false);
     }

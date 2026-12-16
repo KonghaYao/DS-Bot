@@ -9,6 +9,8 @@ export const ZH = {
   "Check the log below. Retry or use manual setup.": "请查看下方日志。你可以重试，或按下方步骤手动配置。",
   "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "将在运行 DSH 的主机上为当前用户安装并启动 Lightflow 0.5.0，安装目录为 ~/.local/bin。",
   "Installation log": "安装日志",
+  "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
+  "Refresh the Lightflow panel and try again.": "Lightflow 面板已失效，请刷新后重试。",
   "One-click install": "一键安装",
   "Set up Lightflow": "配置 Lightflow",
   "Start Lightflow": "启动 Lightflow",

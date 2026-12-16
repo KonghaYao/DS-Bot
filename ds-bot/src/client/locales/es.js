@@ -9,6 +9,8 @@ export const ES = {
   "Check the log below. Retry or use manual setup.": "Consulta el registro. Vuelve a intentarlo o usa la configuración manual.",
   "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Se instalará Lightflow 0.5.0 en ~/.local/bin del servidor DSH y se iniciará para el usuario actual.",
   "Installation log": "Registro de instalación",
+  "Lightflow setup requires a local workspace request.": "Configura Lightflow desde el espacio de trabajo actual.",
+  "Refresh the Lightflow panel and try again.": "Actualiza el panel de Lightflow e inténtalo de nuevo.",
   "One-click install": "Instalar con un clic",
   "Set up Lightflow": "Configurar Lightflow",
   "Start Lightflow": "Iniciar Lightflow",

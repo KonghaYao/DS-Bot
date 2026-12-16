@@ -12,14 +12,56 @@ const missing = () => ({
   run() { throw Object.assign(new Error('missing'), { code: 'ENOENT' }) },
 })
 
-test('Lightflow refuses remote, non-JSON, unbound and parameterized install requests', t => {
-  const { handler } = lightflowRoutes()['lightflow-install']
-  const meta = { sameOriginJson: true }
-  assert.throws(() => handler({ meta, body: {} }), { code: 'bot/forbidden' })
-  t.after(bindLightflow(missing()))
-  for (const request of [{ meta, remote: true, body: {} }, { body: {} }, { meta, body: { command: 'anything' } }]) {
-    assert.throws(() => handler(request), { code: 'bot/forbidden' })
+const install = lightflowRoutes()['lightflow-install'].handler
+const origin = 'https://workspace.test'
+const requestMeta = (headers = {}) => ({
+  requestOrigin: origin,
+  lightflowHeaders: new Headers({ 'content-type': 'application/json; charset=utf-8', ...headers }),
+})
+
+test('the panel can resume a job through the Mothership header allowlist and directly', t => {
+  const client = { run() { throw new Error('daemon is not running (no runtime file)') } }
+  t.after(bindLightflow(client))
+  const body = { setupId: setupSummary(client).setupId }
+  const job = startSetup(client, { start: async () => {} })
+  assert.equal(install({ meta: requestMeta(), body }), job)
+  assert.equal(install({ meta: requestMeta({ origin, 'sec-fetch-site': 'same-origin' }), body }), job)
+  // DSH can expose its internal URL while retaining the browser-facing Host.
+  const direct = requestMeta({ origin, host: 'workspace.test', 'sec-fetch-site': 'same-origin' })
+  assert.equal(install({ meta: { ...direct, requestOrigin: 'http://127.0.0.1:3081' }, body }), job)
+})
+
+test('reloading Lightflow invalidates the previous panel even if the client is reused', t => {
+  const client = missing()
+  const unbind = bindLightflow(client)
+  const setupId = setupSummary(client).setupId
+  unbind()
+  t.after(bindLightflow(client))
+  assert.ok(setupId)
+  assert.notEqual(setupSummary(client).setupId, setupId)
+  assert.throws(() => install({ meta: requestMeta(), body: { setupId } }), { code: 'bot/stale' })
+})
+
+test('an install requires the current panel, local JSON and no conflicting origin or extra inputs', t => {
+  const client = missing()
+  t.after(bindLightflow(client))
+  const body = { setupId: setupSummary(client).setupId }
+  const meta = requestMeta()
+  for (const input of [
+    { remote: true }, { meta: undefined }, { meta: requestMeta({ 'content-type': 'text/plain' }) },
+    { meta: requestMeta({ origin: 'https://other.test' }) },
+    { meta: requestMeta({ origin: 'https://other.test', host: 'workspace.test', 'sec-fetch-site': 'same-origin' }) },
+    { meta: requestMeta({ 'sec-fetch-site': 'cross-site' }) },
+    { meta: requestMeta({ 'sec-fetch-site': 'same-site' }) },
+    { body: { ...body, command: 'anything' } },
+  ]) {
+    assert.throws(() => install({ meta, body, ...input }), { code: 'bot/forbidden' })
   }
+  for (const invalid of [{}, { setupId: 'wrong' }]) {
+    assert.throws(() => install({ meta, body: invalid }), { code: 'bot/stale' })
+  }
+  t.after(bindLightflow(missing()))
+  assert.throws(() => install({ meta, body }), { code: 'bot/stale' })
 })
 
 test('a broken or untrusted download cannot write the executable', async t => {

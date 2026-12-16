@@ -923,11 +923,12 @@ export function LightflowView({ visible = true, onRun }) {
     setRequestError(null)
     setSubmitting(true)
     try {
-      const setup = await call('lightflow-install', {})
+      const setup = await call('lightflow-install', { setupId: summary?.setupId })
       setSummary(previous => ({ ...previous, setup }))
       setReload(value => value + 1)
     } catch (error) {
       setRequestError(messageOf(error))
+      if (error.code === 'bot/stale') setReload(value => value + 1)
     } finally {
       setSubmitting(false)
     }

@@ -3305,9 +3305,8 @@ export function install(rt) {
         let requestOrigin
         try { requestOrigin = new URL(request.url).origin } catch { requestOrigin = undefined }
         const endpoint = String(body?.endpoint ?? '')
-        const sameOriginJson = request.headers?.get?.('sec-fetch-site') === 'same-origin'
-          && request.headers.get('content-type')?.split(';')[0] === 'application/json'
-        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, sameOriginJson })
+        const lightflowHeaders = endpoint === 'lightflow-install' ? request.headers : undefined
+        const result = await handle(endpoint, body?.payload, request.signal, { requestOrigin, lightflowHeaders })
         const headers = { 'content-type': 'application/json' }
         if (endpoint === 'session-trace' || endpoint === 'session-subagents') headers['cache-control'] = 'no-store'
         return new Response(JSON.stringify(result), { status: 200, headers })

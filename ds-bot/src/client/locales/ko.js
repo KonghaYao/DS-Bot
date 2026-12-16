@@ -9,6 +9,8 @@ export const KO = {
   "Check the log below. Retry or use manual setup.": "로그를 확인한 후 다시 시도하거나 수동으로 설정하세요.",
   "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH 호스트의 ~/.local/bin에 Lightflow 0.5.0을 설치하고 현재 사용자로 시작합니다.",
   "Installation log": "설치 로그",
+  "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
+  "Refresh the Lightflow panel and try again.": "Lightflow 패널을 새로 고친 후 다시 시도하세요.",
   "One-click install": "원클릭 설치",
   "Set up Lightflow": "Lightflow 설정",
   "Start Lightflow": "Lightflow 시작",
