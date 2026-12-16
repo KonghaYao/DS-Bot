@@ -71860,6 +71860,13 @@ var RETURN_CSS = `
 .bt-return-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-return-swap{display:inline-flex;flex:none;line-height:0;opacity:.55}
 .bt-return-swap svg{width:16px;height:16px}
+
+/* DSH renders the slot as display:contents. Stack its flex parent only while
+   the Classic return action shares the Mothership footer with the account. */
+html[data-mothership-appearance] div:has(>[data-slot="sidebar.footer.action"]>.bt-return ~ .ms-dsh-footer){flex-direction:column;gap:4px}
+html[data-mothership-appearance] .bt-return{min-width:0;padding:0 8px;border-radius:10px;background:transparent}
+html[data-mothership-appearance] .bt-return:hover{background:var(--ms-forest-raised,var(--bt-return-fill-hover))}
+html[data-mothership-appearance] .bt-return-swap{margin-inline-start:auto}
 `;
 function BrandMark({ size = 24 }) {
   return (0, import_react60.createElement)("span", { className: "bt-brand-whale" }, (0, import_react60.createElement)(BotMark, { look: MAIN_LOOK, size }));
