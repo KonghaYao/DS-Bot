@@ -54,7 +54,7 @@ var init_zh = __esm({
       "Verify SHA-256": "校验 SHA-256",
       "Install Lightflow": "安装 Lightflow",
       "Lightflow setup failed": "Lightflow 配置失败",
-      "Check the log below. Retry or use manual setup.": "请查看下方日志。你可以重试，或按下方步骤手动配置。",
+      "Check the log below before retrying.": "请查看下方日志后重试。",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "将在运行 DSH 的主机上为当前用户安装并启动 Lightflow 0.5.0，安装目录为 ~/.local/bin。",
       "Installation log": "安装日志",
       "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
@@ -68,16 +68,15 @@ var init_zh = __esm({
       "The engine is installed. Listing workflows starts it without running any tasks.": "引擎已安装。读取工作流列表即可启动服务，不会执行任何任务。",
       "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow 已就绪。试试两步示例，先拟一个标题，再审核标题。",
       "Check the DSH connection and the Lightflow service, then refresh.": "请检查 DSH 连接和 Lightflow 服务，然后刷新。",
-      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.": "请检查运行 DSH 的环境中是否有 Lightflow。如果没有，请从 KonghaYao/lightflow 的 v0.5.0 发布页下载适合 DSH 主机的压缩包，按 SHA256SUMS 校验后安装到 ~/.local/bin/lightflow。完成后调用 lightflow_workflow_list 验证，不要执行工作流。",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "请检查运行 DSH 的环境中是否已有 Lightflow。若未安装，请为当前用户安装 Lightflow 0.5.0 到 ~/.local/bin/lightflow。先核对压缩包的 SHA-256，校验通过后再安装，不要覆盖已有文件。最后调用 lightflow_workflow_list 验证并告诉我结果，不要执行任何工作流。",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "请调用 lightflow_workflow_list 启动 Lightflow 并检查状态，不要执行工作流。",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "请用 lightflow_workflow_define 创建一个两步示例工作流，先为春天拟一个标题，再审核标题。只创建，暂不运行。",
-      "Ask Bot to set up": "请助手配置",
-      "Ask Bot to start": "请助手启动",
+      "Ask Bot to install": "让助手安装",
+      "Ask Bot to start": "让助手启动",
       "Try an example": "试用示例",
       "Review the draft in chat and send it to continue.": "确认聊天框里的草稿并发送后，助手才会执行。",
-      "Manual setup": "手动配置",
-      "For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.": "如需自行下载，请按 SHA256SUMS 校验压缩包，将程序解压到 ~/.local/bin/lightflow，然后运行下方命令。",
-      "Run this in the DSH terminal, then refresh.": "在 DSH 所在环境的终端执行以下命令，然后点击「刷新」。",
+      "Request sent to the current chat. Check there for the result.": "请求已发送到当前会话，请在对话中查看助手的回复。",
+      "Sends a setup request directly to the current chat.": "点击后会直接向当前会话发送配置请求。",
       Run: "运行",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，并把这次运行的简短可读说明作为 description 参数传入；再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。",
       "v{version}, {count} nodes": "v{version}，{count} 个节点",
@@ -4304,7 +4303,7 @@ var init_ja = __esm({
       "Verify SHA-256": "SHA-256 を検証",
       "Install Lightflow": "Lightflow をインストール",
       "Lightflow setup failed": "Lightflow の設定に失敗しました",
-      "Check the log below. Retry or use manual setup.": "ログを確認し、再試行するか手動で設定してください。",
+      "Check the log below before retrying.": "下のログを確認して再試行してください。",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH ホストの ~/.local/bin に Lightflow 0.5.0 をインストールし、現在のユーザーで起動します。",
       "Installation log": "インストールログ",
       "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
@@ -4318,16 +4317,15 @@ var init_ja = __esm({
       "The engine is installed. Listing workflows starts it without running any tasks.": "インストール済みです。ワークフロー一覧を取得すると、タスクを実行せずに起動します。",
       "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "準備ができました。タイトルの作成と確認を行う 2 ステップの例を試せます。",
       "Check the DSH connection and the Lightflow service, then refresh.": "DSH の接続と Lightflow サービスを確認し、更新してください。",
-      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.": "DSH の実行環境で Lightflow を確認し、なければ KonghaYao/lightflow から現在のユーザー用に Lightflow 0.5.0 をインストールしてください。lightflow_workflow_list で確認し、タスクは実行しないでください。",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "DSH ホストで Lightflow を確認してください。未導入の場合はアーカイブを検証し、既存ファイルを上書きせず、現在のユーザーの ~/.local/bin/lightflow に Lightflow 0.5.0 をインストールしてください。ワークフローは実行せず、lightflow_workflow_list で確認して結果を報告してください。",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "lightflow_workflow_list で Lightflow を起動し、状態を確認してください。タスクは実行しないでください。",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "lightflow_workflow_define で春についてのタイトルを作成して確認する 2 ステップの例を作ってください。まだ実行しないでください。",
-      "Ask Bot to set up": "Bot に設定を依頼",
+      "Ask Bot to install": "Bot にインストールを依頼",
       "Ask Bot to start": "Bot に起動を依頼",
       "Try an example": "例を試す",
       "Review the draft in chat and send it to continue.": "チャットの下書きを確認して送信してください。",
-      "Manual setup": "手動で設定",
-      "For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.": "手動の場合は SHA256SUMS で検証し、実行ファイルを ~/.local/bin/lightflow に展開します。",
-      "Run this in the DSH terminal, then refresh.": "DSH 環境のターミナルで実行し、更新してください。",
+      "Request sent to the current chat. Check there for the result.": "現在のチャットに依頼を送りました。返信をご確認ください。",
+      "Sends a setup request directly to the current chat.": "現在のチャットに設定依頼を直接送信します。",
       Run: "実行",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、この実行の短く読みやすい説明を description 引数として渡してください。lightflow_task_list をポーリングして待機中のタスクをすべて完了させ、実行結果を報告してください。",
       "v{version}, {count} nodes": "v{version}、{count} ノード",
@@ -8987,7 +8985,7 @@ var init_ko = __esm({
       "Verify SHA-256": "SHA-256 검증",
       "Install Lightflow": "Lightflow 설치",
       "Lightflow setup failed": "Lightflow 설정 실패",
-      "Check the log below. Retry or use manual setup.": "로그를 확인한 후 다시 시도하거나 수동으로 설정하세요.",
+      "Check the log below before retrying.": "아래 로그를 확인하고 다시 시도하세요.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH 호스트의 ~/.local/bin에 Lightflow 0.5.0을 설치하고 현재 사용자로 시작합니다.",
       "Installation log": "설치 로그",
       "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
@@ -9001,16 +8999,15 @@ var init_ko = __esm({
       "The engine is installed. Listing workflows starts it without running any tasks.": "엔진이 설치되어 있습니다. 워크플로 목록을 불러오면 작업을 실행하지 않고 엔진이 시작됩니다.",
       "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "준비되었습니다. 제목 작성과 검토로 구성된 두 단계 예제를 사용해 보세요.",
       "Check the DSH connection and the Lightflow service, then refresh.": "DSH 연결 및 Lightflow 서비스를 확인하고 새로 고치세요.",
-      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.": "DSH 호스트에 Lightflow가 없으면 KonghaYao/lightflow에서 현재 사용자용 Lightflow 0.5.0을 설치하세요. lightflow_workflow_list로 확인하고 작업은 실행하지 마세요.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "DSH 호스트에서 Lightflow를 확인하세요. 없다면 압축 파일을 검증하고 기존 파일을 덮어쓰지 말고 현재 사용자의 ~/.local/bin/lightflow에 Lightflow 0.5.0을 설치하세요. 워크플로를 실행하지 말고 lightflow_workflow_list로 확인한 결과를 알려 주세요.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "lightflow_workflow_list로 Lightflow를 시작하고 상태를 확인하세요. 작업은 실행하지 마세요.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "lightflow_workflow_define으로 봄에 대한 제목을 작성하고 검토하는 두 단계 예제를 만드세요. 아직 실행하지 마세요.",
-      "Ask Bot to set up": "봇에 설정 요청",
+      "Ask Bot to install": "봇에 설치 요청",
       "Ask Bot to start": "봇에 시작 요청",
       "Try an example": "예제 사용",
       "Review the draft in chat and send it to continue.": "채팅 초안을 확인한 뒤 전송하세요.",
-      "Manual setup": "수동 설정",
-      "For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.": "직접 설치하려면 SHA256SUMS로 검증한 후 실행 파일을 ~/.local/bin/lightflow에 압축 해제하세요.",
-      "Run this in the DSH terminal, then refresh.": "DSH 환경의 터미널에서 실행한 다음 새로 고치세요.",
+      "Request sent to the current chat. Check there for the result.": "현재 대화에 요청을 보냈습니다. 대화에서 결과를 확인하세요.",
+      "Sends a setup request directly to the current chat.": "현재 대화로 설정 요청을 바로 보냅니다.",
       Run: "실행",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Lightflow 워크플로 "{name}"{meta}를 실행하세요. lightflow_run_start로 시작하며 이 실행에 대한 짧고 읽기 쉬운 설명을 description 인자로 전달하세요. lightflow_task_list를 폴링해 대기 중인 작업을 모두 완료한 다음 실행 결과를 보고하세요.',
       "v{version}, {count} nodes": "v{version}, {count}개 노드",
@@ -13715,7 +13712,7 @@ var init_es = __esm({
       "Verify SHA-256": "Verificar SHA-256",
       "Install Lightflow": "Instalar Lightflow",
       "Lightflow setup failed": "Error al configurar Lightflow",
-      "Check the log below. Retry or use manual setup.": "Consulta el registro. Vuelve a intentarlo o usa la configuración manual.",
+      "Check the log below before retrying.": "Revisa el registro antes de volver a intentarlo.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Se instalará Lightflow 0.5.0 en ~/.local/bin del servidor DSH y se iniciará para el usuario actual.",
       "Installation log": "Registro de instalación",
       "Lightflow setup requires a local workspace request.": "Configura Lightflow desde el espacio de trabajo actual.",
@@ -13729,16 +13726,15 @@ var init_es = __esm({
       "The engine is installed. Listing workflows starts it without running any tasks.": "El motor está instalado. Consultar los flujos lo inicia sin ejecutar tareas.",
       "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow está listo. Prueba un ejemplo de dos pasos para redactar y revisar un título.",
       "Check the DSH connection and the Lightflow service, then refresh.": "Comprueba la conexión de DSH y el servicio Lightflow y actualiza el panel.",
-      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.": "Comprueba si hay Lightflow en el servidor DSH. Si falta, instala Lightflow 0.5.0 desde KonghaYao/lightflow para el usuario actual. Verifica con lightflow_workflow_list sin ejecutar tareas.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Comprueba si hay Lightflow en el servidor DSH. Si falta, verifica el archivo e instala Lightflow 0.5.0 para el usuario actual en ~/.local/bin/lightflow sin sobrescribir archivos. Comprueba el resultado con lightflow_workflow_list e informa sin ejecutar flujos.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Usa lightflow_workflow_list para iniciar Lightflow y comprobar su estado sin ejecutar tareas.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Usa lightflow_workflow_define para crear un ejemplo de dos pasos para redactar y revisar un título sobre la primavera. No lo ejecutes aún.",
-      "Ask Bot to set up": "Pedir configuración al Bot",
+      "Ask Bot to install": "Pedir al Bot que lo instale",
       "Ask Bot to start": "Pedir inicio al Bot",
       "Try an example": "Probar ejemplo",
       "Review the draft in chat and send it to continue.": "Revisa el borrador del chat y envíalo para continuar.",
-      "Manual setup": "Configuración manual",
-      "For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.": "Para la instalación manual, verifica el archivo con SHA256SUMS y extrae el ejecutable en ~/.local/bin/lightflow.",
-      "Run this in the DSH terminal, then refresh.": "Ejecuta esto en la terminal de DSH y actualiza el panel.",
+      "Request sent to the current chat. Check there for the result.": "Solicitud enviada al chat actual. Consulta allí el resultado.",
+      "Sends a setup request directly to the current chat.": "Envía una solicitud de configuración directamente al chat actual.",
       Run: "Ejecución",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Ejecuta el flujo de trabajo de Lightflow «{name}»{meta}. Inícialo con lightflow_run_start pasando una breve descripción legible de esta ejecución como argumento description; consulta lightflow_task_list en bucle, completa todas las tareas en espera e informa del resultado de la ejecución.",
       "v{version}, {count} nodes": "v{version}, {count} nodos",
@@ -18443,7 +18439,7 @@ var init_fr = __esm({
       "Verify SHA-256": "Vérifier le SHA-256",
       "Install Lightflow": "Installer Lightflow",
       "Lightflow setup failed": "Échec de la configuration de Lightflow",
-      "Check the log below. Retry or use manual setup.": "Consultez le journal. Réessayez ou configurez manuellement.",
+      "Check the log below before retrying.": "Consultez le journal avant de réessayer.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 sera installé dans ~/.local/bin sur le serveur DSH et démarré pour l’utilisateur actuel.",
       "Installation log": "Journal d’installation",
       "Lightflow setup requires a local workspace request.": "Configurez Lightflow depuis votre espace de travail actuel.",
@@ -18457,16 +18453,15 @@ var init_fr = __esm({
       "The engine is installed. Listing workflows starts it without running any tasks.": "Le moteur est installé. Afficher les workflows le démarre sans exécuter de tâche.",
       "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow est prêt. Essayez un exemple en deux étapes pour rédiger puis relire un titre.",
       "Check the DSH connection and the Lightflow service, then refresh.": "Vérifiez la connexion à DSH et le service Lightflow, puis actualisez.",
-      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.": "Vérifie si Lightflow est installé sur le serveur DSH. Si nécessaire, installe Lightflow 0.5.0 depuis KonghaYao/lightflow pour l’utilisateur actuel. Vérifie avec lightflow_workflow_list sans exécuter de tâche.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Vérifie si Lightflow est installé sur l’hôte DSH. Si nécessaire, vérifie l’archive et installe Lightflow 0.5.0 pour l’utilisateur actuel dans ~/.local/bin/lightflow sans écraser de fichiers. Contrôle avec lightflow_workflow_list et indique le résultat sans exécuter de workflow.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Appelle lightflow_workflow_list pour démarrer Lightflow et vérifier son état sans exécuter de tâche.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Avec lightflow_workflow_define, crée un exemple en deux étapes pour rédiger puis relire un titre sur le printemps. Ne le lance pas encore.",
-      "Ask Bot to set up": "Demander au Bot de configurer",
+      "Ask Bot to install": "Demander au Bot de l’installer",
       "Ask Bot to start": "Demander au Bot de démarrer",
       "Try an example": "Essayer un exemple",
       "Review the draft in chat and send it to continue.": "Vérifiez le brouillon dans le chat puis envoyez-le pour continuer.",
-      "Manual setup": "Configuration manuelle",
-      "For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.": "Pour une installation manuelle, vérifiez l’archive avec SHA256SUMS et extrayez le binaire dans ~/.local/bin/lightflow.",
-      "Run this in the DSH terminal, then refresh.": "Exécutez cette commande dans le terminal de DSH, puis actualisez.",
+      "Request sent to the current chat. Check there for the result.": "Demande envoyée dans la conversation en cours. Consultez la réponse dans cette conversation.",
+      "Sends a setup request directly to the current chat.": "Envoie une demande de configuration directement dans la conversation en cours.",
       Run: "Exécution",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Exécute le workflow Lightflow « {name} »{meta}. Lance-le avec lightflow_run_start en passant une brève description lisible de cette exécution comme argument description ; interroge lightflow_task_list en boucle, termine toutes les tâches en attente et rends compte du résultat de l’exécution.",
       "v{version}, {count} nodes": "v{version}, {count} nœuds",
@@ -23126,7 +23121,7 @@ var init_de = __esm({
       "Verify SHA-256": "SHA-256 prüfen",
       "Install Lightflow": "Lightflow installieren",
       "Lightflow setup failed": "Einrichtung von Lightflow fehlgeschlagen",
-      "Check the log below. Retry or use manual setup.": "Prüfe das Protokoll. Versuche es erneut oder richte Lightflow manuell ein.",
+      "Check the log below before retrying.": "Prüfe vor einem erneuten Versuch das Protokoll.",
       "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 wird auf dem DSH-Host in ~/.local/bin installiert und für den aktuellen Benutzer gestartet.",
       "Installation log": "Installationsprotokoll",
       "Lightflow setup requires a local workspace request.": "Richte Lightflow im aktuellen Arbeitsbereich ein.",
@@ -23140,16 +23135,15 @@ var init_de = __esm({
       "The engine is installed. Listing workflows starts it without running any tasks.": "Die Engine ist installiert. Das Abrufen der Workflows startet sie, ohne Aufgaben auszuführen.",
       "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow ist bereit. Probiere ein Beispiel aus, das einen Titel entwirft und anschließend prüft.",
       "Check the DSH connection and the Lightflow service, then refresh.": "Prüfe die DSH-Verbindung und den Lightflow-Dienst und aktualisiere dann die Ansicht.",
-      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.": "Prüfe auf dem DSH-Host, ob Lightflow installiert ist. Falls es fehlt, installiere Lightflow 0.5.0 aus KonghaYao/lightflow für den aktuellen Benutzer. Prüfe dies mit lightflow_workflow_list, ohne Aufgaben auszuführen.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Prüfe, ob Lightflow auf dem DSH-Host installiert ist. Falls es fehlt, prüfe das Archiv und installiere Lightflow 0.5.0 für den aktuellen Benutzer unter ~/.local/bin/lightflow. Überschreibe keine Dateien. Prüfe mit lightflow_workflow_list und melde das Ergebnis, ohne Workflows auszuführen.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Starte Lightflow mit lightflow_workflow_list und prüfe den Status, ohne Aufgaben auszuführen.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Erstelle mit lightflow_workflow_define ein Beispiel, das einen Titel zum Frühling entwirft und dann prüft. Starte es noch nicht.",
-      "Ask Bot to set up": "Bot um Einrichtung bitten",
+      "Ask Bot to install": "Bot um Installation bitten",
       "Ask Bot to start": "Bot um Start bitten",
       "Try an example": "Beispiel ausprobieren",
       "Review the draft in chat and send it to continue.": "Prüfe den Entwurf im Chat und sende ihn ab, um fortzufahren.",
-      "Manual setup": "Manuell einrichten",
-      "For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.": "Prüfe bei manueller Installation das Archiv mit SHA256SUMS und entpacke die Datei nach ~/.local/bin/lightflow.",
-      "Run this in the DSH terminal, then refresh.": "Führe dies im DSH-Terminal aus und aktualisiere dann die Ansicht.",
+      "Request sent to the current chat. Check there for the result.": "Anfrage im aktuellen Chat gesendet. Das Ergebnis findest du dort.",
+      "Sends a setup request directly to the current chat.": "Sendet die Einrichtungsanfrage direkt im aktuellen Chat.",
       Run: "Lauf",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start und übergib eine kurze, lesbare Beschreibung dieses Laufs als Argument description; frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.",
       "v{version}, {count} nodes": "v{version}, {count} Knoten",
@@ -100441,11 +100435,9 @@ var SIDE_APP_CSS = `
 .bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
 .bt-lf-actions .bt-soft:first-child:hover{opacity:.86}
 .bt-lf-hint{margin-top:8px;font-size:12px;color:var(--bt-ink-2)}
-.bt-lf-setup details{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
+.bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
 .bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
-.bt-lf-setup details div{margin-top:10px}
 .bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
-.bt-lf-setup a{color:var(--bt-accent)}
 .bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
@@ -106948,27 +106940,6 @@ function lightflowAsset(host) {
   const [target, sha] = assets[host];
   return { url: `https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-${target}.tar.gz`, sha };
 }
-function lightflowInstallCommand(host) {
-  const asset = lightflowAsset(host);
-  if (!asset) return null;
-  const { url, sha } = asset;
-  const check = host === "darwin-arm64" ? "shasum -a 256" : "sha256sum";
-  return [
-    "(",
-    "set -eu",
-    "tmp=$(mktemp -d)",
-    `trap 'rm -rf "$tmp"' EXIT`,
-    'bin="$HOME/.local/bin/lightflow"',
-    'if [ -e "$bin" ] || [ -L "$bin" ]; then echo "$bin already exists" >&2; exit 1; fi',
-    `curl -fsSL -o "$tmp/lightflow.tar.gz" ${url}`,
-    `echo "${sha}  $tmp/lightflow.tar.gz" | ${check} -c -`,
-    'tar -xzf "$tmp/lightflow.tar.gz" -C "$tmp" lightflow',
-    'mkdir -p "$HOME/.local/bin"',
-    'install -m 755 "$tmp/lightflow" "$bin"',
-    '"$bin" workflow list',
-    ")"
-  ].join("\n");
-}
 
 // src/client/lightflow-app.js
 var import_react133 = require("react");
@@ -107779,35 +107750,18 @@ function Dag({ model, onOpen }) {
     )
   );
 }
-function InstallCommand({ command }) {
-  const [copied, setCopied] = (0, import_react133.useState)(null);
-  const copy2 = async () => {
-    try {
-      if (typeof import_dsh_client_ui_primitives.writeClipboard === "function") setCopied(await (0, import_dsh_client_ui_primitives.writeClipboard)(command));
-      else {
-        await navigator.clipboard.writeText(command);
-        setCopied(true);
-      }
-    } catch {
-      setCopied(false);
-    }
-  };
-  return (0, import_react133.createElement)(
-    "div",
-    null,
-    (0, import_react133.createElement)(
-      "button",
-      { type: "button", className: "bt-soft bt-soft-sm", onClick: copy2 },
-      copied === null ? t("Copy install command") : copied ? t("Copied command") : t("Copy failed")
-    ),
-    (0, import_react133.createElement)("code", { tabIndex: 0 }, command)
-  );
+function setupPrompt(summary) {
+  if (summary.reason === "stopped") return t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.");
+  const asset = lightflowAsset(summary.host);
+  const prompt = t("Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.");
+  return [prompt, asset?.url ?? LIGHTFLOW_RELEASE, asset ? "SHA-256: " + asset.sha : "SHA256SUMS"].join("\n");
 }
-function setupView(summary, error, onRun, refresh, install, requestError) {
+function setupView(summary, error, onRun, refresh, install, requestError, ask, delivery) {
   const missing = summary?.running === false && summary.reason === "missing";
   const stopped = summary?.running === false && summary.reason === "stopped";
   const ready = summary?.running === true && !error;
-  const command = missing ? lightflowInstallCommand(summary.host) : null;
+  const sending = delivery?.pending === true;
+  const sent = delivery?.sent === true;
   const direct = onRun && (summary?.canInstall || stopped);
   const job = summary?.setup;
   const failure = requestError || job?.error;
@@ -107819,8 +107773,8 @@ function setupView(summary, error, onRun, refresh, install, requestError) {
     start: t("Start Lightflow")
   };
   const title = failure ? t("Lightflow setup failed") : busy ? stopped ? t("Start Lightflow") : t("Installing…") : missing ? t("Set up Lightflow") : stopped ? t("Start Lightflow") : ready ? t("Create your first workflow") : t("Could not load Lightflow");
-  const note = failure ? t("Check the log below. Retry or use manual setup.") : missing && (busy || direct) ? t("Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.") : missing ? t("DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.") : stopped ? t("The engine is installed. Listing workflows starts it without running any tasks.") : ready ? t("Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.") : t("Check the DSH connection and the Lightflow service, then refresh.");
-  const draft = missing ? t("Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.") : stopped ? t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.") : ready ? t("Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.") : "";
+  const note = failure ? t("Check the log below before retrying.") : missing && (busy || direct) ? t("Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.") : missing ? t("DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.") : stopped ? t("The engine is installed. Listing workflows starts it without running any tasks.") : ready ? t("Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.") : t("Check the DSH connection and the Lightflow service, then refresh.");
+  const draft = ready ? t("Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.") : "";
   return (0, import_react133.createElement)(
     "div",
     { className: "bt-sapp bt-lf" },
@@ -107848,51 +107802,55 @@ function setupView(summary, error, onRun, refresh, install, requestError) {
         { className: "bt-lf-actions" },
         direct ? (0, import_react133.createElement)(
           "button",
-          { type: "button", className: "bt-soft", onClick: install },
+          { type: "button", className: "bt-soft", disabled: sending, onClick: install },
           failure ? t("Retry") : stopped ? t("Start Lightflow") : t("One-click install")
         ) : draft && onRun ? (0, import_react133.createElement)(
           "button",
           { type: "button", className: "bt-soft", onClick: () => onRun(draft, { keepPanel: false }) },
-          missing ? t("Ask Bot to set up") : stopped ? t("Ask Bot to start") : t("Try an example")
+          t("Try an example")
         ) : null,
-        (0, import_react133.createElement)("button", { type: "button", className: "bt-soft", onClick: refresh }, t("Refresh"))
+        (0, import_react133.createElement)("button", { type: "button", className: "bt-soft", disabled: sending, onClick: refresh }, t("Refresh"))
       ),
-      !busy && !direct && draft && onRun ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
-      !busy && (missing || stopped) ? (0, import_react133.createElement)(
-        "details",
-        { open: failure ? true : void 0 },
-        (0, import_react133.createElement)("summary", null, t("Manual setup")),
-        missing ? (0, import_react133.createElement)(
-          "div",
-          null,
-          command ? (0, import_react133.createElement)(
-            "div",
-            null,
-            t("Run this in the DSH terminal, then refresh."),
-            (0, import_react133.createElement)(InstallCommand, { command })
-          ) : null,
-          (0, import_react133.createElement)("a", { href: LIGHTFLOW_RELEASE, target: "_blank", rel: "noopener noreferrer" }, "Lightflow v0.5.0"),
-          (0, import_react133.createElement)("div", null, t("For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.")),
-          (0, import_react133.createElement)("code", null, "~/.local/bin/lightflow workflow list")
-        ) : (0, import_react133.createElement)(
-          "div",
-          null,
-          t("Run this in the DSH terminal, then refresh."),
-          (0, import_react133.createElement)("code", null, "if command -v lightflow >/dev/null; then lightflow workflow list; else ~/.local/bin/lightflow workflow list; fi")
-        )
+      draft && onRun ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
+      !busy && (missing || stopped) && ask ? (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-assist" },
+        sent ? (0, import_react133.createElement)("div", { role: "status" }, t("Request sent to the current chat. Check there for the result.")) : (0, import_react133.createElement)(
+          "button",
+          { type: "button", className: "bt-soft", onClick: ask, disabled: sending },
+          sending ? t("Sending…") : missing ? t("Ask Bot to install") : t("Ask Bot to start")
+        ),
+        !sent ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Sends a setup request directly to the current chat.")) : null,
+        delivery?.error ? (0, import_react133.createElement)("div", { role: "alert", className: "bt-lf-log" }, delivery.error) : null
       ) : null,
       error && !missing && !stopped ? (0, import_react133.createElement)("details", null, (0, import_react133.createElement)("summary", null, t("Details")), (0, import_react133.createElement)("code", null, error)) : null
     )
   );
 }
-function LightflowView({ visible = true, onRun }) {
+function LightflowView({ visible = true, onRun, onAskSetup }) {
   const [summary, setSummary] = (0, import_react133.useState)(null);
   const [summaryError, setSummaryError] = (0, import_react133.useState)(null);
   const [requestError, setRequestError] = (0, import_react133.useState)(null);
   const [submitting, setSubmitting] = (0, import_react133.useState)(false);
   const installing = Boolean(summary?.setup?.busy);
+  const [delivery, setDelivery] = (0, import_react133.useState)(null);
+  const sending = (0, import_react133.useRef)(false);
+  const ask = async () => {
+    if (sending.current || submitting || installing || !onAskSetup) return;
+    sending.current = true;
+    setDelivery({ pending: true });
+    try {
+      await onAskSetup(setupPrompt(summary));
+      setDelivery({ sent: true });
+    } catch (error) {
+      setDelivery({ error: messageOf(error) });
+    } finally {
+      sending.current = false;
+    }
+  };
   const install = async () => {
-    if (submitting || installing) return;
+    if (submitting || installing || sending.current) return;
+    setDelivery(null);
     setRequestError(null);
     setSubmitting(true);
     try {
@@ -107993,9 +107951,10 @@ function LightflowView({ visible = true, onRun }) {
   if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
     const view = submitting ? { ...summary, setup: { busy: true } } : summary;
     return setupView(view, summaryError, onRun, () => {
+      setDelivery(null);
       setRequestError(null);
       setReload((value) => value + 1);
-    }, install, requestError);
+    }, install, requestError, onAskSetup ? ask : null, delivery);
   }
   const runningCount = countOf(summary?.counts?.running);
   const totalRuns = countOf(summary?.counts?.runs);
@@ -110256,6 +110215,8 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
       "div",
       { className: "bt-cmap-lf" },
       (0, import_react134.createElement)(LightflowView, {
+        key: activeSessionId,
+        onAskSetup: !readOnly && activeSessionId && typeof actions?.send === "function" ? (text) => actions.send(activeSessionId, text) : void 0,
         visible: visible && tab === "lightflow",
         onRun: readOnly ? void 0 : (text, options = { keepPanel: true }) => insertDraft(text, options)
       })

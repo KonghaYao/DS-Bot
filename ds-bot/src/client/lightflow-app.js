@@ -8,8 +8,7 @@ import { Collapse, PopoverMenu, useAnchoredMenu } from './ui/popover.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { t } from './i18n.js'
 import { call } from './api.js'
-import { writeClipboard } from './dsh-primitives.js'
-import { LIGHTFLOW_RELEASE, lightflowInstallCommand } from '../shared/lightflow-release.js'
+import { LIGHTFLOW_RELEASE, lightflowAsset } from '../shared/lightflow-release.js'
 
 // Both routes cache their CLI probe for 2 s on the host, so a 5 s panel poll is free.
 export const LIGHTFLOW_POLL_MS = 5000
@@ -828,32 +827,20 @@ function Dag({ model, onOpen }) {
           group.nodes.map(node => h(NodeRow, { key: node.id, node, register, onOpen })))))))
 }
 
-function InstallCommand({ command }) {
-  const [copied, setCopied] = useState(null)
-  const copy = async () => {
-    try {
-      if (typeof writeClipboard === 'function') setCopied(await writeClipboard(command))
-      else {
-        await navigator.clipboard.writeText(command)
-        setCopied(true)
-      }
-    } catch {
-      setCopied(false)
-    }
-  }
-  return h('div', null,
-    h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: copy },
-      copied === null ? t('Copy install command') : copied ? t('Copied command') : t('Copy failed')),
-    h('code', { tabIndex: 0 }, command))
+// Only include pinned release data in the chat request. Host errors stay in the panel.
+function setupPrompt(summary) {
+  if (summary.reason === 'stopped') return t('Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.')
+  const asset = lightflowAsset(summary.host)
+  const prompt = t('Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.')
+  return [prompt, asset?.url ?? LIGHTFLOW_RELEASE, asset ? 'SHA-256: ' + asset.sha : 'SHA256SUMS'].join('\n')
 }
 
-// The panel only probes status. Setup and example actions use the same editable
-// composer draft as Run, so opening the tab never starts or installs anything.
-function setupView(summary, error, onRun, refresh, install, requestError) {
+function setupView(summary, error, onRun, refresh, install, requestError, ask, delivery) {
   const missing = summary?.running === false && summary.reason === 'missing'
   const stopped = summary?.running === false && summary.reason === 'stopped'
   const ready = summary?.running === true && !error
-  const command = missing ? lightflowInstallCommand(summary.host) : null
+  const sending = delivery?.pending === true
+  const sent = delivery?.sent === true
   const direct = onRun && (summary?.canInstall || stopped)
   const job = summary?.setup
   const failure = requestError || job?.error
@@ -866,15 +853,13 @@ function setupView(summary, error, onRun, refresh, install, requestError) {
   }
   const title = failure ? t('Lightflow setup failed') : busy ? stopped ? t('Start Lightflow') : t('Installing…') : missing ? t('Set up Lightflow') : stopped ? t('Start Lightflow')
     : ready ? t('Create your first workflow') : t('Could not load Lightflow')
-  const note = failure ? t('Check the log below. Retry or use manual setup.')
+  const note = failure ? t('Check the log below before retrying.')
     : missing && (busy || direct) ? t('Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.')
     : missing ? t('DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.')
     : stopped ? t('The engine is installed. Listing workflows starts it without running any tasks.')
       : ready ? t('Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.')
         : t('Check the DSH connection and the Lightflow service, then refresh.')
-  const draft = missing ? t('Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.')
-    : stopped ? t('Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.')
-      : ready ? t('Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.') : ''
+  const draft = ready ? t('Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.') : ''
   return h('div', { className: 'bt-sapp bt-lf' },
     h('div', { className: 'bt-lf-setup' },
       h('span', { className: 'bt-lf-symbol', 'aria-hidden': true }, h(ThreadMapIcon)),
@@ -888,23 +873,18 @@ function setupView(summary, error, onRun, refresh, install, requestError) {
         t('Installation log'),
         h('code', { tabIndex: 0 }, [...(job?.log ?? []).map(step => (step === job.step ? '✗ ' : '✓ ') + steps[step]), failure].join('\n'))) : null,
       busy ? null : h('div', { className: 'bt-lf-actions' },
-        direct ? h('button', { type: 'button', className: 'bt-soft', onClick: install },
+        direct ? h('button', { type: 'button', className: 'bt-soft', disabled: sending, onClick: install },
           failure ? t('Retry') : stopped ? t('Start Lightflow') : t('One-click install'))
         : draft && onRun ? h('button', { type: 'button', className: 'bt-soft', onClick: () => onRun(draft, { keepPanel: false }) },
-          missing ? t('Ask Bot to set up') : stopped ? t('Ask Bot to start') : t('Try an example')) : null,
-        h('button', { type: 'button', className: 'bt-soft', onClick: refresh }, t('Refresh'))),
-      !busy && !direct && draft && onRun ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
-      !busy && (missing || stopped) ? h('details', { open: failure ? true : undefined },
-        h('summary', null, t('Manual setup')),
-        missing ? h('div', null,
-          command ? h('div', null,
-            t('Run this in the DSH terminal, then refresh.'),
-            h(InstallCommand, { command })) : null,
-          h('a', { href: LIGHTFLOW_RELEASE, target: '_blank', rel: 'noopener noreferrer' }, 'Lightflow v0.5.0'),
-          h('div', null, t('For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.')),
-          h('code', null, '~/.local/bin/lightflow workflow list'))
-          : h('div', null, t('Run this in the DSH terminal, then refresh.'),
-            h('code', null, 'if command -v lightflow >/dev/null; then lightflow workflow list; else ~/.local/bin/lightflow workflow list; fi'))) : null,
+          t('Try an example')) : null,
+        h('button', { type: 'button', className: 'bt-soft', disabled: sending, onClick: refresh }, t('Refresh'))),
+      draft && onRun ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
+      !busy && (missing || stopped) && ask ? h('div', { className: 'bt-lf-assist' },
+        sent ? h('div', { role: 'status' }, t('Request sent to the current chat. Check there for the result.'))
+          : h('button', { type: 'button', className: 'bt-soft', onClick: ask, disabled: sending },
+            sending ? t('Sending…') : missing ? t('Ask Bot to install') : t('Ask Bot to start')),
+        !sent ? h('div', { className: 'bt-lf-hint' }, t('Sends a setup request directly to the current chat.')) : null,
+        delivery?.error ? h('div', { role: 'alert', className: 'bt-lf-log' }, delivery.error) : null) : null,
       error && !missing && !stopped ? h('details', null, h('summary', null, t('Details')), h('code', null, error)) : null))
 }
 
@@ -912,14 +892,30 @@ function setupView(summary, error, onRun, refresh, install, requestError) {
  * The tab body. `visible` is the chat map's own: polling stops while the map or the tab
  * leaves, and the whole view unmounts when the user switches to another tab.
  */
-export function LightflowView({ visible = true, onRun }) {
+export function LightflowView({ visible = true, onRun, onAskSetup }) {
   const [summary, setSummary] = useState(null)
   const [summaryError, setSummaryError] = useState(null)
   const [requestError, setRequestError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const installing = Boolean(summary?.setup?.busy)
+  const [delivery, setDelivery] = useState(null)
+  const sending = useRef(false)
+  const ask = async () => {
+    if (sending.current || submitting || installing || !onAskSetup) return
+    sending.current = true
+    setDelivery({ pending: true })
+    try {
+      await onAskSetup(setupPrompt(summary))
+      setDelivery({ sent: true })
+    } catch (error) {
+      setDelivery({ error: messageOf(error) })
+    } finally {
+      sending.current = false
+    }
+  }
   const install = async () => {
-    if (submitting || installing) return
+    if (submitting || installing || sending.current) return
+    setDelivery(null)
     setRequestError(null)
     setSubmitting(true)
     try {
@@ -1032,9 +1028,10 @@ export function LightflowView({ visible = true, onRun }) {
   if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
     const view = submitting ? { ...summary, setup: { busy: true } } : summary
     return setupView(view, summaryError, onRun, () => {
+      setDelivery(null)
       setRequestError(null)
       setReload(value => value + 1)
-    }, install, requestError)
+    }, install, requestError, onAskSetup ? ask : null, delivery)
   }
   const runningCount = countOf(summary?.counts?.running)
   const totalRuns = countOf(summary?.counts?.runs)

@@ -148,9 +148,9 @@ A read-only dsh (see [Data and backups](#data-and-backups)) shows memory but can
 
 ## Lightflow workflows
 
-Open **Thread map → Lightflow** from the branch icon in a Bot conversation. Choose **One-click install** to install and start the engine. The panel shows progress and, on failure, a log and manual steps. The engine runs on the DSH host, inside the workspace for cloud users.
+Open **Thread map → Lightflow** from the branch icon in a Bot conversation. Choose **One-click install** to install and start the engine. The panel shows progress and, on failure, a log and a retry button. The engine runs on the DSH host, inside the workspace for cloud users.
 
-For manual setup, expand **Manual setup** and review the install command in the DSH terminal. It verifies the [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) archive, installs it to `~/.local/bin/lightflow` and starts the service. Refresh the panel and choose **Try an example** to draft your first workflow request.
+Choose **Ask Bot to install** to send a request directly to the current chat. The request asks the Bot to verify and install [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) on the DSH host and check its status without running workflows. If the engine is already installed but stopped, choose **Ask Bot to start**. Refresh the panel and choose **Try an example** to draft your first workflow request.
 
 ## Web search
 

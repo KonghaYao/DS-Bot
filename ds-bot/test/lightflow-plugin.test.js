@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
-import { lightflowInstallCommand } from '../src/shared/lightflow-release.js'
+import { lightflowAsset } from '../src/shared/lightflow-release.js'
 import { apply, inject, name } from '../src/lightflow/index.js'
 import { createClient } from '../src/lightflow/lib/lightflow.js'
 import { readSummary } from '../src/lightflow/lib/summary.js'
@@ -219,15 +219,13 @@ test('Lightflow distinguishes a missing binary from a stopped service and other 
   }
 })
 
-test('manual setup only uses pinned releases for the DSH host and checks the archive before installing', () => {
+test('the installer and chat prompt share pinned releases for the DSH host', () => {
   for (const [host, target] of [['linux-x64', 'x86_64-unknown-linux-gnu'], ['linux-arm64', 'aarch64-unknown-linux-gnu'], ['darwin-arm64', 'aarch64-apple-darwin']]) {
-    const command = lightflowInstallCommand(host)
-    assert.ok(command.includes('lightflow-0.5.0-' + target + '.tar.gz'))
-    assert.match(command, /[a-f0-9]{64}/)
-    assert.match(command, /(?:sha256sum|shasum -a 256) -c -[\s\S]*tar -xzf[\s\S]*install -m 755[\s\S]*workflow list/)
-    assert.doesNotMatch(command, /sudo|mise/)
+    const asset = lightflowAsset(host)
+    assert.equal(asset.url, 'https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-' + target + '.tar.gz')
+    assert.match(asset.sha, /^[a-f0-9]{64}$/)
   }
   for (const host of [undefined, 'win32-x64', 'constructor', 'linux-x64; echo bad', ['linux-arm64']]) {
-    assert.equal(lightflowInstallCommand(host), null)
+    assert.equal(lightflowAsset(host), null)
   }
 })

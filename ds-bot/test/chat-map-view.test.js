@@ -301,91 +301,125 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
   view.unmount()
 })
 
-test('Lightflow guides setup, start and first workflow creation without sending or installing on load', async t => {
-  const prompts = []
-  const show = async summary => {
-    responses = { '/lightflow/summary': summary }
-    const view = mount(LightflowView, { visible: true, onRun: text => prompts.push(text) })
-    t.after(() => view.unmount())
-    await settle()
-    assert.equal(classed(view.tree, 'bt-lf-pickers').length, 0)
-    return view
-  }
-  const view = await show({ running: false, reason: 'missing', host: 'linux-x64', error: 'not found' })
-  assert.equal(prompts.length, 0)
-  const installer = nodes(view.tree, node => node.type?.name === 'InstallCommand')[0]
-  assert.match(installer.props.command, /x86_64-unknown-linux-gnu/)
-  const copy = mount(installer.type, installer.props)
-  t.after(() => copy.unmount())
-  await buttonByText(copy.tree, 'Copy install command').props.onClick()
-  assert.ok(buttonByText(copy.tree, 'Copied command'))
-  buttonByText(view.tree, 'Ask Bot to set up').props.onClick()
-  assert.match(prompts.pop(), /0\.5\.0/)
-  responses = { '/lightflow/summary': { running: false, reason: 'stopped', error: 'stopped' } }
-  buttonByText(view.tree, 'Refresh').props.onClick()
-  await settle()
-  assert.equal(nodes(view.tree, node => node.type?.name === 'InstallCommand').length, 0)
-  assert.ok(buttonByText(view.tree, 'Start Lightflow'))
-  responses = { '/lightflow/summary': { running: true, workflows: [], runs: [] } }
-  buttonByText(view.tree, 'Refresh').props.onClick()
-  await settle()
-  buttonByText(view.tree, 'Try an example').props.onClick()
-  assert.match(prompts.pop(), /lightflow_workflow_define/)
-  for (const failure of [null, { running: false, error: 'permission denied' }, { running: true, workflows: [], error: 'list failed' }]) {
-    const failed = await show(failure)
-    assert.ok(buttonByText(failed.tree, 'Refresh'))
-    assert.equal(buttonByText(failed.tree, 'Try an example'), undefined)
-    assert.equal(nodes(failed.tree, node => node.type?.name === 'InstallCommand').length, 0)
-  }
-})
-
-test('setup reveals its draft on a narrow screen and skips draft actions in a read-only chat', async t => {
-  responses = { 'chat-map-read': mapPayload, '/lightflow/summary': { running: false, reason: 'missing' } }
-  const query = documentStub.querySelector
-  t.after(() => { documentStub.querySelector = query })
-  documentStub.querySelector = selector => selector === '.bt-panel[data-overlay]' ? {} : null
-  for (const readOnly of [false, true]) {
-    const inserts = []
-    const closed = []
+test('Lightflow sends setup to the current chat once, without drafting or running a workflow', async t => {
+  responses = { 'chat-map-read': mapPayload, '/lightflow/summary': {
+    running: false, reason: 'missing', host: 'linux-x64', canInstall: true, error: 'untrusted log',
+  } }
+  const sent = []
+  const pending = Promise.withResolvers()
+  for (const readOnly of [true, false]) {
     const options = props()
     options.roster.readOnly = readOnly
     const chat = mount(ChatMapView, {
-      ...options, actions: { draftInsert: (...args) => inserts.push(args), closeOverlay: () => closed.push(1) },
+      ...options, actions: {
+        draftInsert: () => assert.fail('leave composer untouched'),
+        send: (...args) => { sent.push(args); return pending.promise },
+      },
     })
     t.after(() => chat.unmount())
     buttonByText(chat.tree, 'Lightflow').props.onClick()
     const panel = mount(LightflowView, nodes(chat.tree, node => node.type === LightflowView)[0].props)
     t.after(() => panel.unmount())
     await settle()
-    const setup = buttonByText(panel.tree, 'Ask Bot to set up')
+    const ask = buttonByText(panel.tree, 'Ask Bot to install')
+    assert.doesNotMatch(flatten(panel.tree).join(''), /Manual setup|Copy install command|curl -/)
+    assert.equal(sent.length, 0)
     if (readOnly) {
-      assert.equal(setup, undefined)
-      assert.equal(inserts.length, 0)
-    } else {
-      setup.props.onClick()
-      assert.equal(inserts[0][0], 's1')
-      assert.match(inserts[0][1], /lightflow_workflow_list/)
-      assert.deepEqual(closed, [1])
+      assert.equal(ask, undefined)
+      assert.equal(buttonByText(panel.tree, 'One-click install'), undefined)
+      continue
     }
+    const first = ask.props.onClick()
+    ask.props.onClick()
+    assert.equal(sent.length, 1)
+    assert.equal(sent[0][0], 's1')
+    assert.match(sent[0][1], /0\.5\.0/)
+    assert.match(sent[0][1], /lightflow_workflow_list/)
+    assert.match(sent[0][1], /SHA-256.*[a-f0-9]{64}/)
+    assert.doesNotMatch(sent[0][1], /untrusted log|lightflow_run_start/)
+    assert.ok(buttonByText(panel.tree, 'Sending…').props.disabled)
+    assert.ok(buttonByText(panel.tree, 'One-click install').props.disabled)
+    pending.resolve(true)
+    await first
+    assert.match(flatten(panel.tree).join(''), /Request sent to the current chat/)
   }
 })
 
-test('a pending Lightflow install survives reload and a failure opens the log and manual steps', async t => {
+test('agent setup can retry a failed send and only starts a stopped engine', async t => {
+  responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'unsupported' } }
+  const prompts = []
+  const drafts = []
+  const view = mount(LightflowView, { onRun: text => drafts.push(text), onAskSetup: async text => {
+    prompts.push(text)
+    if (prompts.length === 1) throw new Error('chat unavailable')
+  } })
+  t.after(() => view.unmount())
+  await settle()
+  assert.equal(buttonByText(view.tree, 'One-click install'), undefined)
+  await buttonByText(view.tree, 'Ask Bot to install').props.onClick()
+  assert.match(flatten(view.tree).join(''), /chat unavailable/)
+  await buttonByText(view.tree, 'Ask Bot to install').props.onClick()
+  assert.equal(prompts.length, 2)
+  responses = { '/lightflow/summary': { running: false, reason: 'stopped' } }
+  buttonByText(view.tree, 'Refresh').props.onClick()
+  await settle()
+  assert.ok(buttonByText(view.tree, 'Start Lightflow'))
+  await buttonByText(view.tree, 'Ask Bot to start').props.onClick()
+  assert.match(prompts[2], /lightflow_workflow_list/)
+  assert.doesNotMatch(prompts[2], /install|download/)
+  assert.deepEqual(drafts, [])
+  responses = { '/lightflow/summary': { running: true, workflows: [], runs: [] } }
+  buttonByText(view.tree, 'Refresh').props.onClick()
+  await settle()
+  buttonByText(view.tree, 'Try an example').props.onClick()
+  assert.match(drafts[0], /lightflow_workflow_define/)
+  assert.equal(prompts.length, 3)
+})
+
+test('a pending install hides agent setup and a failure keeps the log and both recovery options', async t => {
   const show = async setup => {
     responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'linux-x64', canInstall: true, setup } }
-    const view = mount(LightflowView, { visible: true, onRun: () => assert.fail('no model required') })
+    const view = mount(LightflowView, { onRun: () => assert.fail(), onAskSetup: () => assert.fail() })
     t.after(() => view.unmount())
     await settle()
     return view.tree
   }
   const initial = await show(undefined)
   assert.ok(buttonByText(initial, 'One-click install'))
+  assert.ok(buttonByText(initial, 'Ask Bot to install'))
   const busy = await show({ busy: true, step: 'download', percent: 34 })
   assert.equal(buttonByText(busy, 'One-click install'), undefined)
+  assert.equal(buttonByText(busy, 'Ask Bot to install'), undefined)
   assert.equal(nodes(busy, n => n.type === 'progress')[0].props.value, 34)
-  assert.doesNotMatch(flatten(busy).join(''), /draft/)
   const failure = await show({ busy: false, step: 'verify', log: ['download', 'verify'], error: 'SHA-256 mismatch' })
   assert.ok(buttonByText(failure, 'Retry'))
   assert.match(flatten(failure).join(''), /SHA-256 mismatch/)
-  assert.equal(nodes(failure, n => n.type === 'details')[0].props.open, true)
+  assert.ok(buttonByText(failure, 'Ask Bot to install'))
+})
+
+test('Lightflow does not offer setup or examples when the engine state is unknown', async t => {
+  for (const summary of [null, { running: false, error: 'permission denied' }, { running: true, workflows: [], error: 'list failed' }]) {
+    responses = { '/lightflow/summary': summary }
+    const view = mount(LightflowView, { onRun: () => assert.fail(), onAskSetup: () => assert.fail() })
+    t.after(() => view.unmount())
+    await settle()
+    assert.ok(buttonByText(view.tree, 'Refresh'))
+    assert.equal(buttonByText(view.tree, 'Try an example'), undefined)
+    assert.equal(buttonByText(view.tree, 'Ask Bot to install'), undefined)
+    assert.equal(buttonByText(view.tree, 'Ask Bot to start'), undefined)
+  }
+})
+
+test('switching from a Bot to a group targets the current group session', async t => {
+  responses = { 'chat-map-read': mapPayload }
+  const sent = []
+  const options = { ...props(), actions: { send: (...args) => sent.push(args) } }
+  const chat = mount(ChatMapView, options)
+  t.after(() => chat.unmount())
+  buttonByText(chat.tree, 'Lightflow').props.onClick()
+  options.roster.roomsById.room = { id: 'room', sessionId: 'room-part' }
+  chat.rerender({ ...options, subject: 'room' })
+  const panel = nodes(chat.tree, node => node.type === LightflowView)[0]
+  await panel.props.onAskSetup('setup request')
+  assert.deepEqual(sent, [['room-part', 'setup request']])
 })

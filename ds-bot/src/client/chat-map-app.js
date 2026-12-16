@@ -893,6 +893,9 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     tab === 'lightflow'
       ? h('div', { className: 'bt-cmap-lf' },
           h(LightflowView, {
+            key: activeSessionId,
+            onAskSetup: !readOnly && activeSessionId && typeof actions?.send === 'function'
+              ? text => actions.send(activeSessionId, text) : undefined,
             visible: visible && tab === 'lightflow',
             onRun: readOnly ? undefined : (text, options = { keepPanel: true }) => insertDraft(text, options),
           }))

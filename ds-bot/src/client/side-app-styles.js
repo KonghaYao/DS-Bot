@@ -338,11 +338,9 @@ export const SIDE_APP_CSS = `
 .bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
 .bt-lf-actions .bt-soft:first-child:hover{opacity:.86}
 .bt-lf-hint{margin-top:8px;font-size:12px;color:var(--bt-ink-2)}
-.bt-lf-setup details{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
+.bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
 .bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
-.bt-lf-setup details div{margin-top:10px}
 .bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
-.bt-lf-setup a{color:var(--bt-accent)}
 .bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
