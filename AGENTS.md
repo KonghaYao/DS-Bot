@@ -44,6 +44,10 @@ dev/bench.sh smoke 3096 8796 stop
 
 A change is done when `npm test`, the `--check` and `npm run lint` pass; CI runs them for changes affecting `ds-bot/` (and always on `dev`/`main`). Run the smoke test as well for changes to `index.js` or `src/host/`, and `npm run test:browser` for changes to `src/host/browser/` (it drives a real Chromium; install it once with `npx playwright-core install --only-shell chromium`). Use a free port for each bench, and stop every bench and process that you started.
 
+## Mothership branch
+
+For work targeting `mothership`, follow [MOTHERSHIP.md](./MOTHERSHIP.md). Use `mothership` as the development base and target branch. This takes precedence over the `dev` instructions below, including the local web workflow. Do not run `scripts/merge-dev.sh` or automatically merge either the fork’s or upstream’s `dev` branch. Backport selected bug fixes and update the maintenance log after each review or backport.
+
 ## Local web development (self-bootstrap)
 
 This checkout is developed by running DS Bot's own web host, not the Electron app. Start it with:

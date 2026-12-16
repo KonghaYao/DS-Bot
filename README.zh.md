@@ -2,6 +2,17 @@
 
 # DS Bot
 
+> [!NOTE]
+> **Mothership 分支**
+>
+> 本分支基于 [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) 独立维护，面向 Mothership 云端 DSH 工作台。
+>
+> - 上游基线为 `v0.4.10` 发布前的开发提交 [`cf2a01917`](https://github.com/Fei-Craft/DS-Bot/commit/cf2a0191728b82b65455e8201655d9dbe00c1058)。
+> - 已完整评估至 `v0.4.10`，从该版本选取了定时任务修复 [#3676](https://github.com/Fei-Craft/DS-Bot/pull/3676)。
+> - 兼容 DSH `0.2.2-rc.5`。固定基线，按需同步上游修复。
+>
+> 详见 [Mothership 维护记录](./MOTHERSHIP.md)。
+
 **官网：[dsbot.app](https://dsbot.app)** · [English](README.md) | 中文 · [文档导航](docs/README.md) · [愿景](docs/vision.zh.md) · [已知问题](docs/known-issues.zh.md) · [参与开发](CONTRIBUTING.zh.md)
 
 ![版本](https://img.shields.io/badge/版本-v0.4.9-blue) ![DSH](https://img.shields.io/badge/DSH-0.2.2--rc.5-4D6BFE) ![许可](https://img.shields.io/badge/许可-Apache_2.0-green)
