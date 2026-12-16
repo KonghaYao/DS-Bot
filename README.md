@@ -143,6 +143,8 @@ Because it uses the CLI's own tools, shared capabilities and connectors in DS Bo
 
 ### Workflows (Lightflow)
 
+Lightflow does not yet support a native Windows DSH host. You can still use it from a Windows browser connected to a Linux cloud workspace.
+
 In a Bot conversation, click the branch icon at the top and open **Thread map → Lightflow** to track steps and their dependencies. In Classic Agent mode, return to DS Bot first.
 
 DS Bot includes the panel and tools. The engine runs on the DSH host. For Mothership, install it inside the cloud workspace.

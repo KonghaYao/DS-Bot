@@ -109,3 +109,12 @@ test('jobs are shared across clicks, preserve failed stages and retry without lo
   assert.equal(second.busy, false)
   assert.equal(setupSummary(client).setup, undefined)
 })
+
+test('native Windows reports an unsupported panel without probing or starting Lightflow', t => {
+  let probes = 0
+  const client = { platform: 'win32', run() { probes++; throw new Error('daemon is not running') } }
+  t.after(bindLightflow(client))
+  assert.deepEqual(setupSummary(client), { running: false, reason: 'unsupported-windows', canInstall: false })
+  assert.throws(() => startSetup(client, { start: () => assert.fail() }), { code: 'bot/refused' })
+  assert.equal(probes, 0)
+})

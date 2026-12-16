@@ -207,7 +207,9 @@ test('lightflow_run_start requires a description and passes it before --input -'
 })
 
 test('Lightflow distinguishes a missing binary from a stopped service and other failures without starting it', () => {
-  const summary = readSummary(createClient({ binary: '/nonexistent/ds-bot-test/lightflow' }))
+  const client = createClient({ binary: '/nonexistent/ds-bot-test/lightflow' })
+  assert.equal(client.platform, process.platform)
+  const summary = readSummary(client)
   assert.equal(summary.reason, 'missing')
   assert.match(summary.error, /releases\/tag\/v0\.5\.0/)
   assert.equal(summary.host, `${process.platform}-${process.arch}`)

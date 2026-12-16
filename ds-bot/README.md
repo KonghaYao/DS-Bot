@@ -148,6 +148,8 @@ A read-only dsh (see [Data and backups](#data-and-backups)) shows memory but can
 
 ## Lightflow workflows
 
+Lightflow does not yet support a native Windows DSH host. You can still use it from a Windows browser connected to a Linux cloud workspace.
+
 Open **Thread map → Lightflow** from the branch icon in a Bot conversation. Choose **One-click install** to install and start the engine. The panel shows progress and, on failure, a log and a retry button. The engine runs on the DSH host, inside the workspace for cloud users.
 
 Choose **Ask Bot to install** to send a request directly to the current chat. The request asks the Bot to verify and install [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) on the DSH host and check its status without running workflows. If the engine is already installed but stopped, choose **Ask Bot to start**. Refresh the panel and choose **Try an example** to draft your first workflow request. **Run** sends a request directly to the current chat, leaving the composer untouched. Choose **Add to draft** beside **Run** to edit the request in the composer before sending it. The panel follows live progress unless you select a historical run.

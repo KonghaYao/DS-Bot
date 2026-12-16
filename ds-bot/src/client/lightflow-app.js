@@ -850,6 +850,11 @@ function Dag({ model, onOpen }) {
           group.nodes.map(node => h(NodeRow, { key: node.id, node, register, onOpen })))))))
 }
 
+// Older hosts reported a missing executable together with the DSH host platform.
+function windowsHost(summary) {
+  return summary?.reason === 'unsupported-windows' || textOf(summary?.host).startsWith('win32-')
+}
+
 // Only include pinned release data in the chat request. Host errors stay in the panel.
 function setupPrompt(summary) {
   if (summary.reason === 'stopped') return t('Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.')
@@ -984,6 +989,7 @@ export function LightflowView({ visible = true, onDraft, onSend }) {
         (body) => {
           if (!live) return
           const next = body?.running === false || (body?.running === true && Array.isArray(body.workflows)) ? body : null
+          if (windowsHost(next)) clearInterval(timer)
           setSummary(next)
           if (next?.running) pollGraph.current?.(next)
           setSummaryError(next?.running === true && !next.error ? null : messageOf(next?.error ?? t('Offline')))
@@ -995,8 +1001,8 @@ export function LightflowView({ visible = true, onDraft, onSend }) {
         },
       ).finally(() => { pending = false })
     }
-    load()
     const timer = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS)
+    load()
     return () => {
       live = false
       controller.abort()
@@ -1062,7 +1068,17 @@ export function LightflowView({ visible = true, onDraft, onSend }) {
 
   const model = useMemo(() => (graph === null ? null : dagModelOf(graph)), [graph])
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null
-  if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
+  if (summary === null && summaryError === null) {
+    return h('div', { className: 'bt-sapp bt-lf' }, h('div', { className: 'bt-lf-state', role: 'status' }, t('Checking…')))
+  }
+  if (windowsHost(summary)) {
+    return h('div', { className: 'bt-sapp bt-lf' },
+      h('div', { className: 'bt-lf-windows', role: 'status' },
+        h('span', { className: 'bt-lf-windows-icon', 'aria-hidden': true }),
+        h('strong', null, t('Lightflow is not yet supported on Windows')),
+        h('p', null, t('Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.'))))
+  }
+  if (workflows.length === 0) {
     const view = submitting ? { ...summary, setup: { busy: true } } : summary
     return setupView(view, summaryError, onDraft, () => {
       setDelivery(null)
@@ -1077,8 +1093,8 @@ export function LightflowView({ visible = true, onDraft, onSend }) {
     ? t('Offline')
     : runningCount > 0
       ? t('{count} running', { count: runningCount })
-      : totalRuns > 0 ? t('{count} runs', { count: totalRuns }) : summary === null ? t('Checking…') : ''
-  const tone = offline ? 'bad' : summary === null ? 'idle' : 'ok'
+      : totalRuns > 0 ? t('{count} runs', { count: totalRuns }) : ''
+  const tone = offline ? 'bad' : 'ok'
   const pickWorkflow = (name) => {
     picked.current = true
     userPicked.current = true

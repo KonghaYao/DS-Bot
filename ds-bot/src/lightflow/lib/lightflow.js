@@ -61,6 +61,7 @@ export function createClient(config) {
     const binaryPath = () => resolveBinary(config);
     const dataDir = config?.dataDir || process.env.LIGHTFLOW_HOME || '';
     return {
+        platform: process.platform,
         // Recheck the user bin directory after an install without restarting DSH.
         get binary() { return binaryPath(); },
         dataDir,

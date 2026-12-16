@@ -298,6 +298,10 @@ test('Run sends the picked workflow once and guards against double clicks', asyn
   assert.ok(run, 'the Lightflow bar shows a Run button')
   assert.equal(run.props['aria-label'], 'Run')
   assert.ok(!run.props.disabled, 'picking a workflow enables Run')
+  assert.equal(classed(view.tree, 'bt-lf-pickers').length, 1)
+  const toolbar = classed(view.tree, 'bt-lf-bar')[0]
+  assert.deepEqual(nodes(toolbar, node => node.type === 'button').map(node => node.props['aria-label'] ?? flatten(node).join('')),
+    ['Refresh', 'Add to draft', 'Run'])
   const draft = buttonByText(view.tree, 'Add to draft')
   assert.ok(draft && !draft.props.disabled, 'the draft button is visible beside Run')
   draft.props.onClick()
@@ -420,7 +424,7 @@ test('a pending install hides agent setup and a failure keeps the log and both r
 })
 
 test('Lightflow does not offer setup or examples when the engine state is unknown', async t => {
-  for (const summary of [null, { running: false, error: 'permission denied' }, { running: true, workflows: [], error: 'list failed' }]) {
+  for (const summary of [null, { running: false, error: 'permission denied', host: {} }, { running: true, workflows: [], error: 'list failed' }]) {
     responses = { '/lightflow/summary': summary }
     const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
     t.after(() => view.unmount())
@@ -512,4 +516,33 @@ test('an unsuccessful Run restores the action for retry and shows the send error
   await buttonByText(view.tree, 'Run').props.onClick()
   assert.match(flatten(view.tree).join(''), /not delivered/)
   assert.equal(buttonByText(view.tree, 'Run').props.disabled, false)
+})
+
+test('native Windows shows only the support notice and stops polling, including older host responses', async t => {
+  for (const summary of [
+    { running: false, reason: 'unsupported-windows', canInstall: false },
+    { running: false, reason: 'missing', host: 'win32-x64' },
+    { running: false, reason: 'missing', host: 'win32-arm64' },
+  ]) {
+    responses = { '/lightflow/summary': summary }
+    const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
+    t.after(() => view.unmount())
+    await settle()
+    assert.match(flatten(view.tree).join(''), /Lightflow is not yet supported on Windows/)
+    assert.doesNotMatch(flatten(view.tree).join(''), /install|setup|download|start Lightflow/i)
+    assert.equal(nodes(view.tree, n => n.type === 'button' || n.type === 'a').length, 0)
+    assert.equal(intervals.size, 0)
+  }
+})
+
+test('a Windows browser can still set up Lightflow on a Linux DSH host', async t => {
+  sandbox.navigator.platform = 'Win32'
+  t.after(() => { delete sandbox.navigator.platform })
+  responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'linux-x64', canInstall: true } }
+  const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
+  t.after(() => view.unmount())
+  await settle()
+  assert.ok(buttonByText(view.tree, 'One-click install'))
+  assert.ok(buttonByText(view.tree, 'Ask Bot to install'))
+  assert.equal(intervals.size, 1)
 })

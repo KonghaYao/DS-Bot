@@ -326,6 +326,11 @@ export const SIDE_APP_CSS = `
 /* Lightflow: a daemon state row, two dropdown rows (workflow, run), then the DAG or a
    node's detail. The DAG is a vertical flow with one measured rail, like the thread map. */
 .bt-lf{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0;background:var(--bt-main);color:var(--bt-ink)}
+.bt-lf-windows{flex:1;min-height:0;overflow:auto;text-align:center;padding:clamp(36px,15vh,104px) 16px 32px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-lf-windows-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;margin:0 auto 17px;background:var(--bt-hover)}
+.bt-lf-windows-icon::before{content:'';width:10px;height:10px;margin:0 12px 12px 0;background:currentColor;box-shadow:12px 0,0 12px,12px 12px}
+.bt-lf-windows strong{display:block;color:var(--bt-ink);font-size:16px;line-height:1.5;font-weight:550}
+.bt-lf-windows p{max-width:290px;margin:9px auto 0;font-size:13px;line-height:1.75;text-wrap:balance}
 .bt-lf-setup{flex:1;min-height:0;overflow:auto;padding:28px 22px;line-height:1.6;font-size:13px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-lf-symbol{display:inline-flex;padding:10px;background:var(--bt-hover);color:var(--bt-accent);border-radius:12px}
 .bt-lf-symbol svg{width:22px;height:22px}

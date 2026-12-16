@@ -24,6 +24,8 @@ export function bindLightflow(client) {
 }
 
 export function setupSummary(client) {
+  // Only the machine running DSH determines support, regardless of the browser.
+  if (client.platform === 'win32') return { running: false, reason: 'unsupported-windows', canInstall: false }
   const setupId = clients.get(client)
   const job = jobs.get(client)
   if (job?.busy) return { running: false, reason: job.reason, host, setupId, setup: job }

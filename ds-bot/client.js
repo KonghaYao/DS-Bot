@@ -49,6 +49,8 @@ var ZH, HOST_ERRORS, HOST_ZH;
 var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
+      "Lightflow is not yet supported on Windows": "Lightflow 暂不支持 Windows",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "你可以在这台电脑上打开云端工作台，或在 macOS、Linux 上使用 Lightflow。",
       "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",
       "Download Lightflow": "下载 Lightflow",
       "Verify SHA-256": "校验 SHA-256",
@@ -4299,6 +4301,8 @@ var JA, HOST_ERRORS_JA, DSH_JA;
 var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
+      "Lightflow is not yet supported on Windows": "Lightflow は現在 Windows に対応していません",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "このコンピューターでクラウドワークスペースを開くか、macOS または Linux で Lightflow をご利用ください。",
       "Plan tasks in steps and track each step as it runs.": "タスクをステップに分け、それぞれの進捗を確認できます。",
       "Download Lightflow": "Lightflow をダウンロード",
       "Verify SHA-256": "SHA-256 を検証",
@@ -8982,6 +8986,8 @@ var KO, HOST_ERRORS_KO, DSH_KO;
 var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
+      "Lightflow is not yet supported on Windows": "Lightflow는 아직 Windows를 지원하지 않습니다",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "이 컴퓨터에서 클라우드 작업 공간을 열거나 macOS 또는 Linux에서 Lightflow를 사용하세요.",
       "Plan tasks in steps and track each step as it runs.": "작업을 단계별로 나누고 각 단계의 진행 상황을 확인하세요.",
       "Download Lightflow": "Lightflow 다운로드",
       "Verify SHA-256": "SHA-256 검증",
@@ -13710,6 +13716,8 @@ var ES, HOST_ERRORS_ES, DSH_ES;
 var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
+      "Lightflow is not yet supported on Windows": "Lightflow aún no es compatible con Windows",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Abre un espacio de trabajo en la nube en este equipo o usa Lightflow en macOS o Linux.",
       "Plan tasks in steps and track each step as it runs.": "Divide las tareas en pasos y sigue su progreso.",
       "Download Lightflow": "Descargar Lightflow",
       "Verify SHA-256": "Verificar SHA-256",
@@ -18438,6 +18446,8 @@ var FR, HOST_ERRORS_FR, DSH_FR;
 var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
+      "Lightflow is not yet supported on Windows": "Lightflow ne prend pas encore en charge Windows",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Ouvrez un espace de travail dans le cloud sur cet ordinateur ou utilisez Lightflow sous macOS ou Linux.",
       "Plan tasks in steps and track each step as it runs.": "Découpez vos tâches en étapes et suivez leur progression.",
       "Download Lightflow": "Télécharger Lightflow",
       "Verify SHA-256": "Vérifier le SHA-256",
@@ -23121,6 +23131,8 @@ var DE, HOST_ERRORS_DE, DSH_DE;
 var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
+      "Lightflow is not yet supported on Windows": "Lightflow unterstützt Windows noch nicht",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Öffne auf diesem Computer einen Cloud-Arbeitsbereich oder nutze Lightflow unter macOS oder Linux.",
       "Plan tasks in steps and track each step as it runs.": "Teile Aufgaben in Schritte auf und verfolge deren Fortschritt.",
       "Download Lightflow": "Lightflow herunterladen",
       "Verify SHA-256": "SHA-256 prüfen",
@@ -100429,6 +100441,11 @@ var SIDE_APP_CSS = `
 /* Lightflow: a daemon state row, two dropdown rows (workflow, run), then the DAG or a
    node's detail. The DAG is a vertical flow with one measured rail, like the thread map. */
 .bt-lf{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0;background:var(--bt-main);color:var(--bt-ink)}
+.bt-lf-windows{flex:1;min-height:0;overflow:auto;text-align:center;padding:clamp(36px,15vh,104px) 16px 32px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-lf-windows-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;margin:0 auto 17px;background:var(--bt-hover)}
+.bt-lf-windows-icon::before{content:'';width:10px;height:10px;margin:0 12px 12px 0;background:currentColor;box-shadow:12px 0,0 12px,12px 12px}
+.bt-lf-windows strong{display:block;color:var(--bt-ink);font-size:16px;line-height:1.5;font-weight:550}
+.bt-lf-windows p{max-width:290px;margin:9px auto 0;font-size:13px;line-height:1.75;text-wrap:balance}
 .bt-lf-setup{flex:1;min-height:0;overflow:auto;padding:28px 22px;line-height:1.6;font-size:13px;color:var(--bt-ink-2);overflow-wrap:anywhere}
 .bt-lf-symbol{display:inline-flex;padding:10px;background:var(--bt-hover);color:var(--bt-accent);border-radius:12px}
 .bt-lf-symbol svg{width:22px;height:22px}
@@ -107787,6 +107804,9 @@ function Dag({ model, onOpen }) {
     )
   );
 }
+function windowsHost(summary) {
+  return summary?.reason === "unsupported-windows" || textOf2(summary?.host).startsWith("win32-");
+}
 function setupPrompt(summary) {
   if (summary.reason === "stopped") return t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.");
   const asset = lightflowAsset(summary.host);
@@ -107931,6 +107951,7 @@ function LightflowView({ visible = true, onDraft, onSend }) {
         (body) => {
           if (!live) return;
           const next = body?.running === false || body?.running === true && Array.isArray(body.workflows) ? body : null;
+          if (windowsHost(next)) clearInterval(timer3);
           setSummary(next);
           if (next?.running) pollGraph.current?.(next);
           setSummaryError(next?.running === true && !next.error ? null : messageOf(next?.error ?? t("Offline")));
@@ -107944,8 +107965,8 @@ function LightflowView({ visible = true, onDraft, onSend }) {
         pending = false;
       });
     };
-    load();
     const timer3 = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS);
+    load();
     return () => {
       live = false;
       controller.abort();
@@ -108002,7 +108023,23 @@ function LightflowView({ visible = true, onDraft, onSend }) {
   }, [visible, selection.workflow, selection.run, reload]);
   const model = (0, import_react133.useMemo)(() => graph === null ? null : dagModelOf(graph), [graph]);
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null;
-  if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
+  if (summary === null && summaryError === null) {
+    return (0, import_react133.createElement)("div", { className: "bt-sapp bt-lf" }, (0, import_react133.createElement)("div", { className: "bt-lf-state", role: "status" }, t("Checking…")));
+  }
+  if (windowsHost(summary)) {
+    return (0, import_react133.createElement)(
+      "div",
+      { className: "bt-sapp bt-lf" },
+      (0, import_react133.createElement)(
+        "div",
+        { className: "bt-lf-windows", role: "status" },
+        (0, import_react133.createElement)("span", { className: "bt-lf-windows-icon", "aria-hidden": true }),
+        (0, import_react133.createElement)("strong", null, t("Lightflow is not yet supported on Windows")),
+        (0, import_react133.createElement)("p", null, t("Open a cloud workspace on this computer, or use Lightflow on macOS or Linux."))
+      )
+    );
+  }
+  if (workflows.length === 0) {
     const view = submitting ? { ...summary, setup: { busy: true } } : summary;
     return setupView(view, summaryError, onDraft, () => {
       setDelivery(null);
@@ -108013,8 +108050,8 @@ function LightflowView({ visible = true, onDraft, onSend }) {
   const runningCount = countOf(summary?.counts?.running);
   const totalRuns = countOf(summary?.counts?.runs);
   const offline = summaryError !== null;
-  const status = offline ? t("Offline") : runningCount > 0 ? t("{count} running", { count: runningCount }) : totalRuns > 0 ? t("{count} runs", { count: totalRuns }) : summary === null ? t("Checking…") : "";
-  const tone = offline ? "bad" : summary === null ? "idle" : "ok";
+  const status = offline ? t("Offline") : runningCount > 0 ? t("{count} running", { count: runningCount }) : totalRuns > 0 ? t("{count} runs", { count: totalRuns }) : "";
+  const tone = offline ? "bad" : "ok";
   const pickWorkflow = (name) => {
     picked.current = true;
     userPicked.current = true;

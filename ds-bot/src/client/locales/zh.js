@@ -1,6 +1,8 @@
 // Simplified Chinese (zh) localization for DS Bot client and host messages.
 
 export const ZH = {
+  "Lightflow is not yet supported on Windows": "Lightflow 暂不支持 Windows",
+  "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "你可以在这台电脑上打开云端工作台，或在 macOS、Linux 上使用 Lightflow。",
   "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",
   "Download Lightflow": "下载 Lightflow",
   "Verify SHA-256": "校验 SHA-256",
