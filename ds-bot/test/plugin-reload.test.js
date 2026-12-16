@@ -383,6 +383,51 @@ test('a plugin loaded again gives a live Bot Session its tools before its next r
   assert.equal(denied.includes('workflow'), true)
 })
 
+test('late tool sync after plugin disposal cannot reclaim a live Agent from the next runtime', async (t) => {
+  const home = freshHome()
+  const root = new Context()
+  const dsh = dshSide()
+  let active
+  t.after(async () => {
+    await active?.ctx.dispose()
+    await root.fiber.dispose()
+    rmSync(home, { recursive: true, force: true, maxRetries: 5 })
+  })
+  await mountAgentLoopTestDependencies(root)
+  class Adapter extends LlmAdapter {
+    async resolveModel(provider, id) { return { provider, id, name: id, inputModalities: ['text'], context: { contextWindow: 100000 } } }
+    async *stream() { yield { type: 'finish', reason: { kind: 'stop' } } }
+  }
+  root.llm.registerAdapter(['reload-test'], new Adapter())
+  await mountAgentLoopTestHarness(root)
+  const agent = await root.agentLoop.create(SessionId('a'), { provider: 'reload-test', model: 'test' })
+  dsh.agentMap.set('a', agent)
+  dsh.services.agents = root.agents
+  const tool = name => root.tools.get(name, agent)
+  active = await loadPlugin(dsh, home)
+  await active.rt.load()
+  const old = active.rt
+  assert.equal(tool('list_bots'), old.teamTools.find(def => def.name === 'list_bots'))
+  await active.ctx.dispose()
+  assert.equal(tool('list_bots'), undefined)
+
+  // DSH can detach schedule and ptcRuntime children after the parent's tool cleanup.
+  old.syncScopedTools()
+  assert.equal(tool('list_bots'), undefined)
+  // A pending session resolution can finish after the same cleanup.
+  old.hideBotUnusedTools(agent)
+  assert.equal(tool('create_bot'), undefined)
+
+  active = await loadPlugin(dsh, home)
+  await active.rt.load()
+  for (const name of ['list_bots', 'create_bot']) {
+    assert.equal(tool(name), active.rt.teamTools.find(def => def.name === name))
+  }
+  const result = await tool('create_bot').execute({ name: 'Editor', role: 'Editor', instructions: 'Edit.' }, { agent })
+  assert.match(result, /^Created Editor/)
+  assert.match(await tool('list_bots').execute({}, { agent }), /Editor/)
+})
+
 test('Bot memory tools coexist with another plugin memory tools in a Bot Session', async (t) => {
   const home = freshHome()
   const dsh = dshSide()

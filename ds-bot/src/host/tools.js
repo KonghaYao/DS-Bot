@@ -2513,6 +2513,9 @@ export function install(rt) {
     if (held?.agent !== undefined) hideBotUnusedTools(held.agent)
   }
   const syncScopedTools = () => {
+    // Schedule and PTC child cleanups can request a sync after unscope has run.
+    // Agents outlive the plugin, so re-registering here would keep the old runtime alive.
+    if (isContextDisposing()) return
     withToolMutation(undefined, () => {
       for (const id of Array.from(scoped.keys())) {
         if (!rt.isBotSession(id) && !isRoomRelaySession(id)) unscope(id)
@@ -2551,7 +2554,7 @@ export function install(rt) {
     held.retryTimer = setTimeout(() => {
       held.retryTimer = undefined
       held.retries = (held.retries ?? 0) + 1
-      if (scoped.get(agent.session?.id) !== held) return
+      if (isContextDisposing() || scoped.get(agent.session?.id) !== held) return
       shareBotTools(agent)
     }, 1000)
     held.retryTimer.unref?.()
@@ -3238,6 +3241,8 @@ export function install(rt) {
   }
 
   const hideBotUnusedTools = (agent) => {
+    // Session resolution and prompt assembly may resume after the plugin was unloaded.
+    if (isContextDisposing()) return
     const id = agent?.session?.id
     if (isAgentInactive(agent)) {
       if (id !== undefined && scoped.get(id)?.agent === agent) unscope(id)
