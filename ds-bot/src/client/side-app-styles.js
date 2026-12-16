@@ -353,6 +353,11 @@ export const SIDE_APP_CSS = `
 .bt-lf-run-actions .bt-lf-run{gap:6px;padding:0 10px 0 12px;border-radius:999px 0 0 999px}
 .bt-lf-run::before{content:'';width:8px;height:10px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
 .bt-lf-run-actions .bt-lf-run-menu{padding:0 8px 0 6px;border-radius:0 999px 999px 0}
+.bt-menu.bt-lf-run-options{min-width:0;border-radius:8px;box-shadow:var(--bt-glass-shadow)}
+.bt-lf-run-options .bt-menu-scroll{padding:3px}
+.bt-menu.bt-lf-run-options button{min-height:28px;padding:4px 8px;font-size:12px;gap:5px;line-height:18px}
+.bt-menu.bt-lf-run-options button svg{width:13px;height:13px;margin:0;color:var(--bt-ink-2)}
+@media (hover:none){.bt-menu.bt-lf-run-options button{min-height:38px}}
 .bt-lf-run-error{color:var(--bt-danger);padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}

@@ -851,7 +851,9 @@ function Dag({ model, onOpen }) {
 }
 
 function RunMenu({ disabled, onEdit }) {
-  const menu = useAnchoredMenu(184)
+  const menu = useAnchoredMenu(0)
+  // Anchor the single action by its right edge so translated labels size naturally.
+  const rightEdge = menu.shownPlace && menu.shownPlace.left + menu.shownPlace.width
   const label = t('Run options')
   return h('div', null,
     h('button', {
@@ -860,7 +862,11 @@ function RunMenu({ disabled, onEdit }) {
       onClick: () => { if (menu.isOpen) menu.close(); else menu.open() },
     }, h(ChevronDownIcon)),
     menu.shownPlace === null ? null
-      : h(PopoverMenu, { menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label },
+      : h(PopoverMenu, {
+          menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label,
+          className: 'bt-lf-run-options',
+          style: { left: 'auto', right: `calc(100% - ${rightEdge}px)`, width: 'max-content', maxWidth: rightEdge - 8 },
+        },
           h('button', {
             type: 'button', role: 'menuitem', disabled,
             onClick: () => { menu.close(); onEdit() },
