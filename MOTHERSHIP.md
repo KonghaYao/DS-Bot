@@ -13,7 +13,7 @@
 | 维护分支 | `mothership` |
 | 上游基线 | [`cf2a01917`](https://github.com/Fei-Craft/DS-Bot/commit/cf2a0191728b82b65455e8201655d9dbe00c1058)，上游 `dev` 的开发提交 |
 | Mothership 分支起点 | Fork 的 [`dev@fcb2462a1`](https://github.com/KonghaYao/DS-Bot/commit/fcb2462a14a6a1ff00a9c914aab0da19132d4e7e)，已包含 Lightflow 定制 |
-| 最近完整评估版本 | [`v0.4.10`](https://github.com/Fei-Craft/DS-Bot/releases/tag/v0.4.10) |
+| 最近完整评估版本 | [`v0.4.12`](https://github.com/Fei-Craft/DS-Bot/releases/tag/v0.4.12) |
 | DSH 兼容版本 | `0.2.2-rc.5` |
 | 最近评估日期 | 2026-12-16 |
 
@@ -68,6 +68,12 @@
 |---|---|---|---|---|
 | v0.4.10 | [#3676](https://github.com/Fei-Craft/DS-Bot/pull/3676) | 防止定时任务变更通知误唤醒模型或显示虚假启动消息 | 已合入 | `272e2486a` |
 | v0.4.10 | [#3684](https://github.com/Fei-Craft/DS-Bot/pull/3684) | Node.js 22 和 Windows 测试稳定性 | 跳过，仅涉及测试 | — |
+| v0.4.11 | [#3722](https://github.com/Fei-Craft/DS-Bot/pull/3722) | 消息已出队但尚未写入历史时，图片接口可能返回 `Unknown attachment` | 建议移植插件端修复，跳过桌面端重试逻辑 | — |
+| v0.4.11 | [#3714](https://github.com/Fei-Craft/DS-Bot/pull/3714) | 助手读到追加消息前，保留当前任务的实际耗时 | 建议移植插件端修复 | — |
+| v0.4.11 | [#3718](https://github.com/Fei-Craft/DS-Bot/pull/3718) | 隐藏内部 `[PASS]` 标记，保留正常答复和附件 | 建议在 #3714 后移植，复查 DSH 实时聊天显示 | — |
+| v0.4.11 | [#3712](https://github.com/Fei-Craft/DS-Bot/pull/3712) 和 [#3733](https://github.com/Fei-Craft/DS-Bot/pull/3733) | 让运行中的 ACP、Claude、Codex 本地助手及时响应追加指令 | 使用这些 CLI 时成对评估，验证中断和重试 | — |
+| v0.4.11 | [#3723](https://github.com/Fei-Craft/DS-Bot/pull/3723) | 排除来自 IM、API 和跨助手转发的外部消息，避免误生成学习建议 | 建议单独提取来源判断，跳过新增开关和记忆策略调整 | — |
+| v0.4.11 | [#3711](https://github.com/Fei-Craft/DS-Bot/pull/3711)、[#3715](https://github.com/Fei-Craft/DS-Bot/pull/3715) | Alpha 升正式版、桌面端长对话滚动闪烁 | 跳过，当前使用本地安装包和 DSH Web | — |
 | v0.4.12 | [#3764](https://github.com/Fei-Craft/DS-Bot/pull/3764) | 防止重启后重复执行群聊历史消息，恢复图片和附件 | 待验证，未合入 | — |
 
 ## 6. 版本评估记录
@@ -75,4 +81,5 @@
 | 上游版本 | 评估日期 | 结论 |
 |---|---|---|
 | v0.4.10 | 2026-12-16 | 已完整评估。保留当前基线，仅移植 #3676。 |
-| v0.4.12 | 2026-12-16 | 仅评估 #3764。隔离试合后专项测试 25/25 通过，扩大回归后 820/821 通过。图片消息顺序用例在并发测试中失败，单独复跑三次通过，仍需排查。 |
+| [v0.4.11](https://github.com/Fei-Craft/DS-Bot/releases/tag/v0.4.11) | 2026-12-16 | 已完整评估。隔离移植 #3722 和 #3714 的插件部分后构建成功，395 项测试通过。再加入 #3718 的插件部分后，591 项测试通过。跳过新功能、赞助展示和桌面启动优化。 |
+| [v0.4.12](https://github.com/Fei-Craft/DS-Bot/releases/tag/v0.4.12) | 2026-12-16 | 已完整评估。业务修复集中在 #3764。隔离试合后专项测试 25/25 通过，扩大回归后 820/821 通过。图片消息顺序用例在并发测试中失败，单独复跑三次通过。与 #3722、#3714、#3718 一起试合后，另一组 540 项测试通过，仍需排查并发失败。 |

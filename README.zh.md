@@ -8,7 +8,7 @@
 > 本分支基于 [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) 独立维护，面向 Mothership 云端 DSH 工作台。
 >
 > - 上游基线为 `v0.4.10` 发布前的开发提交 [`cf2a01917`](https://github.com/Fei-Craft/DS-Bot/commit/cf2a0191728b82b65455e8201655d9dbe00c1058)。
-> - 已完整评估至 `v0.4.10`，从该版本选取了定时任务修复 [#3676](https://github.com/Fei-Craft/DS-Bot/pull/3676)。
+> - 已完整评估至 `v0.4.12`。基线之后仅移植了上游 `v0.4.10` 的定时任务修复 [#3676](https://github.com/Fei-Craft/DS-Bot/pull/3676)。
 > - 兼容 DSH `0.2.2-rc.5`。固定基线，按需同步上游修复。
 >
 > 详见 [Mothership 维护记录](./MOTHERSHIP.md)。

@@ -8,7 +8,7 @@
 > This independently maintained fork of [Fei-Craft/DS-Bot](https://github.com/Fei-Craft/DS-Bot) targets the Mothership cloud DSH workbench.
 >
 > - The upstream baseline is [`cf2a01917`](https://github.com/Fei-Craft/DS-Bot/commit/cf2a0191728b82b65455e8201655d9dbe00c1058), a development commit before `v0.4.10`.
-> - We reviewed upstream fixes through `v0.4.10` and backported the schedule fix [#3676](https://github.com/Fei-Craft/DS-Bot/pull/3676) from that release.
+> - We reviewed upstream fixes through `v0.4.12`. The only upstream backport since the baseline is the `v0.4.10` schedule fix [#3676](https://github.com/Fei-Craft/DS-Bot/pull/3676).
 > - We target DSH `0.2.2-rc.5`, keep the baseline fixed and backport selected fixes as needed.
 >
 > See the [Mothership maintenance log](./MOTHERSHIP.md) (in Chinese).
