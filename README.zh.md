@@ -143,7 +143,15 @@ Main Bot 是你的团队总管，拥有创建和修改其他 Bot、管理群聊�
 
 ### 工作流（Lightflow）
 
-DS Bot 内置 Lightflow 的工作流工具：定义 YAML DAG、启动运行，Bot 领取其中下发的节点任务。这些工具调用本机的 `lightflow` 命令，所以机器上要装一个：`mise use -g github:KonghaYao/lightflow@0.5.0`、官方 release 二进制，或设置 `LIGHTFLOW_BIN`；没装时调用会带这段提示失败。Lightflow 本体在 `lightflow/`（见 `lightflow/README.md`），DS Bot 桌面应用自己的界面里还没有 Workflows 面板。
+在 Bot 对话顶部点分叉图标，打开 **对话脉络 → Lightflow**。如果你在经典 Agent 模式，先点「返回 DS Bot」。这里可以查看多步任务的依赖关系和执行进度。
+
+DS Bot 已包含面板和工具。首次使用时，还需要在运行 DSH 的环境中安装 Lightflow 引擎。使用 Mothership 时，请在云端工作台实例内操作。
+
+1. 点「请助手配置」，检查输入框里的草稿并发送。引擎已安装但未启动时，点「请助手启动」并发送草稿。
+2. 手动安装时，展开「手动配置」，点击「复制安装命令」，在 DSH 所在环境的终端中检查并执行。命令根据 DSH 主机选择 Linux x64、Linux ARM64 或 Apple 芯片 Mac 的 [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) 发布包，校验 SHA-256 后安装到 `~/.local/bin/lightflow` 并启动服务。无需 mise 或 sudo。没有终端权限时，请联系工作台管理员。
+3. 面板会自动检测，也可点击「刷新」。看到「创建第一个工作流」后，点「试用示例」并发送草稿。助手创建流程后，检查节点，再按需点「运行」并发送运行请求。
+
+配置和创建示例不需要 Herdr。使用 `use-lightflow` 技能将任务分发到 Herdr 终端时，才需要额外配置 Herdr。
 
 ### 浏览器
 

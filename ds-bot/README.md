@@ -146,6 +146,12 @@ After each turn, a memory review reads what is new in the conversation and keeps
 
 A read-only dsh (see [Data and backups](#data-and-backups)) shows memory but cannot change it.
 
+## Lightflow workflows
+
+Open **Thread map → Lightflow** from the branch icon in a Bot conversation. Choose **Ask Bot to set up**, review the draft and send it. The engine runs on the DSH host, inside the workspace for cloud users.
+
+For manual setup, expand **Manual setup** and review the install command in the DSH terminal. It verifies the [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) archive, installs it to `~/.local/bin/lightflow` and starts the service. Refresh the panel and choose **Try an example** to draft your first workflow request.
+
 ## Web search
 
 The package includes a second plugin, `ds-bot/web-search`. It registers the search provider `auto`, and `cordis.patch.yml` makes it the default. Each search goes in this order:

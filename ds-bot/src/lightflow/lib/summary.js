@@ -28,6 +28,8 @@ const caches = new WeakMap();
  *   running: boolean,
  *   generated_at: string,
  *   error?: string,
+ *   host?: string,
+ *   reason?: 'missing' | 'stopped' | 'unavailable',
  *   daemon?: { version: string, pid: number | null, port: number, started_at: string, data_dir: string },
  *   ui_url?: string,
  *   workflows?: unknown[],
@@ -54,7 +56,14 @@ function computeSummary(client) {
         health = client.run(['status'], undefined, { timeoutMs: STATUS_TIMEOUT_MS });
     }
     catch (error) {
-        return { running: false, generated_at, error: messageOf(error) };
+        const message = messageOf(error);
+        // Lightflow 0.5.0 uses the generic internal_error code for a missing runtime file.
+        const reason = error?.code === 'ENOENT' ? 'missing'
+            : /^daemon is not running\b/.test(message) ? 'stopped' : 'unavailable';
+        const summary = { running: false, generated_at, error: message, reason };
+        // The browser may be on macOS while DSH is running inside a Linux workspace.
+        if (reason === 'missing') summary.host = `${process.platform}-${process.arch}`;
+        return summary;
     }
     if (health === null || typeof health !== 'object' || Array.isArray(health)) {
         return { running: false, generated_at, error: 'lightflow status returned no JSON object' };

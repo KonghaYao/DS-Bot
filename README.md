@@ -143,7 +143,15 @@ Because it uses the CLI's own tools, shared capabilities and connectors in DS Bo
 
 ### Workflows (Lightflow)
 
-DS Bot bundles Lightflow's workflow tools: define a YAML DAG, start a run, and let Bots pick up the node tasks it hands out. The tools call the local `lightflow` command, so the machine needs one: `mise use -g github:KonghaYao/lightflow@0.5.0`, a release binary, or `LIGHTFLOW_BIN`. A missing command fails the tool call with that hint. Lightflow itself lives in `lightflow/` (see `lightflow/README.md`); DS Bot's own desktop interface has no Workflows panel yet.
+In a Bot conversation, click the branch icon at the top and open **Thread map → Lightflow** to track steps and their dependencies. In Classic Agent mode, return to DS Bot first.
+
+DS Bot includes the panel and tools. The engine runs on the DSH host. For Mothership, install it inside the cloud workspace.
+
+1. Choose **Ask Bot to set up**, review the draft in chat and send it. If the engine is already installed but stopped, choose **Ask Bot to start** and send the draft.
+2. For manual setup, expand **Manual setup**, copy the install command and review it in the DSH terminal before running it. The command downloads [Lightflow v0.5.0](https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0) for the DSH host (Linux x64, Linux ARM64 or Apple silicon Mac), verifies SHA-256, installs it to `~/.local/bin/lightflow` and starts the service. It requires neither mise nor sudo. If you lack terminal access, ask the workspace administrator.
+3. The panel checks automatically. You can also click **Refresh**. Choose **Try an example** and send the draft to create a workflow. Inspect its steps before clicking **Run** and sending the run request.
+
+Setup and example creation work without Herdr. The bundled `use-lightflow` skill uses Herdr for dispatch to terminal workers.
 
 ### Browser
 

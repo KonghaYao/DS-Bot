@@ -894,7 +894,7 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
       ? h('div', { className: 'bt-cmap-lf' },
           h(LightflowView, {
             visible: visible && tab === 'lightflow',
-            onRun: text => insertDraft(text, { keepPanel: true }),
+            onRun: readOnly ? undefined : (text, options = { keepPanel: true }) => insertDraft(text, options),
           }))
       : state.loading && !map
       ? h('div', { className: 'bt-cmap-skel', 'aria-busy': true },

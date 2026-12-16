@@ -6,6 +6,7 @@
  * payloads travel over stdin. The CLI auto-starts a daemon for
  * workflow/run/task commands; this module never starts a daemon directly.
  */
+import { LIGHTFLOW_RELEASE } from '../../shared/lightflow-release.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -109,9 +110,10 @@ function parseSuccess(stdout, subcommand) {
 function cliError(error, binary, subcommand, timeoutMs = TIMEOUT_MS) {
     const label = `lightflow ${subcommand.join(' ')}`;
     if (error?.code === 'ENOENT') {
-        return new Error(`cannot execute Lightflow binary "${binary}": not found. `
-            + 'Install it with `mise use -g github:KonghaYao/lightflow@0.1.1`, put it on PATH, '
-            + 'or set the bundle config `binary` / LIGHTFLOW_BIN.');
+        return Object.assign(new Error(`cannot execute Lightflow binary "${binary}": not found. `
+            + `Download the matching Lightflow 0.5.0 archive from ${LIGHTFLOW_RELEASE}, verify SHA256SUMS, `
+            + 'and extract the executable to ~/.local/bin/lightflow on the DSH host, '
+            + 'or set the bundle config `binary` / LIGHTFLOW_BIN.'), { code: 'ENOENT' });
     }
     if (error?.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') {
         return new Error(`${label} produced more than 10 MiB of output.`);

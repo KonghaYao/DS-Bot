@@ -4,7 +4,10 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { test } from 'node:test'
+import { lightflowInstallCommand } from '../src/shared/lightflow-release.js'
 import { apply, inject, name } from '../src/lightflow/index.js'
+import { createClient } from '../src/lightflow/lib/lightflow.js'
+import { readSummary } from '../src/lightflow/lib/summary.js'
 import { readGraph } from '../src/lightflow/lib/graph.js'
 import { SKILL_PATH } from '../src/lightflow/lib/skill.js'
 
@@ -201,4 +204,30 @@ test('lightflow_run_start requires a description and passes it before --input -'
   await start.execute({ workflow: 'review', description: '审查登录改动', input: { pr: 12 } })
   assert.deepEqual(calls[0].command, ['workflow', 'run', 'review', '--description', '审查登录改动', '--input', '-'])
   assert.deepEqual(JSON.parse(calls[0].input), { pr: 12 })
+})
+
+test('Lightflow distinguishes a missing binary from a stopped service and other failures without starting it', () => {
+  const summary = readSummary(createClient({ binary: '/nonexistent/ds-bot-test/lightflow' }))
+  assert.equal(summary.reason, 'missing')
+  assert.match(summary.error, /releases\/tag\/v0\.5\.0/)
+  assert.equal(summary.host, `${process.platform}-${process.arch}`)
+  for (const [message, reason] of [['daemon is not running (no runtime file at /test)', 'stopped'], ['permission denied', 'unavailable']]) {
+    const probes = []
+    const result = readSummary({ run(args) { probes.push(args); throw new Error(message) } })
+    assert.equal(result.reason, reason)
+    assert.deepEqual(probes, [['status']])
+  }
+})
+
+test('manual setup only uses pinned releases for the DSH host and checks the archive before installing', () => {
+  for (const [host, target] of [['linux-x64', 'x86_64-unknown-linux-gnu'], ['linux-arm64', 'aarch64-unknown-linux-gnu'], ['darwin-arm64', 'aarch64-apple-darwin']]) {
+    const command = lightflowInstallCommand(host)
+    assert.ok(command.includes('lightflow-0.5.0-' + target + '.tar.gz'))
+    assert.match(command, /[a-f0-9]{64}/)
+    assert.match(command, /(?:sha256sum|shasum -a 256) -c -[\s\S]*tar -xzf[\s\S]*install -m 755[\s\S]*workflow list/)
+    assert.doesNotMatch(command, /sudo|mise/)
+  }
+  for (const host of [undefined, 'win32-x64', 'constructor', 'linux-x64; echo bad', ['linux-arm64']]) {
+    assert.equal(lightflowInstallCommand(host), null)
+  }
 })

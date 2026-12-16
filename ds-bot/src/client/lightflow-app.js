@@ -3,10 +3,12 @@
 // the plugin's same-origin read-only routes (`/lightflow/summary`, `/lightflow/graph`);
 // the panel never contacts the daemon's own port.
 import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
+import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon, ThreadMapIcon } from './icons.js'
 import { Collapse, PopoverMenu, useAnchoredMenu } from './ui/popover.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { t } from './i18n.js'
+import { writeClipboard } from './dsh-primitives.js'
+import { LIGHTFLOW_RELEASE, lightflowInstallCommand } from '../shared/lightflow-release.js'
 
 // Both routes cache their CLI probe for 2 s on the host, so a 5 s panel poll is free.
 export const LIGHTFLOW_POLL_MS = 5000
@@ -825,6 +827,66 @@ function Dag({ model, onOpen }) {
           group.nodes.map(node => h(NodeRow, { key: node.id, node, register, onOpen })))))))
 }
 
+function InstallCommand({ command }) {
+  const [copied, setCopied] = useState(null)
+  const copy = async () => {
+    try {
+      if (typeof writeClipboard === 'function') setCopied(await writeClipboard(command))
+      else {
+        await navigator.clipboard.writeText(command)
+        setCopied(true)
+      }
+    } catch {
+      setCopied(false)
+    }
+  }
+  return h('div', null,
+    h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: copy },
+      copied === null ? t('Copy install command') : copied ? t('Copied command') : t('Copy failed')),
+    h('code', { tabIndex: 0 }, command))
+}
+
+// The panel only probes status. Setup and example actions use the same editable
+// composer draft as Run, so opening the tab never starts or installs anything.
+function setupView(summary, error, onRun, refresh) {
+  const missing = summary?.running === false && summary.reason === 'missing'
+  const stopped = summary?.running === false && summary.reason === 'stopped'
+  const ready = summary?.running === true && !error
+  const command = missing ? lightflowInstallCommand(summary.host) : null
+  const title = missing ? t('Set up Lightflow') : stopped ? t('Start Lightflow')
+    : ready ? t('Create your first workflow') : t('Could not load Lightflow')
+  const note = missing ? t('DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.')
+    : stopped ? t('The engine is installed. Listing workflows starts it without running any tasks.')
+      : ready ? t('Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.')
+        : t('Check the DSH connection and the Lightflow service, then refresh.')
+  const draft = missing ? t('Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 from KonghaYao/lightflow for the current user. Verify with lightflow_workflow_list. Do not run tasks.')
+    : stopped ? t('Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.')
+      : ready ? t('Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.') : ''
+  return h('div', { className: 'bt-sapp bt-lf' },
+    h('div', { className: 'bt-lf-setup' },
+      h('span', { className: 'bt-lf-symbol', 'aria-hidden': true }, h(ThreadMapIcon)),
+      h('strong', { role: 'status' }, title),
+      missing ? h('div', { className: 'bt-lf-intro' }, t('Plan tasks in steps and track each step as it runs.')) : null,
+      h('div', null, note),
+      h('div', { className: 'bt-lf-actions' },
+        draft && onRun ? h('button', { type: 'button', className: 'bt-soft', onClick: () => onRun(draft, { keepPanel: false }) },
+          missing ? t('Ask Bot to set up') : stopped ? t('Ask Bot to start') : t('Try an example')) : null,
+        h('button', { type: 'button', className: 'bt-soft', onClick: refresh }, t('Refresh'))),
+      draft && onRun ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
+      missing || stopped ? h('details', null,
+        h('summary', null, t('Manual setup')),
+        missing ? h('div', null,
+          command ? h('div', null,
+            t('Run this in the DSH terminal, then refresh.'),
+            h(InstallCommand, { command })) : null,
+          h('a', { href: LIGHTFLOW_RELEASE, target: '_blank', rel: 'noopener noreferrer' }, 'Lightflow v0.5.0'),
+          h('div', null, t('For manual installation, verify the archive against SHA256SUMS and extract the executable to ~/.local/bin/lightflow.')),
+          h('code', null, '~/.local/bin/lightflow workflow list'))
+          : h('div', null, t('Run this in the DSH terminal, then refresh.'),
+            h('code', null, 'if command -v lightflow >/dev/null; then lightflow workflow list; else ~/.local/bin/lightflow workflow list; fi'))) : null,
+      error && !missing && !stopped ? h('details', null, h('summary', null, t('Details')), h('code', null, error)) : null))
+}
+
 /**
  * The tab body. `visible` is the chat map's own: polling stops while the map or the tab
  * leaves, and the whole view unmounts when the user switches to another tab.
@@ -850,12 +912,13 @@ export function LightflowView({ visible = true, onRun }) {
       void readJson(SUMMARY_ROUTE, controller.signal).then(
         (body) => {
           if (!live) return
-          const next = body !== null && typeof body === 'object' ? body : null
+          const next = body?.running === false || (body?.running === true && Array.isArray(body.workflows)) ? body : null
           setSummary(next)
-          setSummaryError(next !== null && next.running === false ? messageOf(next.error ?? 'offline') : null)
+          setSummaryError(next?.running === true && !next.error ? null : messageOf(next?.error ?? t('Offline')))
         },
         (error) => {
           if (!live || error?.name === 'AbortError') return
+          setSummary(null)
           setSummaryError(messageOf(error))
         },
       )
@@ -927,6 +990,9 @@ export function LightflowView({ visible = true, onRun }) {
 
   const model = useMemo(() => (graph === null ? null : dagModelOf(graph)), [graph])
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null
+  if (workflows.length === 0 && (summary !== null || summaryError !== null)) {
+    return setupView(summary, summaryError, onRun, () => setReload(value => value + 1))
+  }
   const runningCount = countOf(summary?.counts?.running)
   const totalRuns = countOf(summary?.counts?.runs)
   const offline = summaryError !== null
@@ -934,7 +1000,7 @@ export function LightflowView({ visible = true, onRun }) {
     ? t('Offline')
     : runningCount > 0
       ? t('{count} running', { count: runningCount })
-      : totalRuns > 0 ? t('{count} runs', { count: totalRuns }) : ''
+      : totalRuns > 0 ? t('{count} runs', { count: totalRuns }) : summary === null ? t('Checking…') : ''
   const tone = offline ? 'bad' : summary === null ? 'idle' : 'ok'
   const pickWorkflow = (name) => {
     picked.current = true
