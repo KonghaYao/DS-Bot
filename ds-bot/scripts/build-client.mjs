@@ -21,7 +21,7 @@ export function bundleReleaseNotes() {
   return generateReleaseNotesModule()
 }
 
-export async function bundleClient() {
+export async function bundleClient({ plugins = [] } = {}) {
   const result = await build({
     // Region comments name sources relative to the plugin, wherever the script runs from.
     absWorkingDir: PLUGIN,
@@ -31,6 +31,7 @@ export async function bundleClient() {
     platform: 'browser',
     target: 'es2022',
     external: PLATFORM_MODULES,
+    plugins,
     // Every source declaration ships, used or not, as in the hand-written bundle.
     treeShaking: false,
     // Readable for debugging in the browser: no minification, and Chinese text stays text.

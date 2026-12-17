@@ -358,3 +358,13 @@ License 1.1; the license texts ship next to the fonts.
     (https://github.com/adobe-fonts/source-serif).
   - Noto Serif SC (Source Han Serif), Copyright 2012 Google Inc.
 The subsets are renamed DS Bot Serif Latin and DS Bot Serif SC.
+
+Mothership offline distribution only
+------------------------------------
+The release build adapts the npm distributions of playwright-core (Apache-2.0),
+ws (MIT), real-require (MIT), saxes (ISC) and tlds (MIT) for offline loading.
+Original sources and package metadata are available at https://www.npmjs.com/
+under those package names and the versions pinned in ds-bot/package-lock.json.
+The adaptations are made in the staging directory by scripts/pack-mothership.mjs
+and scripts/lib/mothership-offline.mjs. The original license and notice files
+shipped with the npm packages are retained.
