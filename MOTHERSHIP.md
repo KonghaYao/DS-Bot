@@ -21,6 +21,15 @@
 
 **安装包编号与上游基线分开记录。** 例如，`0.4.10-mothership.4` 是 Mothership 构建编号，代码仍基于 `cf2a01917`，仅从后续的 `v0.4.10` 变更中选取了 #3676。
 
+### Mothership 离线包
+
+在 `ds-bot/` 中运行 `npm run pack:mothership`，默认生成 `dist/ds-bot-0.4.10-mothership.17.tgz`。指定后续构建号及可选输出目录可用 `npm run pack:mothership -- 18 ./dist`。同名文件不会被覆盖。
+
+- 使用 Node.js 24、npm 和 Bun。首次构建先在 `ds-bot/` 运行 `npm ci`、`npm ci --prefix ../link` 和 `npm run build`。脚本默认使用与 DS-Bot 仓库同级、已执行 `bun install` 的 `mothership` 仓库。其他位置用 `MOTHERSHIP_DIR` 指向该仓库根目录。
+- 构建时在临时目录按锁文件安装生产依赖，跳过安装脚本。生成的包面向 DSH `0.2.2-rc.5`。只有最终压缩包通过 Mothership 的归档与元数据检查、依赖计数和哈希核对后才会输出。通用的 `npm pack` 产物不能直接用于离线上传。
+- 离线包内置语言资源和 Playwright Chromium 驱动，使用随包 WebSocket 实现。宿主仍需提供浏览器可执行文件。离线包不加载外部 Playwright 模块、自定义日志传输插件或可选的原生加速模块。修改相关依赖版本时需复核 `scripts/lib/mothership-offline.mjs` 的适配规则。
+- 发布前在目标镜像的断网测试环境里用 DSH 插件管理器安装，核对插件版本、启用状态、网页启动清单和 Lightflow 状态接口。实际平台的授权和上架仍在 Mothership 中操作。
+
 ## 3. 上游跟踪策略
 
 ### 3.1 基本原则
@@ -74,6 +83,7 @@
 | 2026-12-16 | `e0ae34ae7` | 按 DSH 主机系统判断 Lightflow 支持情况。原生 Windows 保留标签，仅显示兼容性提示，停止轮询并隐藏安装、启动和运行入口。Windows 浏览器访问 Linux 云端工作台时仍可正常使用 |
 | 2026-12-16 | `bf37c7526` | 修复 Lightflow「填入对话框」等草稿末尾有换行时，输入拼音首字母导致输入框上跳一行的问题。保留末行高度，草稿内容不变 |
 | 2026-12-17 | `e10f9ac56` | 将 Lightflow「让助手安装」改为「智能安装」。按钮上方说明一键安装失败后可请智能体处理，点击才向当前会话发送请求。无一键安装入口时省略首句 |
+| 2026-12-17 | `733f90b31` | 新增 Mothership 离线打包命令，按锁文件收集运行依赖并校验最终 tgz，解决 .16 在上传时缺少随包依赖的问题 |
 
 ## 5. 版本评估记录
 
