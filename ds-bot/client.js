@@ -74,7 +74,9 @@ var init_zh = __esm({
       "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "请检查运行 DSH 的环境中是否已有 Lightflow。若未安装，请为当前用户安装 Lightflow 0.5.0 到 ~/.local/bin/lightflow。先核对压缩包的 SHA-256，校验通过后再安装，不要覆盖已有文件。最后调用 lightflow_workflow_list 验证并告诉我结果，不要执行任何工作流。",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "请调用 lightflow_workflow_list 启动 Lightflow 并检查状态，不要执行工作流。",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "请用 lightflow_workflow_define 创建一个两步示例工作流，先为春天拟一个标题，再审核标题。只创建，暂不运行。",
-      "Ask Bot to install": "让助手安装",
+      "Smart install": "智能安装",
+      "If one-click installation fails, try Smart install.": "一键安装失败时，可以试试智能安装。",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "点击后会向当前会话发送请求，让智能体修复问题并完成安装。",
       "Ask Bot to start": "让助手启动",
       "Try an example": "试用示例",
       "Review the draft in chat and send it to continue.": "确认聊天框里的草稿并发送后，助手才会执行。",
@@ -4326,7 +4328,9 @@ var init_ja = __esm({
       "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "DSH ホストで Lightflow を確認してください。未導入の場合はアーカイブを検証し、既存ファイルを上書きせず、現在のユーザーの ~/.local/bin/lightflow に Lightflow 0.5.0 をインストールしてください。ワークフローは実行せず、lightflow_workflow_list で確認して結果を報告してください。",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "lightflow_workflow_list で Lightflow を起動し、状態を確認してください。タスクは実行しないでください。",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "lightflow_workflow_define で春についてのタイトルを作成して確認する 2 ステップの例を作ってください。まだ実行しないでください。",
-      "Ask Bot to install": "Bot にインストールを依頼",
+      "Smart install": "スマートインストール",
+      "If one-click installation fails, try Smart install.": "ワンクリックインストールに失敗した場合は、スマートインストールをお試しください。",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "現在のチャットにリクエストを送り、エージェントに問題の解決とインストールの完了を依頼します。",
       "Ask Bot to start": "Bot に起動を依頼",
       "Try an example": "例を試す",
       "Review the draft in chat and send it to continue.": "チャットの下書きを確認して送信してください。",
@@ -9011,7 +9015,9 @@ var init_ko = __esm({
       "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "DSH 호스트에서 Lightflow를 확인하세요. 없다면 압축 파일을 검증하고 기존 파일을 덮어쓰지 말고 현재 사용자의 ~/.local/bin/lightflow에 Lightflow 0.5.0을 설치하세요. 워크플로를 실행하지 말고 lightflow_workflow_list로 확인한 결과를 알려 주세요.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "lightflow_workflow_list로 Lightflow를 시작하고 상태를 확인하세요. 작업은 실행하지 마세요.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "lightflow_workflow_define으로 봄에 대한 제목을 작성하고 검토하는 두 단계 예제를 만드세요. 아직 실행하지 마세요.",
-      "Ask Bot to install": "봇에 설치 요청",
+      "Smart install": "스마트 설치",
+      "If one-click installation fails, try Smart install.": "원클릭 설치에 실패하면 스마트 설치를 시도해 보세요.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "현재 채팅에 요청을 보내 에이전트가 문제를 해결하고 설치를 완료하도록 합니다.",
       "Ask Bot to start": "봇에 시작 요청",
       "Try an example": "예제 사용",
       "Review the draft in chat and send it to continue.": "채팅 초안을 확인한 뒤 전송하세요.",
@@ -13741,7 +13747,9 @@ var init_es = __esm({
       "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Comprueba si hay Lightflow en el servidor DSH. Si falta, verifica el archivo e instala Lightflow 0.5.0 para el usuario actual en ~/.local/bin/lightflow sin sobrescribir archivos. Comprueba el resultado con lightflow_workflow_list e informa sin ejecutar flujos.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Usa lightflow_workflow_list para iniciar Lightflow y comprobar su estado sin ejecutar tareas.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Usa lightflow_workflow_define para crear un ejemplo de dos pasos para redactar y revisar un título sobre la primavera. No lo ejecutes aún.",
-      "Ask Bot to install": "Pedir al Bot que lo instale",
+      "Smart install": "Instalación inteligente",
+      "If one-click installation fails, try Smart install.": "Si falla la instalación con un clic, prueba la instalación inteligente.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "Se enviará una solicitud al chat actual para que el agente resuelva el problema y complete la instalación.",
       "Ask Bot to start": "Pedir inicio al Bot",
       "Try an example": "Probar ejemplo",
       "Review the draft in chat and send it to continue.": "Revisa el borrador del chat y envíalo para continuar.",
@@ -18471,7 +18479,9 @@ var init_fr = __esm({
       "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Vérifie si Lightflow est installé sur l’hôte DSH. Si nécessaire, vérifie l’archive et installe Lightflow 0.5.0 pour l’utilisateur actuel dans ~/.local/bin/lightflow sans écraser de fichiers. Contrôle avec lightflow_workflow_list et indique le résultat sans exécuter de workflow.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Appelle lightflow_workflow_list pour démarrer Lightflow et vérifier son état sans exécuter de tâche.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Avec lightflow_workflow_define, crée un exemple en deux étapes pour rédiger puis relire un titre sur le printemps. Ne le lance pas encore.",
-      "Ask Bot to install": "Demander au Bot de l’installer",
+      "Smart install": "Installation intelligente",
+      "If one-click installation fails, try Smart install.": "Si l’installation en un clic échoue, essayez l’installation intelligente.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "Une demande sera envoyée dans la conversation en cours pour que l’agent résolve le problème et termine l’installation.",
       "Ask Bot to start": "Demander au Bot de démarrer",
       "Try an example": "Essayer un exemple",
       "Review the draft in chat and send it to continue.": "Vérifiez le brouillon dans le chat puis envoyez-le pour continuer.",
@@ -23156,7 +23166,9 @@ var init_de = __esm({
       "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Prüfe, ob Lightflow auf dem DSH-Host installiert ist. Falls es fehlt, prüfe das Archiv und installiere Lightflow 0.5.0 für den aktuellen Benutzer unter ~/.local/bin/lightflow. Überschreibe keine Dateien. Prüfe mit lightflow_workflow_list und melde das Ergebnis, ohne Workflows auszuführen.",
       "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Starte Lightflow mit lightflow_workflow_list und prüfe den Status, ohne Aufgaben auszuführen.",
       "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Erstelle mit lightflow_workflow_define ein Beispiel, das einen Titel zum Frühling entwirft und dann prüft. Starte es noch nicht.",
-      "Ask Bot to install": "Bot um Installation bitten",
+      "Smart install": "Intelligente Installation",
+      "If one-click installation fails, try Smart install.": "Falls die Ein-Klick-Installation fehlschlägt, versuche die intelligente Installation.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "Damit sendest du eine Anfrage an den aktuellen Chat. Der Agent soll das Problem beheben und die Installation abschließen.",
       "Ask Bot to start": "Bot um Start bitten",
       "Try an example": "Beispiel ausprobieren",
       "Review the draft in chat and send it to continue.": "Prüfe den Entwurf im Chat und sende ihn ab, um fortzufahren.",
@@ -100462,6 +100474,8 @@ var SIDE_APP_CSS = `
 .bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
 .bt-lf-actions .bt-soft:first-child:hover{opacity:.86}
 .bt-lf-hint{margin-top:8px;font-size:12px;color:var(--bt-ink-2)}
+.bt-lf-install-hint{margin:0 0 12px;line-height:1.65;text-wrap:pretty}
+.bt-lf-install-hint span{display:block;margin-bottom:3px;color:color-mix(in srgb,var(--bt-ink) 60%,var(--bt-ink-2))}
 .bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
 .bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
 .bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
@@ -107876,12 +107890,18 @@ function setupView(summary, error, onDraft, refresh, install, requestError, ask,
       !busy && (missing || stopped) && ask ? (0, import_react133.createElement)(
         "div",
         { className: "bt-lf-assist" },
+        !sent && missing ? (0, import_react133.createElement)(
+          "div",
+          { className: "bt-lf-hint bt-lf-install-hint" },
+          direct ? (0, import_react133.createElement)("span", null, t("If one-click installation fails, try Smart install.")) : null,
+          t("This sends a request to the current chat asking the agent to fix the issue and complete the installation.")
+        ) : null,
         sent ? (0, import_react133.createElement)("div", { role: "status" }, t("Request sent to the current chat. Check there for the result.")) : (0, import_react133.createElement)(
           "button",
           { type: "button", className: "bt-soft", onClick: ask, disabled: sending },
-          sending ? t("Sending…") : missing ? t("Ask Bot to install") : t("Ask Bot to start")
+          sending ? t("Sending…") : missing ? t("Smart install") : t("Ask Bot to start")
         ),
-        !sent ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Sends a setup request directly to the current chat.")) : null,
+        !sent && stopped ? (0, import_react133.createElement)("div", { className: "bt-lf-hint" }, t("Sends a setup request directly to the current chat.")) : null,
         delivery?.error ? (0, import_react133.createElement)("div", { role: "alert", className: "bt-lf-log" }, delivery.error) : null
       ) : null,
       error && !missing && !stopped ? (0, import_react133.createElement)("details", null, (0, import_react133.createElement)("summary", null, t("Details")), (0, import_react133.createElement)("code", null, error)) : null

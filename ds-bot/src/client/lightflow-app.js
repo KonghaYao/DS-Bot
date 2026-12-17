@@ -908,10 +908,13 @@ function setupView(summary, error, onDraft, refresh, install, requestError, ask,
         h('button', { type: 'button', className: 'bt-soft', disabled: sending, onClick: refresh }, t('Refresh'))),
       draft && onDraft ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
       !busy && (missing || stopped) && ask ? h('div', { className: 'bt-lf-assist' },
+        !sent && missing ? h('div', { className: 'bt-lf-hint bt-lf-install-hint' },
+          direct ? h('span', null, t('If one-click installation fails, try Smart install.')) : null,
+          t('This sends a request to the current chat asking the agent to fix the issue and complete the installation.')) : null,
         sent ? h('div', { role: 'status' }, t('Request sent to the current chat. Check there for the result.'))
           : h('button', { type: 'button', className: 'bt-soft', onClick: ask, disabled: sending },
-            sending ? t('Sending…') : missing ? t('Ask Bot to install') : t('Ask Bot to start')),
-        !sent ? h('div', { className: 'bt-lf-hint' }, t('Sends a setup request directly to the current chat.')) : null,
+            sending ? t('Sending…') : missing ? t('Smart install') : t('Ask Bot to start')),
+        !sent && stopped ? h('div', { className: 'bt-lf-hint' }, t('Sends a setup request directly to the current chat.')) : null,
         delivery?.error ? h('div', { role: 'alert', className: 'bt-lf-log' }, delivery.error) : null) : null,
       error && !missing && !stopped ? h('details', null, h('summary', null, t('Details')), h('code', null, error)) : null))
 }

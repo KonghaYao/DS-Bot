@@ -347,7 +347,7 @@ test('Lightflow sends setup to the current chat once, without drafting or runnin
     const panel = mount(LightflowView, nodes(chat.tree, node => node.type === LightflowView)[0].props)
     t.after(() => panel.unmount())
     await settle()
-    const ask = buttonByText(panel.tree, 'Ask Bot to install')
+    const ask = buttonByText(panel.tree, 'Smart install')
     assert.doesNotMatch(flatten(panel.tree).join(''), /Manual setup|Copy install command|curl -/)
     assert.equal(sent.length, 0)
     if (readOnly) {
@@ -368,6 +368,7 @@ test('Lightflow sends setup to the current chat once, without drafting or runnin
     pending.resolve(true)
     await first
     assert.match(flatten(panel.tree).join(''), /Request sent to the current chat/)
+    assert.doesNotMatch(flatten(panel.tree).join(''), /Smart install|If one-click installation fails|request to the current chat/)
   }
 })
 
@@ -382,9 +383,11 @@ test('agent setup can retry a failed send and only starts a stopped engine', asy
   t.after(() => view.unmount())
   await settle()
   assert.equal(buttonByText(view.tree, 'One-click install'), undefined)
-  await buttonByText(view.tree, 'Ask Bot to install').props.onClick()
+  assert.doesNotMatch(flatten(view.tree).join(''), /If one-click installation fails/)
+  assert.match(flatten(view.tree).join(''), /request to the current chat/)
+  await buttonByText(view.tree, 'Smart install').props.onClick()
   assert.match(flatten(view.tree).join(''), /chat unavailable/)
-  await buttonByText(view.tree, 'Ask Bot to install').props.onClick()
+  await buttonByText(view.tree, 'Smart install').props.onClick()
   assert.equal(prompts.length, 2)
   responses = { '/lightflow/summary': { running: false, reason: 'stopped' } }
   buttonByText(view.tree, 'Refresh').props.onClick()
@@ -412,15 +415,24 @@ test('a pending install hides agent setup and a failure keeps the log and both r
   }
   const initial = await show(undefined)
   assert.ok(buttonByText(initial, 'One-click install'))
-  assert.ok(buttonByText(initial, 'Ask Bot to install'))
+  const checkFallback = tree => {
+    const assist = nodes(tree, n => n.props?.className === 'bt-lf-assist')[0]
+    assert.deepEqual(flatten(assist), [
+      'If one-click installation fails, try Smart install.',
+      'This sends a request to the current chat asking the agent to fix the issue and complete the installation.',
+      'Smart install',
+    ])
+    assert.ok(buttonByText(assist, 'Smart install'))
+  }
+  checkFallback(initial)
   const busy = await show({ busy: true, step: 'download', percent: 34 })
   assert.equal(buttonByText(busy, 'One-click install'), undefined)
-  assert.equal(buttonByText(busy, 'Ask Bot to install'), undefined)
+  assert.equal(buttonByText(busy, 'Smart install'), undefined)
   assert.equal(nodes(busy, n => n.type === 'progress')[0].props.value, 34)
   const failure = await show({ busy: false, step: 'verify', log: ['download', 'verify'], error: 'SHA-256 mismatch' })
   assert.ok(buttonByText(failure, 'Retry'))
   assert.match(flatten(failure).join(''), /SHA-256 mismatch/)
-  assert.ok(buttonByText(failure, 'Ask Bot to install'))
+  checkFallback(failure)
 })
 
 test('Lightflow does not offer setup or examples when the engine state is unknown', async t => {
@@ -431,7 +443,7 @@ test('Lightflow does not offer setup or examples when the engine state is unknow
     await settle()
     assert.ok(buttonByText(view.tree, 'Refresh'))
     assert.equal(buttonByText(view.tree, 'Try an example'), undefined)
-    assert.equal(buttonByText(view.tree, 'Ask Bot to install'), undefined)
+    assert.equal(buttonByText(view.tree, 'Smart install'), undefined)
     assert.equal(buttonByText(view.tree, 'Ask Bot to start'), undefined)
   }
 })
@@ -543,6 +555,6 @@ test('a Windows browser can still set up Lightflow on a Linux DSH host', async t
   t.after(() => view.unmount())
   await settle()
   assert.ok(buttonByText(view.tree, 'One-click install'))
-  assert.ok(buttonByText(view.tree, 'Ask Bot to install'))
+  assert.ok(buttonByText(view.tree, 'Smart install'))
   assert.equal(intervals.size, 1)
 })

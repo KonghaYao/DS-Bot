@@ -343,6 +343,8 @@ export const SIDE_APP_CSS = `
 .bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
 .bt-lf-actions .bt-soft:first-child:hover{opacity:.86}
 .bt-lf-hint{margin-top:8px;font-size:12px;color:var(--bt-ink-2)}
+.bt-lf-install-hint{margin:0 0 12px;line-height:1.65;text-wrap:pretty}
+.bt-lf-install-hint span{display:block;margin-bottom:3px;color:color-mix(in srgb,var(--bt-ink) 60%,var(--bt-ink-2))}
 .bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
 .bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
 .bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
