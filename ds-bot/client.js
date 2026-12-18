@@ -49,6 +49,8 @@ var ZH, HOST_ERRORS, HOST_ZH;
 var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
+      "Plugin update approval": "插件更新安全审批",
+      "Pause DSH plugins when their version or files change until you approve them again.": "开启后，版本或文件发生变化的 DSH 插件会被停用，重新批准后才能使用。",
       "Lightflow is not yet supported on Windows": "Lightflow 暂不支持 Windows",
       "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "你可以在这台电脑上打开云端工作台，或在 macOS、Linux 上使用 Lightflow。",
       "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",
@@ -4303,6 +4305,8 @@ var JA, HOST_ERRORS_JA, DSH_JA;
 var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
+      "Plugin update approval": "プラグイン更新の承認",
+      "Pause DSH plugins when their version or files change until you approve them again.": "バージョンやファイルが変更された DSH プラグインは、再承認するまで無効になります。",
       "Lightflow is not yet supported on Windows": "Lightflow は現在 Windows に対応していません",
       "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "このコンピューターでクラウドワークスペースを開くか、macOS または Linux で Lightflow をご利用ください。",
       "Plan tasks in steps and track each step as it runs.": "タスクをステップに分け、それぞれの進捗を確認できます。",
@@ -8990,6 +8994,8 @@ var KO, HOST_ERRORS_KO, DSH_KO;
 var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
+      "Plugin update approval": "플러그인 업데이트 승인",
+      "Pause DSH plugins when their version or files change until you approve them again.": "버전이나 파일이 변경된 DSH 플러그인은 다시 승인할 때까지 비활성화됩니다.",
       "Lightflow is not yet supported on Windows": "Lightflow는 아직 Windows를 지원하지 않습니다",
       "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "이 컴퓨터에서 클라우드 작업 공간을 열거나 macOS 또는 Linux에서 Lightflow를 사용하세요.",
       "Plan tasks in steps and track each step as it runs.": "작업을 단계별로 나누고 각 단계의 진행 상황을 확인하세요.",
@@ -13722,6 +13728,8 @@ var ES, HOST_ERRORS_ES, DSH_ES;
 var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
+      "Plugin update approval": "Aprobación de actualizaciones de plugins",
+      "Pause DSH plugins when their version or files change until you approve them again.": "Desactiva los plugins de DSH si cambia su versión o sus archivos hasta que vuelvas a aprobarlos.",
       "Lightflow is not yet supported on Windows": "Lightflow aún no es compatible con Windows",
       "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Abre un espacio de trabajo en la nube en este equipo o usa Lightflow en macOS o Linux.",
       "Plan tasks in steps and track each step as it runs.": "Divide las tareas en pasos y sigue su progreso.",
@@ -18454,6 +18462,8 @@ var FR, HOST_ERRORS_FR, DSH_FR;
 var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
+      "Plugin update approval": "Approbation des mises à jour des plugins",
+      "Pause DSH plugins when their version or files change until you approve them again.": "Désactiver les plugins DSH dont la version ou les fichiers changent jusqu’à votre nouvelle approbation.",
       "Lightflow is not yet supported on Windows": "Lightflow ne prend pas encore en charge Windows",
       "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Ouvrez un espace de travail dans le cloud sur cet ordinateur ou utilisez Lightflow sous macOS ou Linux.",
       "Plan tasks in steps and track each step as it runs.": "Découpez vos tâches en étapes et suivez leur progression.",
@@ -23141,6 +23151,8 @@ var DE, HOST_ERRORS_DE, DSH_DE;
 var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
+      "Plugin update approval": "Freigabe von Plugin-Updates",
+      "Pause DSH plugins when their version or files change until you approve them again.": "DSH-Plugins bei Änderungen an Version oder Dateien bis zur erneuten Freigabe deaktivieren.",
       "Lightflow is not yet supported on Windows": "Lightflow unterstützt Windows noch nicht",
       "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Öffne auf diesem Computer einen Cloud-Arbeitsbereich oder nutze Lightflow unter macOS oder Linux.",
       "Plan tasks in steps and track each step as it runs.": "Teile Aufgaben in Schritte auf und verfolge deren Fortschritt.",
@@ -40555,6 +40567,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     pluginsToggle: (id, enabled) => after(call2("plugins-toggle", { id, enabled })),
     pluginsRemove: (id) => after(call2("plugins-remove", { id })),
     pluginsUpdate: (id, version2) => after(call2("plugins-update", { id, ...version2 ? { version: version2 } : {} })),
+    pluginsUpdateApproval: (enabled) => after(call2("plugins-update-approval", { enabled })),
     pluginsConsent: (id) => after(call2("plugins-consent", { id })),
     pluginsSlotSet: (slot, id) => after(call2("plugins-slot-set", { slot, id })),
     pluginsBotToggle: (id, botId, enabled) => after(call2("plugins-bot-toggle", { id, botId, enabled })),
@@ -44694,6 +44707,7 @@ button.bt-set-row:hover .bt-chevron{transform:translateX(2px);color:var(--bt-ink
 .bt-plg-refresh:disabled{opacity:.5;cursor:default}
 .bt-plg-refresh[data-spinning] svg{animation:bt-plg-spin .8s linear infinite}
 @keyframes bt-plg-spin{to{transform:rotate(360deg)}}
+.bt-plugins-page .bt-plg-approval{padding:4px 0;flex-direction:row;align-items:center}
 .bt-plg-cats-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bt-plg-cats{display:flex;flex-wrap:wrap;gap:6px}
 .bt-plg-cats button{height:28px;padding:0 12px;border:0;border-radius:999px;background:var(--bt-hover);color:var(--bt-ink);font:inherit;font-size:13px;cursor:pointer;transition:background-color .12s ease,color .12s ease}
@@ -84217,6 +84231,17 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
         onClick: openEnginePlugins
       }, t("Engine plugins"), (0, import_react84.createElement)(ChevronRightIcon)) : null
     ),
+    view ? (0, import_react84.createElement)(SwitchRow, {
+      className: "bt-plg-approval",
+      label: t("Plugin update approval"),
+      hint: t("Pause DSH plugins when their version or files change until you approve them again."),
+      on: view.updateApproval === true,
+      disabled: readOnly || busyId !== null,
+      onChange: (enabled) => {
+        void exec("update-approval", actions.pluginsUpdateApproval(enabled)).catch(() => {
+        });
+      }
+    }) : null,
     !searching && category === "all" ? windowPlugins : null,
     loading && !view ? (0, import_react84.createElement)(DelayedLoading, null, (0, import_react84.createElement)("p", { className: "bt-plg-empty" }, t("Loading…"))) : [
       showBrowserSection ? (0, import_react84.createElement)(

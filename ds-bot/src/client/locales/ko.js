@@ -1,6 +1,8 @@
 // Korean (ko) localization for DS Bot client and DSH settings namespaces.
 
 export const KO = {
+  "Plugin update approval": "플러그인 업데이트 승인",
+  "Pause DSH plugins when their version or files change until you approve them again.": "버전이나 파일이 변경된 DSH 플러그인은 다시 승인할 때까지 비활성화됩니다.",
   "Lightflow is not yet supported on Windows": "Lightflow는 아직 Windows를 지원하지 않습니다",
   "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "이 컴퓨터에서 클라우드 작업 공간을 열거나 macOS 또는 Linux에서 Lightflow를 사용하세요.",
   "Plan tasks in steps and track each step as it runs.": "작업을 단계별로 나누고 각 단계의 진행 상황을 확인하세요.",

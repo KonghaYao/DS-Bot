@@ -1,6 +1,8 @@
 // Simplified Chinese (zh) localization for DS Bot client and host messages.
 
 export const ZH = {
+  "Plugin update approval": "插件更新安全审批",
+  "Pause DSH plugins when their version or files change until you approve them again.": "开启后，版本或文件发生变化的 DSH 插件会被停用，重新批准后才能使用。",
   "Lightflow is not yet supported on Windows": "Lightflow 暂不支持 Windows",
   "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "你可以在这台电脑上打开云端工作台，或在 macOS、Linux 上使用 Lightflow。",
   "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",

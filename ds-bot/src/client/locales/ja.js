@@ -1,6 +1,8 @@
 // Japanese (ja) localization for DS Bot client and DSH settings namespaces.
 
 export const JA = {
+  "Plugin update approval": "プラグイン更新の承認",
+  "Pause DSH plugins when their version or files change until you approve them again.": "バージョンやファイルが変更された DSH プラグインは、再承認するまで無効になります。",
   "Lightflow is not yet supported on Windows": "Lightflow は現在 Windows に対応していません",
   "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "このコンピューターでクラウドワークスペースを開くか、macOS または Linux で Lightflow をご利用ください。",
   "Plan tasks in steps and track each step as it runs.": "タスクをステップに分け、それぞれの進捗を確認できます。",

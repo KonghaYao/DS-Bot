@@ -845,3 +845,25 @@ test('PluginsPage shares the unified engine blocklist, uses ownWindow prop, and 
   assert.match(desktopText, /Live share/, 'desktop keeps already-enabled desktop-unsupported bundles visible so users can disable them')
   assert.match(desktopText, /Auto review/, 'desktop keeps host-backed engine bundles')
 })
+
+test('DSH update approval switch uses the saved value and respects read-only mode', async () => {
+  const getSwitch = tree => findAll(tree, n => n.props?.['aria-label'] === 'Plugin update approval')[0]
+  const page = mountPluginsPage({ actions: {
+    pluginsUpdateApproval: async enabled => ({ ...SAMPLE_VIEW, updateApproval: enabled }),
+  } })
+  page.draw()
+  await flush()
+  const control = getSwitch(page.draw())
+  assert.ok(control)
+  assert.equal(control.props['aria-checked'], false)
+  control.props.onClick()
+  assert.equal(getSwitch(page.draw()).props.disabled, true)
+  await flush()
+  assert.equal(getSwitch(page.draw()).props['aria-checked'], true)
+  page.unmount()
+  const locked = mountPluginsPage({ roster: { ...DEFAULT_ROSTER, readOnly: true } })
+  locked.draw()
+  await flush()
+  assert.equal(getSwitch(locked.draw()).props.disabled, true)
+  locked.unmount()
+})

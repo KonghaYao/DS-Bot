@@ -1,6 +1,8 @@
 // Spanish (es) localization for DS Bot client and DSH settings namespaces.
 
 export const ES = {
+  "Plugin update approval": "Aprobación de actualizaciones de plugins",
+  "Pause DSH plugins when their version or files change until you approve them again.": "Desactiva los plugins de DSH si cambia su versión o sus archivos hasta que vuelvas a aprobarlos.",
   "Lightflow is not yet supported on Windows": "Lightflow aún no es compatible con Windows",
   "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Abre un espacio de trabajo en la nube en este equipo o usa Lightflow en macOS o Linux.",
   "Plan tasks in steps and track each step as it runs.": "Divide las tareas en pasos y sigue su progreso.",
