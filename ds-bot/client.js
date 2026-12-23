@@ -70061,6 +70061,15 @@ function dropHalf(event) {
 var sameBotRow = (a, b2) => a.bot === b2.bot && a.wide === b2.wide && a.marked === b2.marked && a.actions === b2.actions && a.canDrag === b2.canDrag && a.dragging === b2.dragging && a.dropPos === b2.dropPos && a.onDragStart === b2.onDragStart && a.onDragOverRow === b2.onDragOverRow && a.onDropRow === b2.onDropRow && a.onKeyDownRow === b2.onKeyDownRow && a.useSessions === b2.useSessions && a.useBotCompletions === b2.useBotCompletions && a.useSessionStatus === b2.useSessionStatus && a.useSessionRetainInfo === b2.useSessionRetainInfo && a.useActivity === b2.useActivity && a.useWork === b2.useWork && a.roster.mainBotId === b2.roster.mainBotId && a.roster.mainBotIds === b2.roster.mainBotIds && a.roster.byId === b2.roster.byId && a.roster.roomsById === b2.roster.roomsById && a.roster.exchangeTurns === b2.roster.exchangeTurns && a.roster.botTails?.[a.bot.id]?.preview === b2.roster.botTails?.[b2.bot.id]?.preview && a.roster.secretRequests?.[a.bot.id] === b2.roster.secretRequests?.[b2.bot.id] && a.roster.inbox === b2.roster.inbox;
 var isHerdrBot = (bot) => String(bot?.model ?? bot?.appliedModel ?? "").split("/")[0].startsWith("local-herdr-");
 var isHerdrEntry = (entry) => entry.kind === "bot" && isHerdrBot(entry.item);
+function herdrMachineOf(bot) {
+  const address = bot?.herdr?.address;
+  if (address) {
+    const machine = address.split("/")[0];
+    return machine === address ? "" : machine;
+  }
+  const match = /^local-herdr-([^-]+)-/.exec(bot?.model ?? bot?.appliedModel ?? "");
+  return match ? match[1] : "";
+}
 var listCount = (value) => Array.isArray(value) ? value.length : Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0;
 var failedTextOf = (failed) => failed.map((item) => typeof item === "string" ? item : [item?.address, item?.error].filter(Boolean).map(String).join(": ")).filter(Boolean).join("; ");
 function herdrSyncStatus(result) {
@@ -70418,9 +70427,24 @@ function renderSidebarEntry(entry, rowProps, markedUnread, rowDrag) {
   return entry.kind === "bot" ? (0, import_react60.createElement)(BotRow, { key: id, ...rowProps, ...dragProps, bot: entry.item, marked: markedUnread[id] === true }) : entry.kind === "room" ? (0, import_react60.createElement)(RoomRow, { key: id, ...rowProps, ...dragProps, room: entry.item, marked: markedUnread[id] === true }) : (0, import_react60.createElement)(AgentRow, { key: id, ...rowProps, ...dragProps, agent: entry.item, marked: markedUnread[id] === true });
 }
 var entrySessionIds = (entry) => entry.kind === "bot" ? [currentPart(entry.item)] : entry.kind === "room" ? [entry.item.sessionId ?? entry.item.id] : entry.item.sessions ?? [];
-function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps, markedUnread, readOnly, onToggle, onSync }) {
+function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps, markedUnread, readOnly, onToggle, onSync, closed, setClosed }) {
   const count = entries2.length;
   const label = t("Herdr");
+  const groups = [...new Set(entries2.map((entry) => herdrMachineOf(entry.item)))].sort().map((machine) => {
+    const shown = !closed[machine];
+    const list = entries2.filter((entry) => herdrMachineOf(entry.item) === machine);
+    return (0, import_react60.createElement)(
+      "div",
+      { key: machine, className: "bt-herdr-group" },
+      (0, import_react60.createElement)("button", {
+        type: "button",
+        className: "bt-herdr-group-head",
+        "aria-expanded": shown,
+        onClick: () => setClosed((previous) => ({ ...previous, [machine]: !previous[machine] }))
+      }, `${machine || t("Local")} (${list.length})`),
+      shown && list.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread))
+    );
+  });
   const syncLabel = busy ? t("Syncing…") : t("Sync Herdr");
   const syncTitle = readOnly ? t("Read-only") : syncLabel;
   const statusLine = status === null ? null : (0, import_react60.createElement)(
@@ -70454,7 +70478,7 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
       open ? (0, import_react60.createElement)(
         "div",
         { className: "bt-rail-herdr-body" },
-        count > 0 ? entries2.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread)) : (0, import_react60.createElement)("span", { className: "bt-rail-herdr-empty" }, t("No herdr bots yet")),
+        count > 0 ? groups : (0, import_react60.createElement)("span", { className: "bt-rail-herdr-empty" }, t("No herdr bots yet")),
         (0, import_react60.createElement)("button", {
           type: "button",
           className: "bt-rail-folder bt-rail-herdr-sync",
@@ -70497,14 +70521,14 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
         onClick: onSync
       }, syncLabel)
     ),
-    statusLine,
     (0, import_react60.createElement)(
       "div",
       { className: "bt-herdr-body", inert: open ? void 0 : true, "aria-hidden": open ? void 0 : true },
       (0, import_react60.createElement)(
         "div",
         { className: "bt-herdr-body-in" },
-        count > 0 ? entries2.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread)) : (0, import_react60.createElement)("div", { className: "bt-herdr-empty" }, t("No herdr bots yet"))
+        statusLine,
+        count > 0 ? groups : (0, import_react60.createElement)("div", { className: "bt-herdr-empty" }, t("No herdr bots yet"))
       )
     )
   );
@@ -70935,6 +70959,7 @@ function TeamSidebar(props) {
   });
   const [drag, setDrag] = (0, import_react60.useState)(null);
   const [herdrOpen, setHerdrOpen] = (0, import_react60.useState)(null);
+  const [herdrClosed, setHerdrClosed] = (0, import_react60.useState)({});
   const [herdrSync, setHerdrSync] = (0, import_react60.useState)({ busy: false, tone: "", text: "", detail: "" });
   const herdrSyncRun = (0, import_react60.useRef)(false);
   const mode = layout.left === "hidden" ? "hidden" : drag?.left ?? layout.left;
@@ -70943,7 +70968,7 @@ function TeamSidebar(props) {
   const shown = mode !== "hidden" ? mode : heldMode ?? "hidden";
   const leaving = mode === "hidden" && heldMode !== null;
   const wideContent = shown !== "rail";
-  const herdrShownOpen = herdrOpen === null ? wideContent : herdrOpen;
+  const herdrShownOpen = herdrOpen === true;
   const updated = useSessions((list) => {
     const stamps = {};
     for (const id of list.ids) {
@@ -71580,6 +71605,7 @@ function TeamSidebar(props) {
   );
   const runHerdrSync = () => {
     if (herdrSyncRun.current || roster.readOnly) return;
+    if (!herdrShownOpen) setHerdrOpen(true);
     herdrSyncRun.current = true;
     setHerdrSync({ busy: true, tone: "", text: "", detail: "" });
     const settle = (next) => {
@@ -71605,7 +71631,9 @@ function TeamSidebar(props) {
     markedUnread,
     readOnly: Boolean(roster.readOnly),
     onToggle: () => setHerdrOpen(!herdrShownOpen),
-    onSync: runHerdrSync
+    onSync: runHerdrSync,
+    closed: herdrClosed,
+    setClosed: setHerdrClosed
   });
   const typeToSearch = (event) => {
     if (event.defaultPrevented || event.key.length !== 1 || event.key === " " || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
@@ -72393,10 +72421,18 @@ var SIDEBAR_CSS = `
 .bt-herdr:not([data-open]) .bt-herdr-body-in{opacity:0;transition-duration:.1s}
 .bt-herdr-body-in>:first-child{margin-top:2px}
 .bt-herdr-empty{padding:4px 8px 6px;font-size:12px;line-height:17px;color:var(--bt-ink-3)}
+.bt-herdr-group{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bt-herdr-group-head{display:flex;align-items:center;gap:5px;min-width:0;height:24px;padding:0 8px 0 4px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:14px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.bt-herdr-group-head::before{content:'';flex:none;width:4px;height:4px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .14s ease}
+.bt-herdr-group-head[aria-expanded=true]::before{transform:rotate(45deg)}
+.bt-herdr-group-head:hover{background:var(--bt-hover);color:var(--bt-ink-2)}
+.bt-herdr-group-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-rail-herdr{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
 .bt-rail-herdr-toggle[aria-expanded=true]{background:var(--bt-active);box-shadow:inset 0 0 0 1.5px var(--bt-accent)}
 .bt-rail-herdr-count{position:absolute;top:7px;right:7px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font-size:10px;line-height:16px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 .bt-rail-herdr-body{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.bt-rail-herdr .bt-herdr-group{align-items:center;gap:8px;width:100%}
+.bt-rail-herdr .bt-herdr-group-head{justify-content:center;gap:3px;width:52px;height:auto;min-height:16px;padding:2px 0;font-size:9px;line-height:12px;text-align:center}
 .bt-rail-herdr-sync:disabled{opacity:.45;cursor:default}
 .bt-rail-herdr-empty{width:52px;padding:2px 0;font-size:10px;line-height:14px;text-align:center;color:var(--bt-ink-3)}
 .bt-rail-herdr-status{width:52px;padding:2px 0;font-size:10px;line-height:13px;text-align:center;color:var(--bt-ink-2);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -72405,7 +72441,7 @@ var SIDEBAR_CSS = `
 .bt-rail-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-rail-herdr-status .bt-herdr-status-text,.bt-rail-herdr-status .bt-herdr-status-detail{display:block}
 .bt-rail-herdr-status .bt-herdr-status-detail{white-space:normal;overflow-wrap:anywhere;color:var(--bt-ink-3)}
-@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev,.bt-herdr-group-head::before{transition:none}}
 `;
 
 // src/client/bot-model-batch.js
@@ -78282,16 +78318,54 @@ function freshBotName2(roster, base = "New Bot") {
   while (taken.has(`${base.toLowerCase()} ${index}`)) index += 1;
   return `${base} ${index}`;
 }
+function herdrTerminalOf(address) {
+  const text = cleanNamePart(address);
+  const at2 = text.lastIndexOf("/");
+  return at2 === -1 ? text : text.slice(at2 + 1);
+}
+function harnessOf(agent, address, terminal) {
+  const segments = cleanNamePart(agent?.name).split(/\s*·\s*/u);
+  const agentName = cleanNamePart(segments[segments.length - 1]);
+  if (agentName === "" || agentName === address || agentName === terminal) return "herdr";
+  return agentName;
+}
+function autoBaseName(agent) {
+  const address = cleanNamePart(agent?.address);
+  const terminal = herdrTerminalOf(address);
+  if (terminal === "") return "herdr";
+  const harness = harnessOf(agent, address, terminal);
+  const maxTerminal = HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - 1;
+  const shortTerminal = terminal.slice(0, Math.max(1, maxTerminal));
+  const room2 = HERDR_NAME_BASE_MAX - shortTerminal.length - HERDR_NAME_SEP.length;
+  const shortHarness = harness.slice(0, Math.max(1, room2));
+  const base = `${shortTerminal}${HERDR_NAME_SEP}${shortHarness}`.slice(0, HERDR_NAME_BASE_MAX);
+  if (nameProblem(base) === void 0) return base;
+  return `${shortTerminal}${HERDR_NAME_SEP}herdr`.slice(0, HERDR_NAME_BASE_MAX);
+}
 function herdrBotName(roster, agent) {
+  return freshBotName2(roster, autoBaseName(agent));
+}
+function legacyBaseFor(agent, handle) {
   const address = cleanNamePart(agent?.address);
   const segments = cleanNamePart(agent?.name).split(/\s*·\s*/u);
   const agentName = cleanNamePart(segments[segments.length - 1]);
   const label = agentName === "" || agentName === address ? "herdr" : agentName;
-  const room2 = address === "" ? HERDR_NAME_BASE_MAX : HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - address.length;
+  const room2 = handle === "" ? HERDR_NAME_BASE_MAX : HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - handle.length;
   const shortLabel = label.slice(0, Math.max(1, room2));
-  const base = (address === "" ? shortLabel : `${shortLabel}${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX);
-  const safe2 = nameProblem(base) === void 0 ? base : (address === "" ? "herdr" : `herdr${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX);
-  return freshBotName2(roster, safe2);
+  const base = (handle === "" ? shortLabel : `${shortLabel}${HERDR_NAME_SEP}${handle}`).slice(0, HERDR_NAME_BASE_MAX);
+  return nameProblem(base) === void 0 ? base : (handle === "" ? "herdr" : `herdr${HERDR_NAME_SEP}${handle}`).slice(0, HERDR_NAME_BASE_MAX);
+}
+function herdrLegacyBaseNames(agent) {
+  const address = cleanNamePart(agent?.address);
+  const names = [];
+  for (const handle of [address, herdrTerminalOf(address)]) {
+    const base = legacyBaseFor(agent, handle);
+    if (!names.includes(base)) names.push(base);
+  }
+  return names;
+}
+function herdrLegacyBaseName(agent) {
+  return herdrLegacyBaseNames(agent)[0];
 }
 
 // src/client/create-bot.js

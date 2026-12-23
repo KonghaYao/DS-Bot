@@ -3,7 +3,7 @@
 // never deletes a Bot. A Bot made here records where it came from in `bot.herdr` so
 // a later sync can follow the same terminal when its address or route changes.
 import { ROLE_MAX } from '../constants.js'
-import { herdrBotName } from '../../shared/herdr-name.js'
+import { herdrBotName, herdrLegacyBaseNames } from '../../shared/herdr-name.js'
 import { splitRef } from '../text.js'
 
 const textOf = value => (typeof value === 'string' ? value.trim() : '')
@@ -72,6 +72,7 @@ export async function syncHerdrBots({ rt, state, terminals }) {
   }
   const liveRoutes = new Set(live.map(spec => spec?.route).filter(route => typeof route === 'string'))
   const claimed = new Set()
+  const handled = new Set()
 
   // An orphan is a Bot this sync made (it carries herdr metadata and still runs on
   // that recorded route) whose terminal is gone from the live set. Bots without that
@@ -85,6 +86,25 @@ export async function syncHerdrBots({ rt, state, terminals }) {
     return meta
   }
   const samePlace = (meta, spec) => meta.agent === textOf(spec.agent) && meta.cwd === textOf(spec.cwd)
+  // Older syncs named Bots with the harness first and the address or terminal after
+  // it (`peri · pclab2/t1n`, `peri · t1n`, `herdr · t4`). Only a Bot still carrying
+  // one of those automatic names (or its freshBotName suffix) is renamed; a name the
+  // user chose stays.
+  const legacyAutoName = (name, meta) => {
+    const text = String(name ?? '')
+    const descriptor = { name: `Herdr · ${meta.address} · ${meta.agent}`, address: meta.address }
+    return herdrLegacyBaseNames(descriptor).some((base) => {
+      const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      return new RegExp(`^${escaped}(?: \\d+)?$`).test(text)
+    })
+  }
+  const migratedNameOf = (bot, meta, spec) => {
+    if (!legacyAutoName(bot.name, meta)) return undefined
+    return herdrBotName(
+      { bots: bots().filter(other => other.id !== bot.id) },
+      { name: `Herdr · ${spec.address} · ${spec.agent}`, address: spec.address },
+    )
+  }
 
   for (const spec of live) {
     try {
@@ -92,10 +112,17 @@ export async function syncHerdrBots({ rt, state, terminals }) {
       if (meta === undefined) throw new Error('terminal is missing its address, agent, or route')
       const bound = bots().find(bot => routeOfBot(bot) === spec.route)
       if (bound !== undefined) {
+        handled.add(bound.id)
         const current = cleanHerdrMeta(bound.herdr)
-        if (current !== undefined && JSON.stringify(current) !== JSON.stringify(meta)) {
-          await rt.updateBot(bound.id, { herdr: meta })
-          result.updated.push(bound.name)
+        const patch = {}
+        if (current !== undefined && JSON.stringify(current) !== JSON.stringify(meta)) patch.herdr = meta
+        if (current !== undefined) {
+          const nextName = migratedNameOf(bound, current, spec)
+          if (nextName !== undefined && nextName !== bound.name) patch.name = nextName
+        }
+        if (Object.keys(patch).length > 0) {
+          await rt.updateBot(bound.id, patch)
+          result.updated.push(patch.name ?? bound.name)
         } else {
           result.unchanged += 1
         }
@@ -107,14 +134,19 @@ export async function syncHerdrBots({ rt, state, terminals }) {
       const twins = live.filter(other => textOf(other.agent) === meta.agent && textOf(other.cwd) === meta.cwd)
       const orphan = orphans.length === 1 && twins.length === 1 ? orphans[0].bot : undefined
       if (orphan !== undefined) {
-        await rt.updateBot(orphan.id, {
+        const current = cleanHerdrMeta(orphan.herdr)
+        const nextName = migratedNameOf(orphan, current, spec)
+        const patch = {
           model: `${spec.route}/default`,
           effort: null,
           changeEngine: true,
           herdr: meta,
-        })
+        }
+        if (nextName !== undefined && nextName !== orphan.name) patch.name = nextName
+        await rt.updateBot(orphan.id, patch)
         claimed.add(orphan.id)
-        result.rebound.push(orphan.name)
+        handled.add(orphan.id)
+        result.rebound.push(nextName ?? orphan.name)
         continue
       }
       const bot = await rt.createBot({
@@ -127,9 +159,39 @@ export async function syncHerdrBots({ rt, state, terminals }) {
         silent: true,
         herdr: meta,
       })
+      handled.add(bot.id)
       result.created.push(bot.name)
     } catch (error) {
       result.failed.push({ address: String(spec?.address ?? ''), error: String(error?.message ?? error) })
+    }
+  }
+
+  // Bots whose terminal is offline still carry the old automatic name; rename them
+  // too, in a stable order, unless the user chose the name or the Bot is not hers.
+  const offline = bots()
+    .filter((bot) => {
+      if (handled.has(bot.id)) return false
+      const meta = cleanHerdrMeta(bot.herdr)
+      if (meta === undefined) return false
+      const route = routeOfBot(bot)
+      if (route === undefined || liveRoutes.has(route) || route !== meta.route) return false
+      return legacyAutoName(bot.name, meta)
+    })
+    .sort((a, b) => {
+      const metaA = cleanHerdrMeta(a.herdr)
+      const metaB = cleanHerdrMeta(b.herdr)
+      return `${metaA.address}\u0000${metaA.agent}\u0000${String(a.id)}`
+        .localeCompare(`${metaB.address}\u0000${metaB.agent}\u0000${String(b.id)}`)
+    })
+  for (const bot of offline) {
+    const meta = cleanHerdrMeta(bot.herdr)
+    try {
+      const nextName = migratedNameOf(bot, meta, { address: meta.address, agent: meta.agent })
+      if (nextName === undefined || nextName === bot.name) continue
+      await rt.updateBot(bot.id, { name: nextName })
+      result.updated.push(nextName)
+    } catch (error) {
+      result.failed.push({ address: meta.address, error: String(error?.message ?? error) })
     }
   }
   return result

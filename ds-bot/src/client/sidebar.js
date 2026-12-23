@@ -117,6 +117,18 @@ const sameBotRow = (a, b) => a.bot === b.bot
 export const isHerdrBot = bot => String(bot?.model ?? bot?.appliedModel ?? '').split('/')[0].startsWith('local-herdr-')
 const isHerdrEntry = entry => entry.kind === 'bot' && isHerdrBot(entry.item)
 
+// The machine a herdr Bot belongs to: the address before '/', '' for this machine,
+// falling back to the route slug (local-herdr-<machine>-<terminal>) for older Bots.
+export function herdrMachineOf(bot) {
+  const address = bot?.herdr?.address
+  if (address) {
+    const machine = address.split('/')[0]
+    return machine === address ? '' : machine
+  }
+  const match = /^local-herdr-([^-]+)-/.exec(bot?.model ?? bot?.appliedModel ?? '')
+  return match ? match[1] : ''
+}
+
 const listCount = value => (Array.isArray(value) ? value.length : (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0))
 const failedTextOf = failed => failed
   .map(item => (typeof item === 'string' ? item : [item?.address, item?.error].filter(Boolean).map(String).join(': ')))
@@ -469,9 +481,19 @@ const entrySessionIds = entry => (
 // The Herdr entry: a special row above the ungrouped list that holds the Bots
 // synced from herdr terminals, with the sync action on the row (and inside the
 // rail's unfolded panel, where the rail has room only for icons).
-function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnread, readOnly, onToggle, onSync }) {
+function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnread, readOnly, onToggle, onSync, closed, setClosed }) {
   const count = entries.length
   const label = t('Herdr')
+  const groups = [...new Set(entries.map(entry => herdrMachineOf(entry.item)))].sort().map(machine => {
+    const shown = !closed[machine]
+    const list = entries.filter(entry => herdrMachineOf(entry.item) === machine)
+    return h('div', { key: machine, className: 'bt-herdr-group' },
+      h('button', {
+        type: 'button', className: 'bt-herdr-group-head', 'aria-expanded': shown,
+        onClick: () => setClosed(previous => ({ ...previous, [machine]: !previous[machine] })),
+      }, `${machine || t('Local')} (${list.length})`),
+      shown && list.map(entry => renderSidebarEntry(entry, rowProps, markedUnread)))
+  })
   const syncLabel = busy ? t('Syncing…') : t('Sync Herdr')
   const syncTitle = readOnly ? t('Read-only') : syncLabel
   const statusLine = status === null
@@ -495,7 +517,7 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
       open
         ? h('div', { className: 'bt-rail-herdr-body' },
             count > 0
-              ? entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread))
+              ? groups
               : h('span', { className: 'bt-rail-herdr-empty' }, t('No herdr bots yet')),
             h('button', {
               type: 'button', className: 'bt-rail-folder bt-rail-herdr-sync', 'aria-label': syncLabel, title: syncTitle,
@@ -518,11 +540,11 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
         type: 'button', className: 'bt-soft bt-soft-sm bt-herdr-sync', 'aria-label': syncLabel, title: syncTitle,
         disabled: busy || readOnly, onClick: onSync,
       }, syncLabel)),
-    statusLine,
     h('div', { className: 'bt-herdr-body', inert: open ? undefined : true, 'aria-hidden': open ? undefined : true },
       h('div', { className: 'bt-herdr-body-in' },
+        statusLine,
         count > 0
-          ? entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread))
+          ? groups
           : h('div', { className: 'bt-herdr-empty' }, t('No herdr bots yet')))))
 }
 
@@ -918,6 +940,7 @@ export function TeamSidebar(props) {
   // hide takes precedence so toggling the sidebar mid-drag aborts the drag.
   const [drag, setDrag] = useState(null)
   const [herdrOpen, setHerdrOpen] = useState(null)
+  const [herdrClosed, setHerdrClosed] = useState({})
   const [herdrSync, setHerdrSync] = useState({ busy: false, tone: '', text: '', detail: '' })
   const herdrSyncRun = useRef(false)
   const mode = layout.left === 'hidden' ? 'hidden' : (drag?.left ?? layout.left)
@@ -928,8 +951,7 @@ export function TeamSidebar(props) {
   const shown = mode !== 'hidden' ? mode : (heldMode ?? 'hidden')
   const leaving = mode === 'hidden' && heldMode !== null
   const wideContent = shown !== 'rail'
-  // Wide columns open the Herdr group; the rail starts folded and unfolds on a click.
-  const herdrShownOpen = herdrOpen === null ? wideContent : herdrOpen
+  const herdrShownOpen = herdrOpen === true
   const updated = useSessions(list => {
     const stamps = {}
     for (const id of list.ids) {
@@ -1593,6 +1615,7 @@ export function TeamSidebar(props) {
   )
   const runHerdrSync = () => {
     if (herdrSyncRun.current || roster.readOnly) return
+    if (!herdrShownOpen) setHerdrOpen(true)
     herdrSyncRun.current = true
     setHerdrSync({ busy: true, tone: '', text: '', detail: '' })
     const settle = (next) => {
@@ -1621,6 +1644,8 @@ export function TeamSidebar(props) {
     readOnly: Boolean(roster.readOnly),
     onToggle: () => setHerdrOpen(!herdrShownOpen),
     onSync: runHerdrSync,
+    closed: herdrClosed,
+    setClosed: setHerdrClosed,
   })
   // Typing while the sidebar has focus starts a search.
   const typeToSearch = (event) => {
@@ -2404,10 +2429,18 @@ export const SIDEBAR_CSS = `
 .bt-herdr:not([data-open]) .bt-herdr-body-in{opacity:0;transition-duration:.1s}
 .bt-herdr-body-in>:first-child{margin-top:2px}
 .bt-herdr-empty{padding:4px 8px 6px;font-size:12px;line-height:17px;color:var(--bt-ink-3)}
+.bt-herdr-group{display:flex;flex-direction:column;gap:3px;min-width:0}
+.bt-herdr-group-head{display:flex;align-items:center;gap:5px;min-width:0;height:24px;padding:0 8px 0 4px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:14px;font-weight:600;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.bt-herdr-group-head::before{content:'';flex:none;width:4px;height:4px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .14s ease}
+.bt-herdr-group-head[aria-expanded=true]::before{transform:rotate(45deg)}
+.bt-herdr-group-head:hover{background:var(--bt-hover);color:var(--bt-ink-2)}
+.bt-herdr-group-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-rail-herdr{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
 .bt-rail-herdr-toggle[aria-expanded=true]{background:var(--bt-active);box-shadow:inset 0 0 0 1.5px var(--bt-accent)}
 .bt-rail-herdr-count{position:absolute;top:7px;right:7px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font-size:10px;line-height:16px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
 .bt-rail-herdr-body{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.bt-rail-herdr .bt-herdr-group{align-items:center;gap:8px;width:100%}
+.bt-rail-herdr .bt-herdr-group-head{justify-content:center;gap:3px;width:52px;height:auto;min-height:16px;padding:2px 0;font-size:9px;line-height:12px;text-align:center}
 .bt-rail-herdr-sync:disabled{opacity:.45;cursor:default}
 .bt-rail-herdr-empty{width:52px;padding:2px 0;font-size:10px;line-height:14px;text-align:center;color:var(--bt-ink-3)}
 .bt-rail-herdr-status{width:52px;padding:2px 0;font-size:10px;line-height:13px;text-align:center;color:var(--bt-ink-2);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
@@ -2416,5 +2449,5 @@ export const SIDEBAR_CSS = `
 .bt-rail-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-rail-herdr-status .bt-herdr-status-text,.bt-rail-herdr-status .bt-herdr-status-detail{display:block}
 .bt-rail-herdr-status .bt-herdr-status-detail{white-space:normal;overflow-wrap:anywhere;color:var(--bt-ink-3)}
-@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev,.bt-herdr-group-head::before{transition:none}}
 `

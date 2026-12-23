@@ -7,7 +7,7 @@ import { build } from 'esbuild'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
-  stdin: { contents: "export { TeamSidebar, herdrSyncStatus, isHerdrBot } from './src/client/sidebar.js'", resolveDir: PLUGIN },
+  stdin: { contents: "export { TeamSidebar, herdrSyncStatus, isHerdrBot, herdrMachineOf } from './src/client/sidebar.js'", resolveDir: PLUGIN },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
 })
@@ -53,7 +53,7 @@ runInNewContext(outputFiles[0].text, {
   document: { body: {}, documentElement: { hasAttribute: () => false }, querySelector: () => null, addEventListener() {}, removeEventListener() {} },
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { TeamSidebar, herdrSyncStatus, isHerdrBot } = module.exports
+const { TeamSidebar, herdrSyncStatus, isHerdrBot, herdrMachineOf } = module.exports
 
 const expand = (node) => {
   if (Array.isArray(node)) return node.map(expand)
@@ -156,7 +156,24 @@ function sidebar({
   }
 }
 
-const herd = (id, extra = {}) => ({ id, name: id, createdAt: 2, model: 'local-herdr-t4/default', ...extra })
+const herd = (id, extra = {}) => ({
+  id,
+  name: id,
+  createdAt: 2,
+  model: 'local-herdr-t4/default',
+  herdr: { agent: 'peri', address: 't4', route: 'local-herdr-t4', cwd: '/w', where: '' },
+  ...extra,
+})
+const groupHead = (tree, name) => walk(tree, node => node.type === 'button'
+  && hasClass(node, 'bt-herdr-group-head') && textOf(node).startsWith(`${name} (`))[0]
+const groupOf = (tree, name) => walk(tree, node => hasClass(node, 'bt-herdr-group')
+  && walk(node, child => child.type === 'button' && hasClass(child, 'bt-herdr-group-head')
+    && textOf(child).startsWith(`${name} (`)).length > 0)[0]
+const groupNames = tree => walk(tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-group-head'))
+  .map(node => textOf(node).replace(/ \(\d+\)$/u, ''))
+const herdrToggle = tree => walk(tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-toggle'))[0]
+const herdrBody = tree => walk(tree, node => hasClass(node, 'bt-herdr-body'))[0]
+const openWideHerdr = view => { herdrToggle(view.tree).props.onClick(); return view.tree }
 
 test('isHerdrBot reads the model or applied model route', () => {
   assert.equal(isHerdrBot({ model: 'local-herdr-t4/default' }), true)
@@ -195,45 +212,57 @@ test('the Herdr entry sits between the Main Bot and the ungrouped list, holding 
   ]
   const rosterExtra = { mainBotId: 'chief', mainBotIds: ['chief'] }
   const view = sidebar({ bots, sections: [{ id: 'sec-1', name: 'Review' }], rosterExtra })
-  const entries = walk(view.tree, node => node.props?.['data-bot-id'] !== undefined)
-  assert.deepEqual(entries.map(node => node.props['data-bot-id']).sort(), ['chief', 'peri', 'writer'])
-
   const [herdr] = walk(view.tree, node => hasClass(node, 'bt-herdr'))
   assert.ok(herdr, 'the Herdr entry renders')
+  assert.equal(herdr.props['data-open'], undefined, 'wide Herdr starts collapsed as a single row')
   assert.equal(textOf(walk(herdr, node => hasClass(node, 'bt-herdr-count'))[0]), '1')
-  const [toggle] = walk(herdr, node => node.type === 'button' && hasClass(node, 'bt-herdr-toggle'))
+  const toggle = herdrToggle(view.tree)
   assert.equal(toggle.props['aria-label'], 'Herdr')
-  assert.equal(toggle.props['aria-expanded'], true)
+  assert.equal(toggle.props['aria-expanded'], false)
+  assert.equal(herdrBody(view.tree).props['aria-hidden'], true)
+  assert.equal(herdrBody(view.tree).props.inert, true)
   const [sync] = walk(herdr, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))
   assert.equal(sync.props['aria-label'], 'Sync Herdr')
   assert.equal(sync.props.disabled, false)
   assert.equal(textOf(sync), 'Sync Herdr')
 
+  toggle.props.onClick()
+  assert.equal(herdrToggle(view.tree).props['aria-expanded'], true)
+  assert.equal(walk(view.tree, node => hasClass(node, 'bt-herdr'))[0].props['data-open'], true)
+  assert.equal(herdrBody(view.tree).props['aria-hidden'], undefined)
+  assert.equal(herdrBody(view.tree).props.inert, undefined)
+  const entries = walk(view.tree, node => node.props?.['data-bot-id'] !== undefined)
+  assert.deepEqual(entries.map(node => node.props['data-bot-id']).sort(), ['chief', 'peri', 'writer'])
+
   // The herdr Bot is under the Herdr entry only; the section keeps its own Bot and count.
-  assert.equal(walk(herdr, node => node.props?.['data-bot-id'] === 'peri').length, 1)
+  const openedHerdr = walk(view.tree, node => hasClass(node, 'bt-herdr'))[0]
+  assert.equal(walk(openedHerdr, node => node.props?.['data-bot-id'] === 'peri').length, 1)
   const [section] = walk(view.tree, node => hasClass(node, 'bt-sec'))
   assert.equal(walk(section, node => node.props?.['data-bot-id'] === 'peri').length, 0)
   assert.equal(walk(section, node => node.props?.['data-bot-id'] === 'writer').length, 1)
   assert.equal(textOf(walk(section, node => hasClass(node, 'bt-sec-count'))[0]), '1')
 
-  const periRow = walk(herdr, node => node.props?.['data-bot-id'] === 'peri')[0]
+  const periRow = walk(openedHerdr, node => node.props?.['data-bot-id'] === 'peri')[0]
   periRow.props.onClick()
   assert.deepEqual(view.calls, [['openSession', 'peri']])
 })
 
 test('the Herdr entry folds and unfolds, and stays visible with no herdr Bots', () => {
   const view = sidebar({ bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }], rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
-  const toggle = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-toggle'))[0]
-  const body = () => walk(view.tree, node => hasClass(node, 'bt-herdr-body'))[0]
-  assert.equal(toggle().props['aria-expanded'], true)
-  assert.equal(body().props['aria-hidden'], undefined)
-  assert.match(textOf(view.tree), /No herdr bots yet/)
-  toggle().props.onClick()
+  const toggle = () => herdrToggle(view.tree)
+  const body = () => herdrBody(view.tree)
   assert.equal(toggle().props['aria-expanded'], false)
   assert.equal(body().props['aria-hidden'], true)
   assert.equal(body().props.inert, true)
   toggle().props.onClick()
   assert.equal(toggle().props['aria-expanded'], true)
+  assert.equal(body().props['aria-hidden'], undefined)
+  assert.equal(body().props.inert, undefined)
+  assert.match(textOf(view.tree), /No herdr bots yet/)
+  toggle().props.onClick()
+  assert.equal(toggle().props['aria-expanded'], false)
+  assert.equal(body().props['aria-hidden'], true)
+  assert.equal(body().props.inert, true)
 })
 
 test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', async () => {
@@ -245,7 +274,9 @@ test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', a
     actions: { syncHerdr: () => { syncCalls += 1; return pending.promise } },
   })
   const sync = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))[0]
+  assert.equal(herdrToggle(view.tree).props['aria-expanded'], false)
   sync().props.onClick()
+  assert.equal(herdrToggle(view.tree).props['aria-expanded'], true, 'Sync auto-expands the collapsed Herdr entry')
   assert.equal(sync().props.disabled, true)
   assert.equal(sync().props['aria-label'], 'Syncing…')
   assert.equal(textOf(sync()), 'Syncing…')
@@ -259,9 +290,15 @@ test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', a
   await settle()
   assert.equal(sync().props.disabled, false)
   assert.equal(textOf(sync()), 'Sync Herdr')
+  const body = herdrBody(view.tree)
+  assert.equal(walk(body, node => hasClass(node, 'bt-herdr-status')).length, 1, 'status line lives inside the collapsible body')
   const [status] = walk(view.tree, node => hasClass(node, 'bt-herdr-status'))
   assert.equal(status.props.role, 'status')
   assert.equal(textOf(status), 'Synced 2 new, 1 updated')
+  herdrToggle(view.tree).props.onClick()
+  assert.equal(herdrToggle(view.tree).props['aria-expanded'], false)
+  assert.equal(herdrBody(view.tree).props['aria-hidden'], true)
+  assert.equal(walk(herdrBody(view.tree), node => hasClass(node, 'bt-herdr-status')).length, 1)
 })
 
 test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown errors', async () => {
@@ -301,6 +338,7 @@ test('the read-only sidebar disables Sync Herdr', () => {
   assert.equal(sync.props.title, 'Read-only')
   sync.props.onClick()
   assert.equal(view.calls.length, 0)
+  assert.equal(herdrToggle(view.tree).props['aria-expanded'], false, 'read-only Sync never expands Herdr')
 })
 
 test('the rail Herdr icon unfolds the herdr Bots and the Sync button', async () => {
@@ -349,4 +387,109 @@ test('the read-only rail keeps its Sync button disabled too', () => {
   const [sync] = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync'))
   assert.equal(sync.props.disabled, true)
   assert.equal(sync.props.title, 'Read-only')
+})
+
+test('herdrMachineOf reads metadata, falls back to the route slug, and defaults to Local', () => {
+  assert.equal(herdrMachineOf({ herdr: { address: 't4' } }), '')
+  assert.equal(herdrMachineOf({ herdr: { address: 'pclab2/t1n' } }), 'pclab2')
+  assert.equal(herdrMachineOf({ herdr: { address: 'kk/t1d' } }), 'kk')
+  assert.equal(herdrMachineOf({ model: 'local-herdr-pclab2-t1n/default' }), 'pclab2')
+  assert.equal(herdrMachineOf({ appliedModel: 'local-herdr-webots-t2d/default' }), 'webots')
+  assert.equal(herdrMachineOf({ model: 'local-herdr-t4/default' }), '')
+  assert.equal(herdrMachineOf({}), '')
+})
+
+test('the Herdr entry groups Bots by machine, Local first then remote names', () => {
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    herd('local-a', { createdAt: 9, herdr: { agent: 'peri', address: 't4', route: 'local-herdr-t4', cwd: '/w', where: '' } }),
+    herd('kk-b', { createdAt: 8, model: 'local-herdr-kk-t2d/default', herdr: { agent: 'peri', address: 'kk/t2d', route: 'local-herdr-kk-t2d', cwd: '/w', where: '' } }),
+    herd('pclab-a', { createdAt: 7, model: 'local-herdr-pclab2-t1n/default', herdr: { agent: 'peri', address: 'pclab2/t1n', route: 'local-herdr-pclab2-t1n', cwd: '/w', where: '' } }),
+    herd('local-b', { createdAt: 6, herdr: { agent: 'peri', address: 't9', route: 'local-herdr-t9', cwd: '/w', where: '' } }),
+    herd('kk-a', { createdAt: 5, model: 'local-herdr-kk-t1d/default', herdr: { agent: 'peri', address: 'kk/t1d', route: 'local-herdr-kk-t1d', cwd: '/w', where: '' } }),
+    herd('webots-a', { createdAt: 4, model: 'local-herdr-webots-t3/default', herdr: { agent: 'peri', address: 'webots/t3', route: 'local-herdr-webots-t3', cwd: '/w', where: '' } }),
+  ]
+  const view = sidebar({ bots, rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
+  openWideHerdr(view)
+  const [herdr] = walk(view.tree, node => hasClass(node, 'bt-herdr'))
+  assert.equal(textOf(walk(herdr, node => hasClass(node, 'bt-herdr-count'))[0]), '6')
+  assert.deepEqual(groupNames(herdr), ['Local', 'kk', 'pclab2', 'webots'])
+  assert.deepEqual(
+    walk(groupOf(herdr, 'Local'), node => node.props?.['data-bot-id'] !== undefined).map(node => node.props['data-bot-id']),
+    ['local-a', 'local-b'],
+  )
+  assert.deepEqual(
+    walk(groupOf(herdr, 'kk'), node => node.props?.['data-bot-id'] !== undefined).map(node => node.props['data-bot-id']),
+    ['kk-b', 'kk-a'],
+  )
+  assert.equal(textOf(groupHead(herdr, 'kk')), 'kk (2)')
+  assert.equal(textOf(groupHead(herdr, 'pclab2')), 'pclab2 (1)')
+  assert.equal(walk(groupOf(herdr, 'webots'), node => node.props?.['data-bot-id'] === 'webots-a').length, 1)
+})
+
+test('legacy herdr Bots without metadata group by their route slug', () => {
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    { id: 'old-local', name: 'old-local', createdAt: 5, model: 'local-herdr-t4/default' },
+    { id: 'old-remote', name: 'old-remote', createdAt: 4, model: 'local-herdr-pclab2-t1n/default' },
+  ]
+  const view = sidebar({ bots, rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
+  openWideHerdr(view)
+  const [herdr] = walk(view.tree, node => hasClass(node, 'bt-herdr'))
+  assert.deepEqual(groupNames(herdr), ['Local', 'pclab2'])
+  assert.equal(walk(groupOf(herdr, 'Local'), node => node.props?.['data-bot-id'] === 'old-local').length, 1)
+  assert.equal(walk(groupOf(herdr, 'pclab2'), node => node.props?.['data-bot-id'] === 'old-remote').length, 1)
+})
+
+test('machine groups fold and unfold independently, remembered on TeamSidebar', () => {
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    herd('local-a', { createdAt: 4 }),
+    herd('pclab-a', { createdAt: 3, model: 'local-herdr-pclab2-t1n/default', herdr: { agent: 'peri', address: 'pclab2/t1n', route: 'local-herdr-pclab2-t1n', cwd: '/w', where: '' } }),
+    herd('kk-a', { createdAt: 2, model: 'local-herdr-kk-t1d/default', herdr: { agent: 'peri', address: 'kk/t1d', route: 'local-herdr-kk-t1d', cwd: '/w', where: '' } }),
+  ]
+  const view = sidebar({ bots, rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
+  openWideHerdr(view)
+  const head = name => walk(groupOf(view.tree, name), node => node.type === 'button' && hasClass(node, 'bt-herdr-group-head'))[0]
+  const botCount = name => walk(groupOf(view.tree, name), node => node.props?.['data-bot-id'] !== undefined).length
+  assert.equal(head('pclab2').props['aria-expanded'], true)
+  assert.equal(botCount('pclab2'), 1)
+  head('pclab2').props.onClick()
+  assert.equal(head('pclab2').props['aria-expanded'], false)
+  assert.equal(botCount('pclab2'), 0)
+  assert.equal(botCount('Local'), 1)
+  assert.equal(botCount('kk'), 1)
+  // Folding the whole Herdr entry and reopening keeps each machine's fold.
+  const entryToggle = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-toggle'))[0]
+  entryToggle().props.onClick()
+  entryToggle().props.onClick()
+  assert.equal(head('pclab2').props['aria-expanded'], false)
+  assert.equal(botCount('pclab2'), 0)
+  head('pclab2').props.onClick()
+  assert.equal(head('pclab2').props['aria-expanded'], true)
+  assert.equal(botCount('pclab2'), 1)
+})
+
+test('the rail shows machine groups and lets each group fold', () => {
+  const view = sidebar({
+    wide: false,
+    bots: [
+      { id: 'chief', name: 'Chief', createdAt: 1 },
+      herd('local-a', { createdAt: 5 }),
+      herd('pclab-a', { createdAt: 4, model: 'local-herdr-pclab2-t1n/default', herdr: { agent: 'peri', address: 'pclab2/t1n', route: 'local-herdr-pclab2-t1n', cwd: '/w', where: '' } }),
+      herd('kk-a', { createdAt: 3, model: 'local-herdr-kk-t1d/default', herdr: { agent: 'peri', address: 'kk/t1d', route: 'local-herdr-kk-t1d', cwd: '/w', where: '' } }),
+    ],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+  })
+  walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-toggle'))[0].props.onClick()
+  const [body] = walk(view.tree, node => hasClass(node, 'bt-rail-herdr-body'))
+  assert.deepEqual(groupNames(body), ['Local', 'kk', 'pclab2'])
+  const head = name => walk(groupOf(view.tree, name), node => node.type === 'button' && hasClass(node, 'bt-herdr-group-head'))[0]
+  assert.equal(head('kk').props['aria-expanded'], true)
+  assert.equal(walk(body, node => node.props?.['data-bot-id'] === 'kk-a').length, 1)
+  head('kk').props.onClick()
+  assert.equal(head('kk').props['aria-expanded'], false)
+  assert.equal(walk(view.tree, node => node.props?.['data-bot-id'] === 'kk-a').length, 0)
+  assert.equal(walk(view.tree, node => node.props?.['data-bot-id'] === 'local-a').length, 1)
+  assert.equal(walk(body, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync')).length, 1)
 })
