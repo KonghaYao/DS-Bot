@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { act, createElement as h } from 'react'
+import { createRoot } from 'react-dom/client'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { installLocale } from '../../ds-bot/src/client/i18n.js'
+import { installMiniDom } from './mini-dom.mjs'
 import { QuestTranscript } from '../ui/src/quest-chat.js'
 import { buildQuestAnalysis } from '../ui/src/quest-model.js'
 
@@ -112,5 +117,162 @@ test('QuestTranscript archives a quest in browser-local storage', () => {
   } finally {
     if (previousWindow === undefined) delete globalThis.window
     else globalThis.window = previousWindow
+  }
+})
+
+test('Quest bodies animate the content layer only, and reduced motion turns it off', () => {
+  const css = readFileSync(fileURLToPath(new URL('../ui/src/app.css', import.meta.url)), 'utf8')
+  assert.doesNotMatch(css, /grid-template-rows:0fr/)
+  assert.match(css, /\.dsq-body\[data-open=true\]>\.dsq-body-in\{animation:dsq-body-enter \.16s ease-out\}/)
+  assert.match(css, /@keyframes dsq-body-enter\{from\{opacity:0;transform:translateY\(-4px\)\}to\{opacity:1;transform:none\}\}/)
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{[^\n]*\.dsq-chevron\{transition:none\}/)
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{[^\n]*\.dsq-body\[data-open=true\]>\.dsq-body-in\{animation:none\}/)
+  assert.match(css, /body\[data-bt-effects=off\] \.dsq-chevron\{transition:none\}/)
+  assert.match(css, /body\[data-bt-effects=off\] \.dsq-body\[data-open=true\]>\.dsq-body-in\{animation:none\}/)
+  assert.doesNotMatch(css, /\.dsq-body\{[^}]*transition:/)
+  // Quest mode lays the real header (including any goal/island height) into the
+  // flex column and clears the scrollport padding, so sticky Quest headers align
+  // with the header/island bottom at every state without hardcoded island heights.
+  assert.match(css, /\.dsb-main:has\(\.dsq-view\) \.dsb-head\{position:relative;inset:auto;flex:none\}/)
+  assert.match(css, /\.dsb-main:has\(\.dsq-view\) \.dsb-head::before\{content:none\}/)
+  assert.match(css, /\.dsb-main:has\(\.dsq-view\) \.bt-head\{height:auto;min-height:40px;align-items:flex-start\}/)
+  assert.match(css, /\.dsb-main:has\(\.dsq-view\) \.bt-head>:not\(\.bt-island\):not\(\.bt-pill\)\{margin-top:6px\}/)
+  assert.match(css, /body \.dsb-main:has\(\.dsq-view\):not\(\[data-classic\]\) \.dsb-scroll\{padding-top:0\}/)
+  assert.match(css, /body \.dsb-main:has\(\.dsq-view\):not\(\[data-classic\]\) \.dsb-column\{padding-top:20px\}/)
+  assert.match(css, /\.dsq-view\{[^}]*--dsq-sticky-top:0px\}/)
+  assert.doesNotMatch(css, /--dsq-sticky-top:calc\((?:102|132)px/)
+  // Three stacked --bt-main fills stay opaque even when background mode's --bt-main is 94% alpha.
+  assert.match(css, /\.dsq-quest\[data-open=true\]>\.dsq-head\{[^}]*top:var\(--dsq-sticky-top\);z-index:4;background:linear-gradient\(var\(--bt-main\),var\(--bt-main\)\),linear-gradient\(var\(--bt-main\),var\(--bt-main\)\),var\(--bt-main\)/)
+  assert.match(css, /\.dsq-quest\[data-open=true\]>\.dsq-head:hover\{background:[^}]*linear-gradient\(var\(--bt-main\),var\(--bt-main\)\),linear-gradient\(var\(--bt-main\),var\(--bt-main\)\),var\(--bt-main\)/)
+})
+
+test('QuestTranscript expands and collapses immediately while keeping collapsed rows unmounted', async () => {
+  installMiniDom()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  const rows = [
+    { kind: 'user', key: 'u1', turn: 1, text: '[q_aaaaaaaa] First question' },
+    { kind: 'assistant', key: 'a1', turn: 1, texts: ['[reply:q_aaaaaaaa] First answer'], reasoning: '', activity: [], images: [] },
+    { kind: 'user', key: 'u2', turn: 2, text: '[q_bbbbbbbb] Second question' },
+    { kind: 'assistant', key: 'a2', turn: 2, texts: ['[reply:q_bbbbbbbb] Second answer'], reasoning: '', activity: [], images: [] },
+  ]
+  const rendered = []
+  const renderRows = (questRows) => {
+    rendered.push(questRows.map(row => row.key))
+    return questRows.map(row => h('div', { key: row.key, 'data-test-row': row.key }, row.text ?? (row.texts ?? []).join(' ')))
+  }
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  const click = (el) => {
+    const key = Object.keys(el).find(name => name.startsWith('__reactProps$'))
+    const props = key ? el[key] : {}
+    assert.equal(typeof props.onClick, 'function')
+    props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: el, target: el })
+  }
+  try {
+    await act(async () => {
+      root.render(h(QuestTranscript, {
+        sessionId: 'quest-session',
+        analysis: buildQuestAnalysis(rows),
+        renderRows,
+        running: false,
+        readOnly: false,
+        insertQuoteRef: { current: () => true },
+      }))
+    })
+    // Closed quests never pay for rendering their rows.
+    assert.deepEqual(rendered, [['u2', 'a2']])
+    const earlier = container.querySelector('[data-quest-id="q_aaaaaaaa"]')
+    assert.ok(earlier)
+    let body = earlier.querySelector('.dsq-body')
+    assert.equal(body.getAttribute('data-open'), 'false')
+    assert.equal(body.hasAttribute('aria-hidden'), true)
+    assert.equal(body.querySelector('.dsq-body-in'), null)
+    assert.equal(body.querySelector('[data-test-row="u1"]'), null)
+
+    await act(async () => { click(earlier.querySelector('.dsq-toggle')) })
+    body = earlier.querySelector('.dsq-body')
+    assert.equal(body.getAttribute('data-open'), 'true')
+    assert.equal(body.hasAttribute('aria-hidden'), false)
+    assert.ok(body.querySelector('.dsq-body-in'))
+    assert.ok(body.querySelector('[data-test-row="u1"]'))
+    assert.deepEqual(rendered, [['u2', 'a2'], ['u1', 'a1']])
+
+    await act(async () => { click(earlier.querySelector('.dsq-toggle')) })
+    body = earlier.querySelector('.dsq-body')
+    assert.equal(body.getAttribute('data-open'), 'false')
+    assert.equal(body.querySelector('.dsq-body-in'), null)
+    assert.equal(body.querySelector('[data-test-row="u1"]'), null)
+    assert.deepEqual(rendered, [['u2', 'a2'], ['u1', 'a1']])
+  } finally {
+    await act(async () => { root.unmount() })
+    container.remove()
+  }
+})
+
+test('QuestTranscript refreshes expanded rows and header copy when renderRows or locale changes', async () => {
+  installMiniDom()
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true
+  const rows = [
+    { kind: 'user', key: 'u2', turn: 1, text: '[q_bbbbbbbb] Second question' },
+    { kind: 'assistant', key: 'a2', turn: 1, texts: ['[reply:q_bbbbbbbb] Second answer'], reasoning: '', activity: [], images: [] },
+  ]
+  const analysis = buildQuestAnalysis(rows)
+  const rendered = []
+  const makeRenderRows = prefix => (questRows) => {
+    rendered.push(prefix)
+    return questRows.map(row => h('div', { key: row.key, 'data-test-row': row.key }, `${prefix}:${row.text ?? (row.texts ?? []).join(' ')}`))
+  }
+  let activeLocale = 'en'
+  const locale = {
+    dicts: new Map(),
+    getLocale: () => ({ active: activeLocale, locales: [{ id: 'en' }, { id: 'zh' }] }),
+    register: () => () => {},
+    bind: () => (key, params) => {
+      const text = activeLocale === 'zh' ? `zh:${key}` : key
+      return params ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match)) : text
+    },
+  }
+  const offLocale = installLocale(locale)
+  const container = document.createElement('div')
+  document.body.appendChild(container)
+  const root = createRoot(container)
+  try {
+    await act(async () => {
+      root.render(h(QuestTranscript, {
+        sessionId: 'quest-session',
+        analysis,
+        renderRows: makeRenderRows('v1'),
+        running: false,
+        readOnly: false,
+        insertQuoteRef: { current: () => true },
+      }))
+    })
+    assert.deepEqual(rendered, ['v1'])
+    const quest = () => container.querySelector('[data-quest-id="q_bbbbbbbb"]')
+    const rowText = () => quest().querySelector('[data-test-row="a2"]').textContent
+    assert.equal(rowText(), 'v1:Second answer')
+    assert.equal(quest().querySelector('.dsq-state').textContent, 'Ready')
+    assert.equal(quest().querySelector('.dsq-quote').getAttribute('title'), 'Quote the latest message in this quest')
+
+    activeLocale = 'zh'
+    await act(async () => {
+      root.render(h(QuestTranscript, {
+        sessionId: 'quest-session',
+        analysis,
+        renderRows: makeRenderRows('v2'),
+        running: false,
+        readOnly: false,
+        insertQuoteRef: { current: () => true },
+      }))
+    })
+    assert.deepEqual(rendered, ['v1', 'v2'])
+    assert.equal(rowText(), 'v2:Second answer')
+    assert.equal(quest().querySelector('.dsq-state').textContent, 'zh:Ready')
+    assert.equal(quest().querySelector('.dsq-quote').getAttribute('title'), 'zh:Quote the latest message in this quest')
+  } finally {
+    await act(async () => { root.unmount() })
+    container.remove()
+    offLocale()
   }
 })

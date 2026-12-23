@@ -12,7 +12,7 @@ import * as React from 'react'
 export function createQuestPlugin() {
   const h = React.createElement;
   const {
-    useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
+    memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
   } = React;
 
 
@@ -151,6 +151,7 @@ export function createQuestPlugin() {
   const STYLES = `
   .dq-view {
     --dq-accent: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary));
+    --dq-quest-sticky-top: 0px;
     box-sizing: border-box;
     width: 100%;
     padding: 16px calc(var(--dsh-composer-side-clearance, 16px) + 16px) 24px;
@@ -282,16 +283,18 @@ export function createQuestPlugin() {
   }
   .dq-quest[data-open='true'] > .dq-quest-head {
     position: sticky;
-    top: 0;
+    top: var(--dq-quest-sticky-top);
     z-index: 3;
-    background: var(--dsw-alias-bg-base);
+    background: linear-gradient(var(--bt-main), var(--bt-main)), linear-gradient(var(--bt-main), var(--bt-main)), var(--bt-main);
     box-shadow: 0 1px 0 var(--dsw-alias-border-l1);
   }
   .dq-quest-head:hover,
   .dq-quest[data-open='true'] > .dq-quest-head:hover {
     background:
   linear-gradient(var(--dq-quest-hover), var(--dq-quest-hover)),
-  var(--dsw-alias-bg-base);
+  linear-gradient(var(--bt-main), var(--bt-main)),
+  linear-gradient(var(--bt-main), var(--bt-main)),
+  var(--bt-main);
     border-radius: 8px;
   }
   .dq-quest-toggle {
@@ -368,13 +371,7 @@ export function createQuestPlugin() {
     white-space: nowrap;
   }
   .dq-quest-body {
-    display: grid;
-    grid-template-rows: 0fr;
     min-width: 0;
-    transition: grid-template-rows 200ms ease;
-  }
-  .dq-quest-body[data-open='true'] {
-    grid-template-rows: 1fr;
   }
   .dq-quest-body-in {
     display: flex;
@@ -384,6 +381,13 @@ export function createQuestPlugin() {
     min-height: 0;
     overflow: hidden;
     padding: 4px 0 18px;
+  }
+  .dq-quest-body[data-open='true'] > .dq-quest-body-in {
+    animation: dq-quest-body-enter 160ms ease-out;
+  }
+  @keyframes dq-quest-body-enter {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .dq-meta {
     display: flex;
@@ -868,12 +872,28 @@ export function createQuestPlugin() {
     .dq-unmarked summary::before { transition: none; }
     .dq-archived > summary::before { transition: none; }
     .dq-quest-chevron { transition: none; }
-    .dq-quest-body { transition: none; }
+    .dq-quest-body[data-open='true'] > .dq-quest-body-in { animation: none; }
     .dq-quest-toggle { transition: none; }
     .dq-quest-quote { transition: none; }
     .dq-quest-archive { transition: none; }
     .dq-quest-entering { animation: none; }
     .dq-quest-entering > .dq-quest-head .dq-quest-title { animation: none; }
+  }
+  body[data-bt-effects=off] .dq-mode-toggle,
+  body[data-bt-effects=off] .dq-unmarked summary::before,
+  body[data-bt-effects=off] .dq-archived > summary::before,
+  body[data-bt-effects=off] .dq-quest-chevron,
+  body[data-bt-effects=off] .dq-quest-toggle,
+  body[data-bt-effects=off] .dq-quest-quote,
+  body[data-bt-effects=off] .dq-quest-archive {
+    transition: none;
+  }
+  body[data-bt-effects=off] .dq-pending .dq-mode-dot,
+  body[data-bt-effects=off] .dq-state-spinner,
+  body[data-bt-effects=off] .dq-quest-body[data-open='true'] > .dq-quest-body-in,
+  body[data-bt-effects=off] .dq-quest-entering,
+  body[data-bt-effects=off] .dq-quest-entering > .dq-quest-head .dq-quest-title {
+    animation: none;
   }
   `;
 
@@ -928,19 +948,6 @@ export function createQuestPlugin() {
       : null;
     for (const questId of questIds) baseline.add(questId);
     return { baseline, entering };
-  }
-
-  function collectNewSteerableQueueIds(queue, seen) {
-    const ids = [];
-    if (!Array.isArray(queue)) return ids;
-    for (const item of queue) {
-      if (item === null || typeof item !== 'object') continue;
-      if (item.source?.kind !== 'user') continue;
-      if (typeof item.id !== 'string' || seen.has(item.id)) continue;
-      seen.add(item.id);
-      ids.push(item.id);
-    }
-    return ids;
   }
 
   function readArchivedQuests(sessionId) {
@@ -1753,8 +1760,14 @@ export function createQuestPlugin() {
     return nodes;
   }
 
+  const MARKDOWN_CACHE_LIMIT = 128;
+  const markdownCache = new Map();
+
   function renderMarkdown(text) {
-    const lines = String(text ?? '').replace(/\r\n?/gu, '\n').split('\n');
+    const source = String(text ?? '').replace(/\r\n?/gu, '\n');
+    const cached = markdownCache.get(source);
+    if (cached !== undefined) return cached;
+    const lines = source.split('\n');
     const blocks = [];
     let paragraph = [];
     let listType = null;
@@ -1844,6 +1857,10 @@ export function createQuestPlugin() {
     }
     flushParagraph();
     flushList();
+    if (markdownCache.size >= MARKDOWN_CACHE_LIMIT) {
+      markdownCache.delete(markdownCache.keys().next().value);
+    }
+    markdownCache.set(source, blocks);
     return blocks;
   }
 
@@ -1917,30 +1934,7 @@ export function createQuestPlugin() {
     return null;
   }
 
-  const QUEST_COLLAPSE_MS = 200;
-
-  function useQuestCollapse(open) {
-    const [shown, setShown] = useState(open);
-    const [expanded, setExpanded] = useState(open);
-    useEffect(() => {
-      if (open) {
-        setShown(true);
-        return undefined;
-      }
-      setExpanded(false);
-      const timer = setTimeout(() => setShown(false), QUEST_COLLAPSE_MS);
-      return () => clearTimeout(timer);
-    }, [open]);
-    useEffect(() => {
-      if (!open || !shown) return undefined;
-      const frame = requestAnimationFrame(() => setExpanded(true));
-      return () => cancelAnimationFrame(frame);
-    }, [open, shown]);
-    return { shown, expanded };
-  }
-
-  function QuestSection({ quest, open, onToggle, onQuote, onArchive, qt, isLatest, running, entering }) {
-    const { shown, expanded } = useQuestCollapse(open);
+  const QuestSection = memo(function QuestSection({ quest, open, onToggle, onQuote, onArchive, qt, isLatest, running, entering }) {
     const live = quest.entries.some(entry => entry.role === 'agent' && entry.streaming === true);
     const working = live || (isLatest && running === true);
     const lastEntry = quest.entries.length > 0 ? quest.entries[quest.entries.length - 1] : null;
@@ -1960,6 +1954,10 @@ export function createQuestPlugin() {
     }
     const title = questTitle(quest.firstUserText, qt);
     const quotable = latestQuotableEntry(quest);
+    const bodyEntries = useMemo(
+      () => (open ? quest.entries.map(entry => renderEntry(entry, qt)) : null),
+      [open, quest.entries, qt],
+    );
     return h('section', {
       className: entering === true ? 'dq-quest dq-quest-entering' : 'dq-quest',
       'data-quest-id': quest.id,
@@ -1970,7 +1968,7 @@ export function createQuestPlugin() {
           type: 'button',
           className: 'dq-quest-toggle',
           'aria-expanded': open,
-          onClick: () => onToggle(!open),
+          onClick: () => onToggle(quest.id, !open),
         },
         h('span', { className: 'dq-quest-chevron', 'aria-hidden': 'true' }),
         h('span', { className: 'dq-quest-heading' },
@@ -2005,7 +2003,7 @@ export function createQuestPlugin() {
             ? qt('view.archiveQuestDisabled')
             : `${qt('view.archiveQuestTitle')} · ${title}`,
           onClick: () => {
-            if (!working && typeof onArchive === 'function') onArchive();
+            if (!working && typeof onArchive === 'function') onArchive(quest.id);
           },
         }, h(ArchiveGlyph, { size: 14 })),
         h('button', {
@@ -2017,19 +2015,18 @@ export function createQuestPlugin() {
             ? qt('view.quoteQuestEmpty')
             : `${qt('view.quoteQuestTitle')} · ${title}`,
           onClick: () => {
-            if (quotable !== null && typeof onQuote === 'function') onQuote(quotable);
+            if (quotable !== null && typeof onQuote === 'function') onQuote(quest, quotable);
           },
         }, h(QuoteGlyph, { size: 14 }))),
       h('div', {
         className: 'dq-quest-body',
-        'data-open': expanded ? 'true' : 'false',
-        'aria-hidden': expanded ? undefined : true,
-        inert: expanded ? undefined : true,
-      }, shown
-        ? h('div', { className: 'dq-quest-body-in' },
-          quest.entries.map(entry => renderEntry(entry, qt)))
+        'data-open': open ? 'true' : 'false',
+        'aria-hidden': open ? undefined : true,
+        inert: open ? undefined : true,
+      }, open
+        ? h('div', { className: 'dq-quest-body-in' }, bodyEntries)
         : null));
-  }
+  });
 
   function QuoteSourceDock({ input, session, sessionId, useQuestChat, t: qt }) {
     if (session === undefined || session === null) return null;
@@ -2082,49 +2079,6 @@ export function createQuestPlugin() {
       }, title) : null,
       resolvedId !== null ? h('span', { className: 'dq-quote-source-id' }, resolvedId) : null);
     }));
-  }
-
-  function QuestSteerDock({ input, session, sessionId, updateQueue }) {
-    // DSH's busy-Enter preference is global. In Quest mode, newly queued
-    // human prompts are converted to steer so they enter the running turn
-    // instead of waiting for it to finish. Prompt queued before Quest mode
-    // was enabled keeps its original queue intent.
-    const mode = useQuestMode(sessionId);
-    const stateRef = useRef(new Map());
-    useEffect(() => {
-      const queue = Array.isArray(input?.queue) ? input.queue : [];
-      const queueIds = queue
-        .map(item => (item !== null && typeof item === 'object' ? item.id : null))
-        .filter(id => typeof id === 'string');
-      let state = stateRef.current.get(sessionId);
-      if (state === undefined) {
-        state = { seen: new Set(), armed: false };
-        stateRef.current.set(sessionId, state);
-      }
-      if (mode.status !== 'ready' || !mode.on) {
-        state.seen = new Set(queueIds);
-        state.armed = false;
-        return;
-      }
-      if (!state.armed) {
-        // New input after Quest mode is active should steer; anything already
-        // queued when the mode is enabled keeps its prior intent.
-        for (const id of queueIds) state.seen.add(id);
-        state.armed = true;
-        return;
-      }
-      if (session?.running !== true || typeof updateQueue !== 'function') return;
-      const ids = collectNewSteerableQueueIds(queue, state.seen);
-      for (const id of ids) {
-        try {
-          void Promise.resolve(updateQueue(id, { kind: 'steer' })).catch(() => undefined);
-        } catch {
-          // A disposed session or a closed steering window is non-fatal; the
-          // message remains in the queue and runs normally.
-        }
-      }
-    }, [input?.queue, mode.status, mode.on, session?.running, sessionId, updateQueue]);
-    return null;
   }
 
   function QuestModeToggle({
@@ -2239,9 +2193,70 @@ export function createQuestPlugin() {
       : new Set(readArchivedQuests(sessionId));
     const [quoteAction, setQuoteAction] = useState(null);
     const [scrollRequest, setScrollRequest] = useState(0);
-    const analysis = snapshot === undefined || subagent !== null || mode.status !== 'ready' || !mode.on
-      ? null
-      : classifyNodes(snapshot, qt, sessionId);
+    const analysis = useMemo(
+      () => (snapshot === undefined || subagent !== null || mode.status !== 'ready' || !mode.on
+        ? null
+        : classifyNodes(snapshot, qt, sessionId)),
+      [snapshot, subagent, mode.status, mode.on, qt, sessionId],
+    );
+
+    const loadEarlier = useCallback(() => {
+      void Promise.resolve(loadOlder()).catch(() => undefined);
+    }, [loadOlder]);
+
+    const toggleQuest = useCallback((questId, open) => {
+      setCollapsedQuests((previous) => {
+        const next = new Set(previous);
+        if (open) next.delete(questId);
+        else next.add(questId);
+        collapsedQuestsBySession.set(sessionId, next);
+        return next;
+      });
+    }, [sessionId]);
+
+    const toggleArchive = useCallback((questId, archived) => {
+      setArchivedState((previous) => {
+        const next = new Set(previous.sessionId === sessionId
+          ? previous.quests
+          : readArchivedQuests(sessionId));
+        if (archived) next.add(questId);
+        else next.delete(questId);
+        writeArchivedQuests(sessionId, next);
+        return { sessionId, quests: next };
+      });
+    }, [sessionId]);
+
+    const archiveQuest = useCallback((questId) => {
+      toggleArchive(questId, true);
+    }, [toggleArchive]);
+
+    const unarchiveQuest = useCallback((questId) => {
+      toggleArchive(questId, false);
+    }, [toggleArchive]);
+
+    const insertQuoteText = useCallback((text, groupId, hostQuestId) => {
+      if (inputActions === undefined || typeof inputActions.insertQuote !== 'function') return false;
+      if (!inputActions.insertQuote(text)) return false;
+      if (typeof groupId === 'string') {
+        rememberQuoteDisplayHint(sessionId, text, groupId);
+      }
+      const hostId = typeof hostQuestId === 'string' ? hostQuestId : groupId;
+      if (typeof hostId === 'string') {
+        void questRpc('quoteInserted', {
+          sessionId,
+          text,
+          questId: hostId,
+        }).catch(() => undefined);
+      }
+      return true;
+    }, [inputActions, sessionId]);
+
+    const quoteQuestEntry = useCallback((quest, entry) => {
+      if (!insertQuoteText(entry.text, quest.id, entry.questId)) return;
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      setQuoteAction(null);
+    }, [insertQuoteText]);
 
     useEffect(() => {
       if (subagent !== null) return;
@@ -2570,59 +2585,9 @@ export function createQuestPlugin() {
       : null;
     const modeError = mode.error;
 
-    const loadEarlier = () => {
-      void Promise.resolve(loadOlder()).catch(() => undefined);
-    };
-
-    const toggleQuest = (questId, open) => {
-      setCollapsedQuests((previous) => {
-        const next = new Set(previous);
-        if (open) next.delete(questId);
-        else next.add(questId);
-        collapsedQuestsBySession.set(sessionId, next);
-        return next;
-      });
-    };
-
-    const toggleArchive = (questId, archived) => {
-      setArchivedState((previous) => {
-        const next = new Set(previous.sessionId === sessionId
-          ? previous.quests
-          : readArchivedQuests(sessionId));
-        if (archived) next.add(questId);
-        else next.delete(questId);
-        writeArchivedQuests(sessionId, next);
-        return { sessionId, quests: next };
-      });
-    };
-
-    const insertQuoteText = (text, groupId, hostQuestId) => {
-      if (inputActions === undefined || typeof inputActions.insertQuote !== 'function') return false;
-      if (!inputActions.insertQuote(text)) return false;
-      if (typeof groupId === 'string') {
-        rememberQuoteDisplayHint(sessionId, text, groupId);
-      }
-      const hostId = typeof hostQuestId === 'string' ? hostQuestId : groupId;
-      if (typeof hostId === 'string') {
-        void questRpc('quoteInserted', {
-          sessionId,
-          text,
-          questId: hostId,
-        }).catch(() => undefined);
-      }
-      return true;
-    };
-
     const insertQuote = () => {
       if (quoteAction === null) return;
       if (!insertQuoteText(quoteAction.text, quoteAction.groupId, quoteAction.hostQuestId)) return;
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      setQuoteAction(null);
-    };
-
-    const quoteQuestEntry = (quest, entry) => {
-      if (!insertQuoteText(entry.text, quest.id, entry.questId)) return;
       const selection = window.getSelection();
       selection?.removeAllRanges();
       setQuoteAction(null);
@@ -2658,9 +2623,9 @@ export function createQuestPlugin() {
               key: quest.id,
               quest,
               open: !collapsedQuests.has(quest.id),
-              onToggle: (open) => toggleQuest(quest.id, open),
-              onQuote: (entry) => quoteQuestEntry(quest, entry),
-              onArchive: () => toggleArchive(quest.id, true),
+              onToggle: toggleQuest,
+              onQuote: quoteQuestEntry,
+              onArchive: archiveQuest,
               qt,
               isLatest: quest.id === latestQuestId,
               running: quest.id === latestQuestId ? running : false,
@@ -2681,7 +2646,7 @@ export function createQuestPlugin() {
           ? h(ArchivedSection, {
             quests: archivedList,
             qt,
-            onUnarchive: (questId) => toggleArchive(questId, false),
+            onUnarchive: unarchiveQuest,
           })
           : null),
       quoteAction === null
@@ -2782,7 +2747,20 @@ export function createQuestPlugin() {
       : null);
   }
 
+  // DSH's slot renderer mints a fresh `t` wrapper on each locale revision, so
+  // `qt` identity invalidates cached entries without remounting the plugin.
+  const entryViewCache = new WeakMap();
+
   function renderEntry(entry, qt) {
+    if (entry === null || typeof entry !== 'object') return renderEntryUncached(entry, qt);
+    const cached = entryViewCache.get(entry);
+    if (cached !== undefined && cached.qt === qt) return cached.element;
+    const element = renderEntryUncached(entry, qt);
+    entryViewCache.set(entry, { qt, element });
+    return element;
+  }
+
+  function renderEntryUncached(entry, qt) {
     if (entry.role === 'user') return renderUserEntry(entry, qt);
     if (entry.role === 'agent') return renderAgentEntry(entry, qt);
     return h('div', {
@@ -2953,12 +2931,6 @@ export function createQuestPlugin() {
       locale: NS,
       inject: injectQuestView(ctx),
     }, QuoteSourceDock)), 'quest: quote source dock');
-    ctx.effect(() => ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-      name: 'conversation.input.dock',
-      id: 'quest-steer-queue',
-      order: 5,
-      inject: injectQuestView(ctx),
-    }, QuestSteerDock)), 'quest: steer queued prompts');
     ctx.effect(() => installModeToggles(ctx), 'quest: mode toggles');
     ctx.effect(() => () => clearModeResources(), 'quest: mode resources');
   }

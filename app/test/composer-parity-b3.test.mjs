@@ -105,6 +105,8 @@ let idSeq = 0
 const react = {
   Component: MiniComponent,
   Fragment: 'fragment',
+  Suspense: ({ children }) => children,
+  lazy: () => () => null,
   memo: fn => fn,
   createContext: value => ({ _v: value, Provider: ({ children }) => children }),
   useContext: ctx => ctx?._v,
@@ -1011,7 +1013,7 @@ test('Fix #9: @file Tab drill vs Enter select & breadcrumb, running Send labels 
   })
   try {
     let tree = classic.render()
-    // Running Send button reflects runningEnter === 'steer' ('Send now'), and !enterToSend shows ⌘Enter steer hint.
+    // Non-Quest running Send still reflects runningEnter === 'steer' ('Send now'), and !enterToSend shows ⌘Enter steer hint.
     const sendBtn = all(tree, n => n.type === 'button' && n.props?.className === 'dsb-send')[0]
     assert.equal(sendBtn.props['aria-label'], 'Send now')
     const ta0 = all(tree, n => n.type === 'textarea')[0]
@@ -1181,5 +1183,39 @@ test('Chat/ComposerArea skips duplicate sessionControls fetch when lifted and re
   } finally {
     chatInst.unmount()
     clearFailedSends()
+  }
+})
+
+test('Quest running composer uses queue copy and hides the steer-all cue even when runningEnter is steer', () => {
+  const roster = makeRoster({ prefs: { enterToSend: false, runningEnter: 'steer' } })
+  const inst = mount(Composer, {
+    sessionId: 'b1',
+    placeholder: 'Message Chief',
+    disabled: false,
+    running: true,
+    questMode: true,
+    onSend: async () => {},
+    actions: {
+      steerSessionQueue: async () => {},
+      canReferenceChat: () => false,
+      speech: () => null,
+      canOpenFiles: () => false,
+      canOpenTerminal: () => false,
+    },
+    useUi: s => s({}),
+    useRoster: s => s(roster),
+    useWork: s => s({ bots: {}, approvals: [] }),
+    useSessions: s => s({ ids: [], byId: {} }),
+    useSessionQueues: s => s({ b1: [{ id: 'q1', source: { kind: 'user' }, content: [{ type: 'text', text: 'queued' }] }] }),
+  })
+  try {
+    const tree = inst.render()
+    const send = all(tree, n => n.type === 'button' && n.props?.className === 'dsb-send')[0]
+    assert.equal(send.props['aria-label'], 'Queue for next turn')
+    const ta = all(tree, n => n.type === 'textarea')[0]
+    assert.equal(ta.props.placeholder, 'Message Chief')
+    assert.equal(ta.props.placeholder.includes('steer'), false, 'Quest does not advertise steer-all for queued messages')
+  } finally {
+    inst.unmount()
   }
 })

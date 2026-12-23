@@ -50073,7 +50073,7 @@ var DSH_CONVERSATION_CSS = `
 [class*="_flowItem"]:has(> [data-slot="conversation.chat.node"]:empty, > [data-slot="conversation.chat.node"][data-bt-emptied]){display:none!important}
 [data-step-process]:has(> [data-step-process-body] [data-slot="conversation.chat.node"][data-bt-emptied]):not(:has(> [data-step-process-body] [data-slot="conversation.chat.node"]:not([data-bt-emptied]))){display:none!important}
 [class*="_header"]:has(.bt-head){border-bottom-color:transparent!important;box-shadow:none!important}
-header[class*="_header"]:has(.bt-head){position:absolute!important;top:0;left:0;right:0;z-index:8;display:flex!important;padding:10px 0 0!important;background:transparent!important;pointer-events:none;justify-content:center}
+header[class*="_header"]:has(.bt-head){position:absolute;top:0;left:0;right:0;z-index:8;display:flex!important;padding:10px 0 0!important;background:transparent!important;pointer-events:none;justify-content:center}
 header[class*="_header"]:has(.bt-head)::before{content:"";position:absolute;inset:0 0 auto;height:calc(60px + env(safe-area-inset-top,0px));background:linear-gradient(to bottom,var(--bt-main),color-mix(in srgb,var(--bt-main) 0%,transparent));pointer-events:none;z-index:-1}
 header[class*="_header"]:has(.bt-head)>[class*="_headerLeading"]{position:absolute;left:12px;top:10px;z-index:1;pointer-events:auto}
 header[class*="_header"] .bt-head{flex:1 1 auto;width:100%}
@@ -50083,6 +50083,10 @@ header[class*="_header"] .bt-head{flex:1 1 auto;width:100%}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head),header[class*="_header"][data-dsh-mobile-header]:has(.bt-head){width:auto!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;background:var(--bt-main)!important;pointer-events:auto}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)::before,header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)::before{content:none}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)>[class*="_headerLeading"],header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)>[class*="_headerLeading"]{top:calc(10px + env(safe-area-inset-top,0px))}
+body:has(.dq-view) header[class*="_header"]:has(.bt-head){position:relative!important;top:auto;left:auto;right:auto;min-height:0;flex:none;border-bottom-width:0}
+body:has(.dq-view) header[class*="_header"]:has(.bt-head)::before{content:none}
+body:has(.dq-view) header[class*="_header"]:has(.bt-head) .bt-head{height:auto;min-height:40px;align-items:flex-start}
+body:has(.dq-view) header[class*="_header"]:has(.bt-head) .bt-head>:not(.bt-island):not(.bt-pill){margin-top:6px}
 html[data-platform=darwin] header[class*="_header"]:has(.bt-head) .bt-head{pointer-events:auto;-webkit-app-region:drag}
 html[data-platform=darwin] header[class*="_header"]:has(.bt-head) :is(a,button,input,textarea,select,[role=button],[role=menuitem],[role=menu],[contenteditable=true]){-webkit-app-region:no-drag}
 [data-slot="main.conversation"]>[class*="_root"]>[class*="_body"]{--dsh-chat-content-width:min(960px,100%);--bt-chat-w:min(960px,100%)}
@@ -50094,9 +50098,10 @@ html[data-platform=darwin] header[class*="_header"]:has(.bt-head) :is(a,button,i
 [data-content-phase=hero] [class*="_composerHero"]{align-self:stretch!important;width:auto!important;padding-bottom:0!important}
 [data-content-phase=hero] [class*="_composerHero"]>[class$="_root"],[data-content-phase=hero] [class*="_heroWorkspaceRow"]{display:none!important}
 [data-content-phase=hero] [class*="_composerHero"] [class*="_input"]{min-height:0!important}
-[class*="_scroll"]:has(> [class*="_column"]){padding:calc(60px + env(safe-area-inset-top,0px)) calc(11px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))!important}
-body[data-bt-goal] [class*="_scroll"]:has(> [class*="_column"]){padding-top:calc(90px + env(safe-area-inset-top,0px))!important}
-body[data-bt-goal="2"] [class*="_scroll"]:has(> [class*="_column"]){padding-top:calc(120px + env(safe-area-inset-top,0px))!important}
+[class*="_scroll"]:has(> [class*="_column"]){padding:0 calc(11px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))!important}
+[class*="_scroll"]:has(> [class*="_column"])>[class*="_column"]{padding-top:calc(60px + env(safe-area-inset-top,0px))}
+body[data-bt-goal] [class*="_scroll"]:has(> [class*="_column"])>[class*="_column"]{padding-top:calc(90px + env(safe-area-inset-top,0px))!important}
+body[data-bt-goal="2"] [class*="_scroll"]:has(> [class*="_column"])>[class*="_column"]{padding-top:calc(120px + env(safe-area-inset-top,0px))!important}
 [data-composer-card]:has(> [data-slot="conversation.input.attachments"] *),[data-composer-card]:has([data-composer-input] br + *),[data-composer-card]:has([data-composer-input] > :nth-child(2)){border-radius:18px!important}
 [class*="_root"]:has(> [data-composer-card]){padding:0 11px 13px 16px!important}
 [class*="_root"]:has(> [data-composer-card])>[data-composer-card]{max-width:min(992px,100%)!important}
@@ -114712,6 +114717,8 @@ var React2 = __toESM(require("react"), 1);
 function createQuestPlugin() {
   const h129 = React2.createElement;
   const {
+    memo: memo3,
+    useCallback: useCallback21,
     useEffect: useEffect108,
     useLayoutEffect: useLayoutEffect41,
     useMemo: useMemo35,
@@ -114854,6 +114861,7 @@ function createQuestPlugin() {
   const STYLES = `
   .dq-view {
     --dq-accent: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary));
+    --dq-quest-sticky-top: 0px;
     box-sizing: border-box;
     width: 100%;
     padding: 16px calc(var(--dsh-composer-side-clearance, 16px) + 16px) 24px;
@@ -114985,16 +114993,18 @@ function createQuestPlugin() {
   }
   .dq-quest[data-open='true'] > .dq-quest-head {
     position: sticky;
-    top: 0;
+    top: var(--dq-quest-sticky-top);
     z-index: 3;
-    background: var(--dsw-alias-bg-base);
+    background: linear-gradient(var(--bt-main), var(--bt-main)), linear-gradient(var(--bt-main), var(--bt-main)), var(--bt-main);
     box-shadow: 0 1px 0 var(--dsw-alias-border-l1);
   }
   .dq-quest-head:hover,
   .dq-quest[data-open='true'] > .dq-quest-head:hover {
     background:
   linear-gradient(var(--dq-quest-hover), var(--dq-quest-hover)),
-  var(--dsw-alias-bg-base);
+  linear-gradient(var(--bt-main), var(--bt-main)),
+  linear-gradient(var(--bt-main), var(--bt-main)),
+  var(--bt-main);
     border-radius: 8px;
   }
   .dq-quest-toggle {
@@ -115071,13 +115081,7 @@ function createQuestPlugin() {
     white-space: nowrap;
   }
   .dq-quest-body {
-    display: grid;
-    grid-template-rows: 0fr;
     min-width: 0;
-    transition: grid-template-rows 200ms ease;
-  }
-  .dq-quest-body[data-open='true'] {
-    grid-template-rows: 1fr;
   }
   .dq-quest-body-in {
     display: flex;
@@ -115087,6 +115091,13 @@ function createQuestPlugin() {
     min-height: 0;
     overflow: hidden;
     padding: 4px 0 18px;
+  }
+  .dq-quest-body[data-open='true'] > .dq-quest-body-in {
+    animation: dq-quest-body-enter 160ms ease-out;
+  }
+  @keyframes dq-quest-body-enter {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
   }
   .dq-meta {
     display: flex;
@@ -115571,12 +115582,28 @@ function createQuestPlugin() {
     .dq-unmarked summary::before { transition: none; }
     .dq-archived > summary::before { transition: none; }
     .dq-quest-chevron { transition: none; }
-    .dq-quest-body { transition: none; }
+    .dq-quest-body[data-open='true'] > .dq-quest-body-in { animation: none; }
     .dq-quest-toggle { transition: none; }
     .dq-quest-quote { transition: none; }
     .dq-quest-archive { transition: none; }
     .dq-quest-entering { animation: none; }
     .dq-quest-entering > .dq-quest-head .dq-quest-title { animation: none; }
+  }
+  body[data-bt-effects=off] .dq-mode-toggle,
+  body[data-bt-effects=off] .dq-unmarked summary::before,
+  body[data-bt-effects=off] .dq-archived > summary::before,
+  body[data-bt-effects=off] .dq-quest-chevron,
+  body[data-bt-effects=off] .dq-quest-toggle,
+  body[data-bt-effects=off] .dq-quest-quote,
+  body[data-bt-effects=off] .dq-quest-archive {
+    transition: none;
+  }
+  body[data-bt-effects=off] .dq-pending .dq-mode-dot,
+  body[data-bt-effects=off] .dq-state-spinner,
+  body[data-bt-effects=off] .dq-quest-body[data-open='true'] > .dq-quest-body-in,
+  body[data-bt-effects=off] .dq-quest-entering,
+  body[data-bt-effects=off] .dq-quest-entering > .dq-quest-head .dq-quest-title {
+    animation: none;
   }
   `;
   const modeStates = /* @__PURE__ */ new Map();
@@ -115625,18 +115652,6 @@ function createQuestPlugin() {
     const entering = latestQuestId !== null && !baseline.has(latestQuestId) ? latestQuestId : null;
     for (const questId of questIds) baseline.add(questId);
     return { baseline, entering };
-  }
-  function collectNewSteerableQueueIds(queue2, seen) {
-    const ids = [];
-    if (!Array.isArray(queue2)) return ids;
-    for (const item of queue2) {
-      if (item === null || typeof item !== "object") continue;
-      if (item.source?.kind !== "user") continue;
-      if (typeof item.id !== "string" || seen.has(item.id)) continue;
-      seen.add(item.id);
-      ids.push(item.id);
-    }
-    return ids;
   }
   function readArchivedQuests(sessionId) {
     try {
@@ -116353,8 +116368,13 @@ function createQuestPlugin() {
     });
     return nodes;
   }
+  const MARKDOWN_CACHE_LIMIT = 128;
+  const markdownCache = /* @__PURE__ */ new Map();
   function renderMarkdown(text) {
-    const lines = String(text ?? "").replace(/\r\n?/gu, "\n").split("\n");
+    const source = String(text ?? "").replace(/\r\n?/gu, "\n");
+    const cached = markdownCache.get(source);
+    if (cached !== void 0) return cached;
+    const lines = source.split("\n");
     const blocks2 = [];
     let paragraph = [];
     let listType = null;
@@ -116449,6 +116469,10 @@ function createQuestPlugin() {
     }
     flushParagraph();
     flushList();
+    if (markdownCache.size >= MARKDOWN_CACHE_LIMIT) {
+      markdownCache.delete(markdownCache.keys().next().value);
+    }
+    markdownCache.set(source, blocks2);
     return blocks2;
   }
   function QuestMark({ size = 12 }) {
@@ -116525,28 +116549,7 @@ function createQuestPlugin() {
     }
     return null;
   }
-  const QUEST_COLLAPSE_MS = 200;
-  function useQuestCollapse(open) {
-    const [shown, setShown] = useState110(open);
-    const [expanded, setExpanded] = useState110(open);
-    useEffect108(() => {
-      if (open) {
-        setShown(true);
-        return void 0;
-      }
-      setExpanded(false);
-      const timer3 = setTimeout(() => setShown(false), QUEST_COLLAPSE_MS);
-      return () => clearTimeout(timer3);
-    }, [open]);
-    useEffect108(() => {
-      if (!open || !shown) return void 0;
-      const frame3 = requestAnimationFrame(() => setExpanded(true));
-      return () => cancelAnimationFrame(frame3);
-    }, [open, shown]);
-    return { shown, expanded };
-  }
-  function QuestSection({ quest, open, onToggle, onQuote, onArchive, qt, isLatest, running, entering }) {
-    const { shown, expanded } = useQuestCollapse(open);
+  const QuestSection = memo3(function QuestSection2({ quest, open, onToggle, onQuote, onArchive, qt, isLatest, running, entering }) {
     const live = quest.entries.some((entry) => entry.role === "agent" && entry.streaming === true);
     const working = live || isLatest && running === true;
     const lastEntry = quest.entries.length > 0 ? quest.entries[quest.entries.length - 1] : null;
@@ -116563,6 +116566,10 @@ function createQuestPlugin() {
     }
     const title = questTitle(quest.firstUserText, qt);
     const quotable = latestQuotableEntry(quest);
+    const bodyEntries = useMemo35(
+      () => open ? quest.entries.map((entry) => renderEntry(entry, qt)) : null,
+      [open, quest.entries, qt]
+    );
     return h129(
       "section",
       {
@@ -116579,7 +116586,7 @@ function createQuestPlugin() {
             type: "button",
             className: "dq-quest-toggle",
             "aria-expanded": open,
-            onClick: () => onToggle(!open)
+            onClick: () => onToggle(quest.id, !open)
           },
           h129("span", { className: "dq-quest-chevron", "aria-hidden": "true" }),
           h129(
@@ -116623,7 +116630,7 @@ function createQuestPlugin() {
           title: working ? qt("view.archiveQuestDisabled") : qt("view.archiveQuestTitle"),
           "aria-label": working ? qt("view.archiveQuestDisabled") : `${qt("view.archiveQuestTitle")} · ${title}`,
           onClick: () => {
-            if (!working && typeof onArchive === "function") onArchive();
+            if (!working && typeof onArchive === "function") onArchive(quest.id);
           }
         }, h129(ArchiveGlyph, { size: 14 })),
         h129("button", {
@@ -116633,22 +116640,18 @@ function createQuestPlugin() {
           title: quotable === null ? qt("view.quoteQuestEmpty") : qt("view.quoteQuestTitle"),
           "aria-label": quotable === null ? qt("view.quoteQuestEmpty") : `${qt("view.quoteQuestTitle")} · ${title}`,
           onClick: () => {
-            if (quotable !== null && typeof onQuote === "function") onQuote(quotable);
+            if (quotable !== null && typeof onQuote === "function") onQuote(quest, quotable);
           }
         }, h129(QuoteGlyph, { size: 14 }))
       ),
       h129("div", {
         className: "dq-quest-body",
-        "data-open": expanded ? "true" : "false",
-        "aria-hidden": expanded ? void 0 : true,
-        inert: expanded ? void 0 : true
-      }, shown ? h129(
-        "div",
-        { className: "dq-quest-body-in" },
-        quest.entries.map((entry) => renderEntry(entry, qt))
-      ) : null)
+        "data-open": open ? "true" : "false",
+        "aria-hidden": open ? void 0 : true,
+        inert: open ? void 0 : true
+      }, open ? h129("div", { className: "dq-quest-body-in" }, bodyEntries) : null)
     );
-  }
+  });
   function QuoteSourceDock({ input, session, sessionId, useQuestChat, t: qt }) {
     if (session === void 0 || session === null) return null;
     if (session.subagent !== null && session.subagent !== void 0) return null;
@@ -116698,38 +116701,6 @@ function createQuestPlugin() {
         resolvedId !== null ? h129("span", { className: "dq-quote-source-id" }, resolvedId) : null
       );
     }));
-  }
-  function QuestSteerDock({ input, session, sessionId, updateQueue }) {
-    const mode = useQuestMode(sessionId);
-    const stateRef = useRef93(/* @__PURE__ */ new Map());
-    useEffect108(() => {
-      const queue2 = Array.isArray(input?.queue) ? input.queue : [];
-      const queueIds = queue2.map((item) => item !== null && typeof item === "object" ? item.id : null).filter((id) => typeof id === "string");
-      let state = stateRef.current.get(sessionId);
-      if (state === void 0) {
-        state = { seen: /* @__PURE__ */ new Set(), armed: false };
-        stateRef.current.set(sessionId, state);
-      }
-      if (mode.status !== "ready" || !mode.on) {
-        state.seen = new Set(queueIds);
-        state.armed = false;
-        return;
-      }
-      if (!state.armed) {
-        for (const id of queueIds) state.seen.add(id);
-        state.armed = true;
-        return;
-      }
-      if (session?.running !== true || typeof updateQueue !== "function") return;
-      const ids = collectNewSteerableQueueIds(queue2, state.seen);
-      for (const id of ids) {
-        try {
-          void Promise.resolve(updateQueue(id, { kind: "steer" })).catch(() => void 0);
-        } catch {
-        }
-      }
-    }, [input?.queue, mode.status, mode.on, session?.running, sessionId, updateQueue]);
-    return null;
   }
   function QuestModeToggle({
     sessionId,
@@ -116833,7 +116804,59 @@ function createQuestPlugin() {
     const archivedQuests = archivedState.sessionId === sessionId ? archivedState.quests : new Set(readArchivedQuests(sessionId));
     const [quoteAction, setQuoteAction] = useState110(null);
     const [scrollRequest, setScrollRequest] = useState110(0);
-    const analysis = snapshot === void 0 || subagent !== null || mode.status !== "ready" || !mode.on ? null : classifyNodes(snapshot, qt, sessionId);
+    const analysis = useMemo35(
+      () => snapshot === void 0 || subagent !== null || mode.status !== "ready" || !mode.on ? null : classifyNodes(snapshot, qt, sessionId),
+      [snapshot, subagent, mode.status, mode.on, qt, sessionId]
+    );
+    const loadEarlier = useCallback21(() => {
+      void Promise.resolve(loadOlder()).catch(() => void 0);
+    }, [loadOlder]);
+    const toggleQuest = useCallback21((questId, open) => {
+      setCollapsedQuests((previous) => {
+        const next = new Set(previous);
+        if (open) next.delete(questId);
+        else next.add(questId);
+        collapsedQuestsBySession.set(sessionId, next);
+        return next;
+      });
+    }, [sessionId]);
+    const toggleArchive = useCallback21((questId, archived) => {
+      setArchivedState((previous) => {
+        const next = new Set(previous.sessionId === sessionId ? previous.quests : readArchivedQuests(sessionId));
+        if (archived) next.add(questId);
+        else next.delete(questId);
+        writeArchivedQuests(sessionId, next);
+        return { sessionId, quests: next };
+      });
+    }, [sessionId]);
+    const archiveQuest = useCallback21((questId) => {
+      toggleArchive(questId, true);
+    }, [toggleArchive]);
+    const unarchiveQuest = useCallback21((questId) => {
+      toggleArchive(questId, false);
+    }, [toggleArchive]);
+    const insertQuoteText = useCallback21((text, groupId, hostQuestId) => {
+      if (inputActions === void 0 || typeof inputActions.insertQuote !== "function") return false;
+      if (!inputActions.insertQuote(text)) return false;
+      if (typeof groupId === "string") {
+        rememberQuoteDisplayHint(sessionId, text, groupId);
+      }
+      const hostId = typeof hostQuestId === "string" ? hostQuestId : groupId;
+      if (typeof hostId === "string") {
+        void questRpc("quoteInserted", {
+          sessionId,
+          text,
+          questId: hostId
+        }).catch(() => void 0);
+      }
+      return true;
+    }, [inputActions, sessionId]);
+    const quoteQuestEntry = useCallback21((quest, entry) => {
+      if (!insertQuoteText(entry.text, quest.id, entry.questId)) return;
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      setQuoteAction(null);
+    }, [insertQuoteText]);
     useEffect108(() => {
       if (subagent !== null) return;
       if (running) return;
@@ -117175,52 +117198,9 @@ function createQuestPlugin() {
     const empty = activeQuests.length === 0 && archivedList.length === 0 && analysis.notices.length === 0 && !showUnmarked;
     const latestQuestId = activeQuests.length > 0 ? activeQuests[activeQuests.length - 1].id : null;
     const modeError = mode.error;
-    const loadEarlier = () => {
-      void Promise.resolve(loadOlder()).catch(() => void 0);
-    };
-    const toggleQuest = (questId, open) => {
-      setCollapsedQuests((previous) => {
-        const next = new Set(previous);
-        if (open) next.delete(questId);
-        else next.add(questId);
-        collapsedQuestsBySession.set(sessionId, next);
-        return next;
-      });
-    };
-    const toggleArchive = (questId, archived) => {
-      setArchivedState((previous) => {
-        const next = new Set(previous.sessionId === sessionId ? previous.quests : readArchivedQuests(sessionId));
-        if (archived) next.add(questId);
-        else next.delete(questId);
-        writeArchivedQuests(sessionId, next);
-        return { sessionId, quests: next };
-      });
-    };
-    const insertQuoteText = (text, groupId, hostQuestId) => {
-      if (inputActions === void 0 || typeof inputActions.insertQuote !== "function") return false;
-      if (!inputActions.insertQuote(text)) return false;
-      if (typeof groupId === "string") {
-        rememberQuoteDisplayHint(sessionId, text, groupId);
-      }
-      const hostId = typeof hostQuestId === "string" ? hostQuestId : groupId;
-      if (typeof hostId === "string") {
-        void questRpc("quoteInserted", {
-          sessionId,
-          text,
-          questId: hostId
-        }).catch(() => void 0);
-      }
-      return true;
-    };
     const insertQuote = () => {
       if (quoteAction === null) return;
       if (!insertQuoteText(quoteAction.text, quoteAction.groupId, quoteAction.hostQuestId)) return;
-      const selection = window.getSelection();
-      selection?.removeAllRanges();
-      setQuoteAction(null);
-    };
-    const quoteQuestEntry = (quest, entry) => {
-      if (!insertQuoteText(entry.text, quest.id, entry.questId)) return;
       const selection = window.getSelection();
       selection?.removeAllRanges();
       setQuoteAction(null);
@@ -117257,9 +117237,9 @@ function createQuestPlugin() {
             key: quest.id,
             quest,
             open: !collapsedQuests.has(quest.id),
-            onToggle: (open) => toggleQuest(quest.id, open),
-            onQuote: (entry) => quoteQuestEntry(quest, entry),
-            onArchive: () => toggleArchive(quest.id, true),
+            onToggle: toggleQuest,
+            onQuote: quoteQuestEntry,
+            onArchive: archiveQuest,
             qt,
             isLatest: quest.id === latestQuestId,
             running: quest.id === latestQuestId ? running : false,
@@ -117277,7 +117257,7 @@ function createQuestPlugin() {
         archivedList.length > 0 ? h129(ArchivedSection, {
           quests: archivedList,
           qt,
-          onUnarchive: (questId) => toggleArchive(questId, false)
+          onUnarchive: unarchiveQuest
         }) : null
       ),
       quoteAction === null ? null : h129("button", {
@@ -117368,7 +117348,16 @@ function createQuestPlugin() {
       ) : null
     );
   }
+  const entryViewCache = /* @__PURE__ */ new WeakMap();
   function renderEntry(entry, qt) {
+    if (entry === null || typeof entry !== "object") return renderEntryUncached(entry, qt);
+    const cached = entryViewCache.get(entry);
+    if (cached !== void 0 && cached.qt === qt) return cached.element;
+    const element = renderEntryUncached(entry, qt);
+    entryViewCache.set(entry, { qt, element });
+    return element;
+  }
+  function renderEntryUncached(entry, qt) {
     if (entry.role === "user") return renderUserEntry(entry, qt);
     if (entry.role === "agent") return renderAgentEntry(entry, qt);
     return h129("div", {
@@ -117555,12 +117544,6 @@ function createQuestPlugin() {
       locale: NS,
       inject: injectQuestView(ctx)
     }, QuoteSourceDock)), "quest: quote source dock");
-    ctx.effect(() => ctx.slots.inject("conversation.input.dock", () => ctx.slots.register({
-      name: "conversation.input.dock",
-      id: "quest-steer-queue",
-      order: 5,
-      inject: injectQuestView(ctx)
-    }, QuestSteerDock)), "quest: steer queued prompts");
     ctx.effect(() => installModeToggles(ctx), "quest: mode toggles");
     ctx.effect(() => () => clearModeResources(), "quest: mode resources");
   }

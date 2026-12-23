@@ -21,7 +21,8 @@ merged into the `ds-bot` package:
   grouped Quest view). The view renders the real Chat rows through the normal
   desktop transcript renderer, so user bubbles, Markdown, tool cards, widgets
   and attachments stay native. While a turn is running, a prompt sent in Quest
-  mode is steered into that turn instead of queued.
+  mode is queued and delivered one prompt at a time at the next step boundary,
+  without interrupting the running model or shell call.
 - Mode state is stored in `$DSH_PROFILE_DIR/quest/state.json`.
 
 A browser-side change needs a page reload; a Host-side change needs the Host or
@@ -53,8 +54,11 @@ While Quest mode is on for a session:
   inactive, accent while that quest is running, and error/warning tone colors
   preserved; while it runs, a spinner plus Working text appears in the rear
   status area of the header;
-- while a turn is running, a new human prompt sent in Quest mode is converted to
-  DSH **steer** and enters the running turn instead of waiting in the queue;
+- while a turn is running, a new human prompt sent in Quest mode waits in the
+  queue (`next-turn`) and the Host promotes at most one queued human prompt into
+  the next step (`next-step`) at a time, so the running model call is never cut
+  and each prompt gets its own step and quest tag; the running turn continues
+  step by step until the queue is empty;
 - the Quest view follows the DS Bot / DSH chat presentation: user prompts are
   right-aligned bubbles, agent replies are plain full-width Markdown, and sent
   user quotes are hidden from the Quest chat stream (the message still carries
@@ -88,7 +92,8 @@ context, Session type, or database; quests are a grouping of the Session's turns
    between turns so a single turn cannot start or stop halfway.
 3. Send a message. Without a quote it starts a new quest. The prompt is tagged
    and the Quest view opens automatically. If a turn is already running, Quest
-   mode steers the new prompt into the running turn rather than leaving it queued.
+   mode queues the new prompt and delivers it at the next step boundary, one
+   prompt per step; it does not cut the running model call or shell call.
 4. To continue an earlier quest, either click the quote icon at the right of
    its header (this quotes the quest's latest completed user or agent message), or
    select text from one of its messages and choose **Quote text** (in the Quest
@@ -122,7 +127,19 @@ latest entry is a turn notice, or Ready for the latest idle quest.
 - **Host.** `index.js` keeps a per-session on/off map in
   `$DSH_PROFILE_DIR/quest/state.json`. It contributes a system-prompt section
   only for sessions whose mode is on. In `agent/pre-step`, each human prompt is
-  tagged with its quest id before it enters the model request.
+  tagged with its quest id before it enters the model request, so when one step
+  claims a single queued prompt that prompt gets its own quest id and reply tag.
+  The Host also provides the read-only `dsBotQuestMode` service (`isOn(sessionId)`).
+  The steer layer reads it for Quest sessions: it normalizes prompt `steer`
+  requests to queue (`next-turn`), disables the model `STEER_CUT` abort and the
+  shell steer-detach (the normal `backgroundAfterSec` promotion still applies),
+  and treats an explicit queue steer as queue semantics. While a foreground turn
+  runs, the Host moves at most one queued human prompt from `next-turn` to
+  `next-step` whenever `next-step` has no human prompt left (on inbox insertion
+  and claim events); the movement is marked so `agent/inbox/discarded` listeners
+  keep the message's admission and pending state instead of treating it as a
+  cancel. Stop still clears both inbox lists; DSH's durable inbox restores queued
+  prompts across a host restart or reconnect.
 - **New quests.** An unquoted prompt gets a new quest id derived from its user
   message id, so the same message always maps to the same quest id across
   reloads and retries.
@@ -147,10 +164,10 @@ latest entry is a turn notice, or Ready for the latest idle quest.
   tags for display. If one quest tag covers multiple unquoted prompts (for
   example, a session created before the Host reloaded the per-message protocol),
   the client splits those turns into display quests and resolves quote
-  continuations from local hints or quoted text. The session-scoped input dock
-  also converts newly queued human prompts in Quest sessions to DSH steer;
-  prompts already queued when Quest mode is enabled keep their original queue
-  intent. It does not add model requests of its own.
+  continuations from local hints or quoted text. Prompts sent while a turn is
+  running stay queued and are surfaced in the normal queue; the Host moves them
+  one at a time into the next step (the DSH Web dock no longer turns Quest prompts
+  into steer). It does not add model requests of its own.
 - **Collapsible quests.** Each quest is a disclosure section. By default only
   the latest active quest (the one currently being processed) is expanded; the
   others start collapsed. A new user prompt opens its quest and collapses the
@@ -271,13 +288,14 @@ latest entry is a turn notice, or Ready for the latest idle quest.
 - Quest ordering follows latest activity, and collapse state is kept only in
   browser memory for the tab. A page reload resets the collapse choices and
   returns to the default: only the current quest expanded.
-- DSH's busy-Enter preference is global, not per session. Quest mode therefore
-  converts newly queued human prompts to steer while leaving that global
-  preference untouched; sessions with Quest mode off (including Chat-mode
-  sessions) behave as before. The composer's queue/steer label still follows the
-  global preference. A prompt explicitly queued in a Quest session is steered
-  once it appears in the queue; prompts already queued before Quest mode was
-  enabled are left alone.
+- DSH's busy-Enter preference is global, not per session. In Quest mode a prompt
+  sent while a turn runs is always queued (`next-turn`) and delivered at the next
+  step boundary, one human prompt per step, whatever the composer's queue/steer
+  preference says; sessions with Quest mode off (including Chat-mode sessions)
+  keep the normal steer/cut behavior. An explicit steer action on a queued row in
+  a Quest session leaves the row queued in FIFO order instead of jumping ahead,
+  and a running shell call is not detached by a steer: it follows the normal
+  `backgroundAfterSec` backgrounding. Stop clears the queued prompts.
 - The Quest view renders a reduced Markdown subset: headings, lists, block
   quotes, inline emphasis/code/links, and fenced code work; tables, task lists,
   strikethrough, and rich images are not rendered. Full Markdown, tool calls,

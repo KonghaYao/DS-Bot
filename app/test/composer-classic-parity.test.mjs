@@ -87,6 +87,7 @@ const entryCode = `
   export { createSlotRegistry, TOOL_VIEW_SLOT } from './ui/src/slots.js'
   export { forgetKeptFiles } from '../ds-bot/src/client/draft-keep.js'
   export { STORAGE } from '../ds-bot/src/client/storage.js'
+  export { resetQuestModeState, setQuestModeState } from './ui/src/quest-mode-state.js'
 `
 
 const { outputFiles } = await build({
@@ -1387,5 +1388,41 @@ test('remounted composer re-keys direct-restored failed attachments and guards e
     assert.deepEqual(plain(sentBatches[1].images), ['img-1-first.png', 'img-2-second.png'])
   } finally {
     inst2.unmount()
+  }
+})
+
+test('Quest running sends stay queued and show a pending row in DesktopQueueDock', async () => {
+  storageMap.clear()
+  mod.resetQuestModeState()
+  mod.setQuestModeState('b1', { status: 'ready', on: true, busy: false, error: null })
+  const sent = []
+  let steerCalls = 0
+  const team = makeTeam({
+    running: true,
+    queues: { b1: [] },
+    actions: {
+      send: async (sessionId, text, opts) => { sent.push({ sessionId, text, ...(opts?.mode ? { mode: opts.mode } : {}) }) },
+      steerSessionQueue: async () => { steerCalls += 1; return { accepted: true, steered: 0 } },
+    },
+  })
+  const inst = mount(mod.Chat, { sessionId: 'b1', team })
+  try {
+    let tree = inst.render()
+    const ta = () => all(tree, n => n.type === 'textarea' && n.props?.['data-bt-composer-input'] === '')[0]
+    const send = () => all(tree, n => n.type === 'button' && n.props?.className === 'dsb-send')[0]
+    assert.equal(send().props['aria-label'], 'Queue for next turn')
+    ta().props.onChange({ target: { value: 'quest queued', selectionStart: 12 } })
+    tree = inst.render()
+    send().props.onClick()
+    tree = inst.render()
+    assert.equal(all(tree, n => n.props?.className === 'dsb-pending').length, 0, 'Quest running send does not echo in the transcript as steered')
+    assert.equal(all(tree, n => String(n.props?.className ?? '').includes('bt-queue-pending')).length, 1, 'Quest running send echoes as a queued pending row in DesktopQueueDock')
+    await tick()
+    await tick()
+    assert.equal(steerCalls, 0)
+    assert.deepEqual(plain(sent), [{ sessionId: 'b1', text: 'quest queued' }])
+  } finally {
+    inst.unmount()
+    mod.resetQuestModeState()
   }
 })

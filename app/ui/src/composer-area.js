@@ -805,6 +805,8 @@ export const Composer = memo(function Composer({
   }, [insertTextRef, inputActions])
   const enterToSend = sendsOnEnter(roster.prefs)
   const runningEnter = runningEnterMode(roster.prefs)
+  // Quest running turns take prompts as queued follow-ups, promoted step by step by the host.
+  const questQueueMode = questMode && running && !isAgentChat && !isRoomChat
   const rescued = useRescuedDrafts?.(state => readRescuedForChat(state, chatId, sessionId)) ?? ''
 
   useEffect(() => {
@@ -1442,7 +1444,7 @@ export const Composer = memo(function Composer({
       const retryOptions = {
         request: retryRequest,
         requestId: retryRequest.requestId,
-        ...(entry.mode ? { mode: entry.mode } : {}),
+        ...((questQueueMode || entry.mode) ? { mode: questQueueMode ? 'queue' : entry.mode } : {}),
         limits: attachmentLimitsOf(rosterRef.current),
       }
       await onSend(entry.text, entry.items, retryOptions)
@@ -1495,7 +1497,7 @@ export const Composer = memo(function Composer({
     } finally {
       endFailedSendRetry(targetKey, entry)
     }
-  }, [disabled, onSend, removeFailedSend])
+  }, [disabled, onSend, removeFailedSend, questQueueMode])
 
   const restoreFailedSend = useCallback((entry) => {
     const targetKey = chatKeyRef.current
@@ -2257,9 +2259,7 @@ export const Composer = memo(function Composer({
       request = { requestId: newSendRequestId() }
       mode = options?.mode
     }
-    // Quest mode steers a prompt sent during a running turn into that turn, as the
-    // original dsh-quest 1.0.0 client did, instead of leaving it queued for later.
-    if (questMode && running && !isAgentChat && !isRoomChat) mode = 'steer'
+    if (questQueueMode) mode = 'queue'
     const requestId = request.requestId
     const preSubmitDraftRev = originDraftId ? readDraftRev(originDraftId) : null
     const preSubmitLocalEditId = originDraftId ? readDraftLocalEditId(originDraftId) : null
@@ -2777,6 +2777,7 @@ export const Composer = memo(function Composer({
     [sessionQueue, hiddenQueueIds],
   )
   const canSteerQueuedEmpty = !disabled
+    && !questQueueMode
     && text === ''
     && quotes.length === 0
     && attachments.length === 0
@@ -2877,7 +2878,7 @@ export const Composer = memo(function Composer({
         const submitMode = submitModeForKey({ running, enterToSend, runningEnter, plainEnter, modEnter })
         if (submitMode !== null && !isComposing(event)) {
           // On an empty composer while running with queued user messages, Enter steers them now.
-          if (text.trim() === '' && (quotesRef.current?.length ?? 0) === 0 && attachments.length === 0 && running && userQueuedIds.length > 0 && typeof actions?.steerSessionQueue === 'function') {
+          if (!questQueueMode && text.trim() === '' && (quotesRef.current?.length ?? 0) === 0 && attachments.length === 0 && running && userQueuedIds.length > 0 && typeof actions?.steerSessionQueue === 'function') {
             event.preventDefault()
             if (event.repeat || steeringRef.current || Date.now() - lastSubmitAtRef.current < SUBMIT_STEER_GUARD_MS) return
             steeringRef.current = true
@@ -2887,7 +2888,7 @@ export const Composer = memo(function Composer({
             return
           }
           event.preventDefault()
-          void submit({ mode: running ? submitMode : undefined })
+          void submit({ mode: running ? (questQueueMode ? 'queue' : submitMode) : undefined })
         }
       },
     }))
@@ -2897,7 +2898,7 @@ export const Composer = memo(function Composer({
     : hasErrorAttachment
       ? t('Remove or retry failed attachments')
       : running
-        ? (questMode || runningEnter === 'steer' ? t('Send now') : t('Queue for next turn'))
+        ? (!questQueueMode && runningEnter === 'steer' ? t('Send now') : t('Queue for next turn'))
         : t('Send message')
 
   const showContinueButton = !running

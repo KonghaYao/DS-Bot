@@ -12,6 +12,7 @@ import { createRuntime } from '../index.js'
 import { install as installSteer } from '../src/host/steer.js'
 import { SOURCE_KIND } from '../src/host/constants.js'
 import { fakeContext } from './fake-ctx.js'
+import { questIdForMessage } from '../src/quest/index.js'
 
 const textOf = message => (message?.content ?? []).map(block => block.text ?? '').join('\n')
 
@@ -25,6 +26,8 @@ async function createSteerLoopRig(t, {
   holdAbortCalls = new Set(),
   toolOnFirstCall = false,
   onPrompt = undefined,
+  quest = false,
+  questTags = false,
 } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-steer-loop-'))
   const workDir = join(home, 'team')
@@ -75,6 +78,23 @@ async function createSteerLoopRig(t, {
   root.logger.warn = (...args) => {
     loggerWarnings.push(args.map(String).join(' '))
     return origWarn(...args)
+  }
+
+  if (questTags) {
+    // Stand-in for the quest host plugin's pre-step: tag each human message with
+    // its own deterministic quest id so a step's reply can carry its reply tag.
+    root.on('agent/pre-step', async (req, next) => {
+      const decision = await next()
+      if (decision?.kind === 'reject' || !Array.isArray(decision?.messages)) return decision
+      let changed = false
+      const messages = decision.messages.map((message) => {
+        if (message?.role !== 'user' || message?.source?.kind !== 'user') return message
+        if (/^\[(?:reply:)?q_[0-9a-f]{8}\]/i.test(textOf(message))) return message
+        changed = true
+        return { ...message, content: [{ type: 'text', text: `[${questIdForMessage(message)}] ` }, ...message.content] }
+      })
+      return changed ? { ...decision, messages } : decision
+    })
   }
 
   root.tools.register({
@@ -173,7 +193,12 @@ async function createSteerLoopRig(t, {
         return
       }
 
-      const reply = `Reply #${current}: ${users.join(' | ')}`
+      let reply = `Reply #${current}: ${users.join(' | ')}`
+      if (questTags) {
+        const lastUser = [...options.messages].reverse().find(message => message.role === 'user' && message.source?.kind === 'user')
+        const tag = /^\[(q_[0-9a-f]{8})\]/i.exec(textOf(lastUser))?.[1]
+        if (tag !== undefined) reply = `[reply:${tag.toLowerCase()}] ${reply}`
+      }
       completedReplies.push(reply)
       yield { type: 'block-start', index: 0, blockType: 'text' }
       yield { type: 'text-delta', index: 0, text: reply }
@@ -221,6 +246,7 @@ async function createSteerLoopRig(t, {
       llm: root.llm,
       sessions: root.sessions,
       tools: root.tools,
+      ...(quest ? { dsBotQuestMode: { isOn: id => id === 'dm-a' } } : {}),
       workspaceRegistry: {
         get: () => ({ id: 'w1', path: workDir }),
         list: () => [{ id: 'w1', path: workDir }],
@@ -245,11 +271,13 @@ async function createSteerLoopRig(t, {
       if (listener.length >= 2) listener(session, event)
     }
   })
-  root.on('agent/inbox/inserted', (payload) => {
-    for (const listener of ctx.listeners.get('agent/inbox/inserted') ?? []) {
-      listener(payload)
-    }
-  })
+  for (const event of ['agent/inbox/inserted', 'agent/inbox/claimed', 'agent/inbox/discarded']) {
+    root.on(event, (payload) => {
+      for (const listener of ctx.listeners.get(event) ?? []) {
+        listener(payload)
+      }
+    })
+  }
   root.on('agent/assistant-stream', (payload) => {
     for (const listener of ctx.listeners.get('agent/assistant-stream') ?? []) {
       listener(payload)
@@ -649,4 +677,106 @@ test('real DSH ReactLoopAgent: native controller steers demote to queue during h
   assert.equal(rig.seenPrompts.length, 2, 'delegation and queued user question must execute as two separate turns')
   assert.deepEqual(rig.seenPrompts[0].users, ['DELEGATED_WORK'])
   assert.deepEqual(rig.seenPrompts[1].users, ['DELEGATED_WORK', 'USER_QUESTION'])
+})
+
+test('real DSH ReactLoopAgent: Quest mode takes a queued prompt at the next step without cutting the running model call', async (t) => {
+  const rig = await createSteerLoopRig(t, { quest: true, toolOnFirstCall: true })
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'q0', mode: 'queue', content: [{ type: 'text', text: 'START' }] })
+  await rig.toolStarted.promise
+  // The client may still send mode=steer; Quest normalizes it to queue and
+  // promotes exactly one human message into next-step while the tool runs.
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'q1', mode: 'steer', content: [{ type: 'text', text: 'NEXT_STEP' }] })
+  assert.equal(rig.agent.inbox.nextStep.length, 1)
+  assert.match(textOf(rig.agent.inbox.nextStep[0]), /NEXT_STEP/)
+  assert.equal(rig.agent.inbox.nextTurn.length, 0)
+  rig.toolGate.resolve()
+  await rig.agent.whenIdle()
+
+  assert.deepEqual(committedUserTexts(rig.agent), ['START', 'NEXT_STEP'])
+  assert.deepEqual(rig.seenPrompts.map(entry => entry.users), [['START'], ['START', 'NEXT_STEP']])
+  assert.deepEqual(rig.completedReplies, ['Reply #2: START | NEXT_STEP'])
+  assert.deepEqual(rig.loggerWarnings.filter(msg => msg.includes('agent/inbox/inserted')), [])
+})
+
+test('real DSH ReactLoopAgent: Quest mode delivers queued prompts one per step in FIFO order with their own quest tags and replies', async (t) => {
+  const rig = await createSteerLoopRig(t, { quest: true, questTags: true, toolOnFirstCall: true })
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'r0', mode: 'queue', content: [{ type: 'text', text: 'START' }] })
+  await rig.toolStarted.promise
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'r1', mode: 'queue', content: [{ type: 'text', text: 'FIRST_Q' }] })
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'r2', mode: 'queue', content: [{ type: 'text', text: 'SECOND_Q' }] })
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'r3', mode: 'steer', content: [{ type: 'text', text: 'THIRD_Q' }] })
+
+  // Exactly one human message is promoted into next-step; the rest wait in FIFO order.
+  assert.equal(rig.agent.inbox.nextStep.length, 1)
+  const stripTag = text => text.replace(/^\[q_[0-9a-f]{8}\]\s*/i, '')
+  assert.match(stripTag(textOf(rig.agent.inbox.nextStep[0])), /^FIRST_Q$/)
+  assert.deepEqual(rig.agent.inbox.nextTurn.map(message => stripTag(textOf(message))), ['SECOND_Q', 'THIRD_Q'])
+
+  // Explicit queue steering in Quest keeps the row queued instead of putting a
+  // second human message into the same step.
+  const queuedSecond = rig.agent.inbox.nextTurn[0]
+  const steerRes = await rig.sessionController.updateQueue({ sessionId: 'dm-a', itemId: queuedSecond.id, action: { kind: 'steer' } })
+  assert.deepEqual(steerRes, { accepted: true })
+  assert.deepEqual(rig.agent.inbox.nextTurn.map(message => stripTag(textOf(message))), ['SECOND_Q', 'THIRD_Q'])
+  assert.equal(rig.agent.inbox.nextStep.length, 1)
+  // The batch steer endpoint is also a no-op for Quest rows, keeping FIFO.
+  const batchRes = await rig.rt.channelCall('bot-steer-queue', { sessionId: 'dm-a', ids: [queuedSecond.id] })
+  assert.deepEqual(batchRes, { ok: true, value: { steered: 0 } })
+  assert.deepEqual(rig.agent.inbox.nextTurn.map(message => stripTag(textOf(message))), ['SECOND_Q', 'THIRD_Q'])
+
+  rig.toolGate.resolve()
+  await rig.agent.whenIdle()
+
+  const texts = committedUserTexts(rig.agent)
+  assert.equal(texts.length, 4)
+  const tags = texts.map(text => /^\[(q_[0-9a-f]{8})\]/i.exec(text)?.[1]?.toLowerCase())
+  assert.equal(new Set(tags).size, 4, 'each human message keeps its own quest tag')
+  assert.deepEqual(texts.map(stripTag), ['START', 'FIRST_Q', 'SECOND_Q', 'THIRD_Q'])
+  // Each step claims one new human message and nothing skips ahead.
+  assert.deepEqual(rig.seenPrompts.map(entry => entry.users.length), [1, 2, 3, 4])
+  assert.equal(rig.completedReplies.length, 3, 'call 1 is the tool step; calls 2-4 each answer one queued prompt')
+  for (let i = 0; i < 3; i += 1) {
+    assert.ok(rig.completedReplies[i].startsWith(`[reply:${tags[i + 1]}] `), `step ${i + 2} replies with its own quest tag`)
+  }
+  assert.equal(new Set(rig.completedReplies.map(reply => /^\[reply:(q_[0-9a-f]{8})\]/.exec(reply)?.[1])).size, 3)
+})
+
+test('real DSH ReactLoopAgent: Quest mode still keeps a prompt out of a hidden peer delegation turn', async (t) => {
+  const rig = await createSteerLoopRig(t, { quest: true, holdCallNumbers: new Set([1]) })
+  const origHidden = rig.rt.isHiddenBotWorkTurn
+  let hidden = true
+  rig.rt.isHiddenBotWorkTurn = () => hidden
+  t.after(() => { rig.rt.isHiddenBotWorkTurn = origHidden })
+
+  rig.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'DELEGATED_WORK' }], source: { kind: 'user' } }))
+  await rig.callStarted.get(1).promise
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 'hidden-steer', mode: 'steer', content: [{ type: 'text', text: 'USER_QUESTION' }] })
+  assert.equal(rig.agent.inbox.nextStep.length, 0, 'a hidden peer turn keeps the quest prompt out of next-step')
+  assert.equal(rig.agent.inbox.nextTurn.length, 1)
+
+  hidden = false
+  rig.callGates.get(1).resolve()
+  await rig.agent.whenIdle()
+  assert.equal(rig.seenPrompts.length, 2)
+  assert.deepEqual(rig.seenPrompts[0].users, ['DELEGATED_WORK'])
+  assert.deepEqual(rig.seenPrompts[1].users, ['DELEGATED_WORK', 'USER_QUESTION'])
+})
+
+test('real DSH ReactLoopAgent: Quest mode Stop clears both the promoted and queued prompts', async (t) => {
+  const rig = await createSteerLoopRig(t, { quest: true, holdCallNumbers: new Set([1]) })
+  rig.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'START' }], source: { kind: 'user' } }))
+  await rig.callStarted.get(1).promise
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 's1', mode: 'queue', content: [{ type: 'text', text: 'Q1' }] })
+  await rig.sessionController.prompt({ sessionId: 'dm-a', requestId: 's2', mode: 'queue', content: [{ type: 'text', text: 'Q2' }] })
+  assert.equal(rig.agent.inbox.nextStep.length, 1)
+  assert.equal(rig.agent.inbox.nextTurn.length, 1)
+
+  // The host Stop (turns.js stopChat) calls agent.cancel({ kind: 'user' }), which clears both lists.
+  rig.agent.cancel({ kind: 'user' })
+  assert.equal(rig.agent.inbox.nextStep.length, 0)
+  assert.equal(rig.agent.inbox.nextTurn.length, 0)
+  rig.callGates.get(1).resolve()
+  await rig.agent.whenIdle()
+  assert.deepEqual(committedUserTexts(rig.agent), ['START'])
+  assert.equal(rig.seenPrompts.length, 1)
 })

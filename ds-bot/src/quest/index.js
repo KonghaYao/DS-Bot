@@ -31,6 +31,13 @@ const QUOTE_RE = /^ {0,3}>[^\r\n]*(?:\r?\n {0,3}>[^\r\n]*)*/gmu;
 export function apply(ctx) {
   const modeStore = new QuestModeStore(resolveProfileDir());
   const quoteIntents = new Map();
+  // Read-only service for other host modules (the steer layer reads it to keep
+  // Quest prompts queued and deliver them one per step boundary).
+  if (typeof ctx.provide === 'function') {
+    ctx.provide('dsBotQuestMode', Object.freeze({
+      isOn: sessionId => typeof sessionId === 'string' && sessionId !== '' && modeStore.isOn(sessionId),
+    }));
+  }
 
   /**
    * A turn must keep the mode it started with. Mode changes are accepted only

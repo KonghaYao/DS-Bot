@@ -58,7 +58,7 @@ const shellDef = (name = 'pwsh') => {
 
 const jobsService = (read) => ({ read })
 
-const start = async ({ services = {}, def = shellDef() } = {}) => {
+const start = async ({ services = {}, def = shellDef(), controller = {} } = {}) => {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-steer-'))
   writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
   const ctx = fakeContext({ services })
@@ -114,7 +114,7 @@ const start = async ({ services = {}, def = shellDef() } = {}) => {
   Object.assign(ctx, {
     llm: { listProviders: () => [], listModels: async () => [], resolveModelInfo: async () => ({}) },
     workspaceRegistry: { get: () => ({ id: 'w1', path: '/team' }), list: () => [{ id: 'w1', path: '/team' }], resolveByPath: async () => undefined, create: async p => ({ id: 'w1', path: p }), archiveSession: async () => {} },
-    sessionController: { create: async () => ({ sessionId: 'dm-a' }), resolveAgent: async () => ({ agent: agentById }), selectModel: async () => {}, page: async () => ({ records: [], hasMore: false }) },
+    sessionController: { create: async () => ({ sessionId: 'dm-a' }), resolveAgent: async () => ({ agent: agentById }), selectModel: async () => {}, page: async () => ({ records: [], hasMore: false }), ...controller },
     sessionTitle: { rename: async () => {} },
     sessions: { flush: async () => {} },
   })
@@ -592,6 +592,104 @@ test('steer resume: turnOf follows a steer cut to its continuation', async () =>
     ...turn(1, [took('x1'), ended({ kind: 'aborted', reason: { kind: 'user' } })]),
   ], 'x1')
   assert.deepEqual(stopped?.reason, { kind: 'aborted', reason: { kind: 'user' } })
+})
+
+test('quest mode: a steer during the model phase never cuts the running turn', async () => {
+  const { emit, emitStream, stop, agent, calls } = await start({ services: { dsBotQuestMode: { isOn: id => id === 'dm-a' } } })
+  const dm = 'dm-a'
+  await emit(dm, 'turn/start', { turn: 1 })
+  await emit(dm, 'step/start', { turn: 1, step: 1 })
+  await emitStream(dm, { type: 'start', turn: 1, step: 1 })
+  const steer = userMessage('queued in quest')
+  agent.inbox.nextStep.push(steer)
+  await emit(dm, 'agent/inbox/spliced', { target: 'next-step', inserted: [steer] })
+  assert.equal(calls.find(c => c[0] === 'cancel'), undefined, 'Quest must not STEER_CUT the model call')
+  assert.deepEqual(agent.inbox.nextStep.map(m => m.id), [steer.id])
+  assert.equal(agent.inbox.nextTurn.length, 0)
+  // A session whose Quest mode is off still cuts as before.
+  const plain = await start()
+  await plain.emit('dm-a', 'turn/start', { turn: 1 })
+  await plain.emit('dm-a', 'step/start', { turn: 1, step: 1 })
+  await plain.emitStream('dm-a', { type: 'start', turn: 1, step: 1 })
+  const plainSteer = userMessage('cut me')
+  plain.agent.inbox.nextStep.push(plainSteer)
+  await plain.emit('dm-a', 'agent/inbox/spliced', { target: 'next-step', inserted: [plainSteer] })
+  assert.deepEqual(plain.calls.find(c => c[0] === 'cancel')?.[1], { kind: 'hook', reason: STEER_CUT })
+  await plain.stop()
+  await stop()
+})
+
+test('quest mode: prompt steer is normalized to queue and explicit queue steer stays queued', async () => {
+  const seen = []
+  const controller = {
+    async prompt(request) { seen.push(['prompt', request.mode]); return { accepted: true } },
+    async updateQueue(request) { seen.push(['updateQueue', request.action.kind]); return { accepted: true } },
+  }
+  const { stop, rt, agent } = await start({
+    services: { dsBotQuestMode: { isOn: id => id === 'dm-a' } },
+    controller,
+  })
+  await rt.ctx.sessionController.prompt({ sessionId: 'dm-a', requestId: 'r1', mode: 'steer', content: [{ type: 'text', text: 'hi' }] })
+  assert.deepEqual(seen[0], ['prompt', 'queue'], 'Quest converts a steer prompt into a queued next-turn prompt')
+
+  const queued = userMessage('queued')
+  agent.inbox.nextTurn.push(queued)
+  const accepted = await rt.ctx.sessionController.updateQueue({ sessionId: 'dm-a', itemId: queued.id, action: { kind: 'steer' } })
+  assert.deepEqual(accepted, { accepted: true })
+  assert.equal(agent.inbox.nextTurn[0]?.id, queued.id, 'the row stays queued for the FIFO step promotion')
+  assert.equal(agent.inbox.nextStep.length, 0)
+  assert.equal(seen.length, 1, 'Quest handles a queued steer without a host steer')
+
+  // A non-Quest session keeps the steer prompt.
+  const plain = await start({ controller: { prompt: async request => { seen.push(['plain', request.mode]); return { accepted: true } } } })
+  await plain.rt.ctx.sessionController.prompt({ sessionId: 'dm-a', requestId: 'r2', mode: 'steer', content: [{ type: 'text', text: 'now' }] })
+  assert.deepEqual(seen.at(-1), ['plain', 'steer'])
+  await plain.stop()
+  await stop()
+})
+
+test('quest mode: a queued steer does not steer-detach a slow shell call', async () => {
+  const { emit, stop, rt, agent, shadowOf } = await start({
+    services: {
+      jobs: jobsService(jobId => ({ job: { id: jobId, status: 'running', output: {} }, chunks: [{ text: 'x' }] })),
+      dsBotQuestMode: { isOn: id => id === 'dm-a' },
+    },
+  })
+  rt.state.prefs.backgroundAfterSec = 5
+  await emit('dm-a', 'turn/start', { turn: 1 })
+  rt.shadowShells(agent)
+  const shadow = shadowOf()
+  const pending = shadow.execute({ command: 'sleep 5' }, execOf(agent))
+  await emit('dm-a', 'agent/inbox/spliced', { target: 'next-step', inserted: [userMessage('hurry')] })
+  await emit('dm-a', 'job/registered', { jobId: 'j1', toolCall: { callId: 'c1' } })
+  let settled = false
+  void pending.then(() => { settled = true }, () => { settled = true })
+  // Non-Quest detaches after the 1s steer grace; Quest still waits the normal backgroundAfterSec.
+  await new Promise(r => setTimeout(r, 1150))
+  assert.equal(settled, false, 'Quest must not detach the shell call on a queued step message')
+  const NATIVE = { kind: 'foreground', exitCode: 0 }
+  shadow.calls[0].res(NATIVE)
+  assert.equal(await pending, NATIVE)
+  await stop()
+})
+
+test('quest mode: the normal backgroundAfterSec promotion still detaches a slow shell call', async () => {
+  const { emit, stop, rt, agent, shadowOf } = await start({
+    services: {
+      jobs: jobsService(jobId => ({ job: { id: jobId, status: 'running', output: {} }, chunks: [{ text: 'x' }] })),
+      dsBotQuestMode: { isOn: id => id === 'dm-a' },
+    },
+  })
+  rt.state.prefs.backgroundAfterSec = 0.05
+  rt.shadowShells(agent)
+  const shadow = shadowOf()
+  const pending = shadow.execute({ command: 'sleep 5' }, execOf(agent))
+  await emit('dm-a', 'agent/inbox/spliced', { target: 'next-step', inserted: [userMessage('hurry')] })
+  await emit('dm-a', 'job/registered', { jobId: 'j2', toolCall: { callId: 'c1' } })
+  const value = await pending
+  assert.equal(value.kind, 'promoted')
+  assert.equal(value.jobId, 'j2')
+  await stop()
 })
 
 test('shell shadow: a call past the background wait detaches without a steer', async () => {

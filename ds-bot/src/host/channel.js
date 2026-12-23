@@ -2207,7 +2207,8 @@ export function install(rt) {
   }
   rt.takeOwnerComposerPrompt = forgetOwnerPrompt
   ctx.on('agent/inbox/discarded', ({ agent, message }) => {
-    forgetOwnerPrompt(agent.id, message.source.rpcId)
+    if (rt.isMovingInboxMessage?.(message?.id)) return
+    forgetOwnerPrompt(agent?.id, message?.source?.rpcId)
   })
   ctx.on('agent/disposed', ({ agent }) => ownerPrompts.delete(agent.id))
   rt.onSessionReleased?.((id) => ownerPrompts.delete(id))

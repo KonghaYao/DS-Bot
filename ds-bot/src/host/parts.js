@@ -23,6 +23,7 @@ import { BLOCKING_CODES, PAUSED_CODES } from './turns.js'
 import { INPUT_CONTENT_BLOCKED, isContentModerationFailure, isContextOverflowMessage, isOutputConfigLimitMessage, isRequestTooLargeMessage, normalizeFailureCode, REQUEST_TOO_LARGE, TOOL_HISTORY_INVALID } from './overload.js'
 import { isConsecutiveRecoverableCode } from '../shared/failure-recovery.js'
 import { DEFAULT_BYTES_PER_TOKEN, computeHandoffBudget, countMessageAttachments, fitHandoffHistory, measureMessagesBytes, utf8Bytes } from './handoff-budget.js'
+import { installInboxMove } from './inbox-move.js'
 import { FORWARDED_UNKNOWN_SOURCE_KIND, isContextOnlyMessage, isContextOnlySource, isSilentBotSource } from './context-messages.js'
 import { buildCheckpointPack, clipHeadTail as packClipHeadTail, extractToolTrail, toolArgSummary as summarizeToolArg } from './context-pack.js'
 import { install as ensureContextRuntime } from './context-runtime.js'
@@ -440,6 +441,7 @@ export function isOrphanToolUseError(error) {
 
 export function install(rt) {
   const { ctx, config, state } = rt
+  installInboxMove(rt)
 
   const RECENT_TOKENS = config.handoffRecentTokens ?? 16_384
   const RECENT_LINE_MAX = 4_000
@@ -3049,17 +3051,10 @@ export function install(rt) {
   // in nextStep alongside (never behind) any waking turn, and waking on the first
   // non-silent message so a stopped turn goes on without waking on silent notes.
   // Only while the plugin is live — a turn that starts during unload would run without DS Bot's hooks.
-  // Track message ids DS Bot itself removes from an inbox in order to wake or forward
-  // them during a part switch so `agent/inbox/discarded` never mistakes a move for a cancel.
-  const movingInboxMessages = new Set()
-  const removeMessageForMove = (agent, message) => {
-    if (message.id !== undefined) movingInboxMessages.add(message.id)
-    try {
-      return agent.inbox.remove(message.id)
-    } finally {
-      if (message.id !== undefined) movingInboxMessages.delete(message.id)
-    }
-  }
+  // Message ids DS Bot itself removes from an inbox in order to wake or forward
+  // them during a part switch are marked moving, so `agent/inbox/discarded` never
+  // mistakes a move for a cancel (shared with the Quest step promotion).
+  const removeMessageForMove = (agent, message) => rt.withMovingInboxMessage(message, () => agent.inbox.remove(message.id))
   const removeForMove = (agent, messages) => {
     for (const message of messages) removeMessageForMove(agent, message)
   }
@@ -7720,7 +7715,7 @@ export function install(rt) {
     }
   }
 
-  Object.assign(rt, { clock, partsOf, partsOfTask, partsOfThread, historyEntry, partLines, noteText, earlierPage, chatPage, agentPage, taskPage, displayItems, applySteps, followFolder, followEngine, heldBack, hasHeldPartDelivery, openTaskPart, forkForegroundPart, forgetSessionParts, recoverNewPart, recoverGroupNewPart, isGroupNewPartActive, waitForGroupNewPart, recoverMissingSession, restoreStepInput: restore, redriveInbox, isSwitchingPart: id => switches.has(id), isCheckingContext: id => checking.has(id) || condensing.has(id), isCompactingPart: id => condensing.has(id), isMovingInboxMessage: id => id !== undefined && movingInboxMessages.has(id), applyBotPreset, noteDefaultPresetPending, sessionTokens: session => tokensOf(session), switchJobs: () => switches.values(), clearAutoSwitchChain, clearToolHistoryRecovery })
+  Object.assign(rt, { clock, partsOf, partsOfTask, partsOfThread, historyEntry, partLines, noteText, earlierPage, chatPage, agentPage, taskPage, displayItems, applySteps, followFolder, followEngine, heldBack, hasHeldPartDelivery, openTaskPart, forkForegroundPart, forgetSessionParts, recoverNewPart, recoverGroupNewPart, isGroupNewPartActive, waitForGroupNewPart, recoverMissingSession, restoreStepInput: restore, redriveInbox, isSwitchingPart: id => switches.has(id), isCheckingContext: id => checking.has(id) || condensing.has(id), isCompactingPart: id => condensing.has(id), applyBotPreset, noteDefaultPresetPending, sessionTokens: session => tokensOf(session), switchJobs: () => switches.values(), clearAutoSwitchChain, clearToolHistoryRecovery })
 }
 
 export function partsRoutes(rt) {

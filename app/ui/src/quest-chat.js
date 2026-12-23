@@ -3,8 +3,8 @@
 // each expanded quest renders those rows through the same `renderTranscriptRows`
 // path as normal Chat, so bubbles, Markdown, tool cards, widgets and attachments
 // all stay native.
-import { createElement as h, useEffect, useMemo, useRef, useState } from 'react'
-import { t } from '../../../ds-bot/src/client/i18n.js'
+import { createElement as h, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { localeKey, t } from '../../../ds-bot/src/client/i18n.js'
 import { buildQuestAnalysis } from './quest-model.js'
 import { readArchivedQuests, reportQuestQuote, writeArchivedQuests } from './quest-mode.js'
 
@@ -61,36 +61,15 @@ function ArchiveGlyph({ size = 14 }) {
   }))
 }
 
-const QUEST_COLLAPSE_MS = 200
-
-// Keep the body mounted while it animates shut, then unmount its rows so a
-// collapsed quest does not keep old chat rows alive in the DOM.
-function useQuestCollapse(open) {
-  const [shown, setShown] = useState(open)
-  const [expanded, setExpanded] = useState(open)
-  useEffect(() => {
-    if (open) {
-      setShown(true)
-      return undefined
-    }
-    setExpanded(false)
-    const timer = setTimeout(() => setShown(false), QUEST_COLLAPSE_MS)
-    return () => clearTimeout(timer)
-  }, [open])
-  useEffect(() => {
-    if (!open || !shown) return undefined
-    const frame = requestAnimationFrame(() => setExpanded(true))
-    return () => cancelAnimationFrame(frame)
-  }, [open, shown])
-  return { shown, expanded }
-}
-
 function questTitleText(quest) {
   return quest.title !== '' ? quest.title : t('Untitled quest')
 }
 
-function QuestSection({ quest, open, isLatest, running, readOnly, entering, onToggle, onQuote, onArchive, renderRows }) {
-  const { shown, expanded } = useQuestCollapse(open)
+const QuestSection = memo(function QuestSection({ quest, open, isLatest, running, readOnly, entering, version, onToggle, onQuote, onArchive, renderRows }) {
+  const bodyRows = useMemo(
+    () => (open ? renderRows(quest.rows) : null),
+    [open, quest.rows, renderRows, version],
+  )
   const working = quest.live || (isLatest && running === true)
   let stateText = null
   let stateTone = null
@@ -117,7 +96,7 @@ function QuestSection({ quest, open, isLatest, running, readOnly, entering, onTo
       type: 'button',
       className: 'dsq-toggle',
       'aria-expanded': open,
-      onClick: () => onToggle(!open),
+      onClick: () => onToggle(quest.id, !open),
     },
     h('span', { className: 'dsq-chevron', 'aria-hidden': 'true' }),
     h('span', { className: 'dsq-heading' },
@@ -158,11 +137,11 @@ function QuestSection({ quest, open, isLatest, running, readOnly, entering, onTo
     }, h(ArchiveGlyph, { size: 14 }))),
   h('div', {
     className: 'dsq-body',
-    'data-open': expanded ? 'true' : 'false',
-    'aria-hidden': expanded ? undefined : true,
-    inert: expanded ? undefined : true,
-  }, shown ? h('div', { className: 'dsq-body-in' }, renderRows(quest.rows)) : null))
-}
+    'data-open': open ? 'true' : 'false',
+    'aria-hidden': open ? undefined : true,
+    inert: open ? undefined : true,
+  }, open ? h('div', { className: 'dsq-body-in' }, bodyRows) : null))
+})
 
 export function QuestTranscript({
   sessionId,
@@ -173,6 +152,13 @@ export function QuestTranscript({
   readOnly = false,
   insertQuoteRef,
 }) {
+  const rowsRef = useRef({ render: renderRows, version: 0 })
+  if (rowsRef.current.render !== renderRows) {
+    rowsRef.current.render = renderRows
+    rowsRef.current.version += 1
+  }
+  const drawRows = useCallback(rows => rowsRef.current.render(rows), [])
+  const renderVersion = `${rowsRef.current.version}:${localeKey()}`
   const resolvedAnalysis = useMemo(
     () => analysis ?? buildQuestAnalysis(Array.isArray(rows) ? rows : []),
     [analysis, rows],
@@ -243,41 +229,41 @@ export function QuestTranscript({
     return undefined
   }, [activeKey])
 
-  const toggleQuest = (questId, open) => {
+  const toggleQuest = useCallback((questId, open) => {
     setCollapsed((previous) => {
       const next = new Set(previous)
       if (open) next.delete(questId)
       else next.add(questId)
       return next
     })
-  }
+  }, [])
 
-  const archiveQuest = (questId) => {
+  const archiveQuest = useCallback((questId) => {
     setArchived((previous) => {
       const next = new Set(previous)
       next.add(questId)
       writeArchivedQuests(sessionId, next)
       return next
     })
-  }
+  }, [sessionId])
 
-  const unarchiveQuest = (questId) => {
+  const unarchiveQuest = useCallback((questId) => {
     setArchived((previous) => {
       const next = new Set(previous)
       next.delete(questId)
       writeArchivedQuests(sessionId, next)
       return next
     })
-  }
+  }, [sessionId])
 
-  const quoteQuest = (quest) => {
+  const quoteQuest = useCallback((quest) => {
     if (readOnly || typeof quest.quote?.text !== 'string' || quest.quote.text.trim() === '') return
     const insert = insertQuoteRef?.current
     if (typeof insert !== 'function') return
     if (insert(quest.quote.text) !== true) return
     const hostId = quest.quote.hostId ?? quest.hostId
     if (typeof hostId === 'string' && hostId !== '') void reportQuestQuote(sessionId, quest.quote.text, hostId)
-  }
+  }, [insertQuoteRef, readOnly, sessionId])
 
   const showEmpty = activeQuests.length === 0 && archivedQuests.length === 0
 
@@ -288,13 +274,14 @@ export function QuestTranscript({
         quest,
         open: !collapsed.has(quest.id),
         isLatest: index === activeQuests.length - 1,
-        running,
+        running: index === activeQuests.length - 1 ? running : false,
         readOnly,
         entering: enteringId === quest.id,
-        onToggle: open => toggleQuest(quest.id, open),
+        version: renderVersion,
+        onToggle: toggleQuest,
         onQuote: quoteQuest,
         onArchive: archiveQuest,
-        renderRows,
+        renderRows: drawRows,
       })),
       showEmpty
         ? h('div', { className: 'dsq-empty' },
