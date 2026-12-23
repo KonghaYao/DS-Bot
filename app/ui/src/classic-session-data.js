@@ -37,25 +37,3 @@ export function createClassicSessionData(sessionId) {
     },
   }
 }
-
-export function canViewSubagent(row) {
-  return Boolean(row?.transcriptAvailable && !row.external && !row.reason)
-}
-
-export function subagentPath(rows, id) {
-  const byId = new Map(rows.map(row => [row.id, row]))
-  let row = byId.get(id)
-  const path = []
-  const seen = new Set()
-  while (canViewSubagent(row) && !seen.has(row.id)) {
-    seen.add(row.id)
-    path.unshift({
-      sessionId: row.id,
-      parentSessionId: row.parentId,
-      mode: row.mode,
-      label: row.title || row.agentName || row.id,
-    })
-    row = byId.get(row.parentId)
-  }
-  return path
-}

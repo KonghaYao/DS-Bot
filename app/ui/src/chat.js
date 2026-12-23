@@ -77,6 +77,7 @@ export {
 }
 
 const WORKSPACE_FILE_MIME = 'application/x-dsb-workspace-file'
+const AGENT_MENTION_MIME = 'application/x-dsb-agent-mention'
 
 function dragTypesOf(dataTransfer) {
   const types = dataTransfer?.types
@@ -84,28 +85,28 @@ function dragTypesOf(dataTransfer) {
   return typeof types.includes === 'function' ? types : Array.from(types)
 }
 
-function hasWorkspaceFileDrag(dataTransfer) {
-  return dragTypesOf(dataTransfer).includes(WORKSPACE_FILE_MIME) || peekActiveWorkspaceDrag() !== null
+function dragKindOf(dataTransfer, blockAgent) {
+  const types = dragTypesOf(dataTransfer)
+  return types.includes(AGENT_MENTION_MIME) ? (blockAgent ? 0 : 1)
+    : types.includes(WORKSPACE_FILE_MIME) || peekActiveWorkspaceDrag() !== null ? 2
+      : types.includes('Files') ? 3 : 0
 }
 
-function hasFileDrag(dataTransfer) {
-  const types = dragTypesOf(dataTransfer)
-  return types.includes('Files') || types.includes(WORKSPACE_FILE_MIME) || peekActiveWorkspaceDrag() !== null
+function dropData(event, mime) {
+  return typeof event.dataTransfer?.getData === 'function' ? event.dataTransfer.getData(mime) : ''
 }
 
 function parseWorkspaceFilePayload(raw) {
   const text = String(raw ?? '').trim()
-  if (text === '') return null
-  if (text.startsWith('{')) {
+  if (!text) return null
+  if (text[0] === '{') {
     try {
       const parsed = JSON.parse(text)
-      if (typeof parsed?.path === 'string' && parsed.path.trim() !== '') {
-        return { path: parsed.path.trim(), kind: parsed.kind === 'directory' || parsed.kind === 'dir' ? 'directory' : 'file' }
-      }
+      const path = typeof parsed?.path === 'string' ? parsed.path.trim() : ''
+      if (path) return { path, kind: parsed.kind === 'directory' || parsed.kind === 'dir' ? 'directory' : 'file' }
     } catch { /* fall through to plain string */ }
   }
-  const isDir = text.endsWith('/') && text !== '/'
-  return { path: text, kind: isDir ? 'directory' : 'file' }
+  return { path: text, kind: text.endsWith('/') && text !== '/' ? 'directory' : 'file' }
 }
 
 function clearPendingEntries(list) {
@@ -117,7 +118,7 @@ function clearPendingEntries(list) {
 }
 
 function revokeEntryUrls(entry) {
-  if (entry?.settled !== true || entry.revoked === true) return
+  if (!entry?.settled || entry.revoked) return
   entry.revoked = true
   for (const url of entry.previewUrls ?? []) revokeUrl(url)
 }
@@ -747,14 +748,15 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
   }, [queuedRows, clearPendingUsers])
 
   const onDragEnter = (event) => {
-    if (locked || !hasFileDrag(event.dataTransfer)) return
+    const kind = dragKindOf(event.dataTransfer, isClassic || subagentReadOnly || viewingSubagent)
+    if (locked || !kind) return
     event.preventDefault()
     dragDepth.current += 1
     setDragging(true)
-    setDraggingWorkspaceFile(hasWorkspaceFileDrag(event.dataTransfer))
+    setDraggingWorkspaceFile(kind)
   }
   const onDragOver = (event) => {
-    if (locked || !hasFileDrag(event.dataTransfer)) return
+    if (locked || !dragKindOf(event.dataTransfer, isClassic || subagentReadOnly || viewingSubagent)) return
     event.preventDefault()
     if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
   }
@@ -771,10 +773,15 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
     dragDepth.current = 0
     setDragging(false)
     setDraggingWorkspaceFile(false)
+    const rawAgent = dropData(event, AGENT_MENTION_MIME)
+    if (rawAgent) {
+      event.preventDefault()
+      if (locked || traceActive || subagentReadOnly || isClassic || viewingSubagent || !insertTextRef) return
+      void import('./lazy-client/agent-drop.js').then(m => m.dropAgent(rawAgent, room, bot, insertTextRef, feed, activeSessionId))
+      return
+    }
     if (locked) return
-    const wsRaw = typeof event.dataTransfer?.getData === 'function'
-      ? event.dataTransfer.getData(WORKSPACE_FILE_MIME)
-      : ''
+    const wsRaw = dropData(event, WORKSPACE_FILE_MIME)
     const internalWsDrag = consumeActiveWorkspaceDrag()
     const insertWsPayload = (wsPayload) => {
       const mention = formatClassicFileMention(wsPayload, false, { closeDirectory: true })
@@ -978,7 +985,7 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
     onDrop: traceActive ? undefined : onDrop,
   },
   dragging ? h('div', { className: 'dsb-dropzone', 'aria-hidden': true },
-    h('div', { className: 'dsb-dropzone-card' }, draggingWorkspaceFile ? t('Drop to reference file') : t('Drop files to attach'))) : null,
+    h('div', { className: 'dsb-dropzone-card' }, draggingWorkspaceFile === 1 ? t('Drop to mention agent') : draggingWorkspaceFile === 2 ? t('Drop to reference file') : t('Drop files to attach'))) : null,
   classicData ? h(ClassicSessionBar, {
     key: `bar:${classicSessionId}`,
     sessionId: classicSessionId,

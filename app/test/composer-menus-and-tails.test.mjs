@@ -115,6 +115,16 @@ const MEMO_TYPE = Symbol.for('react.memo')
 const react = {
   Component: TestComponent,
   Fragment: 'fragment',
+  Suspense: ({ children }) => children,
+  lazy(loader) {
+    let loaded = null
+    let pending = null
+    return function Lazy(props) {
+      if (loaded) return react.createElement(loaded, props)
+      if (!pending) pending = Promise.resolve().then(loader).then((mod) => { loaded = mod?.default ?? null })
+      return null
+    }
+  },
   memo: fn => ({ $$typeof: MEMO_TYPE, type: fn }),
   createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat() } }),
   useState: (initial) => {

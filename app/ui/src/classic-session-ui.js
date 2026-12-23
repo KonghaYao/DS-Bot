@@ -5,9 +5,30 @@ import { localeKey, t } from '../../../ds-bot/src/client/i18n.js'
 import { GaugeIcon, LayersIcon } from '../../../ds-bot/src/client/icons.js'
 import { ESCAPE_PRIORITY, useEscape } from '../../../ds-bot/src/client/overlay-hooks.js'
 import { SelectMenu } from '../../../ds-bot/src/client/select-menu.js'
-import { canViewSubagent, subagentPath } from './classic-session-data.js'
 
 const EMPTY_ROWS = []
+
+export function canViewSubagent(row) {
+  return Boolean(row?.transcriptAvailable && !row.external && !row.reason)
+}
+
+export function subagentPath(rows, id) {
+  const byId = new Map(rows.map(row => [row.id, row]))
+  let row = byId.get(id)
+  const path = []
+  const seen = new Set()
+  while (canViewSubagent(row) && !seen.has(row.id)) {
+    seen.add(row.id)
+    path.unshift({
+      sessionId: row.id,
+      parentSessionId: row.parentId,
+      mode: row.mode,
+      label: row.title || row.agentName || row.id,
+    })
+    row = byId.get(row.parentId)
+  }
+  return path
+}
 const STAT_POP_MARGIN = 12
 const STAT_POP_GAP = 8
 

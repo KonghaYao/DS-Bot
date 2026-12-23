@@ -27,6 +27,8 @@ import { LAYER } from './ui/layers.js'
 import { InboxEntry, waitLineOf, waitsOf } from './inbox-summary.js'
 import { awayText, minutesLabel, statusFacts, useMinuteNow, waitText } from './bot-status.js'
 
+const AGENT_MENTION_MIME = 'application/x-dsb-agent-mention'
+
 // Maximum retries to collapse DSH's own sidebar before stopping, so a shell that
 // stays uncollapsed never spins data-bt-collapsing and re-renders forever (#2050).
 export const MAX_COLLAPSE_RETRIES = 3
@@ -237,6 +239,8 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
       'data-bot-id': id, title: [bot.name, ...(statusLines.length > 0 ? statusLines : [preview])].filter(Boolean).join('\n'), onClick: () => actions.openSession(id), onContextMenu,
+      draggable: canDrag ? true : undefined,
+      onDragStart: canDrag && onDragStart ? event => onDragStart(event, id, bot) : undefined,
     },
     h(BotAvatar, { bot, size: 60, state, main: true }),
     alert && !active && state !== 'alert' ? h('span', { className: 'bt-dot bt-dot-wait', 'aria-hidden': true }) : null,
@@ -252,7 +256,7 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     'data-dragging': dragging ? 'true' : undefined,
     'data-drop-pos': dropPos || undefined,
     draggable: draggable ? true : undefined,
-    onDragStart: draggable ? event => onDragStart(event, id) : undefined,
+    onDragStart: draggable ? event => onDragStart(event, id, bot) : undefined,
     onDragOver: canDropPin ? event => onDragOverRow(event, id) : undefined,
     onDrop: canDropPin ? event => onDropRow(event, id) : undefined,
     onKeyDown: canDropPin && onKeyDownRow ? event => onKeyDownRow(event, id) : undefined,
@@ -481,7 +485,7 @@ const entrySessionIds = entry => (
 // The Herdr entry: a special row above the ungrouped list that holds the Bots
 // synced from herdr terminals, with the sync action on the row (and inside the
 // rail's unfolded panel, where the rail has room only for icons).
-function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnread, readOnly, onToggle, onSync, closed, setClosed }) {
+function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnread, rowDrag, readOnly, onToggle, onSync, closed, setClosed }) {
   const count = entries.length
   const label = t('Herdr')
   const groups = [...new Set(entries.map(entry => herdrMachineOf(entry.item)))].sort().map(machine => {
@@ -492,7 +496,7 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
         type: 'button', className: 'bt-herdr-group-head', 'aria-expanded': shown,
         onClick: () => setClosed(previous => ({ ...previous, [machine]: !previous[machine] })),
       }, `${machine || t('Local')} (${list.length})`),
-      shown && list.map(entry => renderSidebarEntry(entry, rowProps, markedUnread)))
+      shown && list.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)))
   })
   const syncLabel = busy ? t('Syncing…') : t('Sync Herdr')
   const syncTitle = readOnly ? t('Read-only') : syncLabel
@@ -1020,16 +1024,18 @@ export function TeamSidebar(props) {
   const pinnedIdsIn = (list, secSet, secId, keepIds) => list
     .filter(entry => entry.item.pinned === true && (!entry.item.hidden || keepIds?.has(entry.item.id)) && ownerSectionOf(entry, secSet) === secId)
     .map(entry => entry.item.id)
-  const onDragStart = useCallback((event, id) => {
+  const onDragStart = useCallback((event, id, bot) => {
     const ctx = dragCtx.current
     if (!ctx || ctx.readOnly) return
-    const entry = ctx.order.find(item => item.item.id === id)
+    const entry = bot ? { kind: 'bot', item: bot } : ctx.order.find(item => item.item.id === id)
     if (!entry) return
     const payload = { kind: 'entry', id, pinned: entry.item.pinned === true, sectionId: ownerSectionOf(entry, ctx.sectionSet) }
     dragItemRef.current = payload
     setDragItem(payload)
-    event.dataTransfer?.setData?.('text/plain', id)
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+    const isBot = entry.kind === 'bot'
+    event.dataTransfer?.setData?.('text/plain', isBot ? `@${entry.item.name} ` : id)
+    if (isBot) event.dataTransfer?.setData?.(AGENT_MENTION_MIME, JSON.stringify({ id, name: entry.item.name }))
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove'
   }, [])
   const onDragOverRow = useCallback((event, targetId) => {
     const active = dragItemRef.current
@@ -1633,20 +1639,6 @@ export function TeamSidebar(props) {
         }),
       )
   }
-  const herdrEntry = herdrEntryView({
-    wide: wideContent,
-    open: herdrShownOpen,
-    busy: herdrSync.busy,
-    status: herdrSync.text === '' ? null : herdrSync,
-    entries: herdrEntries,
-    rowProps,
-    markedUnread,
-    readOnly: Boolean(roster.readOnly),
-    onToggle: () => setHerdrOpen(!herdrShownOpen),
-    onSync: runHerdrSync,
-    closed: herdrClosed,
-    setClosed: setHerdrClosed,
-  })
   // Typing while the sidebar has focus starts a search.
   const typeToSearch = (event) => {
     if (event.defaultPrevented || event.key.length !== 1 || event.key === ' ' || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return
@@ -1705,7 +1697,7 @@ export function TeamSidebar(props) {
   const entryDragId = dragItem?.kind === 'entry' ? dragItem.id : null
   const rowDropTarget = dropTarget?.kind === 'row-line' ? dropTarget : null
   const rowDrag = useMemo(() => (wideContent && !roster.readOnly ? {
-    canDrag: entry => hasSections || (entry.item.pinned === true && ungroupedPinnedCount >= 2),
+    canDrag: entry => entry.kind === 'bot' || hasSections || (entry.item.pinned === true && ungroupedPinnedCount > 1),
     dragId: entryDragId,
     dropRow: rowDropTarget,
     onDragStart,
@@ -1713,6 +1705,21 @@ export function TeamSidebar(props) {
     onDropRow,
     onKeyDownRow,
   } : null), [wideContent, roster.readOnly, hasSections, ungroupedPinnedCount, entryDragId, rowDropTarget, onDragStart, onDragOverRow, onDropRow, onKeyDownRow])
+  const herdrEntry = herdrEntryView({
+    wide: wideContent,
+    open: herdrShownOpen,
+    busy: herdrSync.busy,
+    status: herdrSync.text === '' ? null : herdrSync,
+    entries: herdrEntries,
+    rowProps,
+    markedUnread,
+    rowDrag,
+    readOnly: Boolean(roster.readOnly),
+    onToggle: () => setHerdrOpen(!herdrShownOpen),
+    onSync: runHerdrSync,
+    closed: herdrClosed,
+    setClosed: setHerdrClosed,
+  })
   const canDragSection = wideContent && !roster.readOnly && sections.length > 1
   const content = h('div', { className: wideContent ? 'bt-side' : 'bt-side bt-rail', onKeyDown: typeToSearch },
     top,
@@ -1730,7 +1737,7 @@ export function TeamSidebar(props) {
       },
     },
       props.renderPluginRows?.(wideContent),
-      wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
+      wideContent ? (main ? renderSidebarEntry({ kind: 'bot', item: main }, rowProps, markedUnread, rowDrag) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
       herdrEntry,
       sections.length > 0 && wideContent
         ? h('div', {
@@ -2335,6 +2342,8 @@ export const SIDEBAR_CSS = `
 .bt-sec-ungrouped[data-drop=true]{background:color-mix(in srgb,var(--bt-accent) 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bt-accent) 65%,transparent)}
 .bt-row,.bt-sec{position:relative}
 .bt-row[data-dragging=true],.bt-sec[data-dragging=true]{opacity:.42}
+.bt-row[draggable=true],.bt-tile[draggable=true]{cursor:grab}
+.bt-row[draggable=true]:active,.bt-tile[draggable=true]:active{cursor:grabbing}
 .bt-row[data-drop-pos]::after,.bt-sec[data-drop-pos]::after{content:'';position:absolute;left:8px;right:8px;height:2px;border-radius:999px;background:var(--bt-accent);pointer-events:none;z-index:4}
 .bt-row[data-drop-pos=before]::after{top:-2px}
 .bt-row[data-drop-pos=after]::after{bottom:-2px}

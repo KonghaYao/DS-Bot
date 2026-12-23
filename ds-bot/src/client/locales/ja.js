@@ -3766,6 +3766,7 @@ export const JA = {
   "Images too large (max {size} total)": "画像の合計サイズが大きすぎます（最大 {size}）",
   "Folders cannot be attached as files": "フォルダーは添付できません",
   "Drop to reference file": "ドロップしてファイルを参照",
+  "Drop to mention agent": "ドロップして Agent をメンション",
   "Switch model": "モデルを切り替え",
   "Choose model and thinking level": "モデルと思考レベルを選択",
   "Attach files to this message": "このメッセージにファイルを添付",

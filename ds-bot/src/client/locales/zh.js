@@ -3354,6 +3354,7 @@ export const ZH = {
   "Images too large (max {size} total)": "图片总大小超出上限（最多 {size}）",
   "Folders cannot be attached as files": "不能直接将文件夹作为附件发送",
   "Drop to reference file": "松手以引用文件",
+  "Drop to mention agent": "松手以提及 Agent",
   "Switch model": "切换模型",
   "Choose model and thinking level": "选择模型与思考深度",
   "Attach files to this message": "为这条消息添加附件",

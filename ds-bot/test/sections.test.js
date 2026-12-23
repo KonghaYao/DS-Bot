@@ -569,13 +569,17 @@ test('TeamSidebar drags section headers to reorder sections and pinned rows to r
     walk(tree)
     return nodes
   }
-  const dragEvent = (clientY, top = 0, height = 40) => ({
-    clientY,
-    dataTransfer: { setData() {}, effectAllowed: '', dropEffect: '' },
-    currentTarget: { getBoundingClientRect: () => ({ top, height }) },
-    preventDefault() {},
-    stopPropagation() {},
-  })
+  const dragEvent = (clientY, top = 0, height = 40) => {
+    const data = {}
+    return {
+      clientY,
+      data,
+      dataTransfer: { setData(k, v) { data[k] = v }, effectAllowed: '', dropEffect: '' },
+      currentTarget: { getBoundingClientRect: () => ({ top, height }) },
+      preventDefault() {},
+      stopPropagation() {},
+    }
+  }
 
   const nodes = render(makeRoster())
   const secNodes = Object.fromEntries(nodes.filter(n => n.props?.['data-sec-id']).map(n => [n.props['data-sec-id'], n]))
@@ -622,14 +626,34 @@ test('TeamSidebar drags section headers to reorder sections and pinned rows to r
   assert.deepEqual(JSON.parse(JSON.stringify(calls.sections[1])), ['sec-2', 'sec-1', 'sec-3'])
 
   // 4) Dropping an entry onto its own section is a no-op; dropping onto another section updates sectionId
-  rowOf('r1').props.onDragStart(dragEvent(10))
+  const roomDrag = dragEvent(10)
+  rowOf('r1').props.onDragStart(roomDrag)
+  assert.equal(roomDrag.data['application/x-dsb-agent-mention'], undefined, 'rooms never carry a bot mention payload')
+  assert.equal(roomDrag.data['text/plain'], 'r1')
   secNodes['sec-1'].props.onDrop(dragEvent(20))
   assert.equal(calls.flags.length, 0)
-  rowOf('b3').props.onDragStart(dragEvent(10))
+  const b3Drag = dragEvent(10)
+  rowOf('b3').props.onDragStart(b3Drag)
+  assert.equal(rowOf('b3').props.draggable, true, 'ungrouped unpinned Bots can be dragged for mentioning')
+  assert.equal(b3Drag.dataTransfer.effectAllowed, 'copyMove')
+  assert.equal(b3Drag.data['text/plain'], '@Unpinned C ')
+  assert.deepEqual(JSON.parse(b3Drag.data['application/x-dsb-agent-mention']), { id: 'b3', name: 'Unpinned C' })
+  // Unpinned rows never start a pinned reorder when hovered/dropped on a pinned row.
+  rowOf('b1').props.onDragOver(dragEvent(35, 0, 40))
+  rowOf('b1').props.onDrop(dragEvent(35, 0, 40))
+  assert.equal(calls.pins.length, 3)
   secNodes['sec-2'].props.onDrop(dragEvent(20))
   assert.deepEqual(JSON.parse(JSON.stringify(calls.flags)), [['b3', { sectionId: 'sec-2' }]])
 
-  // 5) Read-only disables all dragging; with 0 sections only pinned rows (>=2) are draggable
+  // 4b) The Main Bot tile is draggable with the same agent mention payload.
+  const chiefRow = rowOf('chief')
+  assert.equal(chiefRow.props.draggable, true)
+  const chiefDrag = dragEvent(10)
+  chiefRow.props.onDragStart(chiefDrag)
+  assert.equal(chiefDrag.data['text/plain'], '@Chief ')
+  assert.deepEqual(JSON.parse(chiefDrag.data['application/x-dsb-agent-mention']), { id: 'chief', name: 'Chief' })
+
+  // 5) Read-only disables all dragging; all Bot rows stay draggable with 0 sections
   const roNodes = render(makeRoster({ readOnly: 'held' }))
   assert.equal(roNodes.some(n => n.props?.draggable === true), false)
 
@@ -637,7 +661,7 @@ test('TeamSidebar drags section headers to reorder sections and pinned rows to r
   const noSecRow = id => noSecNodes.find(n => n.props?.['data-bot-id'] === id)
   assert.equal(noSecRow('b1').props.draggable, true)
   assert.equal(noSecRow('b2').props.draggable, true)
-  assert.equal(noSecRow('b3').props.draggable, undefined)
+  assert.equal(noSecRow('b3').props.draggable, true)
 })
 
 test('concurrent pin-order/set-flags and section-order/section-delete never revert sibling moves or resurrect deleted sections, and first-time pin-order honors client activity baseOrder', async (t) => {

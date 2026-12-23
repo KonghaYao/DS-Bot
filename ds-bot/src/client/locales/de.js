@@ -3799,6 +3799,7 @@ export const DE = {
   "Images too large (max {size} total)": "Bilder insgesamt zu groß (max. {size})",
   "Folders cannot be attached as files": "Ordner können nicht als Dateien angehängt werden",
   "Drop to reference file": "Ablegen, um Datei zu referenzieren",
+  "Drop to mention agent": "Ablegen, um Agent zu erwähnen",
   "Switch model": "Modell wechseln",
   "Choose model and thinking level": "Modell und Denkintensität wählen",
   "Attach files to this message": "Dateien an diese Nachricht anhängen",

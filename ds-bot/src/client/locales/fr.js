@@ -3766,6 +3766,7 @@ export const FR = {
   "Images too large (max {size} total)": "Images trop volumineuses (max {size} au total)",
   "Folders cannot be attached as files": "Les dossiers ne peuvent pas être joints comme fichiers",
   "Drop to reference file": "Déposez pour référencer le fichier",
+  "Drop to mention agent": "Déposez pour mentionner l'agent",
   "Switch model": "Changer de modèle",
   "Choose model and thinking level": "Choisir le modèle et le niveau de réflexion",
   "Attach files to this message": "Joindre des fichiers à ce message",

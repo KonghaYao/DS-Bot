@@ -2557,3 +2557,294 @@ test('Transcript keeps clicked cards anchored on expand/collapse at tail and res
     sandbox.ResizeObserver = origRO
   }
 })
+
+test('agent drag-drop mentions bots in DM and group chats, respects lock/classic state, and shows the dropzone', async () => {
+  const MIME = 'application/x-dsb-agent-mention'
+  const textOf = node => typeof node === 'string' || typeof node === 'number' ? String(node)
+    : Array.isArray(node) ? node.map(textOf).join('')
+      : node && typeof node === 'object' ? textOf(node.props?.children) : ''
+  const makeRoster = (overrides = {}) => {
+    const b1 = { id: 'b1', name: 'Bot', sessionId: 'b1', parts: [] }
+    const b2 = { id: 'b2', name: 'Designer', sessionId: 'b2', parts: [] }
+    const b3 = { id: 'b3', name: 'Outsider', sessionId: 'b3', parts: [] }
+    return {
+      ready: true, readOnly: null, prefs: { enterToSend: true },
+      bots: [b1, b2, b3], byId: { b1, b2, b3 }, rooms: [], roomsById: {},
+      questions: {}, views: {}, exchangeTurns: {},
+      ...overrides,
+    }
+  }
+  const makeTeam = roster => ({
+    actions: {
+      noteSent() {}, noteLive() {}, stageFile: async () => ({ id: 'f1' }), stageImage: async () => ({ id: 'i1' }),
+      send: async () => {}, stopChat: async () => {}, stopRoomWork: async () => {},
+      speech: () => undefined, openVoice() {}, clearQuote() {}, canReferenceChat: () => false,
+    },
+    hooks: {
+      useRoster: select => select(roster),
+      useUi: select => select({}),
+      useSessionStatus: select => select(new Map()),
+      useTurnClock: select => select({}),
+    },
+    chat: { on: () => () => {} },
+  })
+  const dropAgent = (inst, raw) => {
+    const chat = all(inst.render(), n => n.type === 'div' && n.props?.className?.includes('dsb-chat'))[0]
+    let prevented = false
+    chat.props.onDrop({
+      dataTransfer: { types: [MIME], getData: mime => (mime === MIME ? raw : ''), files: [] },
+      preventDefault() { prevented = true },
+    })
+    return prevented
+  }
+  const dmRoster = makeRoster()
+  const inst = mount({ sessionId: 'b1', team: makeTeam(dmRoster) })
+  try {
+    let tree = inst.render()
+    const chat = all(tree, n => n.type === 'div' && n.props?.className?.includes('dsb-chat'))[0]
+    let prevented = false
+    chat.props.onDragEnter({ dataTransfer: { types: [MIME] }, preventDefault() { prevented = true } })
+    tree = inst.render()
+    assert.equal(prevented, true)
+    assert.equal(all(tree, n => n.type === 'div' && n.props?.className === 'dsb-dropzone').length, 1)
+    const card = all(tree, n => n.type === 'div' && n.props?.className === 'dsb-dropzone-card')[0]
+    assert.equal(textOf(card), 'Drop to mention agent')
+    const over = { dataTransfer: { types: [MIME], dropEffect: '' }, preventDefault() { this.prevented = true } }
+    all(tree, n => n.type === 'div' && n.props?.className?.includes('dsb-chat'))[0].props.onDragOver(over)
+    assert.equal(over.prevented, true)
+    assert.equal(over.dataTransfer.dropEffect, 'copy')
+    chat.props.onDragLeave({ preventDefault() {} })
+    assert.equal(all(inst.render(), n => n.type === 'div' && n.props?.className === 'dsb-dropzone').length, 0)
+
+    assert.equal(dropAgent(inst, JSON.stringify({ id: 'b2', name: 'Designer' })), true)
+    await tick()
+    await tick()
+    tree = inst.render()
+    assert.equal(textarea(tree).props.value, '@Designer ')
+    assert.equal(all(tree, n => n.type === 'div' && n.props?.className === 'dsb-dropzone').length, 0)
+
+    // Existing draft text is kept and the mention inserts at the caret.
+    textarea(tree).props.onChange({ target: { value: 'hello ', selectionStart: 6, selectionEnd: 6 } })
+    tree = inst.render()
+    let focusCalls = 0
+    let caret = null
+    textarea(tree).props.ref.current = {
+      ...field, selectionStart: 6, selectionEnd: 6,
+      focus() { focusCalls += 1 },
+      setSelectionRange(start, end) { caret = [start, end] },
+    }
+    assert.equal(dropAgent(inst, JSON.stringify({ id: 'b2', name: 'Designer' })), true)
+    await tick()
+    await tick()
+    tree = inst.render()
+    assert.equal(textarea(tree).props.value, 'hello @Designer ')
+    assert.ok(focusCalls >= 1, 'dropping a mention restores composer focus')
+    assert.deepEqual(caret, [16, 16], 'caret lands after the inserted mention')
+
+    // Dropping the Bot itself in its DM is a no-op.
+    textarea(tree).props.onChange({ target: { value: '', selectionStart: 0, selectionEnd: 0 } })
+    inst.render()
+    assert.equal(dropAgent(inst, JSON.stringify({ id: 'b1', name: 'Bot' })), true)
+    await tick()
+    await tick()
+    assert.equal(textarea(inst.render()).props.value, '')
+  } finally {
+    inst.unmount()
+  }
+
+  // Group chat accepts only members; a non-member drop is ignored.
+  const room = { id: 'r1', name: 'Design', members: ['b1', 'b2'] }
+  const roomRoster = makeRoster({ rooms: [room], roomsById: { r1: room } })
+  const prevCall = sandbox.__testCall
+  sandbox.__testCall = async endpoint => (endpoint === 'room-chat'
+    ? { roomId: 'r1', sessionId: 'r1', tip: null, items: [], cursor: null }
+    : prevCall(endpoint))
+  const roomInst = mount({ sessionId: 'r1', team: makeTeam(roomRoster) })
+  try {
+    roomInst.render()
+    assert.equal(dropAgent(roomInst, JSON.stringify({ id: 'b3', name: 'Outsider' })), true)
+    await tick()
+    await tick()
+    assert.equal(textarea(roomInst.render()).props.value, '')
+    dropAgent(roomInst, JSON.stringify({ id: 'b2', name: 'Designer' }))
+    await tick()
+    await tick()
+    assert.equal(textarea(roomInst.render()).props.value, '@Designer ')
+  } finally {
+    roomInst.unmount()
+    sandbox.__testCall = prevCall
+  }
+
+  // Read-only / waiting-for-model / classic sessions ignore the insert but still consume the drop.
+  for (const [label, rosterOverride, props] of [
+    ['read-only', { readOnly: 'held by another window' }, {}],
+    ['waiting for model', null, {}],
+    ['classic', null, { classic: true }],
+  ]) {
+    const roster = rosterOverride
+      ? makeRoster(rosterOverride)
+      : label === 'waiting for model'
+        ? makeRoster({ bots: [{ id: 'b1', name: 'Bot', sessionId: 'b1', parts: [], waiting: true }], byId: { b1: { id: 'b1', name: 'Bot', sessionId: 'b1', parts: [], waiting: true } } })
+        : makeRoster()
+    const lockedInst = mount({ sessionId: 'b1', team: makeTeam(roster), ...props })
+    try {
+      lockedInst.render()
+      assert.equal(dropAgent(lockedInst, JSON.stringify({ id: 'b2', name: 'Designer' })), true, `${label}: drop event consumed`)
+      await tick()
+      await tick()
+      const ta = textarea(lockedInst.render())
+      assert.equal(ta?.props.value ?? '', '', `${label}: mention not inserted`)
+    } finally {
+      lockedInst.unmount()
+    }
+  }
+})
+
+test('agent-drop lazy chunk validates payload/membership and falls back to the composer feed', async () => {
+  const { dropAgent } = await import('../ui/src/lazy-client/agent-drop.js')
+  const inserted = []
+  const emitted = []
+  const ref = { current: text => { inserted.push(text); return true } }
+  const feed = { emit: (event, data) => emitted.push([event, data]) }
+  const dmBot = { id: 'b1', name: 'Bot' }
+  const room = { id: 'r1', members: ['b1', 'b2'] }
+
+  dropAgent(JSON.stringify({ id: 'b2', name: 'Designer' }), undefined, dmBot, ref, feed, 'b1')
+  assert.deepEqual(inserted, ['@Designer '])
+  assert.equal(emitted.length, 0)
+
+  dropAgent(JSON.stringify({ id: 'b1', name: 'Bot' }), undefined, dmBot, ref, feed, 'b1')
+  dropAgent('not json', undefined, dmBot, ref, feed, 'b1')
+  dropAgent(JSON.stringify({ id: 'b2' }), undefined, dmBot, ref, feed, 'b1')
+  dropAgent(JSON.stringify({ id: 'b3', name: 'Outsider' }), room, undefined, ref, feed, 'r1')
+  dropAgent(JSON.stringify({ id: 'b2', name: 'Designer' }), undefined, undefined, ref, feed, 'x')
+  assert.deepEqual(inserted, ['@Designer '], 'invalid/self/non-member/unknown-session drops are no-ops')
+
+  dropAgent(JSON.stringify({ id: 'b2', name: 'Designer' }), room, undefined, ref, feed, 'r1')
+  assert.deepEqual(inserted, ['@Designer ', '@Designer '])
+
+  dropAgent(JSON.stringify({ id: 'b2', name: 'Designer' }), undefined, dmBot, { current: () => false }, feed, 'b1')
+  const boom = { emit: (event, data) => emitted.push([event, data]) }
+  dropAgent(JSON.stringify({ id: 'b2', name: 'Designer' }), undefined, dmBot, { current: () => { throw new Error('composer gone') } }, boom, 'b1')
+  assert.deepEqual(emitted, [
+    ['insert-file-mention', { sessionId: 'b1', text: '@Designer ' }],
+    ['insert-file-mention', { sessionId: 'b1', text: '@Designer ' }],
+  ])
+})
+
+test('W66: agent drag/drop is blocked in continuable subagent views and hides the agent dropzone in classic/read-only subagent views', async () => {
+  const MIME = 'application/x-dsb-agent-mention'
+  const makeRoster = () => {
+    const b1 = { id: 'b1', name: 'Bot', sessionId: 'b1', parts: [] }
+    const b2 = { id: 'b2', name: 'Designer', sessionId: 'b2', parts: [] }
+    return {
+      ready: true, readOnly: null, prefs: { enterToSend: true },
+      bots: [b1, b2], byId: { b1, b2 }, rooms: [], roomsById: {},
+      questions: {}, views: {}, exchangeTurns: {},
+    }
+  }
+  const makeTeam = roster => ({
+    actions: {
+      noteSent() {}, noteLive() {}, stageFile: async () => ({ id: 'f1' }), stageImage: async () => ({ id: 'i1' }),
+      send: async () => {}, stopChat: async () => {}, stopRoomWork: async () => {}, stopSubagent: async () => {},
+      speech: () => undefined, openVoice() {}, clearQuote() {}, canReferenceChat: () => false,
+    },
+    hooks: {
+      useRoster: select => select(roster),
+      useUi: select => select({}),
+      useSessionStatus: select => select(new Map()),
+      useTurnClock: select => select({}),
+    },
+    chat: { on: () => () => {} },
+  })
+  const chatOf = inst => all(inst.render(), n => n.type === 'div' && n.props?.className?.includes('dsb-chat'))[0]
+  const dropzones = inst => all(inst.render(), n => n.type === 'div' && n.props?.className === 'dsb-dropzone')
+  const dropzoneText = inst => {
+    const card = all(inst.render(), n => n.type === 'div' && n.props?.className === 'dsb-dropzone-card')[0]
+    const read = node => typeof node === 'string' ? node : Array.isArray(node) ? node.map(read).join('') : node && typeof node === 'object' ? read(node.props?.children) : ''
+    return card ? read(card) : ''
+  }
+  const drag = (inst, types) => {
+    const event = { dataTransfer: { types, dropEffect: '' }, preventDefault() { event.prevented = true } }
+    chatOf(inst).props.onDragEnter(event)
+    return event
+  }
+  const dragOver = (inst, types) => {
+    const event = { dataTransfer: { types, dropEffect: '' }, preventDefault() { event.prevented = true } }
+    chatOf(inst).props.onDragOver(event)
+    return event
+  }
+  const mountChat = ({ classic = false, openSubagentRef } = {}) => {
+    const roster = makeRoster()
+    return mount({ sessionId: 'b1', team: makeTeam(roster), classic, ...(openSubagentRef ? { openSubagentRef } : {}) })
+  }
+
+  // Continuable subagent: composer exists, but agent drag/drop must not show a dropzone or insert a mention.
+  const openSubagentRef = { current: null }
+  const sub = mountChat({ openSubagentRef })
+  try {
+    sub.render()
+    assert.equal(typeof openSubagentRef.current, 'function')
+    openSubagentRef.current({ sessionId: 'child', parentSessionId: 'b1', mode: 'continuable' })
+    sub.render()
+    assert.ok(textarea(sub.render()), 'continuable subagent still renders the composer')
+    assert.equal(drag(sub, [MIME]).prevented, undefined, 'continuable subagent agent dragenter is ignored')
+    assert.equal(dropzones(sub).length, 0, 'no agent dropzone in continuable subagent')
+    assert.equal(dragOver(sub, [MIME]).prevented, undefined, 'continuable subagent agent dragover is ignored')
+    const chat = chatOf(sub)
+    let dropPrevented = false
+    chat.props.onDrop({
+      dataTransfer: {
+        types: [MIME],
+        getData: mime => (mime === MIME ? JSON.stringify({ id: 'b2', name: 'Designer' }) : ''),
+        files: [],
+      },
+      preventDefault() { dropPrevented = true },
+    })
+    await tick()
+    await tick()
+    assert.equal(dropPrevented, true)
+    assert.equal(all(sub.render(), n => n.props?.className === 'dsb-dropzone').length, 0)
+    assert.equal(textarea(sub.render()).props.value, '', 'agent drop must not insert into a continuable subagent composer')
+  } finally {
+    sub.unmount()
+  }
+
+  // Classic session: agent drag is ignored, while Files and workspace-file dropzones keep working.
+  const classic = mountChat({ classic: true })
+  try {
+    classic.render()
+    assert.equal(drag(classic, [MIME]).prevented, undefined)
+    assert.equal(dragOver(classic, [MIME]).prevented, undefined)
+    assert.equal(dropzones(classic).length, 0, 'classic session hides agent dropzone')
+    const fileEnter = drag(classic, ['Files'])
+    assert.equal(fileEnter.prevented, true)
+    assert.equal(dropzones(classic).length, 1)
+    assert.equal(dropzoneText(classic), 'Drop files to attach')
+    chatOf(classic).props.onDragLeave({ preventDefault() {} })
+    assert.equal(dropzones(classic).length, 0)
+    const wsEnter = drag(classic, ['application/x-dsb-workspace-file'])
+    assert.equal(wsEnter.prevented, true)
+    assert.equal(dropzones(classic).length, 1)
+    assert.equal(dropzoneText(classic), 'Drop to reference file')
+  } finally {
+    classic.unmount()
+  }
+
+  // Read-only subagent: agent drag is ignored, while Files dropzone still appears.
+  const readOnlyRef = { current: null }
+  const readOnlySub = mountChat({ openSubagentRef: readOnlyRef })
+  try {
+    readOnlySub.render()
+    readOnlyRef.current({ sessionId: 'child', parentSessionId: 'b1', mode: 'one-shot' })
+    readOnlySub.render()
+    assert.equal(drag(readOnlySub, [MIME]).prevented, undefined)
+    assert.equal(dragOver(readOnlySub, [MIME]).prevented, undefined)
+    assert.equal(dropzones(readOnlySub).length, 0, 'read-only subagent hides agent dropzone')
+    assert.equal(drag(readOnlySub, ['Files']).prevented, true)
+    assert.equal(dropzones(readOnlySub).length, 1)
+    assert.equal(dropzoneText(readOnlySub), 'Drop files to attach')
+  } finally {
+    readOnlySub.unmount()
+  }
+})

@@ -3409,6 +3409,7 @@ var init_zh = __esm({
       "Images too large (max {size} total)": "图片总大小超出上限（最多 {size}）",
       "Folders cannot be attached as files": "不能直接将文件夹作为附件发送",
       "Drop to reference file": "松手以引用文件",
+      "Drop to mention agent": "松手以提及 Agent",
       "Switch model": "切换模型",
       "Choose model and thinking level": "选择模型与思考深度",
       "Attach files to this message": "为这条消息添加附件",
@@ -8066,6 +8067,7 @@ var init_ja = __esm({
       "Images too large (max {size} total)": "画像の合計サイズが大きすぎます（最大 {size}）",
       "Folders cannot be attached as files": "フォルダーは添付できません",
       "Drop to reference file": "ドロップしてファイルを参照",
+      "Drop to mention agent": "ドロップして Agent をメンション",
       "Switch model": "モデルを切り替え",
       "Choose model and thinking level": "モデルと思考レベルを選択",
       "Attach files to this message": "このメッセージにファイルを添付",
@@ -12797,6 +12799,7 @@ var init_ko = __esm({
       "Images too large (max {size} total)": "이미지 총 크기가 너무 큽니다 (최대 {size})",
       "Folders cannot be attached as files": "폴더는 파일로 첨부할 수 없습니다",
       "Drop to reference file": "파일을 참조하려면 놓으세요",
+      "Drop to mention agent": "에이전트를 멘션하려면 놓으세요",
       "Switch model": "모델 전환",
       "Choose model and thinking level": "모델 및 추론 수준 선택",
       "Attach files to this message": "이 메시지에 파일 첨부",
@@ -17529,6 +17532,7 @@ var init_es = __esm({
       "Images too large (max {size} total)": "Imágenes demasiado grandes (máx. {size} en total)",
       "Folders cannot be attached as files": "No se pueden adjuntar carpetas como archivos",
       "Drop to reference file": "Suelta para referenciar el archivo",
+      "Drop to mention agent": "Suelta para mencionar al agente",
       "Switch model": "Cambiar modelo",
       "Choose model and thinking level": "Elegir modelo y nivel de razonamiento",
       "Attach files to this message": "Adjuntar archivos a este mensaje",
@@ -22217,6 +22221,7 @@ var init_fr = __esm({
       "Images too large (max {size} total)": "Images trop volumineuses (max {size} au total)",
       "Folders cannot be attached as files": "Les dossiers ne peuvent pas être joints comme fichiers",
       "Drop to reference file": "Déposez pour référencer le fichier",
+      "Drop to mention agent": "Déposez pour mentionner l'agent",
       "Switch model": "Changer de modèle",
       "Choose model and thinking level": "Choisir le modèle et le niveau de réflexion",
       "Attach files to this message": "Joindre des fichiers à ce message",
@@ -26948,6 +26953,7 @@ var init_de = __esm({
       "Images too large (max {size} total)": "Bilder insgesamt zu groß (max. {size})",
       "Folders cannot be attached as files": "Ordner können nicht als Dateien angehängt werden",
       "Drop to reference file": "Ablegen, um Datei zu referenzieren",
+      "Drop to mention agent": "Ablegen, um Agent zu erwähnen",
       "Switch model": "Modell wechseln",
       "Choose model and thinking level": "Modell und Denkintensität wählen",
       "Attach files to this message": "Dateien an diese Nachricht anhängen",
@@ -70025,6 +70031,7 @@ var import_react60 = require("react");
 var import_react_dom14 = require("react-dom");
 init_text();
 init_i18n();
+var AGENT_MENTION_MIME = "application/x-dsb-agent-mention";
 var MAX_COLLAPSE_RETRIES = 3;
 function useMarkedUnread(id, active, marked2, actions) {
   (0, import_react60.useEffect)(() => {
@@ -70161,7 +70168,9 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
         "data-bot-id": id,
         title: [bot.name, ...statusLines.length > 0 ? statusLines : [preview]].filter(Boolean).join("\n"),
         onClick: () => actions.openSession(id),
-        onContextMenu
+        onContextMenu,
+        draggable: canDrag ? true : void 0,
+        onDragStart: canDrag && onDragStart ? (event) => onDragStart(event, id, bot) : void 0
       },
       (0, import_react60.createElement)(BotAvatar, { bot, size: 60, state, main: true }),
       alert && !active && state !== "alert" ? (0, import_react60.createElement)("span", { className: "bt-dot bt-dot-wait", "aria-hidden": true }) : null,
@@ -70184,7 +70193,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       "data-dragging": dragging ? "true" : void 0,
       "data-drop-pos": dropPos || void 0,
       draggable: draggable ? true : void 0,
-      onDragStart: draggable ? (event) => onDragStart(event, id) : void 0,
+      onDragStart: draggable ? (event) => onDragStart(event, id, bot) : void 0,
       onDragOver: canDropPin ? (event) => onDragOverRow(event, id) : void 0,
       onDrop: canDropPin ? (event) => onDropRow(event, id) : void 0,
       onKeyDown: canDropPin && onKeyDownRow ? (event) => onKeyDownRow(event, id) : void 0,
@@ -70427,7 +70436,7 @@ function renderSidebarEntry(entry, rowProps, markedUnread, rowDrag) {
   return entry.kind === "bot" ? (0, import_react60.createElement)(BotRow, { key: id, ...rowProps, ...dragProps, bot: entry.item, marked: markedUnread[id] === true }) : entry.kind === "room" ? (0, import_react60.createElement)(RoomRow, { key: id, ...rowProps, ...dragProps, room: entry.item, marked: markedUnread[id] === true }) : (0, import_react60.createElement)(AgentRow, { key: id, ...rowProps, ...dragProps, agent: entry.item, marked: markedUnread[id] === true });
 }
 var entrySessionIds = (entry) => entry.kind === "bot" ? [currentPart(entry.item)] : entry.kind === "room" ? [entry.item.sessionId ?? entry.item.id] : entry.item.sessions ?? [];
-function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps, markedUnread, readOnly, onToggle, onSync, closed, setClosed }) {
+function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps, markedUnread, rowDrag, readOnly, onToggle, onSync, closed, setClosed }) {
   const count = entries2.length;
   const label = t("Herdr");
   const groups = [...new Set(entries2.map((entry) => herdrMachineOf(entry.item)))].sort().map((machine) => {
@@ -70442,7 +70451,7 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
         "aria-expanded": shown,
         onClick: () => setClosed((previous) => ({ ...previous, [machine]: !previous[machine] }))
       }, `${machine || t("Local")} (${list.length})`),
-      shown && list.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread))
+      shown && list.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
     );
   });
   const syncLabel = busy ? t("Syncing…") : t("Sync Herdr");
@@ -71036,16 +71045,18 @@ function TeamSidebar(props) {
   }, []);
   const ownerSectionOf = (entry, secSet) => entry.item.sectionId && secSet.has(entry.item.sectionId) ? entry.item.sectionId : null;
   const pinnedIdsIn = (list, secSet, secId, keepIds) => list.filter((entry) => entry.item.pinned === true && (!entry.item.hidden || keepIds?.has(entry.item.id)) && ownerSectionOf(entry, secSet) === secId).map((entry) => entry.item.id);
-  const onDragStart = (0, import_react60.useCallback)((event, id) => {
+  const onDragStart = (0, import_react60.useCallback)((event, id, bot) => {
     const ctx = dragCtx.current;
     if (!ctx || ctx.readOnly) return;
-    const entry = ctx.order.find((item) => item.item.id === id);
+    const entry = bot ? { kind: "bot", item: bot } : ctx.order.find((item) => item.item.id === id);
     if (!entry) return;
     const payload = { kind: "entry", id, pinned: entry.item.pinned === true, sectionId: ownerSectionOf(entry, ctx.sectionSet) };
     dragItemRef.current = payload;
     setDragItem(payload);
-    event.dataTransfer?.setData?.("text/plain", id);
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+    const isBot = entry.kind === "bot";
+    event.dataTransfer?.setData?.("text/plain", isBot ? `@${entry.item.name} ` : id);
+    if (isBot) event.dataTransfer?.setData?.(AGENT_MENTION_MIME, JSON.stringify({ id, name: entry.item.name }));
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = "copyMove";
   }, []);
   const onDragOverRow = (0, import_react60.useCallback)((event, targetId) => {
     const active = dragItemRef.current;
@@ -71621,20 +71632,6 @@ function TeamSidebar(props) {
       })
     );
   };
-  const herdrEntry = herdrEntryView({
-    wide: wideContent,
-    open: herdrShownOpen,
-    busy: herdrSync.busy,
-    status: herdrSync.text === "" ? null : herdrSync,
-    entries: herdrEntries,
-    rowProps,
-    markedUnread,
-    readOnly: Boolean(roster.readOnly),
-    onToggle: () => setHerdrOpen(!herdrShownOpen),
-    onSync: runHerdrSync,
-    closed: herdrClosed,
-    setClosed: setHerdrClosed
-  });
   const typeToSearch = (event) => {
     if (event.defaultPrevented || event.key.length !== 1 || event.key === " " || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return;
     if (event.target instanceof Element && event.target.closest("input,textarea,[contenteditable]")) return;
@@ -71690,7 +71687,7 @@ function TeamSidebar(props) {
   const entryDragId = dragItem?.kind === "entry" ? dragItem.id : null;
   const rowDropTarget = dropTarget?.kind === "row-line" ? dropTarget : null;
   const rowDrag = (0, import_react60.useMemo)(() => wideContent && !roster.readOnly ? {
-    canDrag: (entry) => hasSections || entry.item.pinned === true && ungroupedPinnedCount >= 2,
+    canDrag: (entry) => entry.kind === "bot" || hasSections || entry.item.pinned === true && ungroupedPinnedCount > 1,
     dragId: entryDragId,
     dropRow: rowDropTarget,
     onDragStart,
@@ -71698,6 +71695,21 @@ function TeamSidebar(props) {
     onDropRow,
     onKeyDownRow
   } : null, [wideContent, roster.readOnly, hasSections, ungroupedPinnedCount, entryDragId, rowDropTarget, onDragStart, onDragOverRow, onDropRow, onKeyDownRow]);
+  const herdrEntry = herdrEntryView({
+    wide: wideContent,
+    open: herdrShownOpen,
+    busy: herdrSync.busy,
+    status: herdrSync.text === "" ? null : herdrSync,
+    entries: herdrEntries,
+    rowProps,
+    markedUnread,
+    rowDrag,
+    readOnly: Boolean(roster.readOnly),
+    onToggle: () => setHerdrOpen(!herdrShownOpen),
+    onSync: runHerdrSync,
+    closed: herdrClosed,
+    setClosed: setHerdrClosed
+  });
   const canDragSection = wideContent && !roster.readOnly && sections.length > 1;
   const content = (0, import_react60.createElement)(
     "div",
@@ -71724,7 +71736,7 @@ function TeamSidebar(props) {
         }
       },
       props.renderPluginRows?.(wideContent),
-      wideContent ? main ? (0, import_react60.createElement)(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? (0, import_react60.createElement)(BootFailed, { actions }) : (0, import_react60.createElement)("div", { className: "bt-hint" }, t("Setting up your Main Bot…")) : null,
+      wideContent ? main ? renderSidebarEntry({ kind: "bot", item: main }, rowProps, markedUnread, rowDrag) : roster.ready ? null : bootFailed ? (0, import_react60.createElement)(BootFailed, { actions }) : (0, import_react60.createElement)("div", { className: "bt-hint" }, t("Setting up your Main Bot…")) : null,
       herdrEntry,
       sections.length > 0 && wideContent ? (0, import_react60.createElement)("div", {
         className: "bt-sec-ungrouped",
@@ -72327,6 +72339,8 @@ var SIDEBAR_CSS = `
 .bt-sec-ungrouped[data-drop=true]{background:color-mix(in srgb,var(--bt-accent) 9%,transparent);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bt-accent) 65%,transparent)}
 .bt-row,.bt-sec{position:relative}
 .bt-row[data-dragging=true],.bt-sec[data-dragging=true]{opacity:.42}
+.bt-row[draggable=true],.bt-tile[draggable=true]{cursor:grab}
+.bt-row[draggable=true]:active,.bt-tile[draggable=true]:active{cursor:grabbing}
 .bt-row[data-drop-pos]::after,.bt-sec[data-drop-pos]::after{content:'';position:absolute;left:8px;right:8px;height:2px;border-radius:999px;background:var(--bt-accent);pointer-events:none;z-index:4}
 .bt-row[data-drop-pos=before]::after{top:-2px}
 .bt-row[data-drop-pos=after]::after{bottom:-2px}

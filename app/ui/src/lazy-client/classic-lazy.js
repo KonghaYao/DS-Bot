@@ -198,18 +198,10 @@ export function resolveSubagentCatalog(log) {
   return [...byId.values()]
 }
 
-export function ClassicSidebar(props) {
-  return h(Suspense, { fallback: null }, h(LazyClassicSidebar, props))
-}
-export function ClassicHeader(props) {
-  return h(Suspense, { fallback: null }, h(LazyClassicHeader, props))
-}
-export function AgentEmptyHero(props) {
-  return h(Suspense, { fallback: null }, h(LazyAgentEmptyHero, props))
-}
-export function ClassicControls(props) {
-  return h(Suspense, { fallback: null }, h(LazyClassicControls, props))
-}
+export const ClassicSidebar = props => h(Suspense, { fallback: null }, h(LazyClassicSidebar, props))
+export const ClassicHeader = props => h(Suspense, { fallback: null }, h(LazyClassicHeader, props))
+export const AgentEmptyHero = props => h(Suspense, { fallback: null }, h(LazyAgentEmptyHero, props))
+export const ClassicControls = props => h(Suspense, { fallback: null }, h(LazyClassicControls, props))
 export function ContextMeter(props) {
   const windowTokens = props?.pressure?.contextWindow
   if (!Number.isFinite(windowTokens) || windowTokens <= 0) return null
@@ -225,9 +217,7 @@ export function ContextMeter(props) {
   }
   return h(Suspense, { fallback: null }, h(LazyContextMeter, props))
 }
-export function ComputerToolView(props) {
-  return h(Suspense, { fallback: null }, h(LazyComputerToolView, props))
-}
+export const ComputerToolView = props => h(Suspense, { fallback: null }, h(LazyComputerToolView, props))
 export function ClassicGoalIslandPod(props) {
   if (!props?.goal || props.goal.phase === 'complete') return null
   return h(Suspense, { fallback: null }, h(LazyClassicGoalIslandPod, props))
@@ -276,22 +266,16 @@ export function useClassicTab() {
     }),
   }
 }
-export function ClassicSessionBar(props) {
-  return h(Suspense, { fallback: null }, h(LazyClassicSessionBar, props))
-}
+export const ClassicSessionBar = props => h(Suspense, { fallback: null }, h(LazyClassicSessionBar, props))
 export function ClassicPromptTrace(props) {
   const everOpenedRef = useRef(false)
   if (props?.active) everOpenedRef.current = true
   if (!everOpenedRef.current) return null
   return h(Suspense, { fallback: null }, h(LazyClassicPromptTrace, props))
 }
-export function ClassicStatsFooter(props) {
-  return h(Suspense, { fallback: null }, h(LazyClassicStatsFooter, props))
-}
+export const ClassicStatsFooter = props => h(Suspense, { fallback: null }, h(LazyClassicStatsFooter, props))
 export function SubagentLineageBar(props) {
   if (!Array.isArray(props?.stack) || props.stack.length === 0) return null
   return h(Suspense, { fallback: null }, h(LazySubagentLineageBar, props))
 }
-export function SubagentReadOnlyBar(props) {
-  return h(Suspense, { fallback: null }, h(LazySubagentReadOnlyBar, props))
-}
+export const SubagentReadOnlyBar = props => h(Suspense, { fallback: null }, h(LazySubagentReadOnlyBar, props))

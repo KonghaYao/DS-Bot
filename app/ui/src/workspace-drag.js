@@ -10,40 +10,29 @@ function clearActiveDrag() {
   activeDrag = null
 }
 
-function clearOnIdlePointer(event) {
-  if (event && event.buttons === 0) activeDrag = null
-}
-
 function ensureCleanupListeners() {
   if (listenersInstalled || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return
   listenersInstalled = true
   window.addEventListener('dragend', clearActiveDrag, true)
   window.addEventListener('pointerup', clearActiveDrag, true)
   window.addEventListener('blur', clearActiveDrag, true)
-  window.addEventListener('mousemove', clearOnIdlePointer, true)
+  window.addEventListener('mousemove', event => { if (event && event.buttons === 0) activeDrag = null }, true)
 }
 
 export function setActiveWorkspaceDrag(entry) {
-  if (!entry || typeof entry.path !== 'string' || entry.path === '') {
-    activeDrag = null
-    return
-  }
-  ensureCleanupListeners()
-  activeDrag = {
+  activeDrag = entry && typeof entry.path === 'string' && entry.path !== '' ? {
     sessionId: typeof entry.sessionId === 'string' ? entry.sessionId : '',
     path: entry.path,
     root: typeof entry.root === 'string' ? entry.root : '',
     kind: entry.kind === 'dir' ? 'dir' : 'file',
     startedAt: Date.now(),
-  }
+  } : null
+  if (activeDrag) ensureCleanupListeners()
 }
 
 export function peekActiveWorkspaceDrag() {
   if (!activeDrag) return null
-  if (Date.now() - activeDrag.startedAt > DRAG_TTL_MS) {
-    activeDrag = null
-    return null
-  }
+  if (Date.now() - activeDrag.startedAt > DRAG_TTL_MS) activeDrag = null
   return activeDrag
 }
 
@@ -61,10 +50,8 @@ export function matchesWorkspaceDragDrop(drag, droppedFiles = [], skippedDirs = 
   const list = Array.isArray(droppedFiles) ? droppedFiles : []
   const base = drag.path.replace(/[\\/]+$/, '').split(/[\\/]/).at(-1) || ''
   if (!base) return false
-  if (drag.kind === 'dir') {
-    if (list.length === 0 && skippedDirs === 1) return true
-    return list.length === 1 && skippedDirs === 0 && String(list[0]?.name ?? '').toLowerCase() === base.toLowerCase()
-  }
-  if (skippedDirs > 0 || list.length !== 1) return false
-  return String(list[0]?.name ?? '').toLowerCase() === base.toLowerCase()
+  const same = String(list[0]?.name ?? '').toLowerCase() === base.toLowerCase()
+  return drag.kind === 'dir'
+    ? (list.length === 0 && skippedDirs === 1) || (list.length === 1 && skippedDirs === 0 && same)
+    : skippedDirs === 0 && list.length === 1 && same
 }

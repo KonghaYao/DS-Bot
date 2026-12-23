@@ -493,3 +493,49 @@ test('the rail shows machine groups and lets each group fold', () => {
   assert.equal(walk(view.tree, node => node.props?.['data-bot-id'] === 'local-a').length, 1)
   assert.equal(walk(body, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync')).length, 1)
 })
+
+test('Herdr, grouped, and ungrouped Bot rows drag with the agent mention MIME payload', () => {
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    { id: 'writer', name: 'Writer', createdAt: 2, model: 'ds/flash', sectionId: 'sec-1' },
+    herd('peri', { sectionId: 'sec-1' }),
+    herd('kk-bot', { createdAt: 3, model: 'local-herdr-kk-t2d/default', herdr: { agent: 'peri', address: 'kk/t2d', route: 'local-herdr-kk-t2d', cwd: '/w', where: '' } }),
+  ]
+  const view = sidebar({ bots, sections: [{ id: 'sec-1', name: 'Review' }], rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
+  openWideHerdr(view)
+  const dragEvent = () => {
+    const data = {}
+    return {
+      data,
+      dataTransfer: { setData(k, v) { data[k] = v }, effectAllowed: '', dropEffect: '' },
+      currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 40 }) },
+      preventDefault() {},
+      stopPropagation() {},
+    }
+  }
+  const row = id => walk(view.tree, node => node.props?.['data-bot-id'] === id && node.props?.onDragStart)[0]
+  const [herdr] = walk(view.tree, node => hasClass(node, 'bt-herdr'))
+  for (const id of ['peri', 'kk-bot']) {
+    const node = walk(herdr, n => n.props?.['data-bot-id'] === id && n.props?.onDragStart)[0]
+    assert.ok(node, `${id} row is draggable inside Herdr`)
+    assert.equal(node.props.draggable, true)
+    const event = dragEvent()
+    node.props.onDragStart(event)
+    assert.equal(event.dataTransfer.effectAllowed, 'copyMove')
+    assert.equal(event.data['text/plain'], `@${id} `)
+    assert.deepEqual(JSON.parse(event.data['application/x-dsb-agent-mention']), { id, name: id })
+  }
+  const tile = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-tile'))[0]
+  assert.ok(tile)
+  assert.equal(tile.props.draggable, true)
+  const tileEvent = dragEvent()
+  tile.props.onDragStart(tileEvent)
+  assert.equal(tileEvent.data['text/plain'], '@Chief ')
+  assert.deepEqual(JSON.parse(tileEvent.data['application/x-dsb-agent-mention']), { id: 'chief', name: 'Chief' })
+  const writer = row('writer')
+  assert.ok(writer, 'section Bot row is draggable')
+  assert.equal(writer.props.draggable, true)
+  const writerEvent = dragEvent()
+  writer.props.onDragStart(writerEvent)
+  assert.deepEqual(JSON.parse(writerEvent.data['application/x-dsb-agent-mention']), { id: 'writer', name: 'Writer' })
+})
