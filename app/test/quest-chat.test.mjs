@@ -74,13 +74,13 @@ test('QuestTranscript shows working, error and archive states from analysis', ()
   assert.match(working, /disabled="" title="Finish this quest before archiving it"/)
 })
 
-test('QuestTranscript renders earlier history and the empty state', () => {
+test('QuestTranscript omits earlier history and shows the empty state', () => {
   const history = mountQuest([
     { kind: 'user', key: 'h1', text: 'Old prompt' },
     { kind: 'assistant', key: 'h2', texts: ['Old answer'], reasoning: '', activity: [], images: [] },
   ])
-  assert.match(history, /Earlier history/)
-  assert.match(history, /data-test-row="h1"/)
+  assert.doesNotMatch(history, /Earlier history/)
+  assert.doesNotMatch(history, /data-test-row="h1"/)
   assert.match(history, /No quests yet/)
 
   const empty = mountQuest([])

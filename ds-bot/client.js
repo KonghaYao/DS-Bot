@@ -114774,8 +114774,6 @@ function createQuestPlugin() {
     "view.unarchiveQuestTitle": "取消归档并恢复此 Quest",
     "view.unmarked": "未标记消息（{count}）",
     "view.unmarkedHint": "这里只列出没有 Quest 标记的可见回复。模型漏写标记的回复会出现在这里；thinking/reasoning、带工具调用的过程文字、system/runtime 上下文，以及用户回复完成后由系统上下文触发的未标记输出不计入。引用其中匹配的内容仍可继续对应的 Quest。",
-    "view.earlierHistory": "更早的历史（{count}）",
-    "view.earlierHistoryHint": "这些消息在 Quest 模式开启前产生，保留在会话历史中，但不属于任何 Quest。",
     "view.modeChangeError": "Quest 模式切换失败。",
     "view.offRunning": "当前 turn 结束后会进入 Quest 模式。",
     "view.tokenLimit": "已达到输出 token 上限。",
@@ -114832,8 +114830,6 @@ function createQuestPlugin() {
     "view.unarchiveQuestTitle": "Unarchive and restore this quest",
     "view.unmarked": "Unmarked messages ({count})",
     "view.unmarkedHint": "Only visible replies without a quest tag appear here. Replies where the model forgot the tag land here; thinking/reasoning, process text in tool-call steps, system/runtime context, and untagged output triggered by system context after the human reply is complete are not counted. Quoting a matching message can still continue its quest.",
-    "view.earlierHistory": "Earlier history ({count})",
-    "view.earlierHistoryHint": "Messages from before Quest mode was enabled. They stay in the Session history but are not part of any quest.",
     "view.modeChangeError": "Quest mode change failed.",
     "view.offRunning": "Quest mode will turn on after the current turn finishes.",
     "view.tokenLimit": "Output token limit reached.",
@@ -117136,7 +117132,6 @@ function createQuestPlugin() {
       );
     }
     const showUnmarked = analysis.unmarked.length > 0;
-    const showHistory = analysis.history.length > 0;
     const activeQuests = analysis.quests.filter((quest) => !archivedQuests.has(quest.id));
     const archivedList = analysis.quests.filter((quest) => archivedQuests.has(quest.id)).reverse();
     const empty = activeQuests.length === 0 && archivedList.length === 0 && analysis.notices.length === 0 && !showUnmarked;
@@ -117240,14 +117235,6 @@ function createQuestPlugin() {
           label: qt("view.unmarked", { count: analysis.unmarked.length }),
           hint: qt("view.unmarkedHint"),
           defaultOpen: activeQuests.length === 0
-        }) : null,
-        showHistory ? h129(CollapsedEntrySection, {
-          key: "history",
-          entries: analysis.history,
-          qt,
-          label: qt("view.earlierHistory", { count: analysis.history.length }),
-          hint: qt("view.earlierHistoryHint"),
-          defaultOpen: false
         }) : null,
         archivedList.length > 0 ? h129(ArchivedSection, {
           quests: archivedList,

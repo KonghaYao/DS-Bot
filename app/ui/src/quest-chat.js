@@ -148,7 +148,6 @@ export function QuestTranscript({
     [analysis, rows],
   )
   const quests = Array.isArray(resolvedAnalysis?.quests) ? resolvedAnalysis.quests : []
-  const historyRows = Array.isArray(resolvedAnalysis?.history) ? resolvedAnalysis.history : []
   const [archived, setArchived] = useState(() => new Set(readArchivedQuests(sessionId)))
   const activeQuests = quests.filter(quest => !archived.has(quest.id))
   const archivedQuests = quests.filter(quest => archived.has(quest.id)).reverse()
@@ -161,7 +160,6 @@ export function QuestTranscript({
     if (latestId !== null) next.delete(latestId)
     return next
   })
-  const [historyOpen, setHistoryOpen] = useState(null)
   const [enteringId, setEnteringId] = useState(null)
   const initializedRef = useRef(false)
   const latestRef = useRef(latestId)
@@ -251,7 +249,6 @@ export function QuestTranscript({
     if (typeof hostId === 'string' && hostId !== '') void reportQuestQuote(sessionId, quest.quote.text, hostId)
   }
 
-  const historyIsOpen = historyOpen ?? (activeQuests.length === 0 && historyRows.length > 0)
   const showEmpty = activeQuests.length === 0 && archivedQuests.length === 0
 
   return h('div', { className: 'dsq-view', 'data-quest-view': '' },
@@ -273,22 +270,6 @@ export function QuestTranscript({
         ? h('div', { className: 'dsq-empty' },
           h('div', { className: 'dsq-empty-title' }, h(QuestMark, { size: 14 }), t('No quests yet')),
           h('div', { className: 'dsq-empty-hint' }, t('Send a message without a quote to start a new quest.')))
-        : null,
-      historyRows.length > 0
-        ? h('section', { className: 'dsq-history', 'data-open': historyIsOpen ? 'true' : 'false' },
-          h('div', { className: 'dsq-head dsq-history-head' },
-            h('button', {
-              type: 'button',
-              className: 'dsq-toggle',
-              'aria-expanded': historyIsOpen,
-              onClick: () => setHistoryOpen(!historyIsOpen),
-            },
-            h('span', { className: 'dsq-chevron', 'aria-hidden': 'true' }),
-            h('span', { className: 'dsq-heading' },
-              h('span', { className: 'dsq-title' }, t('Earlier history')),
-              h('span', { className: 'dsq-meta' }, t('Messages before Quest mode'))),
-            h('span', { className: 'dsq-count' }, String(historyRows.length)))),
-          historyIsOpen ? h('div', { className: 'dsq-body dsq-history-body' }, renderRows(historyRows)) : null)
         : null,
       archivedQuests.length > 0
         ? h('details', { className: 'dsq-archived' },
