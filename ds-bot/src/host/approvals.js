@@ -279,8 +279,28 @@ export function install(rt) {
 
   // Async-local evidence belongs to one request, even when a script makes several
   // concurrent requests with the same outer call id. The host API stays unchanged.
-  const requestActionApproval = (request, evidence) => actionScope.run(evidence,
-    () => ctx.get('approval').request(request))
+  // Under DSH's 'never' policy the approval service rejects before any
+  // `approval/request` listener runs, which would silently bypass DS Bot's own
+  // explicit consent gates; those requests go straight to DS Bot's card instead.
+  const approvalPolicyOf = (approval, agent) => {
+    try {
+      const override = typeof approval?.overrideOf === 'function' ? approval.overrideOf(agent?.session) : undefined
+      return override ?? approval?.config?.policy ?? 'ask'
+    } catch {
+      return 'ask'
+    }
+  }
+  const requestActionApproval = (request, evidence, options = {}) => actionScope.run(evidence, async () => {
+    const approval = ctx.get('approval')
+    if (approval === undefined) return 'unavailable'
+    if (options?.direct === true || approvalPolicyOf(approval, request?.agent) === 'never') {
+      let owner = ownerNow(request?.agent)
+      if (owner === followParent) owner = await ownerOf(request?.agent)
+      if (!owner) return 'unavailable'
+      return await handleRequest(request, () => Promise.resolve('unavailable'), owner, evidence, { direct: true })
+    }
+    return await approval.request(request)
+  })
 
   const ownerAt = (sessionId, id, seen) => {
     const group = rt.groupOwners.get(id)
@@ -360,7 +380,8 @@ export function install(rt) {
     return handleRequest(request, next, owner, explicit)
   }, { prepend: true })
 
-  function handleRequest(request, next, owner, explicit) {
+  function handleRequest(request, next, owner, explicit, options = {}) {
+    const direct = options.direct === true
     if (!owner) return next()
     if (request.signal?.aborted) return 'cancelled'
     const captured = executions.get(keyOf(request.agent, request.callId))
@@ -465,7 +486,10 @@ export function install(rt) {
           ? owner.ownerSessionId
           : rt.roomOf(owner.roomId)?.sessions?.[owner.botId] ?? owner.ownerSessionId
         rt.yieldRoomTurn?.(yieldSession)
-        if (owner.roomId !== undefined || owner.taskId !== undefined) return
+        // Direct requests have no DSH waterfall to ask (policy 'never' or an
+        // explicit host gate): the DS Bot card is the only answerer and its
+        // original abort signal still cancels the pending entry.
+        if (direct || owner.roomId !== undefined || owner.taskId !== undefined) return
         request.signal = linked.signal
         Promise.resolve().then(next).then(outcome => {
           if (outcome !== 'unavailable' || owner.ownerSessionId !== owner.sessionId) complete(outcome)

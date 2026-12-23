@@ -241,14 +241,14 @@ export function installPluginManagerBridge(rt, api) {
         ...(details.approvedBuilds?.length ? { approvedBuilds: details.approvedBuilds } : {}),
         ...(details.runtimeVersion ? { runtimeVersion: details.runtimeVersion } : {}),
         ...(typeof details.enabled === 'boolean' ? { enabled: details.enabled } : {}),
-      })
+      }, { direct: true })
     } catch (error) {
       const detail = typeof error?.message === 'string' && error.message.trim() ? ` (${error.message.trim()})` : ''
       throw new Error(`Could not request user approval${detail}, so nothing changed. The user can make this change in Settings → Plugins.`)
     }
     if (outcome === 'allowed-once') return
     if (outcome === 'rejected') {
-      throw new Error('This plugin change was not approved (either rejected or approval prompts are disabled in this session), so nothing changed. The user can make this change in Settings → Plugins.')
+      throw new Error('This plugin change was not approved, so nothing changed. The user can make this change in Settings → Plugins.')
     }
     if (outcome === 'cancelled') {
       throw new Error('The approval was cancelled, so nothing changed.')

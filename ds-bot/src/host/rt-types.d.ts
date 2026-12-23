@@ -828,7 +828,7 @@ export interface HostRuntime {
   isMain: any
   /** @owner src/host/builtin-packs.js */
   isMainForTurn: any
-  /** @owner src/host/parts.js */
+  /** @owner src/host/inbox-move.js */
   isMovingInboxMessage: any
   /** @owner src/host/dsh-adapter.js */
   isPendingAttachWork: any
@@ -1834,6 +1834,8 @@ export interface HostRuntime {
   wasReplyDelivered: any
   /** @owner src/host/local-agents/index.js */
   withLocalAgentWorkspaceModels: any
+  /** @owner src/host/inbox-move.js */
+  withMovingInboxMessage: any
   /** @owner src/host/groups.js */
   withoutLocalRoomRetryEchoes: any
   /** @owner src/host/groups.js */

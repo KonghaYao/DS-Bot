@@ -19,7 +19,7 @@ const waitFor = async (predicate, timeoutMs = 1000) => {
   return predicate()
 }
 
-function setup(t, { privateBot = false, existingExtraDirs = [], readOnly = false, privateClashFn = null, withRoom = false } = {}) {
+function setup(t, { privateBot = false, existingExtraDirs = [], readOnly = false, privateClashFn = null, withRoom = false, policy = 'ask', policyOverride, bareApproval = false } = {}) {
   const root = realpathSync.native(mkdtempSync(join(tmpdir(), 'ds-bot-always-')))
   const home = join(root, 'home')
   const dshHome = join(root, 'dsh-home')
@@ -74,7 +74,17 @@ function setup(t, { privateBot = false, existingExtraDirs = [], readOnly = false
     }
     return Promise.resolve(next())
   }
-  services.approval = { request: req => runChain('approval/request', req) }
+  const approvalRequestCalls = []
+  services.approval = {
+    ...(bareApproval ? {} : {
+      overrideOf: () => policyOverride,
+      config: { policy },
+    }),
+    request: req => {
+      approvalRequestCalls.push(req)
+      return runChain('approval/request', req)
+    },
+  }
 
   const ctx = {
     logger: { warn() {}, info() {} },
@@ -161,6 +171,7 @@ function setup(t, { privateBot = false, existingExtraDirs = [], readOnly = false
   return {
     root, home, ws, extraDir, rt, bots, rooms, clashCalls,
     get saved() { return saved },
+    get approvalRequestCalls() { return approvalRequestCalls },
     requestApproval: req => runChain('approval/request', req),
     firePreExecute: exec => runChain('tools/pre-execute', exec),
     callApi,
@@ -808,4 +819,114 @@ test('failed grant save rollback never overwrites newer Settings extraDirs, and 
   assert.equal(approvalEvents.some(e => e.kind === 'updated' && e.status === 'manual'), true, 'manual transition must be published to listeners (including Inbox)')
   revEnv.rt.answerApproval(afterFail.id, 'reject')
   assert.equal(await revPromise, 'rejected')
+})
+
+test('policy never: requestActionApproval opens a direct DS Bot card and never calls DSH approval.request', async (t) => {
+  const env = setup(t, { policyOverride: 'never', policy: 'ask' })
+  const agent = { id: 'b1', session: { id: 'b1', header: { id: 'b1', cwd: env.ws } } }
+  const events = []
+  const off = env.rt.onApproval((kind, data) => events.push({ kind, data }))
+  t.after(() => off())
+  const promise = env.rt.requestActionApproval({
+    agent,
+    toolName: 'browser_click',
+    callId: 'c-never-allow',
+    reason: 'Let Helper download a file on github.com: "Release asset"?',
+    displayReason: { en: 'Allow?', zh: '允许吗？' },
+  }, { kind: 'browser', action: { kind: 'download', host: 'github.com', label: 'Release asset' } })
+
+  const open = await waitFor(() => env.rt.approvalsView()[0])
+  assert.ok(open, 'the DS Bot card opened under policy never')
+  assert.equal(open.tool, 'browser_click')
+  assert.equal(open.botId, 'b1')
+  assert.equal(open.callId, 'c-never-allow')
+  assert.equal(open.answerable, true)
+  assert.equal(open.alwaysAllow, undefined)
+  assert.equal(open.displayReason.zh, '允许吗？')
+  assert.equal(env.approvalRequestCalls.length, 0, 'DSH approval.request was bypassed')
+  assert.equal(events.some(event => event.kind === 'open' && event.data.id === open.id), true)
+
+  const res = await env.callApi('approval-answer', { id: open.id, choice: 'allow' })
+  assert.equal(res.ok, true)
+  assert.equal(await promise, 'allowed-once')
+  assert.equal(env.rt.approvalsView().length, 0)
+  assert.equal(events.some(event => event.kind === 'settled' && event.data.outcome === 'allowed-once'), true)
+  assert.equal(env.approvalRequestCalls.length, 0)
+})
+
+test('policy never via config: reject, cancel, and abort fail closed without calling DSH approval', async (t) => {
+  const env = setup(t, { policy: 'never' })
+  const agent = { id: 'b1', session: { id: 'b1', header: { id: 'b1', cwd: env.ws } } }
+  const req = (id) => ({
+    agent,
+    toolName: 'browser_click',
+    callId: id,
+    reason: 'Let Helper act?',
+    displayReason: { en: 'Allow?', zh: '允许吗？' },
+  })
+  const evidence = { kind: 'browser', action: { kind: 'download', host: 'github.com', label: 'asset' } }
+
+  // Reject.
+  const rejected = env.rt.requestActionApproval(req('c-reject'), evidence)
+  const rejectedCard = await waitFor(() => env.rt.approvalsView()[0])
+  env.rt.answerApproval(rejectedCard.id, 'reject')
+  assert.equal(await rejected, 'rejected')
+  assert.equal(env.rt.approvalsView().length, 0)
+
+  // Host cancel.
+  const cancelled = env.rt.requestActionApproval(req('c-cancel'), evidence)
+  const cancelCard = await waitFor(() => env.rt.approvalsView()[0])
+  assert.equal(env.rt.cancelApprovals('b1'), true)
+  assert.equal(await cancelled, 'cancelled')
+  assert.equal(env.rt.approvalsView().length, 0)
+  assert.throws(() => env.rt.answerApproval(cancelCard.id, 'allow'), { code: 'bot/stale' })
+
+  // Original request signal abort.
+  const controller = new AbortController()
+  const aborted = env.rt.requestActionApproval({ ...req('c-abort'), signal: controller.signal }, evidence)
+  const abortCard = await waitFor(() => env.rt.approvalsView()[0])
+  controller.abort()
+  assert.equal(await aborted, 'cancelled')
+  assert.equal(env.rt.approvalsView().length, 0)
+  assert.throws(() => env.rt.answerApproval(abortCard.id, 'allow'), { code: 'bot/stale' })
+  assert.equal(env.approvalRequestCalls.length, 0, 'no path asked DSH, so never auto-allowed or auto-rejected')
+})
+
+test('policy never: a subagent child request still waits for the user card instead of returning unavailable', async (t) => {
+  const env = setup(t, { policyOverride: 'never' })
+  const parent = { id: 'b1', session: { id: 'b1', header: { id: 'b1', cwd: env.ws } } }
+  const child = { id: 'child-1', session: { id: 'child-1', header: { id: 'child-1', cwd: env.ws, parentSession: 'b1', origin: 'subagent' } } }
+  env.rt.resolveAgent = async id => (id === 'b1' ? parent : id === 'child-1' ? child : undefined)
+  const promise = env.rt.requestActionApproval({
+    agent: child,
+    toolName: 'browser_click',
+    callId: 'c-child',
+    reason: 'Let the helper act?',
+    displayReason: { en: 'Allow?', zh: '允许吗？' },
+  }, { kind: 'browser', action: { kind: 'download', host: 'github.com', label: 'asset' } })
+
+  const open = await waitFor(() => env.rt.approvalsView()[0])
+  assert.ok(open, 'the direct card waits for the user even for a subagent child')
+  assert.equal(open.sessionId, 'child-1')
+  assert.equal(open.ownerSessionId, 'b1')
+  assert.equal(open.answerable, true)
+  assert.equal(env.approvalRequestCalls.length, 0)
+  env.rt.answerApproval(open.id, 'allow')
+  assert.equal(await promise, 'allowed-once')
+})
+
+test('a fake approval without overrideOf/config falls back to the ask path through approval.request', async (t) => {
+  const env = setup(t, { bareApproval: true })
+  const agent = { id: 'b1', session: { id: 'b1', header: { id: 'b1', cwd: env.ws } } }
+  const promise = env.rt.requestActionApproval({
+    agent,
+    toolName: 'browser_click',
+    callId: 'c-bare',
+    reason: 'Let Helper act?',
+    displayReason: { en: 'Allow?', zh: '允许吗？' },
+  }, { kind: 'browser', action: { kind: 'download', host: 'github.com', label: 'asset' } })
+  assert.equal(env.approvalRequestCalls.length, 1, 'the legacy fake falls back to approval.request')
+  const open = await waitFor(() => env.rt.approvalsView()[0])
+  env.rt.answerApproval(open.id, 'allow')
+  assert.equal(await promise, 'allowed-once')
 })

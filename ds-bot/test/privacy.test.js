@@ -1000,6 +1000,35 @@ test('what a private Bot sends to the others waits for the user', async (t) => {
   assert.match(approval.requests[2].reason, /--private/)
 })
 
+test('a private Bot send gate opens a DS Bot card under approval policy never', async (t) => {
+  let requestCalls = 0
+  const approval = {
+    overrideOf: () => 'never',
+    config: { policy: 'ask' },
+    async request() {
+      requestCalls += 1
+      throw new Error('DSH approval.request must not be called under never')
+    },
+  }
+  const { rt, run, stop } = await start({ services: { approval } })
+  t.after(stop)
+  const pending = run('message_bot', { to: 'Writer', message: 'My secret plan' }, P)
+  let open = []
+  for (let i = 0; i < 200 && open.length === 0; i += 1) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+    open = rt.approvalsView()
+  }
+  assert.equal(open.length, 1, 'the privacy gate opens a DS Bot card under policy never')
+  assert.equal(open[0].tool, 'message_bot')
+  assert.equal(rt.isPrivacyApproval(open[0].id), true)
+  assert.equal(open[0].answerable, true)
+  assert.match(open[0].reason, /My secret plan/)
+  rt.answerApproval(open[0].id, 'allow')
+  assert.deepEqual(await pending, { ran: true })
+  assert.equal(requestCalls, 0)
+  assert.equal(rt.approvalsView().length, 0)
+})
+
 test('a message of a private Bot that the user does not allow is not sent', async (t) => {
   for (const outcome of ['rejected', 'cancelled']) {
     const { run, stop } = await start({ services: { approval: fakeApproval(outcome) } })

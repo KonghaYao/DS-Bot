@@ -7,6 +7,16 @@ import { createRuntime } from '../index.js'
 import { reviewApproval } from '../src/host/approval-review.js'
 import { fakeContext } from './fake-ctx.js'
 
+const waitFor = async (predicate, timeoutMs = 3000) => {
+  const deadline = Date.now() + timeoutMs
+  for (;;) {
+    const value = predicate()
+    if (value) return value
+    if (Date.now() >= deadline) return value
+    await new Promise(resolve => setTimeout(resolve, 10))
+  }
+}
+
 function fakeCatalogFetch(entries = [], killEntries = []) {
   const payload = {
     schemaVersion: 1,
@@ -126,6 +136,12 @@ function startEnv({
   pmOverrides = {},
   withoutPm = false,
   approvalOutcome = 'allowed-once',
+  approvalPolicy = 'ask',
+  approvalOverride,
+  approvalConfig,
+  bareApproval = false,
+  realApproval = false,
+  approvalRequestError,
   withoutApproval = false,
   readOnly,
   runtimeVersion,
@@ -145,12 +161,19 @@ function startEnv({
 
   const pm = withoutPm ? null : makeFakePluginManager(bundles, pmOverrides)
   const approvalRequests = []
+  let approvalRequestCalls = 0
   const approvalService = withoutApproval ? undefined : {
     async request(req) {
+      approvalRequestCalls += 1
       approvalRequests.push(req)
+      if (approvalRequestError !== undefined) throw approvalRequestError instanceof Error ? approvalRequestError : new Error(String(approvalRequestError))
       if (typeof approvalOutcome === 'function') return approvalOutcome(req)
       return approvalOutcome
     },
+    ...(bareApproval ? {} : {
+      overrideOf: typeof approvalOverride === 'function' ? approvalOverride : () => approvalOverride,
+      config: Object.assign({ policy: approvalPolicy }, approvalConfig),
+    }),
   }
   const services = {
     ...(pm ? { pluginManager: pm } : {}),
@@ -173,7 +196,7 @@ function startEnv({
   if (readOnly) rt.readOnly = () => readOnly
 
   const recordedEvidence = []
-  if (!withoutApproval) {
+  if (!withoutApproval && !realApproval) {
     rt.requestActionApproval = async (req, evidence) => {
       recordedEvidence.push(evidence)
       return approvalService.request(req)
@@ -212,6 +235,7 @@ function startEnv({
     getNextCalls: () => nextCalls,
     approvalRequests,
     recordedEvidence,
+    getApprovalRequestCalls: () => approvalRequestCalls,
     stop,
     home,
   }
@@ -709,4 +733,175 @@ test('set_bundle/remove_bundle propagate overridden, skip no-op prompts, and set
   const unkRes = await env.invokePluginManager({ action: 'set_plugin', target: 'entry-unknown', enabled: true })
   assert.equal(unkRes.parsed.application, 'failed')
   assert.match(unkRes.parsed.error.diagnostic, /owning bundle/)
+})
+
+test('approval policy never: plugin_manager install_bundle waits on a real DS Bot card and runs once after allow', async (t) => {
+  const env = startEnv({
+    bundles: [],
+    catalog: [{
+      id: 'dsh:acme-plugin',
+      name: 'Acme Plugin',
+      category: 'tools',
+      kind: 'dsh',
+      install: { spec: 'acme-plugin@1.0.0', packageName: 'acme-plugin' },
+    }],
+    realApproval: true,
+    approvalOverride: 'never',
+    approvalPolicy: 'ask',
+    approvalRequestError: new Error('DSH approval.request must not be called under never'),
+  })
+  t.after(env.stop)
+  await env.rt.load()
+  const events = []
+  const off = env.rt.onApproval?.((kind, data) => events.push({ kind, data }))
+  t.after(() => off?.())
+
+  const pending = env.invokePluginManager({ action: 'install_bundle', target: 'acme-plugin@1.0.0' })
+  const card = await waitFor(() => env.rt.approvalsView()[0])
+  assert.ok(card, 'the approval card opened')
+  assert.equal(card.tool, 'plugin_manager')
+  assert.equal(card.botId, 'agy1')
+  assert.equal(card.callId, 'pm-call-1')
+  assert.equal(card.sessionId, 'sess-agy1')
+  assert.equal(card.answerable, true)
+  assert.equal(card.alwaysAllow, undefined)
+  assert.ok(card.displayReason?.en && card.displayReason?.zh)
+  assert.match(card.displayReason.zh, /插件/)
+  assert.equal(env.getApprovalRequestCalls(), 0, 'DSH approval.request was never called')
+  assert.equal(env.pm.calls.length, 0, 'nothing ran before the user answered')
+  assert.equal(events.some(event => event.kind === 'open' && event.data.id === card.id), true)
+
+  env.rt.answerApproval(card.id, 'allow')
+  const res = await pending
+  assert.equal(res.parsed.changed, true)
+  assert.equal(res.parsed.application, 'applied')
+  assert.equal(env.pm.calls.filter(call => call.op === 'installBundle').length, 1)
+  assert.equal(env.rt.approvalsView().length, 0)
+  assert.equal(events.some(event => event.kind === 'settled' && event.data.outcome === 'allowed-once'), true)
+  assert.equal(env.getApprovalRequestCalls(), 0)
+})
+
+test('approval policy never (config only): reject, cancel, and abort fail closed without applying', async (t) => {
+  const env = startEnv({
+    bundles: [{ name: 'dsh-ego-browser', version: '0.5.1', enabled: true, removable: true }],
+    realApproval: true,
+    approvalPolicy: 'ask',
+    approvalOverride: () => undefined,
+    approvalConfig: { policy: 'never' },
+    approvalRequestError: new Error('DSH approval.request must not be called under never'),
+  })
+  t.after(env.stop)
+  await env.rt.load()
+
+  // Reject fails closed with the Settings → Plugins hint.
+  const rejected = env.invokePluginManager({ action: 'install_bundle', target: 'acme@1.0.0' })
+  const rejCard = await waitFor(() => env.rt.approvalsView()[0])
+  env.rt.answerApproval(rejCard.id, 'reject')
+  const rejRes = await rejected
+  assert.equal(rejRes.parsed.application, 'failed')
+  assert.match(rejRes.parsed.error.diagnostic, /Settings → Plugins/)
+  assert.equal(env.pm.calls.length, 0)
+  assert.equal(env.rt.approvalsView().length, 0)
+
+  // cancelApprovals fails closed and leaves no allow-once answer.
+  const cancelled = env.invokePluginManager({ action: 'remove_bundle', target: 'dsh-ego-browser' })
+  const cancelCard = await waitFor(() => env.rt.approvalsView()[0])
+  assert.equal(env.rt.cancelApprovals('sess-agy1'), true)
+  const cancelRes = await cancelled
+  assert.equal(cancelRes.parsed.application, 'failed')
+  assert.match(cancelRes.parsed.error.diagnostic, /cancelled/i)
+  assert.equal(env.pm.calls.length, 0)
+  assert.equal(env.rt.approvalsView().length, 0)
+  assert.throws(() => env.rt.answerApproval(cancelCard.id, 'allow'), { code: 'bot/stale' })
+
+  // Aborting the execution signal fails closed as cancelled.
+  const controller = new AbortController()
+  const aborted = env.invokePluginManager({ action: 'remove_bundle', target: 'dsh-ego-browser' }, { signal: controller.signal })
+  const abortCard = await waitFor(() => env.rt.approvalsView()[0])
+  controller.abort()
+  const abortRes = await aborted
+  assert.equal(abortRes.parsed.application, 'failed')
+  assert.match(abortRes.parsed.error.diagnostic, /cancelled/i)
+  assert.equal(env.pm.calls.length, 0)
+  assert.equal(env.rt.approvalsView().length, 0)
+  assert.equal(await env.rt.approvalById?.(abortCard.id), undefined)
+  assert.equal(env.getApprovalRequestCalls(), 0)
+})
+
+test('approval policy never: install, remove, and toggle bundle gates plus Always allow refusal', async (t) => {
+  const env = startEnv({
+    bundles: [
+      { name: 'remove-me', version: '1.0.0', enabled: true, removable: true },
+      { name: 'toggle-me', version: '1.0.0', enabled: true, removable: true },
+      { name: 'keep-me', version: '1.0.0', enabled: true, removable: true },
+    ],
+    realApproval: true,
+    approvalOverride: 'never',
+    approvalRequestError: new Error('DSH approval.request must not be called under never'),
+  })
+  t.after(env.stop)
+  await env.rt.load()
+
+  // remove_bundle allow.
+  const removing = env.invokePluginManager({ action: 'remove_bundle', target: 'remove-me' })
+  const removeCard = await waitFor(() => env.rt.approvalsView()[0])
+  assert.equal(removeCard.tool, 'plugin_manager')
+  env.rt.answerApproval(removeCard.id, 'allow')
+  const removed = await removing
+  assert.equal(removed.parsed.application, 'applied')
+  assert.equal(env.pm.calls.filter(call => call.op === 'removeBundle' && call.name === 'remove-me').length, 1)
+
+  // set_bundle allow.
+  const toggling = env.invokePluginManager({ action: 'set_bundle', target: 'toggle-me', enabled: false })
+  const toggleCard = await waitFor(() => env.rt.approvalsView()[0])
+  env.rt.answerApproval(toggleCard.id, 'allow')
+  const toggled = await toggling
+  assert.equal(toggled.parsed.application, 'applied')
+  assert.equal(env.pm.calls.filter(call => call.op === 'setBundleEnabled' && call.name === 'toggle-me').length, 1)
+
+  // set_bundle reject.
+  const rejected = env.invokePluginManager({ action: 'set_bundle', target: 'toggle-me', enabled: true })
+  const rejectCard = await waitFor(() => env.rt.approvalsView()[0])
+  env.rt.answerApproval(rejectCard.id, 'reject')
+  const rejectRes = await rejected
+  assert.equal(rejectRes.parsed.application, 'failed')
+  assert.match(rejectRes.parsed.error.diagnostic, /Settings → Plugins/)
+  assert.equal(env.pm.calls.filter(call => call.op === 'setBundleEnabled' && call.name === 'toggle-me').length, 1)
+
+  // Always allow is refused for plugin changes and the card stays open for a real answer.
+  const keeping = env.invokePluginManager({ action: 'remove_bundle', target: 'keep-me' })
+  const keepCard = await waitFor(() => env.rt.approvalsView()[0])
+  assert.throws(() => env.rt.answerApproval(keepCard.id, 'always'), { code: 'bot/refused' })
+  assert.equal(env.pm.calls.filter(call => call.op === 'removeBundle' && call.name === 'keep-me').length, 0)
+  assert.equal(env.rt.approvalsView().length, 1)
+  env.rt.answerApproval(keepCard.id, 'reject')
+  const kept = await keeping
+  assert.equal(kept.parsed.application, 'failed')
+  assert.equal(env.pm.calls.filter(call => call.op === 'removeBundle' && call.name === 'keep-me').length, 0)
+  assert.equal(env.getApprovalRequestCalls(), 0)
+})
+
+test('plugin_manager still uses a direct DS Bot card under ask policy and with a bare legacy approval fake', async (t) => {
+  for (const [name, options] of [
+    ['ask', { approvalPolicy: 'ask' }],
+    ['bare legacy fake', { bareApproval: true }],
+  ]) {
+    const env = startEnv({
+      bundles: [{ name: 'dsh-ego-browser', version: '0.5.1', enabled: true, removable: true }],
+      realApproval: true,
+      approvalOutcome: 'allowed-once',
+      ...options,
+    })
+    t.after(env.stop)
+    await env.rt.load()
+    const pending = env.invokePluginManager({ action: 'remove_bundle', target: 'dsh-ego-browser' })
+    const card = await waitFor(() => env.rt.approvalsView()[0])
+    assert.ok(card, `${name}: plugin_manager opens a direct card without needing approval policy never`)
+    assert.equal(env.getApprovalRequestCalls(), 0, `${name}: DSH approval.request is bypassed`)
+    env.rt.answerApproval(card.id, 'allow')
+    const res = await pending
+    assert.equal(res.parsed.application, 'applied')
+    assert.equal(env.pm.calls.filter(call => call.op === 'removeBundle').length, 1)
+    assert.equal(env.getApprovalRequestCalls(), 0)
+  }
 })

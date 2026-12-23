@@ -984,6 +984,35 @@ test('a folder outside the workspace asks for approval, or throws when nobody ca
   assert.equal(approval.requests[0].reason, `Let Writer work in ${second.project}? Files there can then be changed.`)
 })
 
+test('a folder outside the workspace opens a DS Bot card under approval policy never', async (t) => {
+  let requestCalls = 0
+  const approval = {
+    overrideOf: () => 'never',
+    config: { policy: 'ask' },
+    async request() {
+      requestCalls += 1
+      throw new Error('DSH approval.request must not be called under never')
+    },
+  }
+  const env = await start({ services: { approval } })
+  t.after(env.stop)
+  const owner = rt
+  const pending = env.tool('update_bot', { work_dir: env.project }, 'b')
+  let open = []
+  for (let i = 0; i < 200 && open.length === 0; i += 1) {
+    await new Promise(resolve => setTimeout(resolve, 10))
+    open = owner.approvalsView()
+  }
+  assert.equal(open.length, 1, 'the folder gate opens a DS Bot card under policy never')
+  assert.equal(open[0].tool, 'update_bot')
+  assert.equal(open[0].answerable, true)
+  assert.match(open[0].displayReason.en, /Let Writer work in /)
+  owner.answerApproval(open[0].id, 'allow')
+  assert.equal(await pending, `Updated Writer. From your next step on, you work in ${env.project}.`)
+  assert.equal(requestCalls, 0)
+  assert.equal(owner.approvalsView().length, 0)
+})
+
 test('a copied team shows its default team workspace before the workspace is registered', async (t) => {
   const copied = { ...TEAM }
   delete copied.workspaceId
