@@ -46,7 +46,7 @@ export function herdrRouteOf(address) {
 export const herdrAddressHash = address => createHash('sha1').update(String(address ?? '')).digest('hex').slice(0, 6)
 
 /** The spec the local-agent registry and the adapter see for one terminal. */
-export function herdrSpecOf({ route, address, agent, cwd, status, turn } = {}) {
+export function herdrSpecOf({ route, address, agent, cwd, where, status, turn } = {}) {
   const name = `Herdr · ${textOf(address)} · ${textOf(agent) || 'agent'}`
   return {
     id: `herdr-${String(route ?? '').slice(HERDR_ROUTE_PREFIX.length) || 'terminal'}`,
@@ -56,6 +56,7 @@ export function herdrSpecOf({ route, address, agent, cwd, status, turn } = {}) {
     address: textOf(address),
     agent: textOf(agent) || 'agent',
     cwd: textOf(cwd),
+    where: textOf(where),
     status: textOf(status),
     turn: Number.isInteger(turn) ? turn : null,
     // `hc send` types text; an attached image would silently disappear.

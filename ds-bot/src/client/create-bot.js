@@ -7,6 +7,7 @@ import { ChevronLeftIcon, CloseIcon } from './icons.js'
 import { useCloseLayer, useEscape } from './overlay-hooks.js'
 import { Dialog } from './ui/dialog.js'
 import { createPayload, freshBotName, startModel } from './bot-draft.js'
+import { herdrBotName } from '../shared/herdr-name.js'
 import { AgentPresetMenu, useAgentPresets } from './agent-preset-menu.js'
 import { defaultPreset, presetState } from './agent-preset.js'
 import { ModelMenu, useAgentModels } from './model-menu.js'
@@ -24,34 +25,7 @@ const randomLook = (avoid = {}) => {
   return { shape: pick(shapes), color: pick(colors) }
 }
 
-// The Name input takes 40 characters; leave room for the " 2"…" 999" freshBotName adds
-// when the name is taken.
-const HERDR_NAME_MAX = 40
-const HERDR_NAME_BASE_MAX = HERDR_NAME_MAX - 4
-const HERDR_NAME_SEP = ' · '
-
-const cleanNamePart = value => String(value ?? '').replace(/[@`\r\n]/g, '').replace(/\s+/g, ' ').trim()
-
-/**
- * The name a herdr terminal gives its new Bot: the agent it runs, then the terminal's
- * address, so two terminals of one agent do not start with the same name.
- */
-export function herdrBotName(roster, agent) {
-  const address = cleanNamePart(agent?.address)
-  const segments = cleanNamePart(agent?.name).split(/\s*·\s*/u)
-  const agentName = cleanNamePart(segments[segments.length - 1])
-  // A name that is only "Herdr · <address>" would repeat the address: herdr stands in.
-  const label = agentName === '' || agentName === address ? 'herdr' : agentName
-  // The address is the unique handle, so a long agent name is what gets cut.
-  const room = address === '' ? HERDR_NAME_BASE_MAX : HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - address.length
-  const shortLabel = label.slice(0, Math.max(1, room))
-  const base = (address === '' ? shortLabel : `${shortLabel}${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX)
-  // A lone mention word ("everyone") is refused as a Bot name even when an agent is called that.
-  const safe = nameProblem(base) === undefined
-    ? base
-    : (address === '' ? 'herdr' : `herdr${HERDR_NAME_SEP}${address}`).slice(0, HERDR_NAME_BASE_MAX)
-  return freshBotName(roster, safe)
-}
+export { herdrBotName } from '../shared/herdr-name.js'
 
 // The new-Bot form: what it runs on, then look, name and model. Nothing exists until Create.
 // `inline` drops the pane's header for a form shown inside Settings.

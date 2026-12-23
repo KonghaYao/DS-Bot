@@ -11,6 +11,7 @@ import { homeLock } from './home-lock.js'
 import { currentColor, headOf, normalize, unquote } from './text.js'
 import { isActiveTask } from './threads.js'
 import { AMBIGUOUS_OLD_ROUTES, legacyRoute } from './local-agents/engines.js'
+import { cleanHerdrMeta } from './local-agents/herdr-sync.js'
 import { cleanSemver } from '../shared/semver.js'
 
 // A table read that sees only the keys the table holds itself. Ids that come from
@@ -686,6 +687,17 @@ export function install(rt) {
       if (bot.codeMode !== undefined && !['off', 'hybrid', 'script', 'code-only'].includes(bot.codeMode)) {
         delete bot.codeMode
         migrated = true
+      }
+      // `bot.herdr` records the terminal a synced Bot was bound to; corrupt values are dropped.
+      if (bot.herdr !== undefined) {
+        const clean = cleanHerdrMeta(bot.herdr)
+        if (clean === undefined) {
+          delete bot.herdr
+          migrated = true
+        } else if (JSON.stringify(clean) !== JSON.stringify(bot.herdr)) {
+          bot.herdr = clean
+          migrated = true
+        }
       }
       // LEGACY: Bots saved with a lab ran on that lab's default model; the model they
       // last ran on becomes their own, so dropping the lab changes nothing for them.

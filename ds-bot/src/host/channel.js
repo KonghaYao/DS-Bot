@@ -25,6 +25,7 @@ import { telemetryRoutes } from './telemetry.js'
 import { sideAppRoutes } from './side-app.js'
 import { chatMapRoutes } from './chat-map.js'
 import { localAgentAccountRoutes } from './local-agents/index.js'
+import { herdrSyncRoutes } from './local-agents/herdr-sync.js'
 import { xaiPlanRoutes } from './xai-plan.js'
 import { scheduleScriptRoutes } from './script-schedules.js'
 import { inboxRoutes } from './inbox.js'
@@ -804,6 +805,7 @@ export function install(rt) {
   registerChannelRoutes('xai-plan', xaiPlanRoutes(rt))
   registerChannelRoutes('phone', phoneRoutes(rt))
   registerChannelRoutes('local-agent-accounts', localAgentAccountRoutes(rt))
+  registerChannelRoutes('herdr', herdrSyncRoutes(rt))
   registerChannelRoutes('providers', providerRoutes(rt))
   registerChannelRoutes('parts', partsRoutes(rt))
   registerChannelRoutes('script-schedules', scheduleScriptRoutes(rt))

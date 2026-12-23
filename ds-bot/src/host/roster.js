@@ -9,6 +9,7 @@ import { ROOM_MAX_MEMBERS, ROOM_MODES, ROOM_NAME_MAX, ROOM_NOTICE_MAX, ROOM_TODO
 import { currentColor, isColor, normalize, unquote } from './text.js'
 import { comparePinOrder, reorderIdList } from '../shared/conversation-order.js'
 import { nameProblem } from '../shared/mentions.js'
+import { cleanHerdrMeta } from './local-agents/herdr-sync.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -631,7 +632,9 @@ export function install(rt) {
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels, silent = false, herdr }) {
+    const herdrMeta = herdr === undefined ? undefined : cleanHerdrMeta(herdr)
+    if (herdr !== undefined && herdrMeta === undefined) throw new Error('herdr metadata must name an agent, address, and route')
     // A chosen preset is checked before the Session is made, so an unknown or broken
     // one leaves no half-made Bot behind. A create that names none (not even the
     // default, null) takes the user's preset for new Bots.
@@ -696,6 +699,7 @@ export function install(rt) {
         ...(dir ? { workDir: dir } : {}),
         ...(extras.length > 0 ? { extraDirs: extras } : {}),
         ...(resolvedSecId ? { sectionId: resolvedSecId } : {}),
+        ...(herdrMeta !== undefined ? { herdr: herdrMeta } : {}),
         instructions: String(instructions).trim(),
         createdAt: Date.now(),
         createdBy: createdBy ?? null,
@@ -703,6 +707,26 @@ export function install(rt) {
         packs: [],
       }
       if (main) state.mainBotIds.push(id)
+      const bot = state.bots[id]
+      // The Bot is saved by now; a failure here must not archive it in the catch below.
+      const scopeTools = () => (rt.resolveLiveAgent !== undefined
+        ? rt.resolveLiveAgent(id).then(agent => { if (agent !== undefined) rt.hideBotUnusedTools?.(agent) })
+        : rt.resolveAgent(id))
+        .catch(error => rt.warn('ds-bot: scoped tools for %s not applied: %s', cleanName, error))
+      if (silent) {
+        // A Bot bound to an agent terminal must not greet: its kickoff would be
+        // pasted into that terminal as a user message.
+        await rt.save()
+        await scopeTools()
+        if (modelRef !== undefined) {
+          void rt.waitForModel(bot)
+            .then(
+              () => rt.applyModel(bot).catch(error => rt.warn('ds-bot: model for %s not applied: %s', cleanName, error)),
+              error => rt.warn('ds-bot: model for %s not ready: %s', cleanName, error),
+            )
+        }
+        return bot
+      }
       const creator = createdBy === 'api:external' ? { name: 'The external API' } : rt.botOf(createdBy)
       const original = rt.botOf(copyOf)
       const language = rt.uiLanguage?.()
@@ -719,13 +743,7 @@ export function install(rt) {
               : 'The user just created you. Greet the user in one short message, then ask in one short question what you should focus on.'
       const opener = `${kickoff}\n${OWN_RULES}`
       const text = !main && language ? `${opener}\nWrite in ${language}.` : opener
-      const bot = state.bots[id]
       const greeting = { text, from: createdBy ?? null, ...(main ? { main: true } : {}) }
-      // The Bot is saved by now; a failure here must not archive it in the catch below.
-      const scopeTools = () => (rt.resolveLiveAgent !== undefined
-        ? rt.resolveLiveAgent(id).then(agent => { if (agent !== undefined) rt.hideBotUnusedTools?.(agent) })
-        : rt.resolveAgent(id))
-        .catch(error => rt.warn('ds-bot: scoped tools for %s not applied: %s', cleanName, error))
       if (modelRef === undefined) {
         bot.kickoff = greeting
         await rt.save()
@@ -914,6 +932,12 @@ export function install(rt) {
       : patch.codeMode === null || patch.codeMode === '' ? null
       : ['off', 'hybrid', 'script', 'code-only'].includes(patch.codeMode) ? patch.codeMode
       : (() => { throw new Error('Choose codeMode "off", "hybrid", "script", or "code-only"') })()
+    const herdrMeta = patch.herdr === undefined ? undefined
+      : patch.herdr === null ? null
+      : cleanHerdrMeta(patch.herdr)
+    if (patch.herdr !== undefined && patch.herdr !== null && herdrMeta === undefined) {
+      throw new Error('herdr metadata must name an agent, address, and route')
+    }
     checkAccess()
     // Checked first, so a pick that is gone or broken leaves everything else unchanged.
     const presetPick = cleanPreset(patch.agentPreset)
@@ -1042,6 +1066,10 @@ export function install(rt) {
     if (patch.avatar !== undefined) {
       if (avatar) bot.avatar = avatar
       else delete bot.avatar
+    }
+    if (herdrMeta !== undefined) {
+      if (herdrMeta === null) delete bot.herdr
+      else bot.herdr = herdrMeta
     }
     if (patch.model !== undefined) {
       // A failure that blocked the Bot was its old model's (turns.js).

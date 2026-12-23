@@ -7,7 +7,7 @@ import { isMainOf, sectionCollapsed } from './sources.js'
 import { currentPart, previewOf, relativeShort } from './text.js'
 import { activityTime, reorderIdList } from '../shared/conversation-order.js'
 import { orderedTeamEntries } from './sidebar-order.js'
-import { PlusIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, DotsIcon, FolderIcon } from './icons.js'
+import { PlusIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, DotsIcon, FolderIcon, RefreshIcon, TerminalIcon } from './icons.js'
 import { lookOf, MAIN_LOOK } from './characters.js'
 import { botState, lastTurnFailed, latestTurnOf, BotMark, BotAvatar, RoomAvatar } from './mark.js'
 export { botPendingOf } from './mark.js'
@@ -109,6 +109,52 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.roster.botTails?.[a.bot.id]?.preview === b.roster.botTails?.[b.bot.id]?.preview
   && a.roster.secretRequests?.[a.bot.id] === b.roster.secretRequests?.[b.bot.id]
   && a.roster.inbox === b.roster.inbox
+
+// The Bots attached to herdr terminals: they live under the Herdr entry instead of
+// the ungrouped list and sections, and keep their own activity order.
+// Keep the eager sidebar free of agent-routes.js, which pulls the whole agent logo
+// table into the first-load bundle. The route prefix is the only thing needed here.
+export const isHerdrBot = bot => String(bot?.model ?? bot?.appliedModel ?? '').split('/')[0].startsWith('local-herdr-')
+const isHerdrEntry = entry => entry.kind === 'bot' && isHerdrBot(entry.item)
+
+const listCount = value => (Array.isArray(value) ? value.length : (Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0))
+const failedTextOf = failed => failed
+  .map(item => (typeof item === 'string' ? item : [item?.address, item?.error].filter(Boolean).map(String).join(': ')))
+  .filter(Boolean)
+  .join('; ')
+
+/**
+ * The status line under the Herdr entry for the host's `herdr-sync` answer:
+ * created/updated counts, partial or full failures, and an empty live scan.
+ */
+export function herdrSyncStatus(result) {
+  const nested = result !== null && typeof result === 'object' && !Array.isArray(result)
+    && result.live === undefined && result.created === undefined
+    && result.value !== null && typeof result.value === 'object' && !Array.isArray(result.value)
+    ? result.value
+    : result
+  const failedStatus = error => ({ tone: 'bad', text: t('Herdr sync failed: {error}', { error }), detail: '' })
+  if (nested === null || typeof nested !== 'object' || Array.isArray(nested)) return failedStatus(hostText('Request failed'))
+  if (nested.ok === false) {
+    const reason = typeof nested.error === 'string' ? nested.error : nested.error?.message
+    return failedStatus(hostText(typeof reason === 'string' && reason.trim() !== '' ? reason.trim() : 'Request failed'))
+  }
+  const created = listCount(nested.created)
+  const updated = listCount(nested.updated) + listCount(nested.rebound)
+  const failures = Array.isArray(nested.failed) ? nested.failed : []
+  const detail = failedTextOf(failures)
+  if (failures.length > 0) {
+    if (created + updated === 0) return failedStatus(detail !== '' ? detail : hostText('Request failed'))
+    return {
+      tone: 'warn',
+      text: t('Synced {created} new, {updated} updated, {failed} failed', { created, updated, failed: failures.length }),
+      detail,
+    }
+  }
+  const live = Number.isFinite(Number(nested.live)) ? Number(nested.live) : 0
+  if (live === 0 && created === 0 && updated === 0) return { tone: 'idle', text: t('No live Herdr agents found'), detail: '' }
+  return { tone: 'ok', text: t('Synced {created} new, {updated} updated', { created, updated }), detail: '' }
+}
 
 const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow }) {
   const id = bot.id
@@ -419,6 +465,66 @@ const entrySessionIds = entry => (
     : entry.kind === 'room' ? [entry.item.sessionId ?? entry.item.id]
       : entry.item.sessions ?? []
 )
+
+// The Herdr entry: a special row above the ungrouped list that holds the Bots
+// synced from herdr terminals, with the sync action on the row (and inside the
+// rail's unfolded panel, where the rail has room only for icons).
+function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnread, readOnly, onToggle, onSync }) {
+  const count = entries.length
+  const label = t('Herdr')
+  const syncLabel = busy ? t('Syncing…') : t('Sync Herdr')
+  const syncTitle = readOnly ? t('Read-only') : syncLabel
+  const statusLine = status === null
+    ? null
+    : h('div', {
+        className: wide ? 'bt-herdr-status' : 'bt-rail-herdr-status',
+        'data-tone': status.tone,
+        role: status.tone === 'bad' || status.tone === 'warn' ? 'alert' : 'status',
+        title: status.detail !== '' ? status.detail : status.text,
+      },
+        h('span', { className: 'bt-herdr-status-text' }, status.text),
+        status.detail !== '' ? h('span', { className: 'bt-herdr-status-detail' }, status.detail) : null)
+  if (!wide) {
+    return h('div', { className: 'bt-rail-herdr', 'data-open': open || undefined, 'data-busy': busy || undefined },
+      h('button', {
+        type: 'button', className: 'bt-rail-folder bt-rail-herdr-toggle', 'aria-label': label, title: `${label} (${count})`,
+        'aria-expanded': open, onClick: onToggle,
+      },
+        h(TerminalIcon),
+        count > 0 ? h('span', { className: 'bt-rail-herdr-count', 'aria-hidden': true }, count) : null),
+      open
+        ? h('div', { className: 'bt-rail-herdr-body' },
+            count > 0
+              ? entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread))
+              : h('span', { className: 'bt-rail-herdr-empty' }, t('No herdr bots yet')),
+            h('button', {
+              type: 'button', className: 'bt-rail-folder bt-rail-herdr-sync', 'aria-label': syncLabel, title: syncTitle,
+              disabled: busy || readOnly, onClick: onSync,
+            }, h(RefreshIcon)),
+            statusLine)
+        : null)
+  }
+  return h('div', { className: 'bt-herdr', 'data-open': open || undefined, 'data-busy': busy || undefined },
+    h('div', { className: 'bt-herdr-head' },
+      h('button', {
+        type: 'button', className: 'bt-herdr-toggle', 'aria-expanded': open, 'aria-label': label, title: label,
+        onClick: onToggle,
+      },
+        h('span', { className: 'bt-herdr-chev', 'aria-hidden': true }, h(ChevronRightIcon)),
+        h('span', { className: 'bt-herdr-icon', 'aria-hidden': true }, h(TerminalIcon)),
+        h('span', { className: 'bt-herdr-title' }, label),
+        h('span', { className: 'bt-herdr-count' }, count)),
+      h('button', {
+        type: 'button', className: 'bt-soft bt-soft-sm bt-herdr-sync', 'aria-label': syncLabel, title: syncTitle,
+        disabled: busy || readOnly, onClick: onSync,
+      }, syncLabel)),
+    statusLine,
+    h('div', { className: 'bt-herdr-body', inert: open ? undefined : true, 'aria-hidden': open ? undefined : true },
+      h('div', { className: 'bt-herdr-body-in' },
+        count > 0
+          ? entries.map(entry => renderSidebarEntry(entry, rowProps, markedUnread))
+          : h('div', { className: 'bt-herdr-empty' }, t('No herdr bots yet')))))
+}
 
 // The folded pile shows who is stopped on the user first, then who has a deferred card, then who
 // is working; ties keep the section order.
@@ -811,6 +917,9 @@ export function TeamSidebar(props) {
   // A drag of the column's edge shows where it would land, live; an explicit
   // hide takes precedence so toggling the sidebar mid-drag aborts the drag.
   const [drag, setDrag] = useState(null)
+  const [herdrOpen, setHerdrOpen] = useState(null)
+  const [herdrSync, setHerdrSync] = useState({ busy: false, tone: '', text: '', detail: '' })
+  const herdrSyncRun = useRef(false)
   const mode = layout.left === 'hidden' ? 'hidden' : (drag?.left ?? layout.left)
   // A hidden column stays mounted until the slide spring reaches rest; `shown` is
   // the last visible mode it slides out from.
@@ -819,6 +928,8 @@ export function TeamSidebar(props) {
   const shown = mode !== 'hidden' ? mode : (heldMode ?? 'hidden')
   const leaving = mode === 'hidden' && heldMode !== null
   const wideContent = shown !== 'rail'
+  // Wide columns open the Herdr group; the rail starts folded and unfolds on a click.
+  const herdrShownOpen = herdrOpen === null ? wideContent : herdrOpen
   const updated = useSessions(list => {
     const stamps = {}
     for (const id of list.ids) {
@@ -827,10 +938,12 @@ export function TeamSidebar(props) {
     }
     return JSON.stringify(stamps)
   })
-  const order = useMemo(() => {
+  const teamOrder = useMemo(() => {
     const stamps = JSON.parse(updated)
     return orderedTeamEntries(roster, id => stamps[id])
   }, [roster, updated])
+  const herdrEntries = useMemo(() => teamOrder.filter(isHerdrEntry), [teamOrder])
+  const order = useMemo(() => teamOrder.filter(entry => !isHerdrEntry(entry)), [teamOrder])
   const sections = useMemo(() => {
     const sections = roster.sections ?? []
     return sectionFolds ? sections.map(section => {
@@ -858,8 +971,8 @@ export function TeamSidebar(props) {
   // In wide mode, section expand/collapse animates via CSS grid-template-rows; only
   // reorder/membership changes (and rail fold switches, which mount/unmount rows) glide.
   const glideKey = useMemo(
-    () => `${sections.map(s => (wideContent ? s.id : `${s.id}:${s.collapsed ? 1 : 0}`)).join(',')}|${order.map(entry => `${entry.item.id}:${entry.item.sectionId ?? ''}`).join(',')}`,
-    [sections, order, wideContent],
+    () => `${sections.map(s => (wideContent ? s.id : `${s.id}:${s.collapsed ? 1 : 0}`)).join(',')}|${herdrShownOpen ? '1' : '0'}:${herdrEntries.map(entry => entry.item.id).join(',')}|${order.map(entry => `${entry.item.id}:${entry.item.sectionId ?? ''}`).join(',')}`,
+    [sections, herdrEntries, herdrShownOpen, order, wideContent],
   )
   useListGlide(listRef, wideContent, glideKey)
   useLandOnMainBot(roster, useSessions, actions)
@@ -1478,6 +1591,37 @@ export function TeamSidebar(props) {
     () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent }),
     [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent],
   )
+  const runHerdrSync = () => {
+    if (herdrSyncRun.current || roster.readOnly) return
+    herdrSyncRun.current = true
+    setHerdrSync({ busy: true, tone: '', text: '', detail: '' })
+    const settle = (next) => {
+      herdrSyncRun.current = false
+      setHerdrSync({ busy: false, ...next })
+    }
+    void Promise.resolve()
+      .then(() => actions.syncHerdr?.())
+      .then(
+        result => settle(herdrSyncStatus(result)),
+        (error) => settle({
+          tone: 'bad',
+          text: t('Herdr sync failed: {error}', { error: hostText(error?.message ?? String(error)) }),
+          detail: '',
+        }),
+      )
+  }
+  const herdrEntry = herdrEntryView({
+    wide: wideContent,
+    open: herdrShownOpen,
+    busy: herdrSync.busy,
+    status: herdrSync.text === '' ? null : herdrSync,
+    entries: herdrEntries,
+    rowProps,
+    markedUnread,
+    readOnly: Boolean(roster.readOnly),
+    onToggle: () => setHerdrOpen(!herdrShownOpen),
+    onSync: runHerdrSync,
+  })
   // Typing while the sidebar has focus starts a search.
   const typeToSearch = (event) => {
     if (event.defaultPrevented || event.key.length !== 1 || event.key === ' ' || event.metaKey || event.ctrlKey || event.altKey || event.nativeEvent.isComposing) return
@@ -1562,6 +1706,7 @@ export function TeamSidebar(props) {
     },
       props.renderPluginRows?.(wideContent),
       wideContent ? (main ? h(BotRow, { ...rowProps, bot: main, marked: markedUnread[main.id] === true }) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
+      herdrEntry,
       sections.length > 0 && wideContent
         ? h('div', {
             className: 'bt-sec-ungrouped',
@@ -2230,5 +2375,46 @@ export const SIDEBAR_CSS = `
 .bt-menu-color-dot:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
 .bt-sec-add-menu{max-width:260px}
 .bt-sec-add-list{display:flex;flex-direction:column;gap:2px;max-height:240px;overflow-y:auto}
-@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}}
+/* Herdr: a special row above the ungrouped list holding the Bots synced from
+   herdr terminals, plus a 56px rail entry that unfolds into them. */
+.bt-herdr{display:flex;flex-direction:column;margin-top:6px;border-radius:12px}
+.bt-herdr-head{display:flex;align-items:center;gap:4px;min-width:0}
+.bt-herdr-toggle{display:flex;align-items:center;gap:6px;flex:1;min-width:0;height:30px;padding:0 8px 0 6px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font-family:var(--bt-font);font-size:12px;line-height:16px;font-weight:600;cursor:pointer;text-align:left;transition:background-color .12s ease,color .12s ease}
+.bt-herdr-head:hover .bt-herdr-toggle{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-herdr-toggle:active{background:var(--bt-active)}
+.bt-herdr-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-herdr-chev{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex:none;color:var(--bt-ink-3);transition:transform ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing},color .12s ease}
+.bt-herdr[data-open] .bt-herdr-chev{transform:rotate(90deg)}
+.bt-herdr-chev svg{width:12px;height:12px}
+.bt-herdr-icon{display:inline-flex;flex:none;color:var(--bt-ink-3)}
+.bt-herdr-icon svg{width:14px;height:14px}
+.bt-herdr-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto}
+.bt-herdr-count{font-size:11px;line-height:16px;font-weight:500;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;flex:none}
+.bt-herdr-sync{flex:none;margin-right:4px;height:26px;padding:0 10px;font-size:11px}
+.bt-herdr-sync:disabled{opacity:.5;cursor:default}
+.bt-herdr-status{display:flex;flex-direction:column;gap:1px;min-width:0;padding:2px 8px 4px;font-size:11px;line-height:15px;color:var(--bt-ink-2)}
+.bt-herdr-status[data-tone=bad]{color:var(--bt-danger)}
+.bt-herdr-status[data-tone=warn]{color:var(--bt-warn)}
+.bt-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
+.bt-herdr-status[data-tone=ok]{color:var(--bt-ink-2)}
+.bt-herdr-status-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-3);font-size:11px}
+.bt-herdr-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
+.bt-herdr:not([data-open]) .bt-herdr-body{grid-template-rows:0fr}
+.bt-herdr-body-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;padding-left:10px;opacity:1;transition:opacity .16s ease}
+.bt-herdr:not([data-open]) .bt-herdr-body-in{opacity:0;transition-duration:.1s}
+.bt-herdr-body-in>:first-child{margin-top:2px}
+.bt-herdr-empty{padding:4px 8px 6px;font-size:12px;line-height:17px;color:var(--bt-ink-3)}
+.bt-rail-herdr{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.bt-rail-herdr-toggle[aria-expanded=true]{background:var(--bt-active);box-shadow:inset 0 0 0 1.5px var(--bt-accent)}
+.bt-rail-herdr-count{position:absolute;top:7px;right:7px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:var(--bt-accent);color:var(--bt-accent-ink);font-size:10px;line-height:16px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.bt-rail-herdr-body{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%}
+.bt-rail-herdr-sync:disabled{opacity:.45;cursor:default}
+.bt-rail-herdr-empty{width:52px;padding:2px 0;font-size:10px;line-height:14px;text-align:center;color:var(--bt-ink-3)}
+.bt-rail-herdr-status{width:52px;padding:2px 0;font-size:10px;line-height:13px;text-align:center;color:var(--bt-ink-2);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.bt-rail-herdr-status[data-tone=bad]{color:var(--bt-danger)}
+.bt-rail-herdr-status[data-tone=warn]{color:var(--bt-warn)}
+.bt-rail-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
+.bt-rail-herdr-status .bt-herdr-status-text,.bt-rail-herdr-status .bt-herdr-status-detail{display:block}
+.bt-rail-herdr-status .bt-herdr-status-detail{white-space:normal;overflow-wrap:anywhere;color:var(--bt-ink-3)}
+@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev{transition:none}}
 `

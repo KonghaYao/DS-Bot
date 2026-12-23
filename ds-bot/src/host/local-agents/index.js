@@ -15,6 +15,7 @@ import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
 import { ClaudeEngine } from './claude.js'
 import { HerdrEngine, herdrAddressHash, herdrRouteOf, herdrSpecOf, scanHerdrTerminals } from './herdr.js'
+import { syncHerdrBots } from './herdr-sync.js'
 import { ACCOUNT_ADAPTERS, AccountManager, accountIdOf } from './accounts.js'
 import {
   ENGINES,
@@ -152,8 +153,8 @@ export function install(rt, {
   refreshSearchDirs: refreshDirs = refreshSearchDirs,
   // A test that exercises discovery passes `scanHerdrTerminals` itself: under the
   // Node test runner the real scanner stays off so unit tests never see a live
-  // herdr server on the machine.
-  herdrScan = undefined,
+  // herdr server on the machine. `config.herdrScan` lets a full runtime test inject it.
+  herdrScan = rt.config?.herdrScan,
   now = Date.now,
 } = {}) {
   const herdrScanner = typeof herdrScan === 'function'
@@ -282,9 +283,10 @@ export function install(rt, {
         }
         taken.add(route)
         next.set(route, herdrSpecOf({ route, ...terminal }))
-        const entry = { address: terminal.address, agent: terminal.agent, cwd: terminal.cwd }
+        const entry = { address: terminal.address, agent: terminal.agent, cwd: terminal.cwd, where: terminal.where ?? '' }
         const previous = known[route]
-        if (previous === undefined || previous.address !== entry.address || previous.agent !== entry.agent || previous.cwd !== entry.cwd) {
+        if (previous === undefined || previous.address !== entry.address || previous.agent !== entry.agent
+          || previous.cwd !== entry.cwd || (previous.where ?? '') !== entry.where) {
           known[route] = entry
           changed = true
         }
@@ -1368,6 +1370,12 @@ export function install(rt, {
           release()
         }
         return profilesView()
+      }
+      case 'herdr-sync': {
+        const readOnly = rt.readOnly?.()
+        if (readOnly !== undefined) throw Object.assign(new Error(readOnly), { code: 'bot/read-only' })
+        await scan()
+        return await syncHerdrBots({ rt, state, terminals: [...herdr.live.values()] })
       }
       case 'local-agent-accounts': {
         await scan()

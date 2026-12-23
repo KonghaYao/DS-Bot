@@ -198,3 +198,12 @@ test('draftInsert targets the current part through partFor', () => {
   assert.equal(ui.getSnapshot().draft.sessionId, 'current-part')
   assert.equal(ui.getSnapshot().draft.text, ' revise this ')
 })
+
+test('syncHerdr asks the host to sync live herdr terminals and reads the team again', async () => {
+  const { actions, sent, pulls } = bench()
+  assert.equal(typeof actions.syncHerdr, 'function')
+  const result = await actions.syncHerdr()
+  assert.deepEqual(sent, [['herdr-sync', undefined]])
+  assert.equal(pulls(), 1)
+  assert.deepEqual(result, { ok: 'herdr-sync' })
+})

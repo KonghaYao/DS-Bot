@@ -1,0 +1,352 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { build } from 'esbuild'
+
+const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
+const { outputFiles } = await build({
+  stdin: { contents: "export { TeamSidebar, herdrSyncStatus, isHerdrBot } from './src/client/sidebar.js'", resolveDir: PLUGIN },
+  bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
+  external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
+})
+
+// A minimal React with stable hook slots for TeamSidebar's own hooks; expanded child
+// components run without slots, as in sidebar-approval-status.test.js.
+const slots = []
+let slotIndex = 0
+let collecting = false
+let rerender = () => {}
+const react = {
+  createContext: (initial) => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx },
+  useContext: ctx => ctx.value,
+  useCallback: fn => fn,
+  useSyncExternalStore: (_sub, getSnapshot) => getSnapshot(),
+  createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
+  Fragment: Symbol('Fragment'),
+  useEffect() {}, useLayoutEffect() {},
+  useState: (initial) => {
+    if (!collecting) return [typeof initial === 'function' ? initial() : initial, () => {}]
+    const i = slotIndex++
+    if (!(i in slots)) slots[i] = typeof initial === 'function' ? initial() : initial
+    return [slots[i], (next) => {
+      const value = typeof next === 'function' ? next(slots[i]) : next
+      if (Object.is(slots[i], value)) return
+      slots[i] = value
+      rerender()
+    }]
+  },
+  useMemo: make => make(),
+  useRef: (current) => {
+    if (!collecting) return { current }
+    const i = slotIndex++
+    if (!(i in slots)) slots[i] = { current }
+    return slots[i]
+  },
+  useId: () => 'id',
+}
+const module = { exports: {} }
+runInNewContext(outputFiles[0].text, {
+  module, exports: module.exports, console, setTimeout, clearTimeout,
+  window: { innerWidth: 1280, addEventListener() {}, removeEventListener() {} },
+  document: { body: {}, documentElement: { hasAttribute: () => false }, querySelector: () => null, addEventListener() {}, removeEventListener() {} },
+  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
+})
+const { TeamSidebar, herdrSyncStatus, isHerdrBot } = module.exports
+
+const expand = (node) => {
+  if (Array.isArray(node)) return node.map(expand)
+  if (!node || typeof node !== 'object') return node
+  if (typeof node.type === 'function') return expand(node.type(node.props ?? {}))
+  return { ...node, props: { ...node.props, children: expand(node.props?.children) } }
+}
+const walk = (node, match, out = []) => {
+  if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
+  if (!node || typeof node !== 'object') return out
+  if (match(node)) out.push(node)
+  walk(node.props?.children, match, out)
+  return out
+}
+const classes = node => String(node?.props?.className ?? '').split(/\s+/).filter(Boolean)
+const hasClass = (node, name) => classes(node).includes(name)
+const textOf = (node) => {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  return textOf(node.props?.children)
+}
+const settle = () => new Promise(resolve => setImmediate(resolve))
+
+function sidebar({
+  bots = [],
+  rooms = [],
+  sections = [],
+  rosterExtra = {},
+  wide = true,
+  readOnly = false,
+  actions = {},
+} = {}) {
+  slots.length = 0
+  slotIndex = 0
+  const calls = []
+  const record = name => (...args) => { calls.push([name, ...args]) }
+  const allActions = {
+    openSession: record('openSession'),
+    openAgent: record('openAgent'),
+    openAgentSession: record('openAgentSession'),
+    newAgentSession: record('newAgentSession'),
+    openMenu: record('openMenu'),
+    openPalette: record('openPalette'),
+    openNewChat: record('openNewChat'),
+    toggleSidebar: record('toggleSidebar'),
+    clearUnread: record('clearUnread'),
+    saveSection: record('saveSection'),
+    beginSectionRename: record('beginSectionRename'),
+    endSectionRename: record('endSectionRename'),
+    reportError: record('reportError'),
+    toggleLeftHidden: record('toggleLeftHidden'),
+    setLeftDrawer: record('setLeftDrawer'),
+    openInbox: record('openInbox'),
+    syncHerdr: record('syncHerdr'),
+    ...actions,
+  }
+  const byId = Object.fromEntries(bots.flatMap(bot => [[bot.id, bot], ...(bot.sessionId ? [[bot.sessionId, bot]] : [])]))
+  const roomsById = Object.fromEntries(rooms.flatMap(room => [[room.id, room], ...(room.sessionId ? [[room.sessionId, room]] : [])]))
+  const roster = {
+    bots, rooms, agents: [], sections, byId, roomsById, agentsById: {},
+    exchangeTurns: {}, ready: true,
+    ...(readOnly ? { readOnly: 'held by another window' } : {}),
+    ...rosterExtra,
+  }
+  const props = {
+    actions: allActions,
+    useSidebarPref: () => (wide ? 'open' : 'rail'),
+    useRoster: pick => pick(roster),
+    useUi: pick => pick({ unread: {} }),
+    useRegistry: pick => pick({}),
+    useSessions: pick => pick({ ids: [], byId: {} }),
+    useBotCompletions: pick => pick({}),
+    useUpdate: () => ({}),
+    useSessionStatus: pick => pick(new Map()),
+    useSessionRetainInfo: (_id, pick) => pick({}),
+    useActivity: pick => pick({}),
+    useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
+  }
+  let tree = null
+  const render = () => {
+    slotIndex = 0
+    collecting = true
+    let raw
+    try {
+      raw = TeamSidebar(props)
+    } finally {
+      collecting = false
+    }
+    tree = expand(raw)
+  }
+  rerender = render
+  render()
+  return {
+    get tree() { return tree },
+    actions: allActions,
+    calls,
+    roster,
+    rerender: render,
+  }
+}
+
+const herd = (id, extra = {}) => ({ id, name: id, createdAt: 2, model: 'local-herdr-t4/default', ...extra })
+
+test('isHerdrBot reads the model or applied model route', () => {
+  assert.equal(isHerdrBot({ model: 'local-herdr-t4/default' }), true)
+  assert.equal(isHerdrBot({ appliedModel: 'local-herdr-pclab2-t1n/default' }), true)
+  assert.equal(isHerdrBot({ model: 'ds/flash' }), false)
+  assert.equal(isHerdrBot({}), false)
+})
+
+test('herdrSyncStatus turns host answers into readable status lines', () => {
+  const ok = herdrSyncStatus({ ok: true, live: 2, created: ['a', 'b'], updated: ['c'], rebound: ['d'], unchanged: 1, failed: [] })
+  assert.equal(ok.tone, 'ok')
+  assert.equal(ok.text, 'Synced 2 new, 2 updated')
+  assert.equal(ok.detail, '')
+  const wrapped = herdrSyncStatus({ ok: true, value: { ok: true, live: 1, created: ['x'], updated: [], rebound: [], failed: [] } })
+  assert.equal(wrapped.text, 'Synced 1 new, 0 updated')
+  const partial = herdrSyncStatus({ ok: true, live: 2, created: ['a'], updated: [], rebound: [], failed: [{ address: 't4', error: 'no terminal' }] })
+  assert.equal(partial.tone, 'warn')
+  assert.equal(partial.text, 'Synced 1 new, 0 updated, 1 failed')
+  assert.equal(partial.detail, 't4: no terminal')
+  const failed = herdrSyncStatus({ ok: true, live: 1, created: [], updated: [], rebound: [], failed: [{ address: 't4', error: 'no terminal' }] })
+  assert.equal(failed.tone, 'bad')
+  assert.equal(failed.text, 'Herdr sync failed: t4: no terminal')
+  const refused = herdrSyncStatus({ ok: false, error: { message: 'daemon offline' } })
+  assert.equal(refused.tone, 'bad')
+  assert.match(refused.text, /daemon offline/)
+  const empty = herdrSyncStatus({ ok: true, live: 0, created: [], updated: [], rebound: [], failed: [] })
+  assert.equal(empty.tone, 'idle')
+  assert.equal(empty.text, 'No live Herdr agents found')
+})
+
+test('the Herdr entry sits between the Main Bot and the ungrouped list, holding only herdr Bots', () => {
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    { id: 'writer', name: 'Writer', createdAt: 2, model: 'ds/flash', sectionId: 'sec-1' },
+    herd('peri', { sectionId: 'sec-1' }),
+  ]
+  const rosterExtra = { mainBotId: 'chief', mainBotIds: ['chief'] }
+  const view = sidebar({ bots, sections: [{ id: 'sec-1', name: 'Review' }], rosterExtra })
+  const entries = walk(view.tree, node => node.props?.['data-bot-id'] !== undefined)
+  assert.deepEqual(entries.map(node => node.props['data-bot-id']).sort(), ['chief', 'peri', 'writer'])
+
+  const [herdr] = walk(view.tree, node => hasClass(node, 'bt-herdr'))
+  assert.ok(herdr, 'the Herdr entry renders')
+  assert.equal(textOf(walk(herdr, node => hasClass(node, 'bt-herdr-count'))[0]), '1')
+  const [toggle] = walk(herdr, node => node.type === 'button' && hasClass(node, 'bt-herdr-toggle'))
+  assert.equal(toggle.props['aria-label'], 'Herdr')
+  assert.equal(toggle.props['aria-expanded'], true)
+  const [sync] = walk(herdr, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))
+  assert.equal(sync.props['aria-label'], 'Sync Herdr')
+  assert.equal(sync.props.disabled, false)
+  assert.equal(textOf(sync), 'Sync Herdr')
+
+  // The herdr Bot is under the Herdr entry only; the section keeps its own Bot and count.
+  assert.equal(walk(herdr, node => node.props?.['data-bot-id'] === 'peri').length, 1)
+  const [section] = walk(view.tree, node => hasClass(node, 'bt-sec'))
+  assert.equal(walk(section, node => node.props?.['data-bot-id'] === 'peri').length, 0)
+  assert.equal(walk(section, node => node.props?.['data-bot-id'] === 'writer').length, 1)
+  assert.equal(textOf(walk(section, node => hasClass(node, 'bt-sec-count'))[0]), '1')
+
+  const periRow = walk(herdr, node => node.props?.['data-bot-id'] === 'peri')[0]
+  periRow.props.onClick()
+  assert.deepEqual(view.calls, [['openSession', 'peri']])
+})
+
+test('the Herdr entry folds and unfolds, and stays visible with no herdr Bots', () => {
+  const view = sidebar({ bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }], rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
+  const toggle = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-toggle'))[0]
+  const body = () => walk(view.tree, node => hasClass(node, 'bt-herdr-body'))[0]
+  assert.equal(toggle().props['aria-expanded'], true)
+  assert.equal(body().props['aria-hidden'], undefined)
+  assert.match(textOf(view.tree), /No herdr bots yet/)
+  toggle().props.onClick()
+  assert.equal(toggle().props['aria-expanded'], false)
+  assert.equal(body().props['aria-hidden'], true)
+  assert.equal(body().props.inert, true)
+  toggle().props.onClick()
+  assert.equal(toggle().props['aria-expanded'], true)
+})
+
+test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', async () => {
+  const pending = Promise.withResolvers()
+  let syncCalls = 0
+  const view = sidebar({
+    bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+    actions: { syncHerdr: () => { syncCalls += 1; return pending.promise } },
+  })
+  const sync = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))[0]
+  sync().props.onClick()
+  assert.equal(sync().props.disabled, true)
+  assert.equal(sync().props['aria-label'], 'Syncing…')
+  assert.equal(textOf(sync()), 'Syncing…')
+  await Promise.resolve()
+  assert.equal(syncCalls, 1)
+  // A second click while busy is ignored.
+  sync().props.onClick()
+  assert.equal(syncCalls, 1)
+
+  pending.resolve({ ok: true, live: 2, created: ['a', 'b'], updated: ['c'], rebound: [], unchanged: 0, failed: [] })
+  await settle()
+  assert.equal(sync().props.disabled, false)
+  assert.equal(textOf(sync()), 'Sync Herdr')
+  const [status] = walk(view.tree, node => hasClass(node, 'bt-herdr-status'))
+  assert.equal(status.props.role, 'status')
+  assert.equal(textOf(status), 'Synced 2 new, 1 updated')
+})
+
+test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown errors', async () => {
+  const results = [
+    { result: { ok: true, live: 0, created: [], updated: [], rebound: [], failed: [] }, role: 'status', text: 'No live Herdr agents found' },
+    { result: { ok: true, live: 2, created: ['a'], updated: [], rebound: [], failed: [{ address: 't4', error: 'no terminal' }] }, role: 'alert', text: 'Synced 1 new, 0 updated, 1 failed', detail: 't4: no terminal' },
+    { result: { ok: false, error: { message: 'sync refused' } }, role: 'alert', text: 'Herdr sync failed: sync refused' },
+    { error: new Error('daemon offline'), role: 'alert', text: 'Herdr sync failed: daemon offline' },
+  ]
+  for (const item of results) {
+    const view = sidebar({
+      bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }],
+      rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+      actions: {
+        syncHerdr: () => (item.error ? Promise.reject(item.error) : Promise.resolve(item.result)),
+      },
+    })
+    const sync = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))[0]
+    sync.props.onClick()
+    await settle()
+    const [status] = walk(view.tree, node => hasClass(node, 'bt-herdr-status'))
+    assert.ok(status, `a status line for ${item.text}`)
+    assert.equal(status.props.role, item.role)
+    assert.equal(textOf(walk(status, node => hasClass(node, 'bt-herdr-status-text'))[0]), item.text)
+    if (item.detail) assert.equal(textOf(walk(status, node => hasClass(node, 'bt-herdr-status-detail'))[0]), item.detail)
+  }
+})
+
+test('the read-only sidebar disables Sync Herdr', () => {
+  const view = sidebar({
+    bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+    readOnly: true,
+  })
+  const [sync] = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))
+  assert.equal(sync.props.disabled, true)
+  assert.equal(sync.props.title, 'Read-only')
+  sync.props.onClick()
+  assert.equal(view.calls.length, 0)
+})
+
+test('the rail Herdr icon unfolds the herdr Bots and the Sync button', async () => {
+  const view = sidebar({
+    wide: false,
+    bots: [
+      { id: 'chief', name: 'Chief', createdAt: 1 },
+      { id: 'writer', name: 'Writer', createdAt: 2, model: 'ds/flash' },
+      herd('peri'),
+    ],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+    actions: { syncHerdr: () => Promise.resolve({ ok: true, live: 1, created: ['x'], updated: [], rebound: [], failed: [] }) },
+  })
+  const toggle = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-toggle'))[0]
+  assert.equal(toggle().props['aria-label'], 'Herdr')
+  assert.equal(toggle().props['aria-expanded'], false)
+  assert.equal(textOf(walk(view.tree, node => hasClass(node, 'bt-rail-herdr-count'))[0]), '1')
+  // Folded: the herdr Bot is not in the regular rail list either.
+  assert.equal(walk(view.tree, node => node.props?.['data-bot-id'] === 'peri').length, 0)
+
+  toggle().props.onClick()
+  assert.equal(toggle().props['aria-expanded'], true)
+  const [body] = walk(view.tree, node => hasClass(node, 'bt-rail-herdr-body'))
+  assert.ok(body)
+  assert.equal(walk(body, node => node.props?.['data-bot-id'] === 'peri').length, 1)
+  const sync = walk(body, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync'))[0]
+  assert.ok(sync)
+  assert.equal(sync.props['aria-label'], 'Sync Herdr')
+  assert.equal(sync.props.disabled, false)
+
+  sync.props.onClick()
+  await settle()
+  const [status] = walk(view.tree, node => hasClass(node, 'bt-rail-herdr-status'))
+  assert.ok(status)
+  assert.equal(textOf(status), 'Synced 1 new, 0 updated')
+})
+
+test('the read-only rail keeps its Sync button disabled too', () => {
+  const view = sidebar({
+    wide: false,
+    bots: [herd('peri')],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+    readOnly: true,
+  })
+  walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-toggle'))[0].props.onClick()
+  const [sync] = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync'))
+  assert.equal(sync.props.disabled, true)
+  assert.equal(sync.props.title, 'Read-only')
+})
