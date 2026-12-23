@@ -23,6 +23,26 @@ const WorkspaceTerminal = createRetryableLazy(
   mod => mod.WorkspaceTerminal,
 )
 
+const RIGHT_PANEL_HUB_KEY = Symbol.for('dsb.rightPanelPluginTabHub.v1')
+
+function registerRightPanelPluginOpener(opener) {
+  if (typeof opener !== 'function') return () => {}
+  const root = globalThis
+  let hub = root[RIGHT_PANEL_HUB_KEY]
+  if (!hub || typeof hub !== 'object' || !(hub.openers instanceof Set) || !Array.isArray(hub.pending)) {
+    hub = { openers: new Set(), pending: [] }
+    root[RIGHT_PANEL_HUB_KEY] = hub
+  }
+  hub.openers.add(opener)
+  const queued = hub.pending.splice(0)
+  for (const tabId of queued) {
+    let opened = false
+    try { opened = opener(tabId) !== false } catch { /* keep queued for a later opener */ }
+    if (!opened) hub.pending.push(tabId)
+  }
+  return () => { hub.openers.delete(opener) }
+}
+
 const RefreshIcon = () => h('svg', {
   width: 15, height: 15, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor',
   strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
@@ -1843,6 +1863,30 @@ function isBotOwnChat(roster, id) {
  * mounted while their tabs stay open so expanded folders, preview state, live PTY sessions,
  * and plugin state survive switching across Details, Side chat, Browser, and workspace tabs.
  */
+function PluginTabPane({ plugin, sessionId, team, actions, controller, visible }) {
+  const tabInfo = useMemo(() => ({
+    sidebar: { expanded: true, fullscreen: false },
+    panel: { id: 'sidebar', isFloating: false },
+    tab: {
+      id: plugin.id,
+      kind: plugin.slotId,
+      title: plugin.label,
+      contentId: plugin.slotId,
+      visible,
+      navigation: { address: `plugin:${plugin.slotId}`, params: undefined, revision: 0 },
+      signal: controller.signal,
+      actions: {
+        close: () => actions?.closeWorkspaceTab?.(plugin.id),
+        bindCommands: () => () => {},
+        openTab: () => {},
+        openResource: () => {},
+      },
+    },
+  }), [plugin, visible, actions, controller])
+  const useTabInfo = useCallback(() => tabInfo, [tabInfo])
+  return h(plugin.component, { sessionId, team, actions, useTabInfo })
+}
+
 export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSlots, readOnly = false, visible = true, terminalFocusNonce = 0, onConsumeTerminalFocus = null, refreshNonce = 0, closeActiveTerminalRef = null }) {
   const { actions, chat: feed } = team
   const useRosterHook = typeof team?.useRoster === 'function'
@@ -1876,6 +1920,7 @@ export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSl
   fileStatesRef.current = fileStates
   const [autoRefresh, setAutoRefresh] = useState(readSavedAutoRefresh)
   const [mountedPluginIds, setMountedPluginIds] = useState(() => new Set())
+  const pluginControllersRef = useRef(new Map())
   const [previewOpenApps, setPreviewOpenApps] = useState([])
   const [previewDefaultAppId, setPreviewDefaultAppId] = useState(null)
   const [fileTreeRefreshNonce, setFileTreeRefreshNonce] = useState(0)
@@ -2376,6 +2421,37 @@ export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSl
     return out
   }, [mountedPluginIds, pluginById, openSet, activePlugin])
 
+  for (const plugin of mountedPlugins) {
+    if (!pluginControllersRef.current.has(plugin.id)) {
+      pluginControllersRef.current.set(plugin.id, new AbortController())
+    }
+  }
+
+  // Abort a plugin tab's lifetime signal only when its pane closes (leaves
+  // mountedPlugins) or the whole pane body unmounts; hiding, switching tabs,
+  // or switching sessions with the pane still mounted keeps the same signal.
+  useEffect(() => {
+    const live = new Set(mountedPlugins.map(plugin => plugin.id))
+    for (const [id, controller] of Array.from(pluginControllersRef.current.entries())) {
+      if (live.has(id)) continue
+      controller.abort()
+      pluginControllersRef.current.delete(id)
+    }
+  }, [mountedPlugins])
+
+  useEffect(() => () => {
+    for (const controller of pluginControllersRef.current.values()) controller.abort()
+    pluginControllersRef.current.clear()
+  }, [])
+
+  useEffect(() => {
+    if (typeof actions?.setRightPanelTab !== 'function') return undefined
+    return registerRightPanelPluginOpener(tabId => {
+      actions.setRightPanelTab(tabId)
+      return true
+    })
+  }, [actions])
+
   // Notify terminal layout whenever the terminal pane becomes visible again after hiding.
   useEffect(() => {
     if (!visible || !hasTerminal || activeTab !== 'terminal') return undefined
@@ -2538,7 +2614,14 @@ export function WorkspacePaneBody({ sessionId, panel, team, registry = defaultSl
         }
         : undefined,
     },
-    h(plugin.component, { sessionId, team, actions })))))
+    h(PluginTabPane, {
+      plugin,
+      sessionId,
+      team,
+      actions,
+      controller: pluginControllersRef.current.get(plugin.id),
+      visible: visible && activeTab === plugin.id,
+    })))))
 }
 
 export function RightPanel(props) {

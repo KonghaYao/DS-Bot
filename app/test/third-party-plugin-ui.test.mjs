@@ -39,6 +39,7 @@ const entryCode = `
     slots as defaultSlots,
   } from './ui/src/slots.js'
   export { createLocale, setAppLocaleService } from './ui/src/locale.js'
+  export { buildWorkspacePluginMenuItems } from './ui/src/right-panel-tabs.js'
   export { useDshSettingsBridge } from './ui/src/engine-settings-bridge.js'
   export { SidebarFooterActions, SidebarMainPanel, SidebarSlotRows, useSidebarPanel } from './ui/src/sidebar-slots.js'
   export { MarkdownText } from './ui/src/primitives.js'
@@ -637,4 +638,336 @@ test('dsh-client-bridge RPC & remote facade speaks DSH client-request / server-r
     () => remote.ssh.fail({}),
     err => err.message === 'Permission denied' && err.code === 'E_DENIED',
   )
+})
+
+test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta, menu item, and opener', async () => {
+  const { mod, sandbox, fakeDoc } = loadBundleModule()
+  const h = mod.React.createElement
+  const slots = mod.createSlotRegistry()
+  const runtime = mod.createPluginRuntime({ slots })
+  const opened = []
+  runtime.provide('layout', {
+    openPluginTab: (tabId) => { opened.push(tabId) },
+    selectPanel: () => {},
+    closePanel: () => {},
+    toggleSidebar: () => {},
+  })
+
+  const dshLoader = mod.createDshClientLoader({
+    targetGlobal: sandbox,
+    scriptLoader: async () => {
+      sandbox.__ModuleLoader__.load({
+        id: 'dsh-rs-board',
+        factory: (req) => {
+          const React = req('react')
+          function Logo() { return React.createElement('span', { 'data-board-logo': '1' }, 'B') }
+          sandbox.__boardLogo = Logo
+          function BoardPanel({ useTabInfo }) {
+            const { tab } = useTabInfo()
+            return React.createElement('section', {
+              'data-board-panel': tab.id,
+              'data-board-visible': String(tab.visible),
+              'data-board-kind': tab.kind,
+            }, tab.title)
+          }
+          return {
+            inject: ['slots', 'sidebarRightTabs', 'sidebarRight'],
+            apply(ctx) {
+              sandbox.__boardCtx = ctx
+              ctx.effect(() => ctx.sidebarRightTabs.register({
+                id: 'dsh-rs-board',
+                kind: 'rs-board',
+                title: () => 'Board',
+                guide: [{
+                  id: 'board',
+                  order: 15,
+                  title: () => 'Board',
+                  description: () => 'DSH 会话、任务与消息',
+                  icon: Logo,
+                }],
+              }))
+              ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () =>
+                ctx.slots.register({ name: 'sidebar.right.pane.tab', key: 'dsh-rs-board' }, BoardPanel)))
+              ctx.effect(() => ctx.slots.inject('conversation.session.header.utilities', () =>
+                ctx.slots.register({ name: 'conversation.session.header.utilities', id: 'rs-board', order: 60 }, () => null)))
+            },
+          }
+        },
+      })
+    },
+  })
+
+  await mod.syncExternalUiPlugins(runtime, {
+    dshLoader,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        uiPluginsDir: '/tmp/ui-plugins',
+        plugins: [{
+          id: 'dsh:dsh-rs-board',
+          name: 'Board',
+          source: 'dsh-bundle',
+          kind: 'dsh-client',
+          packageName: 'dsh-rs-board',
+          url: '/api/ui-plugins/files/dsh%3Adsh-rs-board/client.js',
+          assetsBase: '/api/ui-plugins/files/dsh%3Adsh-rs-board/',
+          pages: [],
+          inject: [],
+          dshInject: ['@deepseek-ai/dsh-client-ui-sidebar-right', '@deepseek-ai/dsh-client-ui-conversation'],
+        }],
+      }),
+    }),
+  })
+  await new Promise(resolve => setTimeout(resolve, 25))
+
+  const snapshot = runtime.getSnapshot().find(p => p.id === 'dsh:dsh-rs-board')
+  assert.equal(snapshot?.status, 'active', 'board plugin activates without sidebarRightTabs TypeError')
+  assert.equal(snapshot?.error, null)
+
+  const ctx = sandbox.__boardCtx
+  assert.ok(ctx.sidebarRightTabs, 'ctx.sidebarRightTabs is available')
+  assert.ok(ctx.sidebarRight, 'ctx.sidebarRight is available')
+  assert.equal(ctx.get('sidebarRightTabs'), ctx.sidebarRightTabs)
+  assert.equal(ctx.get('sidebarRight'), ctx.sidebarRight)
+  assert.equal(ctx.has('sidebarRightTabs'), true)
+  assert.equal(ctx.has('sidebarRight'), true)
+
+  const tabs = ctx.sidebarRightTabs
+  assert.equal(tabs.entries().length, 1)
+  assert.equal(tabs.get('rs-board').id, 'dsh-rs-board')
+  const boxes = tabs.guide()
+  assert.equal(boxes.length, 1)
+  assert.equal(boxes[0].kind, 'rs-board')
+  assert.equal(boxes[0].providerId, 'dsh-rs-board')
+  assert.equal(boxes[0].title(), 'Board')
+  assert.equal(boxes[0].icon, sandbox.__boardLogo)
+
+  const entries = slots.list('sidebar.right.pane.tab')
+  assert.equal(entries.length, 1)
+  const entry = entries[0]
+  assert.equal(entry.id, 'dsh-rs-board')
+  assert.equal(typeof entry.meta.label, 'function')
+  assert.equal(entry.meta.label(), 'Board')
+  assert.equal(entry.meta.icon, sandbox.__boardLogo)
+  assert.equal(slots.list('conversation.session.header.utilities').length, 0, 'unknown slot stays silently empty')
+
+  let picked = null
+  const menu = mod.buildWorkspacePluginMenuItems(entries, tabId => { picked = tabId })
+  assert.equal(menu.length, 1)
+  assert.equal(menu[0].key, 'plugin:dsh-rs-board')
+  assert.equal(menu[0].label, 'Board')
+  assert.equal(menu[0].icon, sandbox.__boardLogo)
+  menu[0].onPick()
+  assert.equal(picked, 'plugin:dsh-rs-board')
+  assert.deepEqual(opened, [], 'picking the menu item goes through the existing right-panel action')
+
+  ctx.sidebarRight.openTab('rs-board')
+  assert.deepEqual(opened, ['plugin:dsh-rs-board'], 'openTab resolves kind -> definition id -> slot entry -> opener')
+  assert.equal(ctx.sidebarRight.active().kind, 'rs-board')
+  assert.equal(ctx.sidebarRight.active().id, 'plugin:dsh-rs-board')
+  assert.equal(ctx.sidebarRight.isExpanded(), true)
+  ctx.sidebarRight.toggleExpanded()
+  assert.equal(ctx.sidebarRight.isExpanded(), false)
+  ctx.sidebarRight.openTab('missing-kind')
+  assert.equal(opened.length, 1, 'unknown kind is a safe no-op')
+  ctx.sidebarRight.openResource('dsh-resource://unknown/file', {})
+  assert.equal(opened.length, 1, 'unknown resource is a safe no-op')
+  assert.equal(typeof ctx.sidebarRight.flashOf('s1').getSnapshot, 'function')
+  assert.equal(typeof ctx.sidebarRight.registerCloseHandler('rs-board', () => {}), 'function')
+
+  // The tab body can render against the injected hook shape.
+  const rendered = mod.renderToStaticMarkup(h(entry.component, {
+    sessionId: 's1',
+    useTabInfo: () => ({
+      sidebar: { expanded: true, fullscreen: false },
+      panel: { id: 'sidebar', isFloating: false },
+      tab: { id: 'plugin:dsh-rs-board', kind: 'dsh-rs-board', title: 'Board', visible: true, signal: new AbortController().signal },
+    }),
+  }))
+  assert.match(rendered, /data-board-panel="plugin:dsh-rs-board"/)
+  assert.match(rendered, /data-board-visible="true"/)
+  assert.match(rendered, /Board/)
+
+  // Unload removes slot entries and disposes the owner tab registry; reload re-registers cleanly.
+  await mod.syncExternalUiPlugins(runtime, {
+    dshLoader,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ uiPluginsDir: '/tmp/ui-plugins', plugins: [] }),
+    }),
+  })
+  assert.equal(slots.list('sidebar.right.pane.tab').length, 0, 'slot entry disposed on unload')
+  assert.equal(tabs.entries().length, 0, 'tab definitions disposed on unload')
+  assert.equal(tabs.guide().length, 0)
+
+  await mod.syncExternalUiPlugins(runtime, {
+    dshLoader,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        plugins: [{
+          id: 'dsh:dsh-rs-board',
+          name: 'Board',
+          source: 'dsh-bundle',
+          kind: 'dsh-client',
+          packageName: 'dsh-rs-board',
+          url: '/api/ui-plugins/files/dsh%3Adsh-rs-board/client.js',
+          assetsBase: '/api/ui-plugins/files/dsh%3Adsh-rs-board/',
+          pages: [],
+          inject: [],
+          dshInject: ['@deepseek-ai/dsh-client-ui-sidebar-right'],
+        }],
+      }),
+    }),
+  })
+  await new Promise(resolve => setTimeout(resolve, 25))
+  const reloadedEntry = slots.list('sidebar.right.pane.tab')[0]
+  assert.ok(reloadedEntry, 'slot entry restored after reload')
+  assert.equal(reloadedEntry.meta.label(), 'Board')
+  assert.equal(sandbox.__boardCtx.sidebarRightTabs.entries().length, 1)
+  mod.resetExternalUiPluginsForTest()
+})
+
+test('sidebar-right compat validates duplicates, isolates owners, supports registry queries, and flushes pending tab opens', async () => {
+  const { mod, sandbox } = loadBundleModule()
+  const plain = value => JSON.parse(JSON.stringify(value))
+  const slots = mod.createSlotRegistry()
+  const runtime = mod.createPluginRuntime({ slots })
+  const opened = []
+  runtime.provide('layout', { openPluginTab: tabId => { opened.push(tabId) } })
+
+  const dshLoader = mod.createDshClientLoader({
+    targetGlobal: sandbox,
+    scriptLoader: async () => {
+      sandbox.__ModuleLoader__.load({
+        id: 'alpha-plugin',
+        factory: (req) => {
+          const React = req('react')
+          return {
+            inject: ['slots', 'sidebarRightTabs', 'sidebarRight'],
+            apply(ctx) {
+              sandbox.__alphaCtx = ctx
+              ctx.effect(() => ctx.sidebarRightTabs.register({
+                id: 'alpha-tab',
+                kind: 'alpha-kind',
+                title: () => 'Alpha',
+                patterns: ['*.md', 'dsh-resource://alpha/**'],
+                guide: [{ id: 'alpha-guide', order: 20, title: () => 'Alpha Guide' }],
+              }))
+              ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () =>
+                ctx.slots.register({ name: 'sidebar.right.pane.tab', key: 'alpha-tab' }, () => React.createElement('div', null, 'alpha'))))
+            },
+          }
+        },
+      })
+      sandbox.__ModuleLoader__.load({
+        id: 'beta-plugin',
+        factory: (req) => {
+          const React = req('react')
+          return {
+            inject: ['slots', 'sidebarRightTabs', 'sidebarRight'],
+            apply(ctx) {
+              sandbox.__betaCtx = ctx
+              ctx.effect(() => ctx.sidebarRightTabs.register({
+                id: 'beta-tab',
+                kind: 'beta-kind',
+                title: () => 'Beta',
+              }))
+            },
+          }
+        },
+      })
+    },
+  })
+
+  await mod.syncExternalUiPlugins(runtime, {
+    dshLoader,
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        plugins: [
+          { id: 'dsh:alpha-plugin', name: 'Alpha', source: 'dsh-bundle', kind: 'dsh-client', packageName: 'alpha-plugin', url: '/alpha.js', assetsBase: '/a/' },
+          { id: 'dsh:beta-plugin', name: 'Beta', source: 'dsh-bundle', kind: 'dsh-client', packageName: 'beta-plugin', url: '/beta.js', assetsBase: '/b/' },
+        ],
+      }),
+    }),
+  })
+  await new Promise(resolve => setTimeout(resolve, 25))
+
+  const alpha = sandbox.__alphaCtx
+  const beta = sandbox.__betaCtx
+  assert.ok(alpha && beta)
+  assert.deepEqual(plain(alpha.sidebarRightTabs.entries().map(d => d.id)), ['alpha-tab'])
+  assert.deepEqual(plain(beta.sidebarRightTabs.entries().map(d => d.id)), ['beta-tab'])
+  assert.equal(beta.sidebarRightTabs.get('alpha-kind'), undefined, 'tab registries are owner-isolated')
+  assert.equal(alpha.sidebarRight.openTab('beta-kind'), undefined)
+  assert.deepEqual(opened, [], 'owner cannot open another owner’s kind')
+
+  // Registry validation and queries.
+  const tabs = alpha.sidebarRightTabs
+  assert.throws(() => tabs.register({ id: 'alpha-tab', kind: 'other-kind', title: () => 'Dup' }), /already registered/)
+  assert.throws(() => tabs.register({ id: 'other-id', kind: 'alpha-kind', title: () => 'Dup' }), /already registered/)
+  let notifications = 0
+  const unsubscribe = tabs.subscribe(() => { notifications += 1 })
+  const disposeGamma = tabs.register({
+    id: 'gamma-tab',
+    kind: 'gamma-kind',
+    title: () => 'Gamma',
+    patterns: ['dsh-resource://doc/**', 'notes/*.md'],
+    guide: [{ id: 'gamma-guide', order: 5, title: () => 'Gamma Guide' }],
+  })
+  assert.equal(notifications, 1)
+  assert.deepEqual(plain(tabs.entries().map(d => d.id)), ['alpha-tab', 'gamma-tab'])
+  assert.deepEqual(plain(tabs.guide().map(box => `${box.kind}:${box.id}`)), ['gamma-kind:gamma-guide', 'alpha-kind:alpha-guide'])
+  assert.deepEqual(plain(tabs.candidates('dsh-resource://doc/a.txt').map(d => d.id)), ['gamma-tab'])
+  assert.equal(tabs.candidates('https://example.test/readme.md')[0]?.id, 'alpha-tab')
+  assert.deepEqual(plain(tabs.claim('dsh-resource://doc/a.txt')), { kind: 'gamma-kind', contentId: 'dsh-resource://doc/a.txt', title: 'Gamma' })
+  assert.throws(() => tabs.claim('dsh-resource://doc/a.txt', 'missing'), /no tab type/)
+  disposeGamma()
+  disposeGamma()
+  unsubscribe()
+  assert.equal(tabs.entries().length, 1)
+  assert.equal(notifications, 2, 'disposer is idempotent and unsubscribe stops notifications')
+
+  // Body not registered yet: openTab queues a pending open until the body slot arrives.
+  alpha.sidebarRight.openTab('beta-kind')
+  beta.sidebarRight.openTab('beta-kind')
+  assert.deepEqual(opened, [], 'pending until the tab body is registered')
+  const bodyDispose = beta.slots.register({ name: 'sidebar.right.pane.tab', key: 'beta-tab' }, () => null)
+  assert.deepEqual(opened, ['plugin:beta-tab'], 'pending open flushes when the tab body registers')
+  const betaEntry = beta.slots.list('sidebar.right.pane.tab').find(entry => entry.id === 'beta-tab')
+  assert.equal(betaEntry.meta.label(), 'Beta')
+  assert.equal(beta.slots.list('sidebar.right.pane.tab').some(entry => entry.id === 'beta-tab'), true)
+  bodyDispose()
+
+  // Facade methods stay safe.
+  const right = alpha.sidebarRight
+  assert.equal(typeof right.mounted.getSnapshot, 'function')
+  assert.equal(typeof right.openTabs.getSnapshot, 'function')
+  assert.deepEqual(plain(right.openTabs.getSnapshot()), [])
+  assert.equal(right.split(), undefined)
+  right.float('x')
+  right.dock('x')
+  right.close('x')
+  right.hide('x')
+  right.focus('x')
+  opened.length = 0
+  right.openResource('dsh-resource://doc/readme.md')
+  assert.deepEqual(opened, ['plugin:alpha-tab'])
+  assert.equal(right.active()?.kind, 'alpha-kind')
+  assert.deepEqual(plain(right.openTabs.getSnapshot()).map(item => item.tabId), ['plugin:alpha-tab'])
+  right.close('plugin:alpha-tab')
+  assert.equal(right.active(), undefined)
+  assert.deepEqual(plain(right.openTabs.getSnapshot()), [])
+  opened.length = 0
+  right.openResource('dsh-resource://alpha/file.md')
+  assert.deepEqual(opened, ['plugin:alpha-tab'])
+  assert.equal(right.active()?.kind, 'alpha-kind')
+  assert.ok(right.tabsIn('s1').length === 0)
+  assert.equal(typeof right.openTabFromTarget, 'function')
+  mod.resetExternalUiPluginsForTest()
 })

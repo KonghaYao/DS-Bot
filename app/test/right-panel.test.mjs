@@ -5167,3 +5167,118 @@ test('FilePreview More popover keeps HTML Open in browser alongside openApps, bl
     sandbox.document.activeElement = prevActive
   }
 })
+
+test('WorkspacePaneBody plugin useTabInfo tracks visible, keeps AbortSignal across switches/hide/session, and aborts on close/unmount', () => {
+  const reg = createSlotRegistry()
+  const team = createTeam()
+  let lastInfo = null
+  let sameHookResult = false
+  let probeFetches = 0
+  let probeCleanups = 0
+
+  function ProbePanel({ useTabInfo, sessionId }) {
+    const first = useTabInfo()
+    const second = useTabInfo()
+    sameHookResult = first === second
+    const { sidebar, panel, tab } = first
+    lastInfo = {
+      id: tab.id,
+      kind: tab.kind,
+      title: tab.title,
+      contentId: tab.contentId,
+      visible: tab.visible,
+      signal: tab.signal,
+      address: tab.navigation?.address,
+      sidebar,
+      panel,
+      actions: tab.actions,
+      sessionId,
+    }
+    react.useEffect(() => {
+      if (!tab.visible) return undefined
+      probeFetches += 1
+      return () => { probeCleanups += 1 }
+    }, [tab.visible, tab.signal])
+    return { type: 'div', props: { className: 'probe-tab', children: [`vis:${tab.visible}`, `sess:${sessionId}`] } }
+  }
+
+  reg.register({ name: RIGHT_PANE_TAB_SLOT, id: 'tabinfo-probe', meta: { label: 'Tab Info' } }, ProbePanel)
+  reg.register({ name: RIGHT_PANE_TAB_SLOT, id: 'other-tab', meta: { label: 'Other' } }, () => ({ type: 'div', props: { children: ['other'] } }))
+  const panel = tab => ({ tabs: ['plugin:tabinfo-probe', 'plugin:other-tab'], tab })
+
+  const body = mount(WorkspacePaneBody, {
+    sessionId: 'b1',
+    panel: panel('plugin:tabinfo-probe'),
+    team,
+    registry: reg,
+    visible: true,
+  })
+  try {
+    body.render()
+    assert.equal(probeFetches, 1)
+    assert.equal(sameHookResult, true, 'useTabInfo returns the same tab info within a render')
+    assert.equal(lastInfo.id, 'plugin:tabinfo-probe')
+    assert.equal(lastInfo.kind, 'tabinfo-probe')
+    assert.equal(lastInfo.title, 'Tab Info')
+    assert.equal(lastInfo.contentId, 'tabinfo-probe')
+    assert.equal(lastInfo.address, 'plugin:tabinfo-probe')
+    assert.equal(lastInfo.visible, true)
+    assert.equal(lastInfo.signal instanceof AbortSignal, true)
+    assert.equal(lastInfo.signal.aborted, false)
+    assert.deepEqual(plain(lastInfo.sidebar), { expanded: true, fullscreen: false })
+    assert.deepEqual(plain(lastInfo.panel), { id: 'sidebar', isFloating: false })
+    assert.equal(typeof lastInfo.actions.close, 'function')
+    assert.equal(typeof lastInfo.actions.bindCommands, 'function')
+    const firstSignal = lastInfo.signal
+
+    // Switching to another tab hides the plugin without aborting its lifetime signal.
+    body.render({ sessionId: 'b1', panel: panel('plugin:other-tab'), team, registry: reg, visible: true })
+    assert.equal(lastInfo.visible, false)
+    assert.equal(lastInfo.signal, firstSignal)
+    assert.equal(firstSignal.aborted, false)
+    assert.equal(probeCleanups, 1, 'Board-style visible effect cleans up when tab is hidden')
+    assert.equal(probeFetches, 1, 'hidden plugin tab does not fetch')
+
+    // Reactivating reuses the same signal and reruns the visible effect.
+    body.render({ sessionId: 'b1', panel: panel('plugin:tabinfo-probe'), team, registry: reg, visible: true })
+    assert.equal(lastInfo.visible, true)
+    assert.equal(lastInfo.signal, firstSignal)
+    assert.equal(probeFetches, 2)
+    assert.equal(firstSignal.aborted, false)
+
+    // Hiding the right panel itself also only flips visible and cleans up the effect.
+    body.render({ sessionId: 'b1', panel: panel('plugin:tabinfo-probe'), team, registry: reg, visible: false })
+    assert.equal(lastInfo.visible, false)
+    assert.equal(lastInfo.signal, firstSignal)
+    assert.equal(probeCleanups, 2)
+    assert.equal(firstSignal.aborted, false)
+
+    // Switching sessions while the plugin pane stays mounted keeps the same signal.
+    body.render({ sessionId: 'b2', panel: panel('plugin:tabinfo-probe'), team, registry: reg, visible: true })
+    assert.equal(lastInfo.visible, true)
+    assert.equal(lastInfo.sessionId, 'b2')
+    assert.equal(lastInfo.signal, firstSignal)
+    assert.equal(firstSignal.aborted, false)
+    const fetchesBeforeClose = probeFetches
+
+    // Closing the plugin tab unmounts its pane and aborts its lifetime signal.
+    body.render({ sessionId: 'b2', panel: { tabs: ['plugin:other-tab'], tab: 'plugin:other-tab' }, team, registry: reg, visible: true })
+    assert.equal(firstSignal.aborted, true, 'closing the tab aborts its signal')
+
+    // Reopening creates a fresh signal and mounts a fresh pane.
+    body.render({ sessionId: 'b2', panel: panel('plugin:tabinfo-probe'), team, registry: reg, visible: true })
+    assert.equal(lastInfo.signal === firstSignal, false)
+    assert.equal(lastInfo.signal.aborted, false)
+    assert.equal(lastInfo.visible, true)
+    assert.equal(probeFetches, fetchesBeforeClose + 1)
+    const secondSignal = lastInfo.signal
+    const cleanupsBeforeUnmount = probeCleanups
+
+    // Unmounting the right panel body aborts the remaining signal.
+    body.unmount()
+    assert.equal(secondSignal.aborted, true, 'unmounting the pane body aborts plugin tab signals')
+    assert.ok(probeCleanups > cleanupsBeforeUnmount)
+  } finally {
+    try { body.unmount() } catch { /* already unmounted */ }
+  }
+})

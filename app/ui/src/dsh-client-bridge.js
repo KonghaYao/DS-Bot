@@ -204,6 +204,367 @@ function createStaticObservable(initial) {
   }
 }
 
+const RIGHT_PANE_TAB_SLOT = 'sidebar.right.pane.tab'
+const RIGHT_PANEL_HUB_KEY = Symbol.for('dsb.rightPanelPluginTabHub.v1')
+
+function openRightPanelPluginTab(tabId) {
+  if (typeof tabId !== 'string' || tabId === '') return false
+  const root = globalThis
+  let hub = root[RIGHT_PANEL_HUB_KEY]
+  if (!hub || typeof hub !== 'object' || !(hub.openers instanceof Set) || !Array.isArray(hub.pending)) {
+    hub = { openers: new Set(), pending: [] }
+    root[RIGHT_PANEL_HUB_KEY] = hub
+  }
+  for (const opener of Array.from(hub.openers)) {
+    let opened = false
+    try { opened = opener(tabId) !== false } catch { /* try the next opener */ }
+    if (opened) return true
+  }
+  if (!hub.pending.includes(tabId)) hub.pending.push(tabId)
+  return false
+}
+
+function globRegExp(pattern) {
+  let source = ''
+  for (let i = 0; i < pattern.length; i += 1) {
+    const ch = pattern[i]
+    if (ch === '*') {
+      if (pattern[i + 1] === '*') { source += '.*'; i += 1 } else source += '[^/]*'
+    } else if (ch === '?') {
+      source += '[^/]'
+    } else {
+      source += ch.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+    }
+  }
+  try { return new RegExp(`^${source}$`, 'i') } catch { return null }
+}
+
+function addressMatchesPattern(pattern, address) {
+  if (typeof pattern !== 'string' || pattern === '') return false
+  const rx = globRegExp(pattern)
+  if (!rx) return false
+  if (pattern.includes(':')) return rx.test(address)
+  let pathname = ''
+  try { pathname = new URL(address).pathname } catch { return false }
+  const relative = pathname.replace(/^\/+/, '')
+  const base = relative.slice(relative.lastIndexOf('/') + 1)
+  return rx.test(relative) || (pattern.includes('/') ? false : rx.test(base))
+}
+
+function createSidebarRightTabsCompat() {
+  const byId = new Map()
+  const byKind = new Map()
+  const listeners = new Set()
+  let order = 0
+  let entriesCache = Object.freeze([])
+  let guideCache = Object.freeze([])
+
+  const emit = () => {
+    for (const listener of Array.from(listeners)) {
+      try { listener() } catch { /* ignore registry subscriber failure */ }
+    }
+  }
+
+  const refresh = () => {
+    const active = Array.from(byKind.values()).sort((left, right) => left.order - right.order)
+    entriesCache = Object.freeze(active.map(entry => entry.definition))
+    guideCache = Object.freeze(active
+      .flatMap(entry => (Array.isArray(entry.definition.guide) ? entry.definition.guide : []).map(box => ({
+        ...box,
+        kind: entry.definition.kind,
+        providerId: entry.definition.id,
+      })))
+      .sort((left, right) => (left.order ?? 0) - (right.order ?? 0)))
+    emit()
+  }
+
+  const register = (definition) => {
+    if (!definition || typeof definition !== 'object') {
+      throw new TypeError('sidebarRightTabs.register requires a tab definition object')
+    }
+    const { id, kind } = definition
+    if (typeof id !== 'string' || id === '') throw new TypeError('sidebarRight: tab type requires a non-empty id')
+    if (typeof kind !== 'string' || kind === '') throw new TypeError('sidebarRight: tab type requires a non-empty kind')
+    if (byId.has(id)) throw new Error(`sidebarRight: tab type id "${id}" is already registered`)
+    if (byKind.has(kind)) throw new Error(`sidebarRight: tab kind "${kind}" is already registered`)
+    const guide = Array.isArray(definition.guide) ? definition.guide : []
+    if (new Set(guide.map(box => box?.id)).size !== guide.length) {
+      throw new Error(`sidebarRight: duplicate guide entry id in "${id}"`)
+    }
+    const entry = { definition, order: ++order }
+    byId.set(id, entry)
+    byKind.set(kind, entry)
+    refresh()
+    let disposed = false
+    entry.dispose = () => {
+      if (disposed) return
+      disposed = true
+      if (byId.get(id) === entry) byId.delete(id)
+      if (byKind.get(kind) === entry) byKind.delete(kind)
+      refresh()
+    }
+    return entry.dispose
+  }
+
+  const candidates = (address) => {
+    if (typeof address !== 'string') return Object.freeze([])
+    const ranked = []
+    for (const entry of byKind.values()) {
+      const definition = entry.definition
+      const patterns = Array.isArray(definition.patterns) ? definition.patterns : []
+      let length = -1
+      for (const pattern of patterns) {
+        if (addressMatchesPattern(pattern, address) && pattern.length > length) length = pattern.length
+      }
+      if (length < 0) continue
+      if (typeof definition.canOpen === 'function' && !definition.canOpen(address)) continue
+      const band = definition.priority === 'builtin' ? 2 : definition.priority === 'fallback' ? 1 : 3
+      ranked.push({ definition, band, length, order: entry.order })
+    }
+    ranked.sort((left, right) => right.band - left.band || right.length - left.length || left.order - right.order)
+    return Object.freeze(ranked.map(item => item.definition))
+  }
+
+  const service = Object.freeze({
+    register,
+    entries: () => entriesCache,
+    guide: () => guideCache,
+    get: (kind) => byKind.get(kind)?.definition,
+    candidates,
+    claim(address, kind) {
+      if (kind !== undefined) {
+        const definition = byKind.get(kind)?.definition
+        if (!definition) throw new Error(`sidebarRight: no tab type is registered as "${kind}"`)
+        if (typeof definition.canOpen === 'function' && !definition.canOpen(address)) {
+          throw new Error(`sidebarRight: tab type "${kind}" refuses "${address}"`)
+        }
+        return {
+          kind: definition.kind,
+          contentId: address,
+          title: typeof definition.title === 'function' ? definition.title(address) : '',
+        }
+      }
+      const chosen = candidates(address)[0]
+      if (!chosen) throw new Error(`sidebarRight: no registered tab type claims "${address}"`)
+      return {
+        kind: chosen.kind,
+        contentId: address,
+        title: typeof chosen.title === 'function' ? chosen.title(address) : '',
+      }
+    },
+    subscribe(listener) {
+      if (typeof listener !== 'function') return () => {}
+      listeners.add(listener)
+      return () => { listeners.delete(listener) }
+    },
+  })
+
+  return {
+    service,
+    getById: id => byId.get(id)?.definition,
+    disposeAll() {
+      for (const entry of Array.from(byId.values())) entry.dispose?.()
+      byId.clear()
+      byKind.clear()
+      refresh()
+    },
+  }
+}
+
+function createSidebarRightCompat({ tabs, baseSlots, runtime, resolveLayout, logger, ownerEntryId }) {
+  const mounted = createStaticObservable(undefined)
+  const openTabsState = createStaticObservable(Object.freeze([]))
+  const flashes = new Map()
+  const closeHandlers = new Map()
+  const pending = []
+  let activeTab = null
+  let expanded = false
+  let disposed = false
+
+  const warn = (message) => {
+    try { logger?.warn?.(message) } catch { /* ignore logging failure */ }
+  }
+
+  const titleOf = (definition, address = '') => {
+    try {
+      const title = typeof definition.title === 'function' ? definition.title(address) : definition.title
+      if (typeof title === 'string' && title !== '') return title
+    } catch { /* fall back to id */ }
+    return definition.id
+  }
+
+  const findEntry = (definition) => {
+    if (!definition || typeof baseSlots?.list !== 'function') return null
+    const list = baseSlots.list(RIGHT_PANE_TAB_SLOT)
+    if (!Array.isArray(list)) return null
+    const matches = list.filter(entry => entry && (entry.key === definition.id || entry.id === definition.id))
+    return matches.find(entry => !entry.pluginId || !ownerEntryId || entry.pluginId === ownerEntryId) ?? null
+  }
+
+  const getOpener = () => {
+    const services = [
+      runtime?.get?.('rightPanelTabs'),
+      runtime?.get?.('rightPanel'),
+      runtime?.get?.('dsbRightPanel'),
+      resolveLayout?.(),
+    ]
+    for (const service of services) {
+      if (service && typeof service.openPluginTab === 'function') {
+        return (tabId) => service.openPluginTab(tabId)
+      }
+    }
+    return null
+  }
+
+  const invokeOpener = (tabId) => {
+    const opener = getOpener()
+    if (opener) {
+      try {
+        if (opener(tabId) !== false) return true
+      } catch (error) {
+        warn(`sidebarRight.openTab opener failed: ${error?.message ?? error}`)
+      }
+    }
+    openRightPanelPluginTab(tabId)
+    return true
+  }
+
+  const recordOpened = (definition, tabId) => {
+    const contentId = `plugin:${definition.id}`
+    activeTab = {
+      id: tabId,
+      tabId,
+      kind: definition.kind,
+      contentId,
+      title: titleOf(definition, ''),
+    }
+    expanded = true
+    const next = openTabsState.getSnapshot().filter(item => item.tabId !== tabId)
+    next.push({ sessionId: undefined, tabId, kind: definition.kind, contentId })
+    openTabsState.set(Object.freeze(next))
+  }
+
+  const openEntry = (definition, entry) => {
+    const tabId = `plugin:${entry.id}`
+    recordOpened(definition, tabId)
+    return invokeOpener(tabId)
+  }
+
+  const flushPending = () => {
+    if (disposed) return
+    for (let index = pending.length - 1; index >= 0; index -= 1) {
+      const item = pending[index]
+      const definition = tabs.get(item.kind)
+      if (!definition || definition.id !== item.definitionId) {
+        pending.splice(index, 1)
+        continue
+      }
+      const entry = findEntry(definition)
+      if (!entry) continue
+      pending.splice(index, 1)
+      openEntry(definition, entry)
+    }
+  }
+
+  const openTab = (kind) => {
+    if (typeof kind !== 'string' || kind === '') {
+      warn(`sidebarRight.openTab: invalid kind ${JSON.stringify(kind)}`)
+      return
+    }
+    const definition = tabs.get(kind)
+    if (!definition) {
+      warn(`sidebarRight.openTab: no tab type registered for kind "${kind}"`)
+      return
+    }
+    const entry = findEntry(definition)
+    if (!entry) {
+      if (!pending.some(item => item.kind === kind && item.definitionId === definition.id)) {
+        pending.push({ kind, definitionId: definition.id })
+      }
+      return
+    }
+    openEntry(definition, entry)
+  }
+
+  const service = {
+    mounted,
+    get openTabs() { return { getSnapshot: openTabsState.getSnapshot, subscribe: openTabsState.subscribe } },
+    openResource(address, options) {
+      try {
+        const claim = tabs.service.claim(address, options?.kind)
+        if (claim) openTab(claim.kind)
+      } catch (error) {
+        warn(`sidebarRight.openResource failed: ${error?.message ?? error}`)
+      }
+    },
+    openTab,
+    close(tabId) {
+      const list = openTabsState.getSnapshot()
+      const record = list.find(item => item.tabId === tabId || item.id === tabId)
+      if (record) {
+        const handler = closeHandlers.get(record.kind)
+        if (typeof handler === 'function') {
+          try { handler(undefined, record) } catch (error) { warn(`sidebarRight close handler failed: ${error?.message ?? error}`) }
+        }
+        openTabsState.set(Object.freeze(list.filter(item => item !== record)))
+      }
+      if (activeTab && (activeTab.tabId === tabId || activeTab.id === tabId)) {
+        activeTab = null
+        expanded = false
+      }
+    },
+    hide(tabId) {
+      if (!activeTab || activeTab.tabId === tabId || activeTab.id === tabId) expanded = false
+    },
+    active: () => activeTab ?? undefined,
+    isExpanded: () => expanded,
+    toggleExpanded() { expanded = !expanded },
+    focus(tabId) {
+      const record = openTabsState.getSnapshot().find(item => item.tabId === tabId || item.id === tabId)
+      if (record) activeTab = { ...activeTab, id: record.tabId, tabId: record.tabId, kind: record.kind, contentId: record.contentId }
+      if (activeTab && (activeTab.tabId === tabId || activeTab.id === tabId)) expanded = true
+    },
+    split: () => undefined,
+    float: () => {},
+    dock: () => {},
+    registerCloseHandler(kind, handler) {
+      if (typeof kind !== 'string' || kind === '') throw new TypeError('sidebarRight.registerCloseHandler requires a kind')
+      if (typeof handler !== 'function') throw new TypeError('sidebarRight.registerCloseHandler requires a handler')
+      if (closeHandlers.has(kind)) throw new Error(`sidebarRight: close handler already registered for ${kind}`)
+      closeHandlers.set(kind, handler)
+      let removed = false
+      return () => {
+        if (removed) return
+        removed = true
+        if (closeHandlers.get(kind) === handler) closeHandlers.delete(kind)
+      }
+    },
+    flashOf(sessionId) {
+      let flash = flashes.get(sessionId)
+      if (!flash) {
+        flash = createStaticObservable(undefined)
+        flashes.set(sessionId, flash)
+      }
+      return flash
+    },
+    tabsIn: () => [],
+    commandTarget: () => undefined,
+    openTabFromTarget(kind) { openTab(kind) },
+  }
+
+  return {
+    service,
+    flushPending,
+    dispose() {
+      if (disposed) return
+      disposed = true
+      pending.length = 0
+      closeHandlers.clear()
+      flashes.clear()
+    },
+  }
+}
+
 /**
  * Create a browser DSH Connection unary RPC caller matching `@deepseek-ai/dsh-client-connection`'s wire format.
  */
@@ -562,22 +923,76 @@ export function createDshClientLoader({
 
     const locale = getAppLocale()
     const eventBus = new Map()
-    const localServices = new Map([
-      ['slots', ctx.slots],
-      ['locale', locale],
-      ['connection', connection],
-      ['remote', remote],
-      ['theme', themeBridge.service],
-    ])
-
     const fallbackLayout = {
       activePanel: createStaticObservable(null),
       selectPanel: () => {},
       closePanel: () => {},
       toggleSidebar: () => {},
     }
-
     const resolveLayout = () => runtime?.get?.('layout') ?? ctx.get?.('layout') ?? fallbackLayout
+    const logger = {
+      info: (...args) => console.info(`[dsh-plugin:${ownerId}]`, ...args),
+      warn: (...args) => console.warn(`[dsh-plugin:${ownerId}]`, ...args),
+      error: (...args) => console.error(`[dsh-plugin:${ownerId}]`, ...args),
+      debug: (...args) => console.debug(`[dsh-plugin:${ownerId}]`, ...args),
+    }
+
+    const tabsCompat = createSidebarRightTabsCompat()
+    const rightCompat = createSidebarRightCompat({
+      tabs: {
+        service: tabsCompat.service,
+        get: kind => tabsCompat.service.get(kind),
+      },
+      baseSlots: ctx.slots,
+      runtime,
+      resolveLayout,
+      logger,
+      ownerEntryId: ctx.id,
+    })
+    const baseSlots = ctx.slots
+    const slotsCompat = {
+      ...baseSlots,
+      register: (specOrName, maybeComponent) => {
+        let nextSpec = specOrName
+        const slotName = typeof specOrName === 'string' ? specOrName : specOrName?.name
+        if (slotName === RIGHT_PANE_TAB_SLOT && specOrName && typeof specOrName === 'object') {
+          const key = specOrName.key ?? specOrName.id
+          const definition = key ? (tabsCompat.getById(key) ?? tabsCompat.service.get(key)) : undefined
+          if (definition) {
+            const guideEntry = Array.isArray(definition.guide) ? definition.guide[0] : undefined
+            const previousMeta = specOrName.meta && typeof specOrName.meta === 'object' ? specOrName.meta : {}
+            const meta = { ...previousMeta }
+            if (meta.label === undefined) {
+              meta.label = () => {
+                try {
+                  const guideTitle = typeof guideEntry?.title === 'function' ? guideEntry.title() : undefined
+                  if (typeof guideTitle === 'string' && guideTitle !== '') return guideTitle
+                  if (typeof definition.title === 'function') {
+                    const value = definition.title('')
+                    if (typeof value === 'string' && value !== '') return value
+                  }
+                } catch { /* fall back to the definition id */ }
+                return definition.id
+              }
+            }
+            if (meta.icon === undefined && guideEntry?.icon !== undefined) meta.icon = guideEntry.icon
+            nextSpec = { ...specOrName, meta }
+          }
+        }
+        const dispose = baseSlots.register(nextSpec, maybeComponent)
+        if (slotName === RIGHT_PANE_TAB_SLOT) rightCompat.flushPending()
+        return dispose
+      },
+    }
+    const localServices = new Map([
+      ['slots', slotsCompat],
+      ['locale', locale],
+      ['connection', connection],
+      ['remote', remote],
+      ['theme', themeBridge.service],
+      ['sidebarRightTabs', tabsCompat.service],
+      ['sidebarRight', rightCompat.service],
+    ])
 
     const resolveService = (name) => {
       if (name === 'layout') return resolveLayout()
@@ -586,13 +1001,6 @@ export function createDshClientLoader({
         return remote[name.slice('remote.'.length)]
       }
       return ctx.get?.(name) ?? runtime?.get?.(name)
-    }
-
-    const logger = {
-      info: (...args) => console.info(`[dsh-plugin:${ownerId}]`, ...args),
-      warn: (...args) => console.warn(`[dsh-plugin:${ownerId}]`, ...args),
-      error: (...args) => console.error(`[dsh-plugin:${ownerId}]`, ...args),
-      debug: (...args) => console.debug(`[dsh-plugin:${ownerId}]`, ...args),
     }
 
     const runIsolated = (label, fn, ...args) => {
@@ -605,14 +1013,21 @@ export function createDshClientLoader({
       }
     }
 
+    ctx.effect(() => () => {
+      tabsCompat.disposeAll()
+      rightCompat.dispose()
+    })
+
     const dshCtx = {
       id: ctx.id,
-      slots: ctx.slots,
+      slots: slotsCompat,
       locale,
       connection,
       remote,
       theme: themeBridge.service,
       get layout() { return resolveLayout() },
+      get sidebarRightTabs() { return tabsCompat.service },
+      get sidebarRight() { return rightCompat.service },
       logger,
       get: resolveService,
       has: (name) => name === 'layout' || localServices.has(name) || Boolean(ctx.has?.(name)),
