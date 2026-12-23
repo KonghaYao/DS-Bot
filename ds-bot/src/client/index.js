@@ -114,11 +114,31 @@ import { TextSelectionAction, ANNOTATION_CSS } from './text-annotation.js'
 import { installAgentForks } from './agent-fork.js'
 import { watchBotCompletions } from './bot-completions.js'
 import { callServiceMethod, createSessionStatusSource, hasContextProperty, readServiceMember } from './host-service.js'
+import { createQuestPlugin } from './quest.js'
 
 export const inject = ['sessions', 'uiWorkspace', 'uiConversation', 'uiSession', 'slots', 'theme', 'layout']
 
 const WINDOWS = globalThis.navigator?.userAgentData?.platform === 'Windows' || String(globalThis.navigator?.platform ?? '').startsWith('Win')
 const SuppressTakeover = () => h('span', { 'data-bt-suppress-takeover': '', hidden: true })
+
+// Quest mode's browser half (src/client/quest.js, merged from dsh-quest 1.0.0) runs
+// on the same DSH Web slot registry. It binds its dictionaries to `locale`, which
+// ds-bot does not declare as a top-level inject, so wait for it on a child fiber.
+function installQuestClient(ctx) {
+  // Quest registers its own conversation view target; a host whose uiConversation
+  // has no view registry cannot render it (the DSH Web shell always has one).
+  if (typeof ctx.uiConversation?.views?.register !== 'function') return () => {}
+  const fiber = ctx.inject(['locale', 'conversation'], (scope) => {
+    createQuestPlugin().apply({
+      slots: ctx.slots,
+      uiConversation: ctx.uiConversation,
+      sessions: ctx.sessions,
+      locale: scope.locale,
+      effect: (execute, label) => scope.effect(execute, label),
+    })
+  })
+  return () => fiber.dispose()
+}
 
 export function apply(ctx) {
   ctx.effect(() => installTitle(document), 'ds-bot: window title')
@@ -144,6 +164,7 @@ export function apply(ctx) {
       return fiber.dispose()
     }
   }, 'ds-bot: interface copy lifecycle')
+  ctx.effect(() => installQuestClient(ctx), 'ds-bot: quest mode')
   const sessionStatus = createSessionStatusSource(ctx)
   ctx.effect(() => () => sessionStatus.dispose(), 'ds-bot: session status')
   // Bot mode paints the whole team surface; Agent mode withdraws every slot and

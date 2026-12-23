@@ -4068,3 +4068,30 @@ const HOST_ZH = {
   'Follow up on: {text}': '继续处理这项待办：{text}',
 }
 Object.assign(ZH, HOST_ZH)
+
+// Quest mode (merged into the desktop Bot chat)
+Object.assign(ZH, {
+  "Quest": "Quest",
+  "Quest mode": "Quest 模式",
+  "Quest mode is unavailable: {error}": "Quest 模式不可用：{error}",
+  "Updating Quest mode…": "正在更新 Quest 模式…",
+  "Finish the current turn before changing Quest mode.": "当前回合结束后才能切换 Quest 模式。",
+  "Quest mode is on for this session. Click to leave it.": "本会话的 Quest 模式已开启。点击退出。",
+  "Turn on Quest mode for this session.": "为本会话开启 Quest 模式。",
+  "Untitled quest": "未命名 Quest",
+  "Quest ID": "Quest ID",
+  "Error": "错误",
+  "Warning": "警告",
+  "Quote the latest message in this quest": "引用此 Quest 的最新消息",
+  "No completed message to quote yet": "还没有可引用的已完成消息",
+  "Finish this quest before archiving it": "此 Quest 结束后才能归档",
+  "Archive this quest": "归档此 Quest",
+  "No quests yet": "还没有 Quest",
+  "Send a message without a quote to start a new quest.": "发送一条不带引用的消息来开始新的 Quest。",
+  "Earlier history": "更早的历史",
+  "Messages before Quest mode": "Quest 模式开启前的消息",
+  "Archived quests": "已归档的 Quest",
+  "{count} archived": "已归档 {count} 个",
+  "Restore this quest": "恢复此 Quest",
+  "Unarchive": "取消归档",
+})

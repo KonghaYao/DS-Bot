@@ -24,6 +24,11 @@
       config:
         binary: ''
         dataDir: ''
+    # Quest mode's host half (src/quest, merged from dsh-quest 1.0.0): per-session
+    # mode switch, quest tags on prompts, quote routing and the /quest/rpc route.
+    # Its browser half is bundled into ds-bot/client.js for the DSH Web page.
+    - id: quest
+      name: ds-bot/quest
 
 # A config override replaces the whole entry config, so searchProvider and
 # fetchProvider are both stated. A profile patch that names another

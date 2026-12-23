@@ -4679,3 +4679,30 @@ export const DSH_DE = {
     subagentModelSelectionOff: 'Subagenten nutzen die konfigurierten Standardwerte oder übernehmen das Modell des übergeordneten Agenten. Gespeicherte Modellauswahlen bleiben erhalten.',
   },
 }
+
+// Quest mode (merged into the desktop Bot chat)
+Object.assign(DE, {
+  "Quest": "Quest",
+  "Quest mode": "Quest-Modus",
+  "Quest mode is unavailable: {error}": "Quest-Modus ist nicht verfügbar: {error}",
+  "Updating Quest mode…": "Quest-Modus wird aktualisiert…",
+  "Finish the current turn before changing Quest mode.": "Beende den aktuellen Zug, bevor du den Quest-Modus änderst.",
+  "Quest mode is on for this session. Click to leave it.": "Der Quest-Modus ist für diese Sitzung aktiviert. Klicken zum Verlassen.",
+  "Turn on Quest mode for this session.": "Quest-Modus für diese Sitzung aktivieren.",
+  "Untitled quest": "Unbenannter Quest",
+  "Quest ID": "Quest-ID",
+  "Error": "Fehler",
+  "Warning": "Warnung",
+  "Quote the latest message in this quest": "Letzte Nachricht dieses Quests zitieren",
+  "No completed message to quote yet": "Noch keine abgeschlossene Nachricht zum Zitieren",
+  "Finish this quest before archiving it": "Beende diesen Quest, bevor du ihn archivierst",
+  "Archive this quest": "Diesen Quest archivieren",
+  "No quests yet": "Noch keine Quests",
+  "Send a message without a quote to start a new quest.": "Sende eine Nachricht ohne Zitat, um einen neuen Quest zu starten.",
+  "Earlier history": "Frühere Chronik",
+  "Messages before Quest mode": "Nachrichten vor dem Quest-Modus",
+  "Archived quests": "Archivierte Quests",
+  "{count} archived": "{count} archiviert",
+  "Restore this quest": "Diesen Quest wiederherstellen",
+  "Unarchive": "Wiederherstellen",
+})

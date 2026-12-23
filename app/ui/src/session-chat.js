@@ -4,7 +4,7 @@
 // user messages, settled card replies, Markdown replies, thinking, tool calls
 // (via `tool.call.toolview` -> `WidgetCell` for `show_view` / `GenericToolCard`),
 // compaction markers, Bot/schedule events, and failed turns (`FailureCell`).
-import { createElement as h, Fragment, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createElement as h, Fragment, Suspense, lazy, memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { call } from '../../../ds-bot/src/client/api.js'
 import { BtwTurnTail } from '../../../ds-bot/src/client/btw.js'
 import { AgentActivityRow, Bubbles, EarlierParts, NewDivider, PartLine, ThinkingRow, ToolCell, isBotTool, unseenSince } from '../../../ds-bot/src/client/cells.js'
@@ -39,6 +39,7 @@ import { buildSessionRowParts, extractTurnFacts, groupClassicTurnRows, resolvePe
 import { CHAT_NODE_SLOT, SlotErrorBoundary, SlotOutlet, slots as defaultSlots, useSlotEntries } from './slots.js'
 import { UserMessageText, copyableUserText } from './user-text.js'
 
+const LazyQuestTranscript = lazy(() => import('./quest-chat.js').then(mod => ({ default: mod.QuestTranscript })))
 const NO_LOCALE = () => {}
 
 // Subscribe to the active interface language so memoized transcript rows receive `lang`
@@ -1895,6 +1896,7 @@ export function SessionTranscript({
   thinkingAt, hasMore = false, quietSeq = -1, reloadEpoch = 0, forceFullMount = false,
   scrollerRef, following = true,
   onDeferState, onTailHydrated, registry = defaultSlots,
+  questMode = false, insertQuoteRef, running = false,
 }) {
   // The memoized rows read `t()` at render time, so the language travels as a prop:
   // a switch re-renders them in the new language, and a stream chunk never changes it.
@@ -1919,6 +1921,7 @@ export function SessionTranscript({
     ? viewportMetrics
     : { sessionId, scrollTop: 0, height: 0, flowTop: 0 }
   const canVirtualize = !classic
+    && !questMode
     && !forceFullMount
     && totalCommitted > VIRTUAL_THRESHOLD
     && Boolean(scrollerRef)
@@ -2017,9 +2020,10 @@ export function SessionTranscript({
   // Idle-chunked tail-first mount fallback for short/classic/non-virtualized transcripts.
   const [tailWindow, setTailWindow] = useState({ sessionId: null, count: TAIL_MOUNT_SIZE })
   const rawMountedCount = tailWindow.sessionId === sessionId ? tailWindow.count : TAIL_MOUNT_SIZE
-  const hydrated = virtualActive || forceFullMount || rawMountedCount === Infinity || (totalCommitted > 0 && totalCommitted <= TAIL_MOUNT_THRESHOLD)
+  const hydrated = questMode || virtualActive || forceFullMount || rawMountedCount === Infinity || (totalCommitted > 0 && totalCommitted <= TAIL_MOUNT_THRESHOLD)
   const mountedCount = hydrated ? Infinity : rawMountedCount
-  const deferHead = !virtualActive
+  const deferHead = !questMode
+    && !virtualActive
     && !hydrated
     && totalCommitted > TAIL_MOUNT_THRESHOLD
     && mountedCount < totalCommitted
@@ -2434,6 +2438,14 @@ export function SessionTranscript({
   ])
   const rowProps = { ...baseRowProps, thinkingAt }
 
+  // Quest mode groups the same rows by the host's [q_...] / [reply:q_...] tags.
+  // It always renders the full transcript so older quests stay reachable; the
+  // grouping and view live in the lazy quest-chat chunk, loaded only when on.
+  const questRows = useMemo(() => (
+    questMode ? [...visibleCommitted, ...rowParts.live] : null
+  ), [questMode, visibleCommitted, rowParts.live])
+  const renderQuestRows = rows => renderTranscriptRows({ ...rowProps, rows })
+
   const classicSettledCacheRef = useRef({ source: null, len: -1, settled: null })
   const classicSplit = useMemo(() => {
     if (!classic) return null
@@ -2451,30 +2463,34 @@ export function SessionTranscript({
   // commits keeps the same component instance instead of unmounting into another subtree.
   // The committed elements are memoized without `thinkingAt`, so stream chunks and
   // reasoning clocks never repaint finished history.
-  const committedElements = useMemo(() => (classic ? renderClassicGroupedRows : renderTranscriptRows)({
-    ...baseRowProps,
-    thinkingAt: undefined,
-    rows: committedTargetRows,
-    initialSpeakers: sliceSpeakers,
-    initialPrevTime: slicePrevTime,
-    wrapVirtualRow: virtualActive ? 'committed' : null,
-  }), [baseRowProps, virtualActive, committedTargetRows, sliceSpeakers, slicePrevTime])
-  const liveElements = classic
-    ? (classicSplit.trailing.length === 0 && rowParts.live.length === 0
-      ? []
-      : renderClassicGroupedRows({
-        ...rowProps,
-        rows: [...classicSplit.trailing, ...rowParts.live],
-        initialSpeakers: committedSpeakers,
-      }))
-    : (rowParts.live.length === 0
-      ? []
-      : renderTranscriptRows({
-        ...rowProps,
-        rows: rowParts.live,
-        initialSpeakers: committedSpeakers,
-        wrapVirtualRow: virtualActive ? 'live' : null,
-      }))
+  const committedElements = useMemo(() => questMode
+    ? []
+    : (classic ? renderClassicGroupedRows : renderTranscriptRows)({
+      ...baseRowProps,
+      thinkingAt: undefined,
+      rows: committedTargetRows,
+      initialSpeakers: sliceSpeakers,
+      initialPrevTime: slicePrevTime,
+      wrapVirtualRow: virtualActive ? 'committed' : null,
+    }), [questMode, baseRowProps, virtualActive, committedTargetRows, sliceSpeakers, slicePrevTime])
+  const liveElements = questMode
+    ? []
+    : classic
+      ? (classicSplit.trailing.length === 0 && rowParts.live.length === 0
+        ? []
+        : renderClassicGroupedRows({
+          ...rowProps,
+          rows: [...classicSplit.trailing, ...rowParts.live],
+          initialSpeakers: committedSpeakers,
+        }))
+      : (rowParts.live.length === 0
+        ? []
+        : renderTranscriptRows({
+          ...rowProps,
+          rows: rowParts.live,
+          initialSpeakers: committedSpeakers,
+          wrapVirtualRow: virtualActive ? 'live' : null,
+        }))
   const topSpacer = virtualActive && virtualLayout.start > 0 && virtualLayout.topPx > 0
     ? [h('div', {
       key: '__vtop',
@@ -2501,9 +2517,22 @@ export function SessionTranscript({
       rows: rowParts.pendingInbox,
       initialPrevTime: committedLastTime,
     })), [baseRowProps, rowParts.pendingInbox, committedLastTime])
-  const projected = pendingInboxElements.length === 0
-    ? [...topSpacer, ...committedElements, ...bottomSpacer, ...liveElements]
-    : [...topSpacer, ...committedElements, ...bottomSpacer, ...liveElements, ...pendingInboxElements]
+  const questElement = questRows !== null
+    ? h(Suspense, { fallback: null }, h(LazyQuestTranscript, {
+      key: `quest:${sessionId}`,
+      sessionId,
+      rows: questRows,
+      renderRows: renderQuestRows,
+      running,
+      readOnly,
+      insertQuoteRef,
+    }))
+    : null
+  const projected = questElement !== null
+    ? [...(pendingInboxElements.length === 0 ? [questElement] : [questElement, ...pendingInboxElements])]
+    : pendingInboxElements.length === 0
+      ? [...topSpacer, ...committedElements, ...bottomSpacer, ...liveElements]
+      : [...topSpacer, ...committedElements, ...bottomSpacer, ...liveElements, ...pendingInboxElements]
 
   const feedbackDialog = feedbackEnabled ? h(ClassicFeedbackDialog, {
     key: 'classic-feedback-dialog',

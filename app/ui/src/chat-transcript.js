@@ -714,6 +714,8 @@ export const Transcript = memo(function Transcript({
   hooks,
   feed,
   registry,
+  questMode = false,
+  insertQuoteRef,
 }) {
   const roster = useRosterPick(hooks.useRoster, TRANSCRIPT_ROSTER_FIELDS)
   const {
@@ -1618,6 +1620,9 @@ export const Transcript = memo(function Transcript({
               onDeferState: onDmDeferState,
               onTailHydrated: syncScrollAfterHydration,
               registry,
+              questMode: questMode && !isAgent && !viewingSubagent,
+              insertQuoteRef,
+              running,
             }),
           !subagentReadOnly ? h(PendingUserRows, { items: transcriptPending, sessionId: viewedSessionId, classic: isClassic, reconnecting: feedDisconnected }) : null,
           tail,

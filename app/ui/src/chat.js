@@ -22,6 +22,7 @@ import {
 import { formatClassicFileMention } from './composer-menus.js'
 import { reconcileFailedSends, revokeUrl } from './failed-send-bar.js'
 import { ChatErrorBoundary } from './error-boundary.js'
+import { useQuestModeState } from './quest-mode-state.js'
 import { queueRowText } from './queue-dock.js'
 import { createClassicSessionData } from './classic-session-data.js'
 import { createChunkLoader, createRetryableLazy } from './retryable-lazy.js'
@@ -346,6 +347,9 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
   const readOnly = hooks.useRoster(value => Boolean(value.readOnly))
   const isAgent = agentId !== undefined
   const isClassic = Boolean(classic || isAgent)
+  // The header's QuestModeButton owns loading the state; Chat only follows it.
+  // Quest state is keyed by the DSH Session id (the Bot's current part), not the Bot id.
+  const questState = useQuestModeState(activeSessionId)
   const classicSessionId = isAgent ? activeSessionId : null
   const classicData = useMemo(() => classicSessionId ? createClassicSessionData(classicSessionId) : null, [classicSessionId])
   const classicTabs = useClassicTab()
@@ -877,6 +881,8 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
   ])
   const subagentSessionId = viewingSubagent?.sessionId ?? null
   const isViewingSubagent = Boolean(viewingSubagent)
+  const questActive = !isRoom && !isClassic && !isViewingSubagent
+    && questState.status === 'ready' && questState.on === true
   const tail = useMemo(() => h(ChatTail, {
     sessionId: activeSessionId,
     botId,
@@ -923,6 +929,8 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
       hooks,
       feed,
       registry,
+      questMode: questActive,
+      insertQuoteRef,
     }))
   const composer = h(ChatErrorBoundary, { name: 'composer', resetKey: composerSessionId, variant: 'compact', actions },
     h(ComposerArea, {
@@ -931,6 +939,7 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
       botId,
       isRoom,
       isClassic,
+      questMode: questActive,
       name,
       locked,
       waitingForModel,

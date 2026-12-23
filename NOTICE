@@ -358,3 +358,11 @@ License 1.1; the license texts ship next to the fonts.
     (https://github.com/adobe-fonts/source-serif).
   - Noto Serif SC (Source Han Serif), Copyright 2012 Google Inc.
 The subsets are renamed DS Bot Serif Latin and DS Bot Serif SC.
+
+Quest mode (merged from dsh-quest 1.0.0, https://github.com/Amano-Tooko/dsh-quest)
+MIT License, Copyright (c) 2026 Amano-Tooko
+
+  - ds-bot/src/quest/index.js, ds-bot/src/client/quest.js, and the Quest mode
+    files under app/ui/src (quest-mode.js, quest-mode-button.js,
+    quest-mode-state.js, quest-model.js, quest-chat.js) are merged from the
+    dsh-quest 1.0.0 bundle.

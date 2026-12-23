@@ -584,6 +584,7 @@ export const Composer = memo(function Composer({
   actions,
   feed,
   isSubagent = false,
+  questMode = false,
   useUi,
   useRoster,
   useWork,
@@ -2256,6 +2257,9 @@ export const Composer = memo(function Composer({
       request = { requestId: newSendRequestId() }
       mode = options?.mode
     }
+    // Quest mode steers a prompt sent during a running turn into that turn, as the
+    // original dsh-quest 1.0.0 client did, instead of leaving it queued for later.
+    if (questMode && running && !isAgentChat && !isRoomChat) mode = 'steer'
     const requestId = request.requestId
     const preSubmitDraftRev = originDraftId ? readDraftRev(originDraftId) : null
     const preSubmitLocalEditId = originDraftId ? readDraftLocalEditId(originDraftId) : null
@@ -2893,7 +2897,7 @@ export const Composer = memo(function Composer({
     : hasErrorAttachment
       ? t('Remove or retry failed attachments')
       : running
-        ? (runningEnter === 'steer' ? t('Send now') : t('Queue for next turn'))
+        ? (questMode || runningEnter === 'steer' ? t('Send now') : t('Queue for next turn'))
         : t('Send message')
 
   const showContinueButton = !running
@@ -3057,6 +3061,7 @@ export const ComposerArea = memo(function ComposerArea({
   viewedSessionId,
   isRoom,
   isClassic,
+  questMode = false,
   name,
   locked,
   waitingForModel,
@@ -3168,6 +3173,7 @@ export const ComposerArea = memo(function ComposerArea({
         actions,
         feed,
         isSubagent: Boolean(viewingSubagent),
+        questMode,
         useUi: hooks.useUi,
         useRoster: hooks.useRoster,
         useWork,

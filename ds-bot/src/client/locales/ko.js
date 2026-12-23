@@ -4679,3 +4679,30 @@ export const DSH_KO = {
     subagentModelSelectionOff: '비활성화하면 서브에이전트는 설정된 기본값을 사용하거나 상위 에이전트의 모델을 상속합니다. 저장된 모델 선택 항목은 유지됩니다.',
   },
 }
+
+// Quest mode (merged into the desktop Bot chat)
+Object.assign(KO, {
+  "Quest": "Quest",
+  "Quest mode": "Quest 모드",
+  "Quest mode is unavailable: {error}": "Quest 모드를 사용할 수 없습니다: {error}",
+  "Updating Quest mode…": "Quest 모드 업데이트 중…",
+  "Finish the current turn before changing Quest mode.": "현재 턴이 끝난 후 Quest 모드를 변경할 수 있습니다.",
+  "Quest mode is on for this session. Click to leave it.": "이 세션의 Quest 모드가 켜져 있습니다. 클릭하여 종료하세요.",
+  "Turn on Quest mode for this session.": "이 세션의 Quest 모드를 켭니다.",
+  "Untitled quest": "제목 없는 Quest",
+  "Quest ID": "Quest ID",
+  "Error": "오류",
+  "Warning": "경고",
+  "Quote the latest message in this quest": "이 Quest의 최신 메시지 인용",
+  "No completed message to quote yet": "아직 인용할 수 있는 완료된 메시지가 없습니다",
+  "Finish this quest before archiving it": "보관하기 전에 이 Quest를 끝내세요",
+  "Archive this quest": "이 Quest 보관",
+  "No quests yet": "아직 Quest가 없습니다",
+  "Send a message without a quote to start a new quest.": "인용 없이 메시지를 보내면 새 Quest가 시작됩니다.",
+  "Earlier history": "이전 기록",
+  "Messages before Quest mode": "Quest 모드 이전 메시지",
+  "Archived quests": "보관된 Quest",
+  "{count} archived": "보관됨 {count}개",
+  "Restore this quest": "이 Quest 복원",
+  "Unarchive": "보관 해제",
+})

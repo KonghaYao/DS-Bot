@@ -24,6 +24,7 @@ const DESKTOP_ACTION_ALLOWLIST = {
   openHarnessOnboarding: 'Plugin-only DSH SettingsShell onboarding dialog; desktop handles API keys via inline ModelKeyCard and Settings → Models (openModels).',
   renderUserText: 'Optional override checked by EarlierUser in cells.js; desktop passes renderUserText directly as a component prop.',
   seatAccount: 'Plugin-only DSH settings.launcher seat negotiation; desktop renders AccountLauncher with seat=false inside TeamSidebar.',
+  setView: 'DSH Web conversation-slot action injected into QuestModeToggle in ds-bot/src/client/quest.js; the desktop Quest toggle lives in app/ui/src/quest-mode-button.js and toggles the Quest display mode through the shared quest-mode store instead.',
 }
 
 const PLUGIN_ACTION_ALLOWLIST = {
@@ -33,9 +34,11 @@ const PLUGIN_ACTION_ALLOWLIST = {
   openShortcuts: 'Desktop-only ShortcutsDialog opener; plugin mode registers into DSH’s own shortcut catalog.',
   renderUserText: 'Optional override checked by EarlierUser in cells.js; neither host puts it on actions.',
   revealFolder: 'Desktop-only right-panel file-tree reveal; plugin mode uses DSH’s sidebarRight.',
+  setView: 'DSH conversation-slot action supplied to QuestModeToggle in quest.js by the DSH Web slot props, not by the team action face.',
 }
 
 const DSH_SLOT_HOOK_REASONS = {
+  useQuestChat: 'Injected as a keyed slot hook (hooks.questChat) by QuestView’s own slot inject in ds-bot/src/client/quest.js, not provided by the team store.',
   useConnectionState: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
   useConversation: 'Injected by DSH’s conversation slot runtime (DraftKeeper only mounts in plugin mode).',
   useConversationViews: 'Injected by DSH’s header navigation slot in plugin mode.',

@@ -134,6 +134,10 @@ Main Bot 是你的团队总管，拥有创建和修改其他 Bot、管理群聊�
 
 DS Bot 内置 Lightflow 的工作流工具：定义 YAML DAG、启动运行，Bot 领取其中下发的节点任务。这些工具调用本机的 `lightflow` 命令，所以机器上要装一个：`mise use -g github:KonghaYao/lightflow@0.5.0`、官方 release 二进制，或设置 `LIGHTFLOW_BIN`；没装时调用会带这段提示失败。Lightflow 本体在 `lightflow/`（见 `lightflow/README.md`），DS Bot 桌面应用自己的界面里还没有 Workflows 面板。
 
+### Quest 模式
+
+`ds-bot` 包内置了 Quest 模式（由 `dsh-quest` 1.0.0 并入）：不带引用的输入开始新 quest，带引用则续写来源 quest；Quest 视图按 quest 分组显示、可折叠、支持引用、归档和运行中自动 steer。在 DS Bot 桌面应用的 Bot 聊天里，点会话头部的 **Quest mode** 即可把 Chat 切换为分组的 Quest 展示模式（渲染仍复用 Chat 的消息与工具卡片）；DSH Web 也能通过插槽显示同一视图。Host 在 `ds-bot/src/quest/`，详见 [docs/quest.md](docs/quest.md)。
+
 ### 浏览器
 
 每个 Bot 有独立的浏览器和登录态，桌面应用支持从文件或本机浏览器（Chrome/Edge、Safari、Brave、Arc、Firefox、Zen 等）导入 Cookie 及受支持的 `localStorage`。需要交互式操作网页时，在 DSH profile 里将 `browserPlugin` 设为 `refs`、`script` 或 `task` 并重启 DS Bot；**设置 → 工具 → 浏览器**提供配置指引和按站点操作授权。发帖、上传、下载、删除默认需要你批准；登录、验证码和付款会交还由你操作。

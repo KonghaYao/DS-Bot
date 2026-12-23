@@ -1,4 +1,4 @@
-import { Component, createElement as h, Fragment, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Component, createElement as h, Fragment, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { maskOf } from '../../../ds-bot/src/client/characters.js'
 import { sendsOnEnter } from '../../../ds-bot/src/client/enter-key.js'
@@ -43,6 +43,7 @@ export { ShellOverlayHost }
 import { createTeam } from './team.js'
 import { conversationTitleOf, useWindowTitle } from './window-title.js'
 
+const LazyQuestModeButton = lazy(() => import('./quest-mode-button.js').then(mod => ({ default: mod.QuestModeButton })))
 const LazyWorkspacePaneBody = createRetryableLazy(
   createChunkLoader(() => import('./right-panel.js'), /\/right-panel(?:-[^/?#]+)?\.js(?:$|[?#])/i),
   mod => mod.WorkspacePaneBody,
@@ -1184,7 +1185,18 @@ export function App({ initialTeam } = {}) {
               onOpenSubagent: handleOpenClassicSubagent,
               feed: team.chat,
             })
-            : h(HeaderPill, { ...views, sessionId: shown, useSession: team.sessionHook(shown), useConnection: hooks.useConnection, onReconnect: actions.reconnectFeed, PendingLearning, todos: !viewingSubagent ? (sessionControls?.todos ?? null) : null, dockOwnsForegroundApprovals: !viewingSubagent }))),
+            : h(HeaderPill, {
+              ...views,
+              sessionId: shown,
+              useSession: team.sessionHook(shown),
+              useConnection: hooks.useConnection,
+              onReconnect: actions.reconnectFeed,
+              PendingLearning,
+              todos: !viewingSubagent ? (sessionControls?.todos ?? null) : null,
+              dockOwnsForegroundApprovals: !viewingSubagent,
+              extraActions: h(Suspense, { fallback: null },
+                h(LazyQuestModeButton, { key: 'quest-mode', sessionId: activeControlSessionId ?? shown, useSessionStatus: hooks.useSessionStatus, actions })),
+            }))),
       h(ChatErrorBoundary, { name: 'chat', resetKey: `${surfaceMode}:${chatKey ?? ''}`, variant: 'pane', actions },
         h(Chat, {
           key: chatKey,
