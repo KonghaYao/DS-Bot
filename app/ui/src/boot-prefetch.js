@@ -6,7 +6,7 @@ import { SESSION_STORAGE, STORAGE } from '../../../ds-bot/src/client/storage.js'
 import { currentPart } from '../../../ds-bot/src/client/text.js'
 
 const PREFETCH_SESSION_TTL_MS = 5_000
-const INITIAL_SESSION_PAGE_SIZE = 40
+const INITIAL_SESSION_PAGE_SIZE = 120
 const MAX_PREFETCH_FRAMES = 512
 
 let pendingState = null

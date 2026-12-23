@@ -62,7 +62,7 @@ import { GenericToolCard, ToolCallCard } from './tool-card.js'
 
 export { computeImageCacheBudgetBytes, createImageCache, decodeBase64ToBytes }
 
-const PAGE_SIZE = 40
+const PAGE_SIZE = 120
 const MAX_SESSION_LOG_CACHE = 6
 const MAX_CACHED_SESSION_EVENTS = 250
 const MAX_SESSION_LOG_CACHE_BYTES = 16 * 1024 * 1024

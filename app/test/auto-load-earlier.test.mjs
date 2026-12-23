@@ -61,6 +61,7 @@ const { outputFiles } = await build({
         prependRoomItems,
         shouldAutoFillEarlier,
       } from './ui/src/chat-transcript.js'
+      export { resetQuestModeState, setQuestModeState } from './ui/src/quest-mode-state.js'
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
     loader: 'js',
@@ -132,6 +133,8 @@ function flushStateUpdates() {
 const react = {
   Component: TestComponent,
   Fragment: 'fragment',
+  Suspense: ({ children }) => children,
+  lazy: () => () => null,
   memo: fn => ({ $$typeof: MEMO_TYPE, type: fn }),
   startTransition: fn => fn(),
   createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat(Infinity) } }),
@@ -171,7 +174,9 @@ const react = {
 function createSseControl() {
   const streams = new Map()
   const encoder = new TextEncoder()
+  const urls = []
   const fetch = async (url, { signal } = {}) => {
+    urls.push(String(url))
     const parsed = new URL(url, 'http://localhost')
     const id = parsed.searchParams.get('id') ?? ''
     const queue = []
@@ -207,7 +212,7 @@ function createSseControl() {
       },
     }
   }
-  return { fetch, get: id => streams.get(id), reset: () => { for (const s of streams.values()) s.close(); streams.clear() } }
+  return { fetch, urls, get: id => streams.get(id), reset: () => { urls.length = 0; for (const s of streams.values()) s.close(); streams.clear() } }
 }
 
 const sse = createSseControl()
@@ -244,7 +249,7 @@ const sandbox = {
   fetch: (...args) => sse.fetch(...args),
 }
 runInNewContext(outputFiles[0].text, sandbox)
-const { Chat, MAX_AUTO_FILL_PAGES, clearScrollPositionCache, mergeLatestPage, prependRoomItems, shouldAutoFillEarlier } = moduleObj.exports
+const { Chat, MAX_AUTO_FILL_PAGES, clearScrollPositionCache, mergeLatestPage, prependRoomItems, shouldAutoFillEarlier, resetQuestModeState, setQuestModeState } = moduleObj.exports
 
 const resolveType = type => (type && typeof type === 'object' && type.$$typeof === MEMO_TYPE ? type.type : type)
 const expand = (node, path = 'root') => {
@@ -366,6 +371,7 @@ test('pure helpers: prependRoomItems deduplicates matching (sessionId, id) while
 })
 
 test('pure helpers: shouldAutoFillEarlier checks emptiness, viewport fill, deferHead, follow state, cap, and tried set', () => {
+  assert.equal(MAX_AUTO_FILL_PAGES, 4, 'auto-fill cap is four pages')
   const base = {
     messageJump: false,
     canAutoLoadEarlier: true,
@@ -743,6 +749,7 @@ test('DM auto-loads earlier session-page while following when tail contains only
     const tree = inst.render()
 
     assert.deepEqual(pageCalls.map(c => c.beforeSeq), [10, 8])
+    assert.deepEqual(pageCalls.map(c => c.maxMessages), [120, 120], 'DM earlier pages request 120 messages')
     assert.equal(all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft').length, 0, 'hasMore cleared after empty exhausted page')
     assert.equal(all(tree, n => n.type === 'earlier-parts').length, 1, 'EarlierParts mounts once empty current segment finishes paging')
   } finally {
@@ -999,9 +1006,83 @@ test('DM auto-fills underfilled viewport while following and stops once scrollHe
     await tick()
     inst.render()
     assert.deepEqual(pageCalls.map(c => c.beforeSeq), [10], 'fills once then stops once scrollHeight > clientHeight')
+    assert.deepEqual(pageCalls.map(c => c.maxMessages), [120], 'auto-fill uses the shared 120-message page size')
+    assert.ok(sse.urls.some(url => /[?&]max=120(?:&|$)/.test(url)), 'opening session stream requests the 120-message page size')
     assert.equal(scroller.scrollTop, 360, 'keeps tail pinned at bottom (960 - 600)')
   } finally {
     inst.unmount()
+    sse.reset()
+  }
+})
+
+test('Quest mode skips underfill auto-fill while manual Load earlier stays available', async () => {
+  sse.reset()
+  const scroller = { ...makeField(), clientHeight: 600, scrollHeight: 180, scrollTop: 0 }
+  defaultField = scroller
+  const pageCalls = []
+  sandbox.__testCall = async (endpoint, body) => {
+    assert.equal(endpoint, 'session-page')
+    pageCalls.push(plain(body))
+    return {
+      records: [
+        { type: 'event', event: { type: 'user/message', seq: 9, time: 90, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Earlier hidden quest' }] } } },
+      ],
+      hasMore: false,
+    }
+  }
+  const bot = { id: 'b1', name: 'Chief', color: 'blue', sessionId: 'b1', parts: [] }
+  const roster = {
+    ready: true,
+    prefs: { showThinking: false },
+    bots: [bot],
+    byId: { b1: bot },
+    rooms: [],
+    roomsById: {},
+    questions: {},
+    exchangeTurns: {},
+  }
+  const team = {
+    actions: { canReferenceChat: () => false, speech: () => undefined },
+    hooks: {
+      useRoster: s => s(roster),
+      useUi: s => s({}),
+      useTurnClock: s => s({}),
+      useSessionStatus: s => s(new Map()),
+    },
+  }
+  setQuestModeState('b1', { status: 'ready', on: true, busy: false, error: null })
+  const inst = mount({ sessionId: 'b1', team })
+  try {
+    inst.render()
+    await tick()
+    sse.get('b1').push('frame', {
+      type: 'snapshot',
+      header: { id: 'b1' },
+      cursor: 10,
+      hasMore: true,
+      records: [
+        { type: 'event', event: { type: 'user/message', seq: 10, time: 100, data: { source: { kind: 'user' }, content: [{ type: 'text', text: '[q_11111111] Latest quest' }] } } },
+        { type: 'event', event: { type: 'assistant/message', seq: 11, time: 110, data: { turn: 1, step: 1, message: { content: [{ type: 'text', text: '[reply:q_11111111] Latest reply' }] } } } },
+      ],
+    })
+    await tick()
+    let tree
+    for (let i = 0; i < 4; i += 1) {
+      tree = inst.render()
+      await tick()
+    }
+    tree = inst.render()
+    assert.equal(pageCalls.length, 0, 'Quest mode must not auto-fill hidden earlier history on underfill')
+    assert.ok(sse.urls.some(url => /[?&]max=120(?:&|$)/.test(url)), 'Quest opening session stream uses the 120-message page size')
+    const loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
+    assert.ok(loadBtn, 'Quest mode keeps the manual Load earlier button')
+    loadBtn.props.onClick()
+    await tick()
+    await tick()
+    assert.deepEqual(pageCalls, [{ sessionId: 'b1', beforeSeq: 10, maxMessages: 120 }])
+  } finally {
+    inst.unmount()
+    resetQuestModeState()
     sse.reset()
   }
 })

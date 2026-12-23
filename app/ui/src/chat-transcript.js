@@ -38,7 +38,7 @@ const DISCLOSURE_TARGET_SELECTOR = [
 ].join(',')
 const INTERACTIVE_FLOW_SELECTOR = `${DISCLOSURE_TARGET_SELECTOR},button,a,input,select,textarea,label,[role="button"],[role="tab"],[role="switch"],[role="checkbox"],[role="radio"]`
 const MAX_JUMP_PAGES = 20
-export const MAX_AUTO_FILL_PAGES = 8
+export const MAX_AUTO_FILL_PAGES = 4
 const MAX_SCROLL_CACHE = 100
 const scrollPositionCache = new Map()
 
@@ -1167,9 +1167,9 @@ export const Transcript = memo(function Transcript({
   const roomMatches = Boolean(room?.id) && roomChat.view.sessionId === room.id
   const dmMatches = dmChat.displaySessionId === viewedSessionId
   const busy = isRoom ? roomChat.view.loading : (dmChat.loading || dmChat.paging)
-  const canAutoLoadEarlier = isRoom
+  const canAutoLoadEarlier = !questMode && (isRoom
     ? Boolean(roomMatches && roomChat.view.cursor && !roomChat.view.loading && !roomChat.view.failed)
-    : Boolean(dmMatches && dmChat.hasMore && !dmChat.loading && !dmChat.paging && !dmChat.pageFailed)
+    : Boolean(dmMatches && dmChat.hasMore && !dmChat.loading && !dmChat.paging && !dmChat.pageFailed))
   const earlierCursorKey = isRoom
     ? (roomMatches ? roomCursorKey(roomChat.view.cursor) : null)
     : (dmMatches && pageBefore(dmChat.log) !== undefined ? String(pageBefore(dmChat.log)) : null)

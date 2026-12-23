@@ -787,6 +787,10 @@ test('useSessionFollow preserves already-loaded earlier pages on bot/stale and f
     assert.deepEqual(plain(view.log.events.map(e => e.seq)), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16])
     assert.equal(view.log.hasMore, false, 'earlier loaded page boundary (hasMore: false) is preserved')
     assert.equal(view.historyReloaded, false, 'gap fill preserves history without marking full reload')
+    assert.deepEqual(plain(pageCalls.map(([name, body]) => [name, body.beforeSeq, body.maxMessages])), [
+      ['session-page', 6, 120],
+      ['session-page', 13, 120],
+    ], 'Load earlier and gap fill share the 120-message page size')
   } finally {
     sandbox.__testCall = origCall
     inst.unmount()
@@ -1209,6 +1213,7 @@ test('Chat DM renders real recorded session, show_view via WidgetCell, legacy re
     assert.equal(all(initialTree, n => n.type === 'widget-dock' && n.props.hasHeldHook).length, 1, 'WidgetDock must receive useHeldCards')
     await tick()
     assert.equal(fetchCtrl.calls.length, 1)
+    assert.match(fetchCtrl.calls[0].url, /[?&]max=120(?:&|$)/, 'opening session follow requests the 120-message page size')
 
     // Push the real recorded DSH stream through SSE.
     for (const entry of fixture.live) fetchCtrl.latest().push(entry.event, entry.data)
@@ -1266,7 +1271,7 @@ test('Chat DM renders real recorded session, show_view via WidgetCell, legacy re
     earlierBtn.props.onClick()
     await tick()
     await tick()
-    assert.deepEqual(plain(pageCalls[0]), ['session-page', { sessionId: 'session-main', beforeSeq: 45, maxMessages: 40 }])
+    assert.deepEqual(plain(pageCalls[0]), ['session-page', { sessionId: 'session-main', beforeSeq: 45, maxMessages: 120 }])
 
     // Unlock read-only mode (null), then send "继续" twice -> both stay pending; a gap-reopen user/message must NOT clear pending early.
     roster.readOnly = null

@@ -56,6 +56,17 @@ test('predictInitialDmSession respects STORAGE.surface and SESSION_STORAGE.deskt
   }
 })
 
+test('boot prefetch page size matches session-chat PAGE_SIZE and is passed as max', () => {
+  const bootSrc = readFileSync(resolve(import.meta.dirname, '..', 'ui', 'src', 'boot-prefetch.js'), 'utf8')
+  const sessionSrc = readFileSync(resolve(import.meta.dirname, '..', 'ui', 'src', 'session-chat.js'), 'utf8')
+  const initial = bootSrc.match(/INITIAL_SESSION_PAGE_SIZE\s*=\s*(\d+)/)
+  const page = sessionSrc.match(/const\s+PAGE_SIZE\s*=\s*(\d+)/)
+  assert.equal(initial?.[1], '120')
+  assert.equal(page?.[1], '120')
+  assert.equal(initial?.[1], page?.[1])
+  assert.match(bootSrc, /max:\s*INITIAL_SESSION_PAGE_SIZE/)
+})
+
 test('team.js storage key literals stay aligned with STORAGE and SESSION_STORAGE', () => {
   const teamSrc = readFileSync(resolve(import.meta.dirname, '..', 'ui', 'src', 'team.js'), 'utf8')
   const shownMatch = teamSrc.match(/SHOWN_SESSION_KEY\s*=\s*['"]([^'"]+)['"]/)
