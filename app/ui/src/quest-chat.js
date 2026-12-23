@@ -61,11 +61,36 @@ function ArchiveGlyph({ size = 14 }) {
   }))
 }
 
+const QUEST_COLLAPSE_MS = 200
+
+// Keep the body mounted while it animates shut, then unmount its rows so a
+// collapsed quest does not keep old chat rows alive in the DOM.
+function useQuestCollapse(open) {
+  const [shown, setShown] = useState(open)
+  const [expanded, setExpanded] = useState(open)
+  useEffect(() => {
+    if (open) {
+      setShown(true)
+      return undefined
+    }
+    setExpanded(false)
+    const timer = setTimeout(() => setShown(false), QUEST_COLLAPSE_MS)
+    return () => clearTimeout(timer)
+  }, [open])
+  useEffect(() => {
+    if (!open || !shown) return undefined
+    const frame = requestAnimationFrame(() => setExpanded(true))
+    return () => cancelAnimationFrame(frame)
+  }, [open, shown])
+  return { shown, expanded }
+}
+
 function questTitleText(quest) {
   return quest.title !== '' ? quest.title : t('Untitled quest')
 }
 
 function QuestSection({ quest, open, isLatest, running, readOnly, entering, onToggle, onQuote, onArchive, renderRows }) {
+  const { shown, expanded } = useQuestCollapse(open)
   const working = quest.live || (isLatest && running === true)
   let stateText = null
   let stateTone = null
@@ -131,7 +156,12 @@ function QuestSection({ quest, open, isLatest, running, readOnly, entering, onTo
         : `${t('Archive this quest')} · ${title}`,
       onClick: () => onArchive(quest.id),
     }, h(ArchiveGlyph, { size: 14 }))),
-  open ? h('div', { className: 'dsq-body' }, renderRows(quest.rows)) : null)
+  h('div', {
+    className: 'dsq-body',
+    'data-open': expanded ? 'true' : 'false',
+    'aria-hidden': expanded ? undefined : true,
+    inert: expanded ? undefined : true,
+  }, shown ? h('div', { className: 'dsq-body-in' }, renderRows(quest.rows)) : null))
 }
 
 export function QuestTranscript({

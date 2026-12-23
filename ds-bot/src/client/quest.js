@@ -345,7 +345,7 @@ export function createQuestPlugin() {
     border-bottom: 1.5px solid currentColor;
     color: var(--dsw-alias-label-tertiary);
     transform: rotate(-45deg);
-    transition: transform 120ms ease, color 120ms ease;
+    transition: transform 200ms ease, color 120ms ease;
   }
   .dq-quest-toggle[aria-expanded='true'] .dq-quest-chevron {
     color: var(--dsw-alias-label-secondary);
@@ -368,10 +368,21 @@ export function createQuestPlugin() {
     white-space: nowrap;
   }
   .dq-quest-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    min-width: 0;
+    transition: grid-template-rows 200ms ease;
+  }
+  .dq-quest-body[data-open='true'] {
+    grid-template-rows: 1fr;
+  }
+  .dq-quest-body-in {
     display: flex;
     flex-direction: column;
     gap: 12px;
     min-width: 0;
+    min-height: 0;
+    overflow: hidden;
     padding: 4px 0 18px;
   }
   .dq-meta {
@@ -857,6 +868,7 @@ export function createQuestPlugin() {
     .dq-unmarked summary::before { transition: none; }
     .dq-archived > summary::before { transition: none; }
     .dq-quest-chevron { transition: none; }
+    .dq-quest-body { transition: none; }
     .dq-quest-toggle { transition: none; }
     .dq-quest-quote { transition: none; }
     .dq-quest-archive { transition: none; }
@@ -1905,7 +1917,30 @@ export function createQuestPlugin() {
     return null;
   }
 
+  const QUEST_COLLAPSE_MS = 200;
+
+  function useQuestCollapse(open) {
+    const [shown, setShown] = useState(open);
+    const [expanded, setExpanded] = useState(open);
+    useEffect(() => {
+      if (open) {
+        setShown(true);
+        return undefined;
+      }
+      setExpanded(false);
+      const timer = setTimeout(() => setShown(false), QUEST_COLLAPSE_MS);
+      return () => clearTimeout(timer);
+    }, [open]);
+    useEffect(() => {
+      if (!open || !shown) return undefined;
+      const frame = requestAnimationFrame(() => setExpanded(true));
+      return () => cancelAnimationFrame(frame);
+    }, [open, shown]);
+    return { shown, expanded };
+  }
+
   function QuestSection({ quest, open, onToggle, onQuote, onArchive, qt, isLatest, running, entering }) {
+    const { shown, expanded } = useQuestCollapse(open);
     const live = quest.entries.some(entry => entry.role === 'agent' && entry.streaming === true);
     const working = live || (isLatest && running === true);
     const lastEntry = quest.entries.length > 0 ? quest.entries[quest.entries.length - 1] : null;
@@ -1985,10 +2020,15 @@ export function createQuestPlugin() {
             if (quotable !== null && typeof onQuote === 'function') onQuote(quotable);
           },
         }, h(QuoteGlyph, { size: 14 }))),
-      open
-        ? h('div', { className: 'dq-quest-body' },
+      h('div', {
+        className: 'dq-quest-body',
+        'data-open': expanded ? 'true' : 'false',
+        'aria-hidden': expanded ? undefined : true,
+        inert: expanded ? undefined : true,
+      }, shown
+        ? h('div', { className: 'dq-quest-body-in' },
           quest.entries.map(entry => renderEntry(entry, qt)))
-        : null);
+        : null));
   }
 
   function QuoteSourceDock({ input, session, sessionId, useQuestChat, t: qt }) {
