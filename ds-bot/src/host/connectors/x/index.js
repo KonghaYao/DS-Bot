@@ -1506,12 +1506,12 @@ export function install(rt, host) {
         return
       }
       if (parsed.pathname !== '/callback') {
-        reply(404, 'Not found', 'Return to DS Bot.', false)
+        reply(404, 'Not found', 'Return to AOS 公司.', false)
         return
       }
       const current = activeSetup
       if (!current || current.id !== setupId || current.kind !== 'oauth') {
-        reply(410, 'Sign-in expired', 'Start X sign-in again in DS Bot.', false)
+        reply(410, 'Sign-in expired', 'Start X sign-in again in AOS 公司.', false)
         return
       }
       const returnedError = parsed.searchParams.get('error')
@@ -1525,7 +1525,7 @@ export function install(rt, host) {
       }
       const returnedState = parsed.searchParams.get('state') ?? ''
       if (!timingSafeTextEqual(returnedState, current.stateParam)) {
-        reply(400, 'State mismatch', 'This sign-in response does not match the active session. Try again in DS Bot.', false)
+        reply(400, 'State mismatch', 'This sign-in response does not match the active session. Try again in AOS 公司.', false)
         return
       }
       const code = (parsed.searchParams.get('code') ?? '').trim()
@@ -1535,13 +1535,13 @@ export function install(rt, host) {
       }
       void completeOAuthExchange(current, code).then(
         () => {
-          reply(200, 'Connected to X', 'You can close this tab and return to DS Bot.', true)
+          reply(200, 'Connected to X', 'You can close this tab and return to AOS 公司.', true)
         },
         (error) => {
           // A duplicated or refreshed browser callback hits the already-in-flight
           // exchange as a benign race: the original completion must keep going.
           if (error?.code === 'x/duplicate-exchange') {
-            reply(409, 'Sign-in already completing', 'This sign-in is already finishing. Return to DS Bot.', true)
+            reply(409, 'Sign-in already completing', 'This sign-in is already finishing. Return to AOS 公司.', true)
             return
           }
           if (activeSetup?.id === setupId) {
@@ -1549,7 +1549,7 @@ export function install(rt, host) {
             setupError = error?.message || 'Could not finish X OAuth sign-in.'
             rt.notifyLive?.()
           }
-          reply(500, 'X sign-in failed', error?.message || 'Could not complete sign-in. Return to DS Bot and try again.', false)
+          reply(500, 'X sign-in failed', error?.message || 'Could not complete sign-in. Return to AOS 公司 and try again.', false)
         },
       )
     })

@@ -14,7 +14,7 @@ export const BUNDLED_PLUGIN_CATALOG = [
   {
     id: 'mcp:playwright-mcp',
     name: 'Playwright MCP',
-    description: 'Official Playwright MCP server (@playwright/mcp). Runs in a separate browser window outside DS Bot\'s sidebar.',
+    description: 'Official Playwright MCP server (@playwright/mcp). Runs in a separate browser window outside AOS 公司\'s sidebar.',
     author: 'Microsoft',
     category: 'browser',
     slot: 'browser',
@@ -36,14 +36,14 @@ export const BUNDLED_PLUGIN_CATALOG = [
     locales: {
       zh: {
         name: 'Playwright MCP',
-        description: '官方 Playwright MCP 服务（@playwright/mcp），在独立外部浏览器窗口运行，不显示在 DS Bot 侧边栏。',
+        description: '官方 Playwright MCP 服务（@playwright/mcp），在独立外部浏览器窗口运行，不显示在 AOS 公司 侧边栏。',
       },
     },
   },
   {
     id: 'mcp:chrome-devtools-mcp',
     name: 'Chrome DevTools MCP',
-    description: 'Chrome DevTools Protocol MCP server (chrome-devtools-mcp). Controls an external Chrome window outside DS Bot\'s sidebar.',
+    description: 'Chrome DevTools Protocol MCP server (chrome-devtools-mcp). Controls an external Chrome window outside AOS 公司\'s sidebar.',
     author: 'ChromeDevTools',
     category: 'browser',
     slot: 'browser',
@@ -65,7 +65,7 @@ export const BUNDLED_PLUGIN_CATALOG = [
     locales: {
       zh: {
         name: 'Chrome DevTools MCP',
-        description: '基于 Chrome DevTools 协议的浏览器 MCP 服务，操控外部 Chrome 窗口，不显示在 DS Bot 侧边栏。',
+        description: '基于 Chrome DevTools 协议的浏览器 MCP 服务，操控外部 Chrome 窗口，不显示在 AOS 公司 侧边栏。',
       },
     },
   },

@@ -213,7 +213,7 @@ export function install(rt, { env = process.env, fetchFn, devicePollIntervalMs }
     await rt.secretEndpoint('secret-set', {
       name: REFRESH_SECRET,
       value,
-      purpose: 'DS Bot account session',
+      purpose: 'AOS 公司 account session',
       ...(exists ? {} : { scope: [] }),
     })
   }
@@ -450,7 +450,7 @@ export function install(rt, { env = process.env, fetchFn, devicePollIntervalMs }
 
   const finishLoopbackCallback = async (expectedPending, { returnedState, returnedCode, returnedError }) => {
     if (!pending || pending !== expectedPending || !constantEqual(returnedState, expectedPending.state)) {
-      return { ok: false, status: 400, title: 'Sign-in could not be verified', body: 'Return to DS Bot and try signing in again.' }
+      return { ok: false, status: 400, title: 'Sign-in could not be verified', body: 'Return to AOS 公司 and try signing in again.' }
     }
 
     const { base, redirectUri, codeVerifier, epoch } = expectedPending
@@ -461,7 +461,7 @@ export function install(rt, { env = process.env, fetchFn, devicePollIntervalMs }
         lastError = returnedError === 'access_denied' ? 'Sign-in was cancelled.' : 'Sign-in failed. Please try again.'
         notifyView()
       }
-      return { ok: false, status: 200, title: 'Sign-in not completed', body: 'You can close this tab and return to DS Bot.' }
+      return { ok: false, status: 200, title: 'Sign-in not completed', body: 'You can close this tab and return to AOS 公司.' }
     }
 
     if (!returnedCode) {
@@ -469,7 +469,7 @@ export function install(rt, { env = process.env, fetchFn, devicePollIntervalMs }
         lastError = 'Missing authorization code.'
         notifyView()
       }
-      return { ok: false, status: 400, title: 'Sign-in failed', body: 'You can close this tab and return to DS Bot.' }
+      return { ok: false, status: 400, title: 'Sign-in failed', body: 'You can close this tab and return to AOS 公司.' }
     }
 
     let sessionTouched = false
@@ -494,14 +494,14 @@ export function install(rt, { env = process.env, fetchFn, devicePollIntervalMs }
       if (!outcome.applied) {
         return { ok: false, status: 400, title: 'Sign-in not completed', body: 'This sign-in attempt was cancelled.' }
       }
-      return { ok: true, status: 200, title: 'Signed in to DS Bot', body: 'You can close this tab and return to DS Bot.' }
+      return { ok: true, status: 200, title: 'Signed in to AOS 公司', body: 'You can close this tab and return to AOS 公司.' }
     } catch {
       if (epoch === authEpoch) {
         lastError = 'Could not finish signing in. Check your network and try again.'
         if (sessionTouched) notifyChanged()
         else notifyView()
       }
-      return { ok: false, status: 500, title: 'Sign-in failed', body: 'Return to DS Bot and try again.' }
+      return { ok: false, status: 500, title: 'Sign-in failed', body: 'Return to AOS 公司 and try again.' }
     }
   }
 

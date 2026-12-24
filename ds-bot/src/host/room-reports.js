@@ -654,7 +654,7 @@ export function createRoomReports(rt, deps) {
     } else if (neverStarted || report.neverStarted === true) {
       text = report.stopped === true
         ? `Work in "${room.name}" was stopped before your post started.`
-        : `Your post in "${room.name}" did not start before DS Bot restarted.`
+        : `Your post in "${room.name}" did not start before AOS 公司 restarted.`
     } else {
       ensureRoomLog(room)
       const from = report.fromSeq ?? (room.seq + 1)

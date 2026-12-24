@@ -83,8 +83,8 @@ function formatApprovalCopy(bot, details) {
       const disabledEn = details.enableAfterInstall === false ? ' (installed disabled)' : ''
       const disabledZh = details.enableAfterInstall === false ? '（仅安装不启用）' : ''
       return {
-        en: `Allow ${name} to install plugin ${label}${regEn}${slotEn}${buildsEn}${disabledEn}? Installed plugins can execute code in DS Bot for the whole team.`,
-        zh: `允许 ${name} 安装插件 ${label}${regZh}${slotZh}${buildsZh}${disabledZh}吗？安装后的插件会在 DS Bot 中运行代码，并影响团队所有 Bot。`,
+        en: `Allow ${name} to install plugin ${label}${regEn}${slotEn}${buildsEn}${disabledEn}? Installed plugins can execute code in AOS 公司 for the whole team.`,
+        zh: `允许 ${name} 安装插件 ${label}${regZh}${slotZh}${buildsZh}${disabledZh}吗？安装后的插件会在 AOS 公司 中运行代码，并影响团队所有 Bot。`,
       }
     }
     case 'remove_bundle': {
@@ -96,7 +96,7 @@ function formatApprovalCopy(bot, details) {
         ? `团队的「${details.item.slot}」槽位将恢复默认（${details.slotFallback}）。`
         : ''
       return {
-        en: `Allow ${name} to uninstall plugin ${label}? This removes it from DS Bot for the whole team.${slotEn}`,
+        en: `Allow ${name} to uninstall plugin ${label}? This removes it from AOS 公司 for the whole team.${slotEn}`,
         zh: `允许 ${name} 卸载插件 ${label} 吗？这会为团队所有 Bot 移除该插件。${slotZh}`,
       }
     }
