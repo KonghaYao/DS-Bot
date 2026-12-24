@@ -40,7 +40,7 @@ export const INLINE_CHANNEL_ROUTES = Object.freeze([
   'duplicate-bot', 'set-prefs', 'exchange', 'exchange-text', 'file-text', 'earlier',
   'session-trace', 'session-subagents', 'session-mentions',
   'chat', 'run-stats', 'usage', 'room-progress', 'group-search', 'changes-check', 'group-rows', 'group-relay-replies',
-  'create-bot', 'update-bot', 'abandon-work', 'resume-work', 'cancel-work', 'resume-room-pause',
+  'create-bot', 'create-team-template', 'update-bot', 'abandon-work', 'resume-work', 'cancel-work', 'resume-room-pause',
   'resume', 'new-part', 'recover-session',
   'background-add', 'background-picture', 'set-chat-background',
   'avatar-library', 'avatar-import', 'avatar-delete',
@@ -1277,6 +1277,9 @@ export function install(rt) {
           const bot = await rt.createBot({ name: body.name, role: body.role, color: body.color, instructions: body.instructions, brief: body.brief, avatar: body.avatar, model: body.model, effort: body.effort, workDir: body.workDir, agentPreset: body.agentPreset, section: body.section, sectionId: body.sectionId })
           return ok(bot)
         }
+        case 'create-team-template':
+          await rt.load()
+          return ok(await rt.createTeamTemplate(body.template))
         case 'update-bot':
           await rt.load()
           return ok(await rt.updateBot(body.id, body))
