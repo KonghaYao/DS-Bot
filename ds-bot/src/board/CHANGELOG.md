@@ -1,5 +1,12 @@
 # Changelog
 
+## DS Bot 本地扩展（2026-12-24，Agent 讨论镜像）
+
+- 会话线程接收 DS Bot relay 实质消息：`source.kind='bot'`、`form='relay'` 且角色为 `request/reply/ask_back/answer/report` 时按 `source.senderName` 标注作者并写入 `relay.role/relay.from/relay.to/relay.workRef` 标签；note/cancelled/stopped、内部 source、工具调用/推理、working/approval 等噪声继续跳过。
+- 会话根与 assistant 作者改为会话所属 Bot 名（通过 `dsBotRoster.sessionOwner` 的 sessionId→Bot 映射，拿不到时回退 `DSH`）；人类仍为 person。启动时幂等回填已镜像会话（最近 12 个 + 现有镜像会话最多 64 个，每个最多 80 条）缺失的 relay，并把旧 `DSH` 根/assistant 行 relabel 为真实 Bot 名。
+- DS Bot 群聊 rooms 镜像：Board 插件提供 `dsBoardMirror` bridge，groups 在 `say/appendLine` 写点异步非阻塞通知；每个 room 一个 discussion thread（标题=room 名、根作者 `room`、行作者=Bot 名或 human person），只镜非 private room 的可见脱敏成员/人类发言，跳过 SHOWN_ONLY/notice/kind 噪声；频道优先 room 工作区 `dsh/<目录名>`，缺省 `dsh/DS-Bot`；dedup key `room-<roomId>-<seq>`；room 历史幂等分批 backfill 且失败可重试；Board 缺失 no-op；群组成员会话不在会话镜像重复出现。
+- Board 客户端：作者显示真实 Bot 名；`messagePills` 将 relay 标签展示为友好 pill（如 `Chief → Coder UI · 任务请求 · #W12`）并隐藏 `relay.*`/`room.*` 内部 key；参与者 chips/会话列表自动纳入新作者。
+
 ## DS Bot 本地扩展（2026-12-24）
 
 - 任务可选小标题 `title`：`board_task action=create` 支持短 `title`（trim、≤200 字），存于 `message.task.title`；不传/空串保持旧数据形状；Board 列表/详情与 DS Bot 任务链优先显示标题，正文仍是完整 `text`/description。

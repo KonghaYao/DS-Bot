@@ -64,16 +64,23 @@ function runtime(t, saved) {
   return { rt, home, statePath, warnings, dispose, services }
 }
 
-test('dsBotRoster exposes only the current own-chat Session lookup by stable Bot ID', async t => {
+test('dsBotRoster maps Bots to own-chat Sessions and Session ids to their owner', async t => {
   const { rt, services } = runtime(t, {
     version: 1,
     bots: { coder: { id: 'coder', name: 'Coder' } },
-    rooms: { room: { id: 'room', members: ['coder'] } },
+    rooms: {
+      room: {
+        id: 'room',
+        members: ['coder'],
+        sessions: { coder: 'gc' },
+        segments: { coder: [{ sessionId: 'gc-old' }] },
+      },
+    },
   })
   await rt.load()
   const roster = services.get('dsBotRoster')
   assert.ok(roster, 'the in-process dsBotRoster service is registered')
-  assert.deepEqual(Object.keys(roster), ['botOf'])
+  assert.deepEqual(Object.keys(roster), ['botOf', 'sessionOwner'])
   assert.equal(roster.botOf('coder'), 'coder')
 
   rt.state.bots.coder.sessionId = 'coder-part-2'
@@ -81,6 +88,14 @@ test('dsBotRoster exposes only the current own-chat Session lookup by stable Bot
   assert.equal(roster.botOf('coder-part-2'), undefined)
   assert.equal(roster.botOf('room'), undefined)
   assert.equal(roster.botOf('__proto__'), undefined)
+
+  assert.deepEqual(roster.sessionOwner('coder'), { botId: 'coder', name: 'Coder' })
+  assert.deepEqual(roster.sessionOwner('gc'), { botId: 'coder', name: 'Coder', roomId: 'room' })
+  assert.deepEqual(roster.sessionOwner('gc-old'), { botId: 'coder', name: 'Coder', roomId: 'room' })
+  assert.deepEqual(roster.sessionOwner('room'), { roomId: 'room' })
+  assert.equal(roster.sessionOwner('unknown'), undefined)
+  assert.equal(roster.sessionOwner('__proto__'), undefined)
+  assert.equal(roster.sessionOwner(''), undefined)
 
   delete rt.state.bots.coder
   assert.equal(roster.botOf('coder'), undefined)
