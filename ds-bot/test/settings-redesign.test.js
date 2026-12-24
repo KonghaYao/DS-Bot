@@ -2429,3 +2429,127 @@ test('SettingsDialog only embeds inline windowPlugins slot on desktop ownWindow,
     }
   })
 })
+
+test('team template section creates the default team once, reports every outcome, and stays disabled read-only', async () => {
+  const code = await loadBundle("export { SettingsDialog } from './src/client/settings.js'")
+  await withGlobals(async () => {
+    const settle = () => new Promise(resolve => setImmediate(resolve))
+    const harness = makeStatefulReact()
+    const mod = { exports: {} }
+    new Function('module', 'exports', 'require', code)(mod, mod.exports, id => (
+      id === '@deepseek-ai/dsh-client-ui-primitives' ? primitivesStub : id === 'react-dom' ? { createPortal: el => el } : harness.React
+    ))
+    const { SettingsDialog } = mod.exports
+    const calls = []
+    let next = null
+    const actions = {
+      openSettings: () => {},
+      closeSettings: () => {},
+      folders: async () => null,
+      presets: async () => ({ presets: [] }),
+      createTeamTemplate: (...args) => {
+        calls.push(args)
+        return typeof next === 'function' ? next() : next
+      },
+    }
+    const draw = (roster = baseRoster) => harness.render(harness.React.createElement(SettingsDialog, {
+      page: 'bots', id: null, roster, actions, useUpdate: sel => sel({}),
+    }))
+    const templateButton = tree => findAll(tree, n => n.type === 'button' && (textOf(n) === 'Create from template' || textOf(n) === 'Creating…'))[0]
+    const sectionOf = tree => findAll(tree, n => n.type === 'section' && n.children.some(c => c.type === 'h3' && textOf(c) === 'Team template'))[0]
+
+    let tree = draw()
+    const section = sectionOf(tree)
+    assert.ok(section, 'Team template section renders on the Bots page')
+    assert.match(textOf(section), /AOS 公司 R&D team/)
+    assert.match(textOf(section), /Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy/)
+    const headings = findAll(tree, n => n.type === 'h3').map(textOf)
+    assert.ok(headings.indexOf('Team template') > headings.findIndex(title => title.startsWith('All Bots')), 'template section follows Main Bots and All Bots')
+    assert.equal(calls.length, 0)
+
+    // Busy state disables the button and blocks a second click, and the action is called once.
+    let release
+    next = () => new Promise(resolve => { release = resolve })
+    tree = draw()
+    templateButton(tree).props.onClick()
+    tree = draw()
+    const busyButton = templateButton(tree)
+    assert.equal(busyButton.props.disabled, true)
+    assert.equal(busyButton.props['aria-busy'], true)
+    assert.equal(textOf(busyButton), 'Creating…')
+    templateButton(tree).props.onClick()
+    await settle()
+    assert.deepEqual(calls, [['aos-default']])
+    release({
+      ok: true,
+      template: { id: 'aos-default', name: 'AOS 公司研发团队' },
+      section: null,
+      created: [{ id: 'c', name: 'Chief', role: 'main' }, { id: 'e', name: 'Explorer', role: 'member' }],
+      skipped: [{ name: 'Coder', reason: 'name exists', id: 'old' }],
+      errors: [],
+    })
+    await settle()
+    tree = draw()
+    assert.match(textOf(tree), /Created 2 Bots, skipped 1 with existing names/)
+    assert.equal(templateButton(tree).props.disabled, false)
+    assert.equal(templateButton(tree).props['aria-busy'], undefined)
+    assert.equal(findAll(tree, n => n.props?.role === 'alert').length, 0)
+
+    // When every template Bot already exists, the result says so without an alert.
+    next = async () => ({
+      ok: true,
+      template: { id: 'aos-default', name: 'AOS 公司研发团队' },
+      section: null,
+      created: [],
+      skipped: ['Chief', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'].map(name => ({ name, reason: 'name exists' })),
+      errors: [],
+    })
+    tree = draw()
+    templateButton(tree).props.onClick()
+    await settle()
+    await settle()
+    tree = draw()
+    assert.match(textOf(tree), /All 6 Bots in the template already exist/)
+    assert.equal(findAll(tree, n => n.props?.role === 'alert').length, 0)
+
+    // Per-Bot errors surface in an alert with the failed count and the host messages.
+    next = async () => ({
+      ok: true,
+      template: { id: 'aos-default', name: 'AOS 公司研发团队' },
+      section: null,
+      created: [{ id: 'c', name: 'Chief', role: 'main' }],
+      skipped: [],
+      errors: [{ name: 'Deploy', message: 'workspace folder is not writable' }],
+    })
+    tree = draw()
+    templateButton(tree).props.onClick()
+    await settle()
+    await settle()
+    tree = draw()
+    const alert = findAll(tree, n => n.props?.role === 'alert')[0]
+    assert.ok(alert, 'per-Bot errors render as an alert')
+    assert.match(textOf(alert), /1 Bots could not be created/)
+    assert.match(textOf(alert), /Deploy: workspace folder is not writable/)
+    assert.match(textOf(tree), /Created 1 Bots, skipped 0 with existing names/)
+
+    // A refused request goes through run(): its message shows in the Settings alert and the button recovers.
+    next = async () => { throw new Error('Host refused the template') }
+    tree = draw()
+    templateButton(tree).props.onClick()
+    await settle()
+    await settle()
+    tree = draw()
+    assert.ok(findAll(tree, n => n.props?.role === 'alert').some(node => /Host refused the template/.test(textOf(node))))
+    assert.equal(textOf(templateButton(tree)), 'Create from template')
+    assert.equal(templateButton(tree).props.disabled, false)
+
+    // Read-only profiles cannot use the template action.
+    const readOnlyCalls = calls.length
+    tree = draw({ ...baseRoster, readOnly: 'Profile is read-only' })
+    assert.equal(templateButton(tree).props.disabled, true)
+    templateButton(tree).props.onClick()
+    await settle()
+    assert.equal(calls.length, readOnlyCalls)
+    harness.unmount()
+  })
+})

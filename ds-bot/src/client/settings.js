@@ -469,6 +469,73 @@ function MainBotsSection({ roster, actions, run }) {
       })) : null)
 }
 
+function TeamTemplateSection({ roster, actions, run }) {
+  const readOnly = Boolean(roster?.readOnly)
+  const [busy, setBusy] = useState(false)
+  const [outcome, setOutcome] = useState(null)
+  const busyRef = useRef(false)
+  const create = () => {
+    if (readOnly || busyRef.current || typeof actions.createTeamTemplate !== 'function') return
+    busyRef.current = true
+    setBusy(true)
+    setOutcome(null)
+    const request = Promise.resolve().then(() => actions.createTeamTemplate('aos-default'))
+    void request.catch(() => {})
+    void run(request)
+      .then((ok) => {
+        if (ok === false) return undefined
+        return request.then((answer) => {
+          if (!answer || answer.ok === false) return
+          setOutcome({
+            created: Array.isArray(answer.created) ? answer.created : [],
+            skipped: Array.isArray(answer.skipped) ? answer.skipped : [],
+            errors: Array.isArray(answer.errors) ? answer.errors : [],
+          })
+        })
+      })
+      .catch(() => {})
+      .finally(() => {
+        busyRef.current = false
+        setBusy(false)
+      })
+  }
+  const created = outcome?.created ?? []
+  const skipped = outcome?.skipped ?? []
+  const errors = outcome?.errors ?? []
+  const summary = created.length > 0
+    ? t('Created {created} Bots, skipped {skipped} with existing names', { created: created.length, skipped: skipped.length })
+    : errors.length === 0 && skipped.length > 0
+      ? t('All {count} Bots in the template already exist', { count: skipped.length })
+      : ''
+  const errorLine = (item) => {
+    if (typeof item === 'string') return item
+    const name = item?.name || item?.id || ''
+    const message = item?.message || ''
+    return name && message ? `${name}: ${message}` : message || name
+  }
+  return h(SetSection, { key: 'team-template', title: t('Team template') },
+    h(SetRow, {
+      label: t('AOS 公司 R&D team'),
+      hint: t('Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.'),
+    },
+      h('button', {
+        type: 'button',
+        className: 'bt-soft bt-soft-sm',
+        disabled: readOnly || busy,
+        'aria-busy': busy || undefined,
+        onClick: create,
+      }, busy ? t('Creating…') : t('Create from template'))),
+    outcome
+      ? h('div', { key: 'result' },
+        summary ? h('div', { className: 'bt-set-row' }, h('span', { className: 'bt-set-hint', role: 'status' }, summary)) : null,
+        errors.length > 0
+          ? h('div', { className: 'bt-set-note', role: 'alert' },
+            h('span', null, t('{count} Bots could not be created', { count: errors.length })),
+            ...errors.map((item, index) => h('div', { key: index }, errorLine(item))))
+          : null)
+      : null)
+}
+
 function BotsPage({ roster, actions, run }) {
   const readOnly = Boolean(roster?.readOnly)
   const newBotBtn = h('button', { type: 'button', className: 'bt-soft bt-soft-sm bt-with-icon', 'data-tour': 'new-bot', disabled: readOnly, onClick: () => actions.openSettings('bots', 'new') }, h(PlusIcon), t('New Bot'))
@@ -487,6 +554,7 @@ function BotsPage({ roster, actions, run }) {
           bot.blocked !== undefined ? h('span', { className: 'bt-tag', 'data-tone': 'warn' }, t('Needs fix')) : null),
         h('span', { className: 'bt-set-hint bt-set-bot-model' }, modelLine(bot, roster)),
         h('span', { className: 'bt-chevron' }, h(ChevronRightIcon))))),
+    h(TeamTemplateSection, { key: 'template', roster, actions, run }),
     h(KeptPrivateSection, { key: 'kept', roster, actions, run, Section: SetSection, Row: SetRow }),
   ]
 }

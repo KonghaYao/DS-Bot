@@ -4738,3 +4738,15 @@ Object.assign(FR, {
 Object.assign(FR, {
   'Task details: {title}': 'Détails de la tâche : {title}',
 })
+
+// Team template
+Object.assign(FR, {
+  'Team template': 'Modèle d’équipe',
+  'AOS 公司 R&D team': 'Équipe R&D AOS 公司',
+  'Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.': 'Comprend Chief, Explorer, Coder, Coder UI, Coder Core et Deploy ; les Bots du même nom sont ignorés automatiquement.',
+  'Create from template': 'Créer depuis le modèle',
+  'Creating…': 'Création…',
+  'Created {created} Bots, skipped {skipped} with existing names': '{created} Bots créés, {skipped} ignorés car le nom existe déjà',
+  'All {count} Bots in the template already exist': 'Les {count} Bots du modèle existent déjà',
+  '{count} Bots could not be created': '{count} Bots n’ont pas pu être créés',
+})
