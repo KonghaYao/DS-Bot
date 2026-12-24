@@ -1,12 +1,14 @@
 // Task chain Side App: read-only roots with a flat collapsible list of descendants.
-// It reads the Board plugin's same-origin read route, expands task details inline,
-// and lists Thread Map to-dos attached to each task with inline checkboxes.
+// It reads the Board plugin's same-origin read route, expands/collapses the child
+// list from the root row, opens task details in the canonical Dialog, and lists
+// Thread Map to-dos attached to each task with inline checkboxes.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api.js'
 import { dateLocale, t } from './i18n.js'
 import { CheckIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
+import { Dialog } from './ui/dialog.js'
 import { TaskChainIcon } from './side-app-icons.js'
-import { buildTaskChain, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos, orderTaskChains } from '../shared/board-tasks.js'
+import { buildTaskChain, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
 import { fetchBoardTasks } from './board-tasks-fetch.js'
 
 export { BOARD_TASKS_ROUTE, BOARD_TASKS_LIMIT, BOARD_TASKS_MAX_PAGES, BOARD_TASKS_MAX_ROWS, fetchBoardTasks } from './board-tasks-fetch.js'
@@ -20,6 +22,17 @@ const TASK_STATE_KEY = {
   completed: 'Completed',
   failed: 'Failed',
   canceled: 'Canceled',
+}
+
+const TASK_GROUP_LABEL_KEY = {
+  'needs-human': 'Needs your decision',
+  claimed: 'Claimed',
+  ready: 'Ready',
+  waiting: 'Waiting',
+  failed: 'Failed',
+  unknown: 'Other',
+  canceled: 'Canceled',
+  completed: 'Completed',
 }
 
 const stateKeyOf = (state) => {
@@ -100,13 +113,27 @@ function LinkedTodoRow({ item, busy, onToggle }) {
     tags.length > 0 ? h('span', { className: 'bt-tchain-todo-meta' }, tags) : null))
 }
 
-function TaskDetail({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {} }) {
+function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
   const fullText = node.text || node.title || `#${node.id}`
+  const nodeTitle = node.title || `#${node.id}`
   const replyLabel = replyLabelOf(node)
   const labels = Object.entries(node.labels ?? {})
-  return h('div', { className: 'bt-cmap-detail bt-tchain-detail', 'data-state': stateKey },
+  const dialogTitle = t('Task {id}: {title}', { id: `#${node.id}`, title: nodeTitle })
+  return h(Dialog, {
+    open: true,
+    title: dialogTitle,
+    label: dialogTitle,
+    onClose,
+    variant: 'modal',
+    size: 'lg',
+    focusTrap: true,
+    portal: true,
+    className: 'bt-tchain-dialog',
+    dataAttrs: { 'data-task-dialog': node.id },
+  },
+  h('div', { className: 'bt-tchain-dialog-body bt-tchain-detail', 'data-state': stateKey },
     h('div', { className: 'bt-tchain-detail-state' },
       h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
       h('span', null, stateLabel)),
@@ -160,7 +187,7 @@ function TaskDetail({ node, nodeById, childIds, onLocate, linkedTodos = [], todo
           h('div', { className: 'bt-tchain-section-key' }, t('Labels')),
           h('div', { className: 'bt-tchain-links' },
             labels.map(([key, value]) => h('span', { key, className: 'bt-cmap-tag' }, `${key}: ${value}`))))
-      : null)
+      : null))
 }
 
 function needsSummaryOf(node, nodeById) {
@@ -202,15 +229,15 @@ function judgmentOf(node, stateKey, root) {
 function TaskRow({
   node,
   root = false,
-  toggle = null,
-  selected,
+  expanded = false,
+  hasChildren = false,
+  itemsId = null,
+  detailsButton = null,
+  followingLabel = '',
+  current = false,
   nodeById,
-  childIds,
   linkedTodos = [],
-  todoBusy = false,
-  onSelect,
-  onLocate,
-  onToggleTodo,
+  onActivate,
   registerRow,
 }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
@@ -227,6 +254,7 @@ function TaskRow({
     : linkedTodos.length > 0 ? t('{count} to-dos', { count: linkedTodos.length }) : ''
   const judgment = judgmentOf(node, stateKey, root)
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
+  const showsList = root && hasChildren
 
   return h('div', {
     role: root ? undefined : 'listitem',
@@ -234,43 +262,44 @@ function TaskRow({
       'bt-cmap-row',
       'bt-tchain-row',
       root ? 'bt-tchain-root-body' : '',
-      root && toggle ? 'has-toggle' : '',
-      selected ? 'is-selected' : '',
+      root && detailsButton ? 'has-details' : '',
+      current ? 'is-selected' : '',
     ].filter(Boolean).join(' '),
     'data-task-id': node.id,
     'data-state': stateKey,
     'data-tone': tone,
     ref: (el) => registerRow(node.id, el),
   },
-  toggle,
+  detailsButton,
   h('button', {
     type: 'button',
     className: 'bt-cmap-row-hit bt-tchain-row-hit',
-    'aria-current': selected ? 'true' : undefined,
-    'aria-expanded': selected,
+    'aria-current': current ? 'true' : undefined,
+    'aria-expanded': showsList ? expanded : undefined,
+    'aria-controls': showsList ? itemsId : undefined,
+    'aria-haspopup': showsList ? undefined : 'dialog',
     'aria-label': `${t('Task {id}: {title}', { id: node.id, title })} · ${stateLabel}`,
     title: fullText,
-    onClick: () => onSelect(node.id),
+    onClick: () => onActivate(node.id),
   },
     h('span', { className: 'bt-tchain-row-head' },
+      showsList ? h('span', { className: 'bt-tchain-disclosure', 'aria-hidden': true }, h(ChevronRightIcon)) : null,
       h('span', { className: 'bt-tchain-id' }, `#${node.id}`),
       h('span', { className: 'bt-tchain-state' },
         h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
         h('span', null, stateLabel)),
       replyLabel !== '' ? h('span', { className: 'bt-tchain-replies' }, replyLabel) : null),
     h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
-    node.assignee !== '' || needsSummary !== null || missingLabel !== '' || node.cycle || todoLabel !== ''
+    node.assignee !== '' || followingLabel !== '' || needsSummary !== null || missingLabel !== '' || node.cycle || todoLabel !== ''
       ? h('span', { className: 'bt-tchain-meta' },
           node.assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${node.assignee}`) : null,
+          followingLabel !== '' ? h('span', { className: 'bt-tchain-following' }, followingLabel) : null,
           todoLabel !== '' ? h('span', { className: 'bt-cmap-tag bt-tchain-todo-flag' }, todoLabel) : null,
           needsSummary,
           missingLabel !== '' ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
           node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
       : null),
-  judgment,
-  selected
-    ? h(TaskDetail, { node, nodeById, childIds, onLocate, linkedTodos, todoBusy, onToggleTodo })
-    : null)
+  judgment)
 }
 
 export function BoardTasksView({ visible, actions }) {
@@ -282,6 +311,7 @@ export function BoardTasksView({ visible, actions }) {
   const [todoPending, setTodoPending] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
   const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
+  const [expandedGroups, setExpandedGroups] = useState(() => new Set(['claimed']))
   const loadRef = useRef(null)
   const rowRefs = useRef(new Map())
   const pendingScrollRef = useRef(null)
@@ -289,7 +319,12 @@ export function BoardTasksView({ visible, actions }) {
   const todoBusy = todoPending > 0
 
   const chain = useMemo(() => buildTaskChain(tasks), [tasks])
-  const orderedChains = useMemo(() => orderTaskChains(chain.chains), [chain])
+  const taskGroups = useMemo(() => groupTaskChains(chain.chains), [chain])
+  const groupByRootId = useMemo(() => {
+    const map = new Map()
+    for (const group of taskGroups) for (const entry of group.chains) map.set(entry.rootId, group.key)
+    return map
+  }, [taskGroups])
   const nodeById = useMemo(() => new Map(chain.nodes.map(node => [node.id, node])), [chain])
   const todosByTaskId = useMemo(() => groupTodosByTask(linkedTodos), [linkedTodos])
 
@@ -386,8 +421,12 @@ export function BoardTasksView({ visible, actions }) {
     rowRefs.current.get(pending)?.scrollIntoView?.({ block: 'nearest' })
   })
 
-  const selectTask = (id) => {
-    setSelectedId(previous => (previous === id ? null : id))
+  useEffect(() => {
+    if (selectedId !== null && !nodeById.has(selectedId)) setSelectedId(null)
+  }, [selectedId, nodeById])
+
+  const openDetail = (id) => {
+    setSelectedId(id)
   }
   const toggleRoot = (rootId) => {
     setCollapsedRoots((previous) => {
@@ -397,16 +436,35 @@ export function BoardTasksView({ visible, actions }) {
       return next
     })
   }
+  const toggleGroup = (groupKey) => {
+    setExpandedGroups((previous) => {
+      const next = new Set(previous)
+      if (next.has(groupKey)) next.delete(groupKey)
+      else next.add(groupKey)
+      return next
+    })
+  }
   const locateTask = (id) => {
     pendingScrollRef.current = id
     const rootId = chain.rootOf.get(id)
-    if (rootId !== undefined && rootId !== id && collapsedRoots.has(rootId)) {
-      setCollapsedRoots((previous) => {
-        if (!previous.has(rootId)) return previous
-        const next = new Set(previous)
-        next.delete(rootId)
-        return next
-      })
+    if (rootId !== undefined) {
+      const groupKey = groupByRootId.get(rootId)
+      if (groupKey !== undefined && !expandedGroups.has(groupKey)) {
+        setExpandedGroups((previous) => {
+          if (previous.has(groupKey)) return previous
+          const next = new Set(previous)
+          next.add(groupKey)
+          return next
+        })
+      }
+      if (rootId !== id && collapsedRoots.has(rootId)) {
+        setCollapsedRoots((previous) => {
+          if (!previous.has(rootId)) return previous
+          const next = new Set(previous)
+          next.delete(rootId)
+          return next
+        })
+      }
     }
     setSelectedId(id)
   }
@@ -447,6 +505,8 @@ export function BoardTasksView({ visible, actions }) {
     }
   }
   const todosFor = id => todosByTaskId.get(id) ?? []
+  const selectedNode = selectedId !== null ? nodeById.get(selectedId) ?? null : null
+  const closeDetail = () => setSelectedId(null)
 
   const countLabel = tasks.length === 1 ? t('1 task') : t('{count} tasks', { count: tasks.length })
   const showFlow = tasks.length > 0
@@ -454,23 +514,19 @@ export function BoardTasksView({ visible, actions }) {
   const showError = error !== '' && tasks.length === 0
   const showErrorStatus = error !== '' && tasks.length > 0
 
-  const chainSections = orderedChains.map(({ rootId, root, items, descendants }) => {
+  const renderChain = ({ rootId, root, items, descendants }) => {
     const expanded = !collapsedRoots.has(rootId)
     const itemsId = `task-chain-items-${rootId}`
     const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
-    const toggleLabel = `${expanded ? t('Collapse task list') : t('Expand task list')} ${followingLabel}`
-    const toggle = descendants > 0
+    const detailsButton = descendants > 0
       ? h('button', {
           type: 'button',
-          className: 'bt-tchain-toggle',
-          'aria-expanded': expanded,
-          'aria-controls': itemsId,
-          'aria-label': toggleLabel,
-          title: toggleLabel,
-          onClick: () => toggleRoot(rootId),
-        },
-          h(ChevronRightIcon),
-          h('span', { className: 'bt-tchain-following' }, followingLabel))
+          className: 'bt-tchain-details',
+          'aria-haspopup': 'dialog',
+          'aria-label': t('Task details: {title}', { title: `#${rootId} ${root.title || rootId}` }),
+          title: t('Details'),
+          onClick: () => openDetail(rootId),
+        }, t('Details'))
       : null
     return h('section', {
       key: rootId,
@@ -481,15 +537,15 @@ export function BoardTasksView({ visible, actions }) {
         h(TaskRow, {
           node: root,
           root: true,
-          toggle,
-          selected: selectedId === rootId,
+          hasChildren: descendants > 0,
+          expanded,
+          itemsId,
+          detailsButton,
+          followingLabel: descendants > 0 ? followingLabel : '',
+          current: selectedId === rootId,
           nodeById,
-          childIds: chain.childrenOf.get(rootId) ?? [],
           linkedTodos: todosFor(rootId),
-          todoBusy,
-          onSelect: selectTask,
-          onLocate: locateTask,
-          onToggleTodo: toggleLinkedTodo,
+          onActivate: descendants > 0 ? () => toggleRoot(rootId) : () => openDetail(rootId),
           registerRow,
         })),
       descendants > 0
@@ -501,17 +557,38 @@ export function BoardTasksView({ visible, actions }) {
           }, items.map(node => h(TaskRow, {
             key: node.id,
             node,
-            selected: selectedId === node.id,
+            current: selectedId === node.id,
             nodeById,
-            childIds: chain.childrenOf.get(node.id) ?? [],
             linkedTodos: todosFor(node.id),
-            todoBusy,
-            onSelect: selectTask,
-            onLocate: locateTask,
-            onToggleTodo: toggleLinkedTodo,
+            onActivate: () => openDetail(node.id),
             registerRow,
           })))
         : null)
+  }
+
+  const groupSections = taskGroups.map(({ key, chains }) => {
+    const expanded = expandedGroups.has(key)
+    const bodyId = `task-chain-group-${key}`
+    const groupLabel = t(TASK_GROUP_LABEL_KEY[key] || 'Other')
+    return h('section', {
+      key,
+      className: 'bt-tchain-group',
+      'data-group': key,
+    },
+      h('button', {
+        type: 'button',
+        className: 'bt-tchain-group-head',
+        'aria-expanded': expanded,
+        'aria-controls': bodyId,
+        onClick: () => toggleGroup(key),
+      },
+        h('span', { className: 'bt-tchain-group-chevron', 'aria-hidden': true }, h(ChevronRightIcon)),
+        h('span', { className: 'bt-tchain-group-label' }, `${groupLabel} (${chains.length})`)),
+      h('div', {
+        id: bodyId,
+        className: 'bt-tchain-group-body',
+        hidden: !expanded,
+      }, chains.map(renderChain)))
   })
 
   return h('div', { className: 'bt-sapp bt-cmap bt-tchain' },
@@ -556,8 +633,20 @@ export function BoardTasksView({ visible, actions }) {
             h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => loadRef.current?.() }, t('Retry')))
         : showFlow
           ? h('div', { className: 'bt-cmap-scroll bt-tchain-scroll' },
-              h('div', { className: 'bt-tchain-chains' }, chainSections))
+              h('div', { className: 'bt-tchain-chains' }, groupSections))
           : h('div', { className: 'bt-sapp-empty bt-tchain-empty' },
               h('span', { className: 'bt-cmap-empty-mark', 'aria-hidden': true }, h(TaskChainIcon)),
-              h('div', { className: 'bt-sapp-empty-title' }, t('No Board tasks yet'))))
+              h('div', { className: 'bt-sapp-empty-title' }, t('No Board tasks yet'))),
+    selectedNode
+      ? h(TaskDialog, {
+          node: selectedNode,
+          nodeById,
+          childIds: chain.childrenOf.get(selectedNode.id) ?? [],
+          onLocate: locateTask,
+          linkedTodos: todosFor(selectedNode.id),
+          todoBusy,
+          onToggleTodo: toggleLinkedTodo,
+          onClose: closeDetail,
+        })
+      : null)
 }

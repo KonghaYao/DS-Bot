@@ -4733,3 +4733,8 @@ Object.assign(FR, {
   'Linked to-dos': 'Tâches à faire liées',
   'Could not load linked to-dos': 'Impossible de charger les tâches à faire liées',
 })
+
+// Task chain detail dialog
+Object.assign(FR, {
+  'Task details: {title}': 'Détails de la tâche : {title}',
+})

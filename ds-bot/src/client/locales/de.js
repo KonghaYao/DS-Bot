@@ -4767,3 +4767,8 @@ Object.assign(DE, {
   'Linked to-dos': 'Verknüpfte To-dos',
   'Could not load linked to-dos': 'Verknüpfte To-dos konnten nicht geladen werden',
 })
+
+// Task chain detail dialog
+Object.assign(DE, {
+  'Task details: {title}': 'Aufgabendetails: {title}',
+})

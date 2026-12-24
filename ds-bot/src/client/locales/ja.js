@@ -4733,3 +4733,8 @@ Object.assign(JA, {
   'Linked to-dos': '関連する ToDo',
   'Could not load linked to-dos': '関連する ToDo を読み込めませんでした',
 })
+
+// Task chain detail dialog
+Object.assign(JA, {
+  'Task details: {title}': 'タスクの詳細：{title}',
+})

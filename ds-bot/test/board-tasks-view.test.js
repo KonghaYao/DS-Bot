@@ -11,7 +11,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\n",
+    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\n",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -109,12 +109,35 @@ const documentStub = {
   querySelector: () => null,
   body: {},
 }
+const windowListeners = new Map()
+const windowStub = {
+  matchMedia: () => ({ matches: false }),
+  addEventListener(type, fn) {
+    if (!windowListeners.has(type)) windowListeners.set(type, new Set())
+    windowListeners.get(type).add(fn)
+  },
+  removeEventListener(type, fn) { windowListeners.get(type)?.delete(fn) },
+}
 const dispatchVisibility = () => {
   for (const fn of documentListeners.get('visibilitychange') ?? []) fn()
 }
+const dispatchEscape = () => {
+  const event = {
+    key: 'Escape',
+    keyCode: 27,
+    isComposing: false,
+    defaultPrevented: false,
+    preventDefault() { this.defaultPrevented = true },
+    stopPropagation() {},
+  }
+  for (const fn of documentListeners.get('keydown') ?? []) fn(event)
+  if (!event.defaultPrevented) {
+    for (const fn of windowListeners.get('keydown') ?? []) fn(event)
+  }
+}
 const sandbox = {
   document: documentStub,
-  window: { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} },
+  window: windowStub,
   navigator: { onLine: true },
   localStorage: { getItem: () => null, setItem() {} },
   fetch: (...args) => {
@@ -139,22 +162,77 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } = module.exports
+const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog } = module.exports
 
+const expandDialog = (node) => {
+  const props = node.props ?? {}
+  const head = props.title !== null && props.title !== undefined
+    ? {
+        type: 'div',
+        props: { className: 'bt-ui-dialog-head' },
+        children: [
+          { type: 'h2', props: { className: 'bt-ui-dialog-title' }, children: [props.title] },
+          props.onClose
+            ? {
+                type: 'button',
+                props: {
+                  type: 'button',
+                  className: 'bt-icon-btn bt-ui-dialog-close',
+                  'aria-label': 'Close',
+                  title: 'Close',
+                  onClick: props.onClose,
+                },
+                children: [],
+              }
+            : null,
+        ],
+      }
+    : null
+  return {
+    type: 'div',
+    props: {
+      className: ['bt-ui-dialog', props.size === 'lg' ? 'bt-ui-dialog-lg' : '', props.className].filter(Boolean).join(' '),
+      role: 'dialog',
+      'aria-modal': true,
+      'aria-label': props.label,
+      'data-task-dialog': props.dataAttrs?.['data-task-dialog'],
+    },
+    children: [head, ...(node.children ?? [])].filter(Boolean),
+  }
+}
+const expandComponent = (node) => (node.type.name === 'Dialog' ? expandDialog(node) : node.type(node.props))
 const flatten = (node, out = []) => {
   if (node === null || node === undefined || node === false || node === true) return out
   if (Array.isArray(node)) { node.forEach(child => flatten(child, out)); return out }
   if (typeof node === 'string' || typeof node === 'number') { out.push(String(node)); return out }
-  if (typeof node.type === 'function') return flatten(node.type(node.props), out)
+  if (typeof node.type === 'function') return flatten(expandComponent(node), out)
   flatten(node.children, out)
   return out
 }
 const nodes = (tree, match) => {
   if (tree === null || tree === undefined || typeof tree !== 'object') return []
   if (Array.isArray(tree)) return tree.flatMap(child => nodes(child, match))
-  if (typeof tree.type === 'function') return nodes(tree.type(tree.props), match)
+  if (typeof tree.type === 'function') return nodes(expandComponent(tree), match)
   return [...(match(tree) ? [tree] : []), ...(tree.children ?? []).flatMap(child => nodes(child, match))]
 }
+const rawDialogs = (tree, out = []) => {
+  if (tree === null || tree === undefined || typeof tree !== 'object') return out
+  if (Array.isArray(tree)) {
+    for (const child of tree) rawDialogs(child, out)
+    return out
+  }
+  if (typeof tree.type === 'function') {
+    if (tree.type.name === 'Dialog') {
+      out.push(tree)
+      return out
+    }
+    return rawDialogs(tree.type(tree.props), out)
+  }
+  for (const child of tree.children ?? []) rawDialogs(child, out)
+  return out
+}
+const dialogOf = tree => byClass(tree, 'bt-ui-dialog')[0]
+const dialogBodyOf = tree => byClass(tree, 'bt-tchain-dialog-body')[0]
 const hasClass = (node, className) => typeof node.props?.className === 'string' && node.props.className.split(/\s+/).includes(className)
 const byClass = (tree, className) => nodes(tree, node => hasClass(node, className))
 const textOf = tree => flatten(tree).join('')
@@ -206,6 +284,7 @@ const resetHarness = () => {
   intervals.length = 0
   nextIntervalId = 1
   documentListeners.clear()
+  windowListeners.clear()
   documentStub.hidden = false
 }
 
@@ -252,7 +331,7 @@ test('fetchBoardTasks stops on a repeated cursor and reports 404, non-JSON, and 
   await assert.rejects(() => fetchBoardTasks(), /network down/)
 })
 
-test('BoardTasksView renders root tasks with a flat list of descendants and expands details', async () => {
+test('BoardTasksView renders root tasks with a flat collapsible list and opens canonical dialogs', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -281,18 +360,11 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   assert.match(textOf(byClass(view.tree, 'bt-tchain-count')[0]), /5 tasks/)
   assert.equal(byClass(view.tree, 'bt-cmap-rail').length, 0, 'the SVG rail is gone')
   assert.equal(byClass(view.tree, 'bt-tchain-edge').length, 0)
+  assert.equal(byClass(view.tree, 'bt-tchain-toggle').length, 0, 'the standalone toggle button is gone')
 
   const sections = byClass(view.tree, 'bt-tchain-chain')
   assert.deepEqual(sections.map(section => section.props['data-root-id']), ['157', '170'])
   const [mainSection, lonelySection] = sections
-
-  const mainToggle = byClass(mainSection, 'bt-tchain-toggle')[0]
-  assert.ok(mainToggle)
-  assert.equal(mainToggle.props['aria-expanded'], true)
-  assert.equal(mainToggle.props['aria-controls'], 'task-chain-items-157')
-  assert.match(mainToggle.props['aria-label'], /Collapse task list/)
-  assert.match(mainToggle.props['aria-label'], /3 following tasks/)
-  assert.match(textOf(mainToggle), /3 following tasks/)
 
   const items = byClass(mainSection, 'bt-tchain-items')[0]
   assert.equal(items.props.id, 'task-chain-items-157')
@@ -303,27 +375,46 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   const root157 = byClass(mainSection, 'bt-tchain-root-body')[0]
   assert.equal(root157.props['data-task-id'], '157')
   assert.equal(root157.props.role, undefined)
-  assert.ok(hasClass(root157, 'has-toggle'), 'the root row reserves space for its inline toggle')
-  assert.equal(byClass(root157, 'bt-tchain-toggle').length, 1, 'the toggle lives inside the root task row')
-  assert.equal(byClass(root157, 'bt-tchain-toggle')[0], mainToggle)
-  assert.equal(mainToggle.type, 'button')
+  assert.ok(hasClass(root157, 'has-details'), 'the root row reserves space for its details button')
+  const root157Details = byClass(root157, 'bt-tchain-details')[0]
+  assert.ok(root157Details)
+  assert.equal(root157Details.type, 'button')
+  assert.equal(textOf(root157Details), 'Details')
+  assert.equal(root157Details.props['aria-haspopup'], 'dialog')
+  assert.match(root157Details.props['aria-label'], /Task details: #157 Task 157 title/)
   const root157Hit = byClass(root157, 'bt-tchain-row-hit')[0]
   assert.equal(root157Hit.type, 'button')
-  assert.equal(hasClass(root157Hit, 'bt-tchain-row-hit'), true)
-  assert.equal(root157.children[0], mainToggle, 'toggle is a sibling before the root row button')
+  assert.equal(root157Hit.props['aria-expanded'], true)
+  assert.equal(root157Hit.props['aria-controls'], 'task-chain-items-157')
+  assert.equal(root157Hit.props['aria-haspopup'], undefined)
+  assert.equal(root157.children[0], root157Details, 'details is a sibling before the root row button')
   assert.equal(root157.children[1], root157Hit)
-  assert.equal(byClass(root157Hit, 'bt-tchain-toggle').length, 0, 'toggle is not nested inside the root row button')
+  assert.equal(byClass(root157Hit, 'bt-tchain-details').length, 0, 'details is not nested inside the root row button')
   assert.equal(nodes(root157Hit, node => node.type === 'button' && node !== root157Hit).length, 0, 'the root row has no nested buttons')
+  assert.equal(byClass(root157Hit, 'bt-tchain-disclosure').length, 1, 'the root row shows a non-interactive disclosure chevron')
+  assert.equal(byClass(root157, 'bt-tchain-toggle').length, 0)
+  assert.equal(textOf(byClass(root157, 'bt-tchain-following')[0]), '3 following tasks')
   const childRows = nodes(items, node => node.props?.role === 'listitem')
   assert.deepEqual(childRows.map(row => row.props['data-task-id']), ['159', '160', '161'])
   // 160 is a grandchild in the DAG but sits flat in the same single list.
   assert.equal(childRows.find(row => row.props['data-task-id'] === '160').props['data-task-id'], '160')
-  assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
-  assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
+  for (const child of childRows) {
+    const childHit = byClass(child, 'bt-tchain-row-hit')[0]
+    assert.equal(childHit.props['aria-haspopup'], 'dialog')
+    assert.equal(childHit.props['aria-expanded'], undefined)
+    assert.equal(nodes(childHit, node => node.type === 'button' && node !== childHit).length, 0)
+  }
+
   const lonelyRoot = byClass(lonelySection, 'bt-tchain-root-body')[0]
   assert.equal(lonelyRoot.props['data-task-id'], '170')
-  assert.equal(hasClass(lonelyRoot, 'has-toggle'), false)
-  assert.equal(byClass(lonelyRoot, 'bt-tchain-toggle').length, 0)
+  assert.equal(hasClass(lonelyRoot, 'has-details'), false)
+  assert.equal(byClass(lonelySection, 'bt-tchain-details').length, 0, 'a root without descendants has no details button')
+  assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
+  assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
+  assert.equal(byClass(lonelyRoot, 'bt-tchain-disclosure').length, 0)
+  const lonelyHit = byClass(lonelyRoot, 'bt-tchain-row-hit')[0]
+  assert.equal(lonelyHit.props['aria-haspopup'], 'dialog')
+  assert.equal(lonelyHit.props['aria-expanded'], undefined)
 
   const rows = byClass(view.tree, 'bt-tchain-row')
   assert.deepEqual(rows.map(row => row.props['data-task-id']), ['157', '159', '160', '161', '170'])
@@ -338,7 +429,7 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   assert.equal(byClass(row159, 'bt-cmap-row-title')[0].children.join(''), 'Task 159 title')
   const row159Hit = byClass(row159, 'bt-tchain-row-hit')[0]
   assert.match(row159Hit.props['aria-label'], /^Task 159: Task 159 title/)
-  assert.equal(row159Hit.props['aria-expanded'], false)
+  assert.equal(row159Hit.props['aria-haspopup'], 'dialog')
 
   const row161 = rows.find(row => row.props['data-task-id'] === '161')
   const needs = byClass(row161, 'bt-tchain-needs')[0]
@@ -347,19 +438,25 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   assert.ok(missingNeed)
   assert.ok(hasClass(missingNeed, 'is-missing'))
   assert.match(textOf(row161), /Missing: #999/)
+  assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 0, 'no inline detail before opening a dialog')
 
-  byClass(root157, 'bt-tchain-row-hit')[0].props.onClick()
-  await settle()
-  let details = byClass(view.tree, 'bt-tchain-detail')
-  assert.equal(details.length, 1)
-  assert.match(textOf(details[0]), /Full body for 157/)
-
+  // Clicking a child row opens that task's detail dialog.
   row159Hit.props.onClick()
   await settle()
-  details = byClass(view.tree, 'bt-tchain-detail')
-  assert.equal(details.length, 1)
-  const detailText = textOf(details[0])
-  assert.match(detailText, /Task 159 title/)
+  const rawDialog = rawDialogs(view.tree)[0]
+  assert.ok(rawDialog, 'a canonical Dialog renders for the selected task')
+  assert.equal(rawDialog.type.name, 'Dialog')
+  assert.equal(rawDialog.props.variant, 'modal')
+  assert.equal(rawDialog.props.focusTrap, true)
+  assert.equal(rawDialog.props.portal, true)
+  assert.equal(typeof rawDialog.props.onClose, 'function')
+  assert.equal(rawDialog.props.title, 'Task #159: Task 159 title')
+  assert.equal(rawDialog.props.label, 'Task #159: Task 159 title')
+  const dialog = dialogOf(view.tree)
+  assert.ok(dialog)
+  assert.equal(textOf(byClass(dialog, 'bt-ui-dialog-title')[0]), 'Task #159: Task 159 title')
+  assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 1, 'detail exists only inside the dialog')
+  const detailText = textOf(dialogBodyOf(view.tree))
   assert.match(detailText, /Full body for 159/)
   assert.match(detailText, /Completed/)
   assert.match(detailText, /@deploy/)
@@ -370,17 +467,218 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   assert.match(detailText, /Labels/)
   assert.match(detailText, /area: ui/)
   assert.doesNotMatch(detailText, /board\.task/)
-  assert.equal(byClass(view.tree, 'bt-tchain-row-hit').find(node => node.props['aria-expanded'] === true).props['aria-label'].includes('Task 159'), true)
 
-  const detailLinks = byClass(details[0], 'bt-tchain-link')
+  // Closing via the Dialog close button unmounts the dialog.
+  byClass(dialog, 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0)
+  assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 0)
+
+  // Links inside the dialog switch the dialog to the linked task, including Needs links.
+  row159Hit.props.onClick()
+  await settle()
+  let detailLinks = byClass(dialogBodyOf(view.tree), 'bt-tchain-link')
   assert.deepEqual(detailLinks.map(link => textOf(link)), ['#157', '#161'])
   detailLinks[0].props.onClick({ stopPropagation() {} })
   await settle()
-  const selectedDetail = byClass(view.tree, 'bt-tchain-detail')[0]
-  assert.match(textOf(selectedDetail), /Full body for 157/)
-  byClass(byClass(view.tree, 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0].props.onClick()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #157: Task 157 title')
+  assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 157/)
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
-  assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 0)
+  assert.equal(rawDialogs(view.tree).length, 0)
+
+  // Clicking a root row with children toggles its list instead of opening details.
+  const section157 = () => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === '157')
+  const section170 = () => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === '170')
+  const root157HitNow = () => byClass(byClass(section157(), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
+  root157HitNow().props.onClick()
+  await settle()
+  assert.equal(byClass(section157(), 'bt-tchain-items')[0].props.hidden, true)
+  assert.equal(root157HitNow().props['aria-expanded'], false)
+  assert.equal(rawDialogs(view.tree).length, 0, 'the root row click does not open a dialog')
+  root157HitNow().props.onClick()
+  await settle()
+  assert.equal(byClass(section157(), 'bt-tchain-items')[0].props.hidden, false)
+  assert.equal(root157HitNow().props['aria-expanded'], true)
+
+  // The independent Details button opens the root task dialog.
+  byClass(byClass(section157(), 'bt-tchain-root-body')[0], 'bt-tchain-details')[0].props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #157: Task 157 title')
+  assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 157/)
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // A root with no descendants opens its dialog directly from the row click.
+  byClass(section170(), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #170: Task 170 title')
+  assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 170/)
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0)
+  view.unmount()
+})
+
+test('root chains render under status groups in priority order with only claimed expanded by default', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('500', { state: 'blocked' }, {}, { createdAt: '2026-12-24T00:00:07.000Z' }),
+      boardRow('501', { state: 'blocked', blocked: { reason: 'Need decision' } }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+      boardRow('402', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:13.000Z' }),
+      boardRow('403', { state: 'ready', needs: ['402'] }, {}, { createdAt: '2026-12-24T00:00:14.000Z' }),
+      boardRow('400', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('401', { state: 'ready', needs: ['400'] }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('300', { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('600', { state: 'waiting' }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+      boardRow('800', { state: 'failed' }, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
+      boardRow('900', { state: 'weird' }, {}, { createdAt: '2026-12-24T00:00:11.000Z' }),
+      boardRow('1000', { state: 'canceled' }, {}, { createdAt: '2026-12-24T00:00:12.000Z' }),
+      boardRow('700', { state: 'completed' }, {}, { createdAt: '2026-12-24T00:00:09.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-count')[0]), /12 tasks/, 'the top task total counts roots and descendants')
+  const groups = byClass(view.tree, 'bt-tchain-group')
+  assert.deepEqual(
+    groups.map(group => group.props['data-group']),
+    ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'completed'],
+  )
+  const expectedLabels = [
+    'Needs your decision (2)',
+    'Claimed (2)',
+    'Ready (1)',
+    'Waiting (1)',
+    'Failed (1)',
+    'Other (1)',
+    'Canceled (1)',
+    'Completed (1)',
+  ]
+  groups.forEach((group, index) => {
+    const key = group.props['data-group']
+    const head = byClass(group, 'bt-tchain-group-head')[0]
+    assert.ok(head)
+    assert.equal(head.type, 'button')
+    assert.equal(head.props['aria-expanded'], key === 'claimed')
+    assert.equal(head.props['aria-controls'], `task-chain-group-${key}`)
+    assert.equal(textOf(byClass(group, 'bt-tchain-group-label')[0]), expectedLabels[index])
+    assert.equal(byClass(group, 'bt-tchain-group-chevron').length, 1)
+    assert.equal(nodes(head, node => node.type === 'button' && node !== head).length, 0, 'group header has no nested button')
+    const body = byClass(group, 'bt-tchain-group-body')[0]
+    assert.equal(body.props.id, `task-chain-group-${key}`)
+    assert.equal(body.props.hidden, key !== 'claimed')
+  })
+  const chainIds = groupKey => byClass(byClass(groups.find(group => group.props['data-group'] === groupKey), 'bt-tchain-group-body')[0], 'bt-tchain-chain')
+    .map(section => section.props['data-root-id'])
+  assert.deepEqual(chainIds('needs-human'), ['501', '500'], 'needs-human group keeps newest-first order')
+  assert.deepEqual(chainIds('claimed'), ['402', '400'], 'claimed group keeps newest-first order')
+  assert.deepEqual(chainIds('ready'), ['300'])
+  assert.deepEqual(chainIds('completed'), ['700'])
+
+  const group = key => () => byClass(view.tree, 'bt-tchain-group').find(item => item.props['data-group'] === key)
+  const headOf = key => () => byClass(group(key)(), 'bt-tchain-group-head')[0]
+  const bodyOf = key => () => byClass(group(key)(), 'bt-tchain-group-body')[0]
+
+  // Clicking a group header toggles only that group.
+  headOf('ready')().props.onClick()
+  await settle()
+  assert.equal(headOf('ready')().props['aria-expanded'], true)
+  assert.equal(bodyOf('ready')().props.hidden, false)
+  assert.equal(headOf('claimed')().props['aria-expanded'], true)
+  assert.equal(bodyOf('claimed')().props.hidden, false)
+  headOf('claimed')().props.onClick()
+  await settle()
+  assert.equal(headOf('claimed')().props['aria-expanded'], false)
+  assert.equal(bodyOf('claimed')().props.hidden, true)
+  headOf('claimed')().props.onClick()
+  await settle()
+  assert.equal(bodyOf('claimed')().props.hidden, false)
+
+  // Inside a group the #287 root-row / details / child dialog interactions still work.
+  const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const root402Hit = () => byClass(byClass(section('402'), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
+  assert.equal(root402Hit().props['aria-expanded'], true)
+  root402Hit().props.onClick()
+  await settle()
+  assert.equal(root402Hit().props['aria-expanded'], false)
+  assert.equal(byClass(section('402'), 'bt-tchain-items')[0].props.hidden, true)
+  root402Hit().props.onClick()
+  await settle()
+  assert.equal(byClass(section('402'), 'bt-tchain-items')[0].props.hidden, false)
+  byClass(row('403'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #403: Task 403 title')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  byClass(section('402'), 'bt-tchain-details')[0].props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #402: Task 402 title')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  view.unmount()
+})
+
+test('group toggles survive polling and new groups use the claimed-only default', async () => {
+  resetHarness()
+  let board = {
+    tasks: [
+      boardRow('402', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:13.000Z' }),
+      boardRow('403', { state: 'ready', needs: ['402'] }, {}, { createdAt: '2026-12-24T00:00:14.000Z' }),
+      boardRow('300', { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: () => board })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const group = key => () => byClass(view.tree, 'bt-tchain-group').find(item => item.props['data-group'] === key)
+  const headOf = key => () => byClass(group(key)(), 'bt-tchain-group-head')[0]
+  const bodyOf = key => () => byClass(group(key)(), 'bt-tchain-group-body')[0]
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(item => item.props['data-group']), ['claimed', 'ready'])
+  assert.equal(bodyOf('claimed')().props.hidden, false)
+  assert.equal(bodyOf('ready')().props.hidden, true, 'non-claimed groups start folded')
+
+  // Manual state: collapse claimed, expand ready.
+  headOf('claimed')().props.onClick()
+  await settle()
+  headOf('ready')().props.onClick()
+  await settle()
+  assert.equal(bodyOf('claimed')().props.hidden, true)
+  assert.equal(bodyOf('ready')().props.hidden, false)
+
+  // A poll adds waiting and failed groups: they initialize folded; manual states survive.
+  board = {
+    tasks: [
+      boardRow('402', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:13.000Z' }),
+      boardRow('403', { state: 'ready', needs: ['402'] }, {}, { createdAt: '2026-12-24T00:00:14.000Z' }),
+      boardRow('300', { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('600', { state: 'waiting' }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+      boardRow('800', { state: 'failed' }, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
+    ],
+    cursor: null,
+  }
+  intervals[0].fn()
+  await settle()
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(item => item.props['data-group']), ['claimed', 'ready', 'waiting', 'failed'])
+  assert.equal(headOf('claimed')().props['aria-expanded'], false)
+  assert.equal(bodyOf('claimed')().props.hidden, true, 'manual claimed fold survives polling')
+  assert.equal(headOf('ready')().props['aria-expanded'], true)
+  assert.equal(bodyOf('ready')().props.hidden, false, 'manual ready expand survives polling')
+  assert.equal(headOf('waiting')().props['aria-expanded'], false)
+  assert.equal(bodyOf('waiting')().props.hidden, true, 'new non-claimed group starts folded')
+  assert.equal(headOf('failed')().props['aria-expanded'], false)
+  assert.equal(bodyOf('failed')().props.hidden, true, 'new non-claimed group starts folded')
+
+  // Empty groups are not rendered once their roots disappear.
+  board = { tasks: [boardRow('600', { state: 'waiting' }, {}, { createdAt: '2026-12-24T00:00:08.000Z' })], cursor: null }
+  intervals[0].fn()
+  await settle()
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(item => item.props['data-group']), ['waiting'])
   view.unmount()
 })
 
@@ -425,7 +723,7 @@ test('root chains render needs-human first, completed last, and newest first wit
   view.unmount()
 })
 
-test('task rows show the short title and details show the full description without repeating it', async () => {
+test('task rows show the short title and dialogs show the full description without repeating it', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -452,24 +750,33 @@ test('task rows show the short title and details show the full description witho
   assert.match(byClass(row('157'), 'bt-tchain-row-hit')[0].props['aria-label'], /^Task 157: Short heading/)
   assert.equal(byClass(row('157'), 'bt-tchain-row-hit')[0].props.title, 'Full description line\nSecond detail line')
 
+  // Root with descendants: the row toggles the list, Details opens the dialog.
   byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  const detail157 = byClass(view.tree, 'bt-tchain-detail')[0]
-  assert.ok(detail157)
-  assert.equal(textOf(byClass(detail157, 'bt-tchain-text')[0]), 'Full description line\nSecond detail line')
-  assert.equal(textOf(detail157).includes('Short heading'), false, 'detail does not repeat the title')
+  assert.equal(rawDialogs(view.tree).length, 0)
+  byClass(row('157'), 'bt-tchain-details')[0].props.onClick()
+  await settle()
+  const dialog157 = dialogOf(view.tree)
+  assert.ok(dialog157)
+  assert.equal(textOf(byClass(dialog157, 'bt-ui-dialog-title')[0]), 'Task #157: Short heading')
+  const body157 = dialogBodyOf(view.tree)
+  assert.equal(textOf(byClass(body157, 'bt-tchain-text')[0]), 'Full description line\nSecond detail line')
+  assert.equal(textOf(body157).includes('Short heading'), false, 'the dialog body does not repeat the title')
+  byClass(dialog157, 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
 
-  // Old tasks without a title keep the clipped first line as the row title and the full text in details.
+  // Old tasks without a title keep the clipped first line as the row title and the full text in dialogs.
   const row159 = row('159')
   assert.equal(textOf(byClass(row159, 'bt-cmap-row-title')[0]), 'Old first line')
   byClass(row159, 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  const detail159 = byClass(view.tree, 'bt-tchain-detail')[0]
-  assert.equal(textOf(byClass(detail159, 'bt-tchain-text')[0]), 'Old first line\nOld detail line')
+  const dialog159 = dialogOf(view.tree)
+  assert.equal(textOf(byClass(dialog159, 'bt-ui-dialog-title')[0]), 'Task #159: Old first line')
+  assert.equal(textOf(byClass(dialogBodyOf(view.tree), 'bt-tchain-text')[0]), 'Old first line\nOld detail line')
   view.unmount()
 })
 
-test('root toggles fold and unfold the whole list, keep selection, and survive polling refreshes', async () => {
+test('root row clicks fold and unfold the whole list and keep the folded state across polling refreshes', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -484,49 +791,100 @@ test('root toggles fold and unfold the whole list, keep selection, and survive p
   const view = mount(BoardTasksView, { visible: true })
   await settle()
   const section157 = () => byClass(view.tree, 'bt-tchain-chain').find(section => section.props['data-root-id'] === '157')
-  const toggle = () => byClass(section157(), 'bt-tchain-toggle')[0]
+  const rootHit = () => byClass(byClass(section157(), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
   const items = () => byClass(section157(), 'bt-tchain-items')[0]
-  assert.match(textOf(toggle()), /2 following tasks/)
+  assert.match(textOf(byClass(section157(), 'bt-tchain-following')[0]), /2 following tasks/)
+  assert.equal(byClass(section157(), 'bt-tchain-toggle').length, 0)
 
-  toggle().props.onClick()
+  rootHit().props.onClick()
   await settle()
-  assert.equal(toggle().props['aria-expanded'], false)
-  assert.match(toggle().props['aria-label'], /Expand task list/)
-  assert.match(textOf(toggle()), /2 following tasks/)
+  assert.equal(rootHit().props['aria-expanded'], false)
+  assert.equal(rootHit().props['aria-controls'], 'task-chain-items-157')
   assert.equal(items().props.hidden, true)
   assert.equal(byClass(section157(), 'bt-tchain-root-body').length, 1, 'the root row stays visible')
+  assert.equal(rawDialogs(view.tree).length, 0, 'the root row click toggles instead of opening details')
 
-  toggle().props.onClick()
+  rootHit().props.onClick()
   await settle()
-  assert.equal(toggle().props['aria-expanded'], true)
+  assert.equal(rootHit().props['aria-expanded'], true)
   assert.equal(items().props.hidden, false)
 
-  // Selecting a child survives a manual fold and reappears when unfolded.
+  // Folding the list while a child dialog is open keeps the dialog and its target intact.
   const row159 = () => byClass(section157(), 'bt-tchain-row').find(row => row.props['data-task-id'] === '159')
   byClass(row159(), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
-  toggle().props.onClick()
+  assert.match(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), /Task #159:/)
+  rootHit().props.onClick()
   await settle()
   assert.equal(items().props.hidden, true)
-  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
-  toggle().props.onClick()
+  assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 159/)
+  rootHit().props.onClick()
   await settle()
   assert.equal(items().props.hidden, false)
-  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0)
 
-  // The poll refresh keeps the folded root folded.
-  toggle().props.onClick()
+  // The poll refresh keeps the folded root folded, and the dialog updates / closes safely with its task.
+  rootHit().props.onClick()
   await settle()
   intervals[0].fn()
   await settle()
-  assert.equal(fetchCalls.length >= 2, true)
-  assert.equal(toggle().props['aria-expanded'], false)
+  assert.equal(fetchCalls.length >= 4, true)
+  assert.equal(rootHit().props['aria-expanded'], false)
   assert.equal(items().props.hidden, true)
   view.unmount()
 })
 
-test('locating a task in a folded list expands its chain, selects it, and scrolls it into view', async () => {
+test('polling refreshes an open dialog with the latest task and closes it when the task disappears', async () => {
+  resetHarness()
+  let board = {
+    tasks: [
+      boardRow('157', { state: 'ready' }),
+      boardRow('159', { state: 'completed', needs: ['157'] }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: () => board })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  byClass(row('159'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #159: Task 159 title')
+
+  board = {
+    tasks: [
+      boardRow('157', { state: 'ready' }),
+      boardRow('159', { state: 'completed', needs: ['157'], title: 'Updated 159' }, {}, { text: 'Updated description' }),
+    ],
+    cursor: null,
+  }
+  intervals[0].fn()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #159: Updated 159')
+  assert.match(textOf(dialogBodyOf(view.tree)), /Updated description/)
+
+  board = { tasks: [boardRow('157', { state: 'ready' })], cursor: null }
+  intervals[0].fn()
+  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0, 'a vanished selected task closes the dialog safely')
+  assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 0)
+
+  board = {
+    tasks: [
+      boardRow('157', { state: 'ready' }),
+      boardRow('159', { state: 'completed', needs: ['157'] }),
+    ],
+    cursor: null,
+  }
+  intervals[0].fn()
+  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0, 'a reappearing task does not reopen a closed dialog')
+  view.unmount()
+})
+
+test('locating a task in a folded chain and group expands both, switches the dialog, and scrolls it into view', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -540,47 +898,75 @@ test('locating a task in a folded list expands its chain, selects it, and scroll
   fetchImpl = routeFetch({ board: payload })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
+  const groupOfRoot = rootId => byClass(view.tree, 'bt-tchain-group')
+    .find(group => byClass(group, 'bt-tchain-chain').some(section => section.props['data-root-id'] === rootId))
+  const groupState = rootId => ({
+    key: groupOfRoot(rootId).props['data-group'],
+    head: byClass(groupOfRoot(rootId), 'bt-tchain-group-head')[0],
+    body: byClass(groupOfRoot(rootId), 'bt-tchain-group-body')[0],
+  })
   const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
   const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
-  const toggleOf = rootId => byClass(section(rootId), 'bt-tchain-toggle')[0]
+  const rootHit = rootId => byClass(byClass(section(rootId), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
   const itemsOf = rootId => byClass(section(rootId), 'bt-tchain-items')[0]
   assert.deepEqual(
-    byClass(view.tree, 'bt-tchain-chain').map(item => item.props['data-root-id']),
-    ['157', '200'],
+    byClass(view.tree, 'bt-tchain-group').map(group => group.props['data-group']),
+    ['ready', 'waiting'],
     'ready root 157 sorts before waiting root 200',
   )
+  assert.equal(groupState('157').head.props['aria-expanded'], false)
+  assert.equal(groupState('157').body.props.hidden, true)
+  assert.equal(groupState('200').head.props['aria-expanded'], false)
 
   const scrollCalls = []
   row('159').props.ref({ scrollIntoView: options => scrollCalls.push(options) })
 
-  // Fold root 157, open root 157's own detail, then follow its Children link to folded child 159.
-  toggleOf('157').props.onClick()
+  // Expand ready, fold root157's child list, then collapse ready again to test group auto-expand.
+  groupState('157').head.props.onClick()
+  await settle()
+  assert.equal(groupState('157').body.props.hidden, false)
+  rootHit('157').props.onClick()
   await settle()
   assert.equal(itemsOf('157').props.hidden, true)
-  byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
+  groupState('157').head.props.onClick()
   await settle()
-  const rootLinks = byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-tchain-link')
-  assert.deepEqual(rootLinks.map(link => textOf(link)), ['#159'])
-  rootLinks[0].props.onClick({ stopPropagation() {} })
-  await settle()
-  assert.equal(toggleOf('157').props['aria-expanded'], true)
-  assert.equal(itemsOf('157').props.hidden, false)
-  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
-  assert.deepEqual(JSON.parse(JSON.stringify(scrollCalls)), [{ block: 'nearest' }])
+  assert.equal(groupState('157').body.props.hidden, true)
 
-  // Fold it again, open 201 in the other chain, and follow its Needs link across chains.
-  toggleOf('157').props.onClick()
+  // Expand waiting and open 201; its Needs link targets 159 in the folded ready group.
+  groupState('200').head.props.onClick()
   await settle()
-  assert.equal(itemsOf('157').props.hidden, true)
+  assert.equal(groupState('200').body.props.hidden, false)
   byClass(row('201'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  const needLinks = byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-tchain-link')
+  const needLinks = byClass(dialogBodyOf(view.tree), 'bt-tchain-link')
   assert.deepEqual(needLinks.map(link => textOf(link)), ['#200', '#159'])
   needLinks.find(link => textOf(link) === '#159').props.onClick({ stopPropagation() {} })
   await settle()
-  assert.equal(toggleOf('157').props['aria-expanded'], true)
+  assert.equal(groupState('157').key, 'ready')
+  assert.equal(groupState('157').head.props['aria-expanded'], true)
+  assert.equal(groupState('157').body.props.hidden, false)
+  assert.equal(rootHit('157').props['aria-expanded'], true)
   assert.equal(itemsOf('157').props.hidden, false)
-  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #159: Task 159 title')
+  assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 159/)
+  assert.deepEqual(JSON.parse(JSON.stringify(scrollCalls)), [{ block: 'nearest' }])
+
+  // Children link from root157's details dialog targets folded child 159 and expands its root list.
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  rootHit('157').props.onClick()
+  await settle()
+  assert.equal(itemsOf('157').props.hidden, true)
+  byClass(section('157'), 'bt-tchain-details')[0].props.onClick()
+  await settle()
+  const rootLinks = byClass(dialogBodyOf(view.tree), 'bt-tchain-link')
+  assert.deepEqual(rootLinks.map(link => textOf(link)), ['#159'])
+  rootLinks[0].props.onClick({ stopPropagation() {} })
+  await settle()
+  assert.equal(rootHit('157').props['aria-expanded'], true)
+  assert.equal(itemsOf('157').props.hidden, false)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #159: Task 159 title')
+  assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 159/)
   assert.equal(scrollCalls.length, 2)
   assert.equal(scrollCalls[1].block, 'nearest')
   view.unmount()
@@ -783,30 +1169,31 @@ test('blocked or reasoned root tasks show a decision note outside the row button
   assert.equal(byClass(row('306'), 'bt-tchain-judgment').length, 0, 'blocked child rows show no root decision note')
   assert.equal(row('306').props['data-tone'], 'muted')
 
-  // Folding the root list keeps the decision note visible.
-  byClass(section('195'), 'bt-tchain-toggle')[0].props.onClick()
+  // Folding the root list via its row keeps the decision note visible.
+  const rootHit195 = () => byClass(byClass(section('195'), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
+  rootHit195().props.onClick()
   await settle()
   assert.equal(byClass(section('195'), 'bt-tchain-items')[0].props.hidden, true)
   assert.equal(judgmentOf('195').length, 1)
   assert.equal(textOf(judgmentOf('195')[0]), 'Needs your decision: 等待接口字段确认')
-  const toggle = byClass(section('195'), 'bt-tchain-toggle')[0]
-  assert.equal(toggle.props['aria-expanded'], false)
-  assert.equal(toggle.props['aria-controls'], 'task-chain-items-195')
-  toggle.props.onClick()
+  assert.equal(rootHit195().props['aria-expanded'], false)
+  assert.equal(rootHit195().props['aria-controls'], 'task-chain-items-195')
+  assert.equal(rawDialogs(view.tree).length, 0, 'folding the list does not open a dialog')
+  rootHit195().props.onClick()
   await settle()
   assert.equal(byClass(section('195'), 'bt-tchain-items')[0].props.hidden, false)
 
-  // Opening the details keeps the inline Blocked section and the separate note.
-  byClass(row('195'), 'bt-tchain-row-hit')[0].props.onClick()
+  // Opening the root dialog via Details keeps the Blocked section and the row note.
+  byClass(section('195'), 'bt-tchain-details')[0].props.onClick()
   await settle()
-  const expandedRow = row('195')
-  const detail = byClass(expandedRow, 'bt-tchain-detail')[0]
+  const detail = dialogBodyOf(view.tree)
   assert.ok(detail)
   assert.match(textOf(detail), /Blocked/)
   assert.match(textOf(detail), /等待接口字段确认/)
-  const statusOrder = nodes(expandedRow, node => hasClass(node, 'bt-tchain-judgment') || hasClass(node, 'bt-tchain-detail'))
-    .map(node => (hasClass(node, 'bt-tchain-judgment') ? 'note' : 'detail'))
-  assert.deepEqual(statusOrder, ['note', 'detail'])
+  assert.equal(judgmentOf('195').length, 1)
+  assert.equal(byClass(row('195'), 'bt-tchain-detail').length, 0, 'no inline detail is rendered in the row')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
   view.unmount()
 })
 
@@ -847,11 +1234,12 @@ test('linked Thread Map to-dos appear on task rows and toggle from the task deta
   assert.equal(byClass(row('170'), 'bt-tchain-todo-flag').length, 0)
   assert.equal(textOf(view.tree).includes('Deleted task todo'), false, 'links to missing tasks are not shown')
 
-  byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
+  byClass(row('157'), 'bt-tchain-details')[0].props.onClick()
   await settle()
-  const detail = byClass(view.tree, 'bt-tchain-detail')[0]
+  const detail = dialogBodyOf(view.tree)
   assert.ok(detail)
   assert.match(textOf(detail), /Linked to-dos/)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #157: Task 157 title')
   const todoRows = byClass(detail, 'bt-tchain-todo')
   assert.equal(todoRows.length, 2)
   assert.match(textOf(todoRows[0]), /Trim cold CSS/)
@@ -976,6 +1364,30 @@ test('a linked to-do read failure keeps Board tasks visible and Retry reloads th
   view.unmount()
 })
 
+test('the canonical Dialog closes from its button and Escape with the dialog props used by task details', async () => {
+  resetHarness()
+  let closed = 0
+  const view = mount(Dialog, {
+    open: true,
+    title: 'Task #159: Task 159 title',
+    label: 'Task #159: Task 159 title',
+    onClose: () => { closed += 1 },
+    variant: 'modal',
+    size: 'lg',
+    focusTrap: true,
+    portal: true,
+    className: 'bt-tchain-dialog',
+  })
+  assert.equal(byClass(view.tree, 'bt-ui-dialog').length, 1)
+  const close = byClass(view.tree, 'bt-ui-dialog-close')[0]
+  assert.ok(close)
+  close.props.onClick()
+  assert.equal(closed, 1)
+  dispatchEscape()
+  assert.equal(closed, 2)
+  view.unmount()
+})
+
 test('waiting dots use the yellow star token and muted styles stay scoped to row buttons', () => {
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
   assert.ok(css.includes('.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}'))
@@ -991,5 +1403,13 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(judgmentRule)
   assert.match(judgmentRule[0], /var\(--bt-warn\)/)
   assert.match(judgmentRule[0], /border-radius:6px/)
-  assert.doesNotMatch(judgmentRule[0], /#[0-9a-f]{3,8}/i)
+  assert.doesNotMatch(judgmentRule[0], /#{1}[0-9a-f]{3,8}/i)
+  assert.ok(css.includes('.bt-tchain-details{'))
+  assert.ok(css.includes('.bt-tchain-dialog-body{'))
+  assert.ok(css.includes('.bt-tchain-root-body.has-details .bt-tchain-row-head{padding-right:76px}'))
+  assert.ok(!css.includes('.bt-tchain-toggle'))
+  assert.ok(css.includes('.bt-tchain-group-head{'))
+  assert.ok(css.includes('.bt-tchain-group-body[hidden]{display:none}'))
+  assert.ok(css.includes('.bt-tchain-group-head[aria-expanded=true] .bt-tchain-group-chevron svg{transform:rotate(90deg)}'))
+  assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-disclosure svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
 })

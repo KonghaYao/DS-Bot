@@ -383,20 +383,24 @@ export function buildTaskChain(tasks) {
 
 // Root chain display order: needs-human first, then active states, failed, an unknown
 // state, canceled, and completed last. Numeric ids sort before non-numeric ids.
-const CHAIN_PRIORITY_NEEDS_HUMAN = 0
-const CHAIN_PRIORITY_ACTIVE = { claimed: 1, ready: 2, waiting: 3, failed: 4 }
-const CHAIN_PRIORITY_UNKNOWN = 5
-const CHAIN_PRIORITY_CANCELED = 6
-const CHAIN_PRIORITY_COMPLETED = 7
+export const TASK_CHAIN_GROUP_ORDER = ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'completed']
+const GROUP_PRIORITY = new Map(TASK_CHAIN_GROUP_ORDER.map((key, index) => [key, index]))
 
-function chainPriorityOf(chain) {
+/** The status bucket a root chain belongs to; null for malformed entries without a root. */
+export function taskChainGroupOf(chain) {
   const root = chain?.root
   if (root === null || typeof root !== 'object' || Array.isArray(root)) return null
   const state = textOf(root.state).trim().toLowerCase()
-  if (state === 'completed') return CHAIN_PRIORITY_COMPLETED
-  if (state === 'blocked' || textOf(root.blockedReason).trim() !== '') return CHAIN_PRIORITY_NEEDS_HUMAN
-  if (state === 'canceled') return CHAIN_PRIORITY_CANCELED
-  return Object.hasOwn(CHAIN_PRIORITY_ACTIVE, state) ? CHAIN_PRIORITY_ACTIVE[state] : CHAIN_PRIORITY_UNKNOWN
+  if (state === 'completed') return 'completed'
+  if (state === 'blocked' || textOf(root.blockedReason).trim() !== '') return 'needs-human'
+  if (state === 'canceled') return 'canceled'
+  if (state === 'claimed' || state === 'ready' || state === 'waiting' || state === 'failed') return state
+  return 'unknown'
+}
+
+function chainPriorityOf(chain) {
+  const group = taskChainGroupOf(chain)
+  return group === null ? null : GROUP_PRIORITY.get(group)
 }
 
 function compareChainIdsDesc(left, right) {
@@ -436,4 +440,23 @@ export function orderTaskChains(chains) {
     return left.index - right.index
   })
   return entries.map(entry => entry.chain)
+}
+
+/** Group ordered root chains by status bucket, preserving priority and within-group order. */
+export function groupTaskChains(chains) {
+  if (!Array.isArray(chains)) return []
+  const groups = []
+  const byKey = new Map()
+  for (const chain of orderTaskChains(chains)) {
+    const key = taskChainGroupOf(chain)
+    if (key === null) continue
+    let bucket = byKey.get(key)
+    if (!bucket) {
+      bucket = { key, chains: [] }
+      byKey.set(key, bucket)
+      groups.push(bucket)
+    }
+    bucket.chains.push(chain)
+  }
+  return groups
 }

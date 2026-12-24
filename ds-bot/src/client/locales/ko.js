@@ -4767,3 +4767,8 @@ Object.assign(KO, {
   'Linked to-dos': '연결된 할 일',
   'Could not load linked to-dos': '연결된 할 일을 불러오지 못했습니다',
 })
+
+// Task chain detail dialog
+Object.assign(KO, {
+  'Task details: {title}': '작업 상세: {title}',
+})

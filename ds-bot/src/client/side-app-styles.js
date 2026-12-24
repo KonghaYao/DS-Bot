@@ -452,16 +452,27 @@ export const SIDE_APP_CSS = `
 .bt-tchain-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-tchain-scroll{padding-top:10px}
 .bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt-tchain-group-head{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:18px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-group-head:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-group-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-group-chevron{flex:none;display:inline-flex;color:var(--bt-ink-3)}
+.bt-tchain-group-chevron svg{width:12px;height:12px;transition:transform .12s ease}
+.bt-tchain-group-head[aria-expanded=true] .bt-tchain-group-chevron svg{transform:rotate(90deg)}
+.bt-tchain-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tchain-group-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-group-body[hidden]{display:none}
 .bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
-.bt-tchain-toggle{position:absolute;top:5px;right:6px;display:inline-flex;align-items:center;gap:3px;height:22px;max-width:132px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s ease,color .12s ease}
-.bt-tchain-toggle:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-tchain-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
-.bt-tchain-toggle svg{flex:none;width:12px;height:12px;transition:transform .12s ease}
-.bt-tchain-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
-.bt-tchain-following{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-root-body{position:relative;background:transparent}
-.bt-tchain-root-body.has-toggle .bt-tchain-row-head{padding-right:144px}
+.bt-tchain-root-body.has-details .bt-tchain-row-head{padding-right:76px}
+.bt-tchain-details{position:absolute;top:5px;right:6px;display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-following{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-tchain-disclosure{flex:none;display:inline-flex;color:var(--bt-ink-3)}
+.bt-tchain-disclosure svg{width:12px;height:12px;transition:transform .12s ease}
+.bt-tchain-row-hit[aria-expanded=true] .bt-tchain-disclosure svg{transform:rotate(90deg)}
 .bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
 .bt-tchain-items[hidden]{display:none}
 .bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px}
@@ -494,7 +505,7 @@ export const SIDE_APP_CSS = `
 .bt-tchain-judgment{margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-judgment-label{font-weight:600}
 .bt-tchain-judgment-reason{overflow-wrap:anywhere}
-.bt-tchain-detail{gap:6px}
+.bt-tchain-dialog-body{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:auto;padding:12px 16px 16px;box-sizing:border-box;font-size:12.5px;line-height:18px;color:var(--bt-ink)}
 .bt-tchain-detail-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-tchain-text{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .bt-tchain-fields{display:flex;flex-direction:column;gap:3px;min-width:0}
@@ -509,5 +520,5 @@ export const SIDE_APP_CSS = `
 .bt-tchain-todo-flag{flex:none;background:var(--bt-accent-soft);color:var(--bt-accent)}
 .bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
 .bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
-@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-toggle,.bt-tchain-toggle svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-disclosure svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
 `

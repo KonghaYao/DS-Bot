@@ -4156,3 +4156,8 @@ Object.assign(ZH, {
   'Linked to-dos': '关联的待办',
   'Could not load linked to-dos': '无法加载关联的待办',
 })
+
+// Task chain detail dialog
+Object.assign(ZH, {
+  'Task details: {title}': '任务详情：{title}',
+})
