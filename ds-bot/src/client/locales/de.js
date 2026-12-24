@@ -4746,3 +4746,9 @@ Object.assign(DE, {
   '{count} following tasks': '{count} Folgeaufgaben',
   'Needs: {ids}': 'Voraussetzungen: {ids}',
 })
+
+// Task chain decision callout
+Object.assign(DE, {
+  'Needs your decision': 'Entscheidung erforderlich',
+  'Needs your decision: {reason}': 'Entscheidung erforderlich: {reason}',
+})

@@ -459,15 +459,24 @@ export const SIDE_APP_CSS = `
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-flag[data-kind=cycle]{background:color-mix(in srgb,var(--bt-danger) 13%,transparent);color:var(--bt-danger)}
 .bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}
-.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-warn)}
+.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}
 .bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-accent)}
 .bt-tchain-row[data-state=blocked] .bt-tchain-dot,.bt-tchain-detail[data-state=blocked] .bt-tchain-dot{background:var(--bt-warn)}
 .bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
 .bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
 .bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-needs{color:var(--bt-ink-3)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}
 .bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
+.bt-tchain-judgment{margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
+.bt-tchain-judgment-label{font-weight:600}
+.bt-tchain-judgment-reason{overflow-wrap:anywhere}
 .bt-tchain-detail{gap:6px}
 .bt-tchain-detail-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-tchain-text{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}

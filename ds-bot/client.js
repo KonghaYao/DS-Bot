@@ -4180,6 +4180,10 @@ var init_zh = __esm({
       "{count} following tasks": "{count} 个后续任务",
       "Needs: {ids}": "前置：{ids}"
     });
+    Object.assign(ZH, {
+      "Needs your decision": "需要你判断",
+      "Needs your decision: {reason}": "需要你判断：{reason}"
+    });
   }
 });
 
@@ -9032,6 +9036,10 @@ var init_ja = __esm({
       "{count} following tasks": "後続タスク {count} 件",
       "Needs: {ids}": "前提：{ids}"
     });
+    Object.assign(JA, {
+      "Needs your decision": "判断が必要です",
+      "Needs your decision: {reason}": "判断が必要です：{reason}"
+    });
   }
 });
 
@@ -13791,6 +13799,10 @@ var init_ko = __esm({
       "1 following task": "후속 작업 1개",
       "{count} following tasks": "후속 작업 {count}개",
       "Needs: {ids}": "선행 작업: {ids}"
+    });
+    Object.assign(KO, {
+      "Needs your decision": "사용자 판단이 필요합니다",
+      "Needs your decision: {reason}": "사용자 판단이 필요합니다: {reason}"
     });
   }
 });
@@ -18552,6 +18564,10 @@ var init_es = __esm({
       "{count} following tasks": "{count} tareas siguientes",
       "Needs: {ids}": "Requiere: {ids}"
     });
+    Object.assign(ES, {
+      "Needs your decision": "Necesita tu decisión",
+      "Needs your decision: {reason}": "Necesita tu decisión: {reason}"
+    });
   }
 });
 
@@ -23266,6 +23282,10 @@ var init_fr = __esm({
       "1 following task": "1 tâche suivante",
       "{count} following tasks": "{count} tâches suivantes",
       "Needs: {ids}": "Prérequis : {ids}"
+    });
+    Object.assign(FR, {
+      "Needs your decision": "Décision requise",
+      "Needs your decision: {reason}": "Décision requise : {reason}"
     });
   }
 });
@@ -28026,6 +28046,10 @@ var init_de = __esm({
       "1 following task": "1 Folgeaufgabe",
       "{count} following tasks": "{count} Folgeaufgaben",
       "Needs: {ids}": "Voraussetzungen: {ids}"
+    });
+    Object.assign(DE, {
+      "Needs your decision": "Entscheidung erforderlich",
+      "Needs your decision: {reason}": "Entscheidung erforderlich: {reason}"
     });
   }
 });
@@ -101193,15 +101217,24 @@ var SIDE_APP_CSS = `
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-flag[data-kind=cycle]{background:color-mix(in srgb,var(--bt-danger) 13%,transparent);color:var(--bt-danger)}
 .bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}
-.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-warn)}
+.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}
 .bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-accent)}
 .bt-tchain-row[data-state=blocked] .bt-tchain-dot,.bt-tchain-detail[data-state=blocked] .bt-tchain-dot{background:var(--bt-warn)}
 .bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
 .bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
 .bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-needs{color:var(--bt-ink-3)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need{color:var(--bt-ink-2)}
+.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}
 .bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
+.bt-tchain-judgment{margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
+.bt-tchain-judgment-label{font-weight:600}
+.bt-tchain-judgment-reason{overflow-wrap:anywhere}
 .bt-tchain-detail{gap:6px}
 .bt-tchain-detail-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-tchain-text{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -111582,6 +111615,32 @@ function needsSummaryOf(node, nodeById) {
     suffix
   );
 }
+function judgmentOf(node, stateKey, root) {
+  if (!root || stateKey !== "blocked" && node.blockedReason === "") return null;
+  if (node.blockedReason === "") {
+    return (0, import_react135.createElement)(
+      "div",
+      {
+        className: "bt-tchain-judgment",
+        role: "note",
+        "data-kind": "decision"
+      },
+      (0, import_react135.createElement)("span", { className: "bt-tchain-judgment-label" }, t("Needs your decision"))
+    );
+  }
+  const [prefix = "", suffix = ""] = t("Needs your decision: {reason}", { reason: "__TASK_REASON__" }).split("__TASK_REASON__");
+  return (0, import_react135.createElement)(
+    "div",
+    {
+      className: "bt-tchain-judgment",
+      role: "note",
+      "data-kind": "decision"
+    },
+    (0, import_react135.createElement)("span", { className: "bt-tchain-judgment-label" }, prefix),
+    (0, import_react135.createElement)("span", { className: "bt-tchain-judgment-reason" }, node.blockedReason),
+    suffix !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-judgment-label" }, suffix) : null
+  );
+}
 function TaskRow4({
   node,
   root = false,
@@ -111600,6 +111659,8 @@ function TaskRow4({
   const replyLabel = replyLabelOf(node);
   const missingLabel = node.missingNeeds.length > 0 ? t("Missing: {ids}", { ids: node.missingNeeds.map((id) => `#${id}`).join(", ") }) : "";
   const needsSummary = needsSummaryOf(node, nodeById);
+  const judgment = judgmentOf(node, stateKey, root);
+  const tone = stateKey === "completed" || stateKey === "claimed" ? "normal" : "muted";
   return (0, import_react135.createElement)(
     "div",
     {
@@ -111613,6 +111674,7 @@ function TaskRow4({
       ].filter(Boolean).join(" "),
       "data-task-id": node.id,
       "data-state": stateKey,
+      "data-tone": tone,
       ref: (el) => registerRow(node.id, el)
     },
     toggle,
@@ -111649,6 +111711,7 @@ function TaskRow4({
         node.cycle ? (0, import_react135.createElement)("span", { className: "bt-tchain-flag", "data-kind": "cycle" }, t("Cycle")) : null
       ) : null
     ),
+    judgment,
     selected ? (0, import_react135.createElement)(TaskDetail, { node, nodeById, childIds, onLocate }) : null
   );
 }

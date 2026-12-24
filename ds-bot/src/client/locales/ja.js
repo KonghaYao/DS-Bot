@@ -4712,3 +4712,9 @@ Object.assign(JA, {
   '{count} following tasks': '後続タスク {count} 件',
   'Needs: {ids}': '前提：{ids}',
 })
+
+// Task chain decision callout
+Object.assign(JA, {
+  'Needs your decision': '判断が必要です',
+  'Needs your decision: {reason}': '判断が必要です：{reason}',
+})

@@ -4746,3 +4746,9 @@ Object.assign(KO, {
   '{count} following tasks': '후속 작업 {count}개',
   'Needs: {ids}': '선행 작업: {ids}',
 })
+
+// Task chain decision callout
+Object.assign(KO, {
+  'Needs your decision': '사용자 판단이 필요합니다',
+  'Needs your decision: {reason}': '사용자 판단이 필요합니다: {reason}',
+})

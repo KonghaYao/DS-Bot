@@ -4135,3 +4135,9 @@ Object.assign(ZH, {
   '{count} following tasks': '{count} 个后续任务',
   'Needs: {ids}': '前置：{ids}',
 })
+
+// Task chain decision callout
+Object.assign(ZH, {
+  'Needs your decision': '需要你判断',
+  'Needs your decision: {reason}': '需要你判断：{reason}',
+})

@@ -176,6 +176,27 @@ function needsSummaryOf(node, nodeById) {
     suffix)
 }
 
+function judgmentOf(node, stateKey, root) {
+  if (!root || (stateKey !== 'blocked' && node.blockedReason === '')) return null
+  if (node.blockedReason === '') {
+    return h('div', {
+      className: 'bt-tchain-judgment',
+      role: 'note',
+      'data-kind': 'decision',
+    },
+      h('span', { className: 'bt-tchain-judgment-label' }, t('Needs your decision')))
+  }
+  const [prefix = '', suffix = ''] = t('Needs your decision: {reason}', { reason: '__TASK_REASON__' }).split('__TASK_REASON__')
+  return h('div', {
+    className: 'bt-tchain-judgment',
+    role: 'note',
+    'data-kind': 'decision',
+  },
+    h('span', { className: 'bt-tchain-judgment-label' }, prefix),
+    h('span', { className: 'bt-tchain-judgment-reason' }, node.blockedReason),
+    suffix !== '' ? h('span', { className: 'bt-tchain-judgment-label' }, suffix) : null)
+}
+
 function TaskRow({
   node,
   root = false,
@@ -196,6 +217,8 @@ function TaskRow({
     ? t('Missing: {ids}', { ids: node.missingNeeds.map(id => `#${id}`).join(', ') })
     : ''
   const needsSummary = needsSummaryOf(node, nodeById)
+  const judgment = judgmentOf(node, stateKey, root)
+  const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
 
   return h('div', {
     role: root ? undefined : 'listitem',
@@ -208,6 +231,7 @@ function TaskRow({
     ].filter(Boolean).join(' '),
     'data-task-id': node.id,
     'data-state': stateKey,
+    'data-tone': tone,
     ref: (el) => registerRow(node.id, el),
   },
   toggle,
@@ -234,6 +258,7 @@ function TaskRow({
           missingLabel !== '' ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
           node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
       : null),
+  judgment,
   selected
     ? h(TaskDetail, { node, nodeById, childIds, onLocate })
     : null)

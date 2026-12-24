@@ -1,6 +1,7 @@
 // The Task chain Side App: bundled like the client and driven with a minimal React
 // stand-in, a fake same-origin fetch, and a manually controlled visibility/timer stub.
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -567,4 +568,129 @@ test('BoardTasksView polls every 5 seconds only while visible and not hidden, ab
   assert.equal(intervals[0].cleared, true)
   assert.equal(documentListeners.get('visibilitychange')?.size ?? 0, 0)
   assert.equal(fetchCalls.at(-1)[1].signal.aborted, true)
+})
+
+test('task rows mark ready, waiting, blocked, failed, canceled, and unknown as muted tones', async () => {
+  resetHarness()
+  const states = [
+    ['ready', '157'],
+    ['waiting', '158'],
+    ['claimed', '159'],
+    ['blocked', '160'],
+    ['completed', '161'],
+    ['failed', '162'],
+    ['canceled', '163'],
+    ['weird', '164'],
+  ]
+  fetchImpl = async () => jsonResponse({
+    tasks: states.map(([state, id]) => boardRow(id, { state })),
+    cursor: null,
+  })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const tones = Object.fromEntries(byClass(view.tree, 'bt-tchain-row').map(row => [row.props['data-task-id'], row.props['data-tone']]))
+  assert.deepEqual(tones, {
+    157: 'muted',
+    158: 'muted',
+    159: 'normal',
+    160: 'muted',
+    161: 'normal',
+    162: 'muted',
+    163: 'muted',
+    164: 'muted',
+  })
+  view.unmount()
+})
+
+test('blocked or reasoned root tasks show a decision note outside the row button while children do not', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('195', { state: 'blocked', blocked: { reason: '等待接口字段确认' } }),
+      boardRow('196', { state: 'ready', needs: ['195'] }),
+      boardRow('300', { state: 'blocked' }),
+      boardRow('301', { state: 'completed', blocked: { reason: 'Need approval' } }),
+      boardRow('302', { state: 'completed' }),
+      boardRow('303', { state: 'claimed' }),
+      boardRow('305', { state: 'ready' }),
+      boardRow('306', { state: 'blocked', needs: ['305'], blocked: { reason: 'child blocker' } }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = async () => jsonResponse(payload)
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const judgmentOf = rootId => byClass(section(rootId), 'bt-tchain-judgment')
+
+  assert.equal(judgmentOf('195').length, 1)
+  const judgment = judgmentOf('195')[0]
+  assert.equal(judgment.props.role, 'note')
+  assert.equal(judgment.props['data-kind'], 'decision')
+  assert.equal(textOf(judgment), 'Needs your decision: 等待接口字段确认')
+  assert.equal(textOf(byClass(judgment, 'bt-tchain-judgment-label')[0]), 'Needs your decision: ')
+  assert.equal(textOf(byClass(judgment, 'bt-tchain-judgment-reason')[0]), '等待接口字段确认')
+  assert.equal(nodes(judgment, node => node.type === 'button').length, 0, 'the judgment note has no buttons')
+  const row195 = row('195')
+  assert.equal(row195.props['data-tone'], 'muted')
+  const row195Hit = byClass(row195, 'bt-tchain-row-hit')[0]
+  assert.doesNotMatch(row195Hit.props['aria-label'], /Needs your decision|等待接口字段确认/)
+  const row195Note = byClass(row195, 'bt-tchain-judgment')[0]
+  assert.equal(row195.children.indexOf(row195Note) > row195.children.indexOf(row195Hit), true, 'the note sits after the row button')
+  assert.equal(nodes(section('195'), node => node.props?.role === 'alert').length, 0)
+
+  assert.equal(textOf(judgmentOf('300')[0]), 'Needs your decision')
+  assert.equal(byClass(judgmentOf('300')[0], 'bt-tchain-judgment-reason').length, 0)
+  assert.equal(textOf(judgmentOf('301')[0]), 'Needs your decision: Need approval')
+  assert.equal(row('301').props['data-tone'], 'normal')
+  assert.equal(judgmentOf('302').length, 0)
+  assert.equal(judgmentOf('303').length, 0)
+  assert.equal(judgmentOf('305').length, 0)
+  assert.equal(byClass(row('306'), 'bt-tchain-judgment').length, 0, 'blocked child rows show no root decision note')
+  assert.equal(row('306').props['data-tone'], 'muted')
+
+  // Folding the root list keeps the decision note visible.
+  byClass(section('195'), 'bt-tchain-toggle')[0].props.onClick()
+  await settle()
+  assert.equal(byClass(section('195'), 'bt-tchain-items')[0].props.hidden, true)
+  assert.equal(judgmentOf('195').length, 1)
+  assert.equal(textOf(judgmentOf('195')[0]), 'Needs your decision: 等待接口字段确认')
+  const toggle = byClass(section('195'), 'bt-tchain-toggle')[0]
+  assert.equal(toggle.props['aria-expanded'], false)
+  assert.equal(toggle.props['aria-controls'], 'task-chain-items-195')
+  toggle.props.onClick()
+  await settle()
+  assert.equal(byClass(section('195'), 'bt-tchain-items')[0].props.hidden, false)
+
+  // Opening the details keeps the inline Blocked section and the separate note.
+  byClass(row('195'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  const expandedRow = row('195')
+  const detail = byClass(expandedRow, 'bt-tchain-detail')[0]
+  assert.ok(detail)
+  assert.match(textOf(detail), /Blocked/)
+  assert.match(textOf(detail), /等待接口字段确认/)
+  const statusOrder = nodes(expandedRow, node => hasClass(node, 'bt-tchain-judgment') || hasClass(node, 'bt-tchain-detail'))
+    .map(node => (hasClass(node, 'bt-tchain-judgment') ? 'note' : 'detail'))
+  assert.deepEqual(statusOrder, ['note', 'detail'])
+  view.unmount()
+})
+
+test('waiting dots use the yellow star token and muted styles stay scoped to row buttons', () => {
+  const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
+  assert.ok(css.includes('.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}'))
+  const mutedRules = [...css.matchAll(/\.bt-tchain-row\[data-tone=muted\][^{]*\{/g)].map(match => match[0])
+  assert.ok(mutedRules.length >= 6)
+  for (const rule of mutedRules) assert.match(rule, /> \.bt-tchain-row-hit/)
+  const judgmentRule = /\.bt-tchain-judgment\{[^}]*\}/.exec(css)
+  assert.ok(judgmentRule)
+  assert.match(judgmentRule[0], /var\(--bt-warn\)/)
+  assert.match(judgmentRule[0], /border-radius:6px/)
+  assert.doesNotMatch(judgmentRule[0], /#[0-9a-f]{3,8}/i)
 })
