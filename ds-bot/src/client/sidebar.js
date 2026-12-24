@@ -147,7 +147,7 @@ export function herdrSyncStatus(result) {
     && result.value !== null && typeof result.value === 'object' && !Array.isArray(result.value)
     ? result.value
     : result
-  const failedStatus = error => ({ tone: 'bad', text: t('Herdr sync failed: {error}', { error }), detail: '' })
+  const failedStatus = error => ({ tone: 'bad', text: t('Server sync failed: {error}', { error }), detail: '' })
   if (nested === null || typeof nested !== 'object' || Array.isArray(nested)) return failedStatus(hostText('Request failed'))
   if (nested.ok === false) {
     const reason = typeof nested.error === 'string' ? nested.error : nested.error?.message
@@ -166,7 +166,7 @@ export function herdrSyncStatus(result) {
     }
   }
   const live = Number.isFinite(Number(nested.live)) ? Number(nested.live) : 0
-  if (live === 0 && created === 0 && updated === 0) return { tone: 'idle', text: t('No live Herdr agents found'), detail: '' }
+  if (live === 0 && created === 0 && updated === 0) return { tone: 'idle', text: t('No live server agents found'), detail: '' }
   return { tone: 'ok', text: t('Synced {created} new, {updated} updated', { created, updated }), detail: '' }
 }
 
@@ -488,7 +488,7 @@ const entrySessionIds = entry => (
 // rail's unfolded panel, where the rail has room only for icons).
 function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnread, rowDrag, readOnly, onToggle, onSync, closed, setClosed }) {
   const count = entries.length
-  const label = t('Herdr')
+  const label = t('Servers')
   const groups = [...new Set(entries.map(entry => herdrMachineOf(entry.item)))].sort().map(machine => {
     const shown = !closed[machine]
     const list = entries.filter(entry => herdrMachineOf(entry.item) === machine)
@@ -499,7 +499,7 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
       }, `${machine || t('Local')} (${list.length})`),
       shown && list.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)))
   })
-  const syncLabel = busy ? t('Syncing…') : t('Sync Herdr')
+  const syncLabel = busy ? t('Syncing…') : t('Sync servers')
   const syncTitle = readOnly ? t('Read-only') : syncLabel
   const statusLine = status === null
     ? null
@@ -523,7 +523,7 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
         ? h('div', { className: 'bt-rail-herdr-body' },
             count > 0
               ? groups
-              : h('span', { className: 'bt-rail-herdr-empty' }, t('No herdr bots yet')),
+              : h('span', { className: 'bt-rail-herdr-empty' }, t('No server bots yet')),
             h('button', {
               type: 'button', className: 'bt-rail-folder bt-rail-herdr-sync', 'aria-label': syncLabel, title: syncTitle,
               disabled: busy || readOnly, onClick: onSync,
@@ -550,7 +550,7 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
         statusLine,
         count > 0
           ? groups
-          : h('div', { className: 'bt-herdr-empty' }, t('No herdr bots yet')))))
+          : h('div', { className: 'bt-herdr-empty' }, t('No server bots yet')))))
 }
 
 // The folded pile shows who is stopped on the user first, then who has a deferred card, then who
@@ -1635,7 +1635,7 @@ export function TeamSidebar(props) {
         result => settle(herdrSyncStatus(result)),
         (error) => settle({
           tone: 'bad',
-          text: t('Herdr sync failed: {error}', { error: hostText(error?.message ?? String(error)) }),
+          text: t('Server sync failed: {error}', { error: hostText(error?.message ?? String(error)) }),
           detail: '',
         }),
       )

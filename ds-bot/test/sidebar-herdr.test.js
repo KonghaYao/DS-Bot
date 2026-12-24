@@ -199,13 +199,13 @@ test('herdrSyncStatus turns host answers into readable status lines', () => {
   assert.equal(partial.detail, 't4: no terminal')
   const failed = herdrSyncStatus({ ok: true, live: 1, created: [], updated: [], rebound: [], failed: [{ address: 't4', error: 'no terminal' }] })
   assert.equal(failed.tone, 'bad')
-  assert.equal(failed.text, 'Herdr sync failed: t4: no terminal')
+  assert.equal(failed.text, 'Server sync failed: t4: no terminal')
   const refused = herdrSyncStatus({ ok: false, error: { message: 'daemon offline' } })
   assert.equal(refused.tone, 'bad')
   assert.match(refused.text, /daemon offline/)
   const empty = herdrSyncStatus({ ok: true, live: 0, created: [], updated: [], rebound: [], failed: [] })
   assert.equal(empty.tone, 'idle')
-  assert.equal(empty.text, 'No live Herdr agents found')
+  assert.equal(empty.text, 'No live server agents found')
 })
 
 test('the Herdr entry sits between the Main Bot and the ungrouped list, holding only herdr Bots', () => {
@@ -221,14 +221,14 @@ test('the Herdr entry sits between the Main Bot and the ungrouped list, holding 
   assert.equal(herdr.props['data-open'], undefined, 'wide Herdr starts collapsed as a single row')
   assert.equal(textOf(walk(herdr, node => hasClass(node, 'bt-herdr-count'))[0]), '1')
   const toggle = herdrToggle(view.tree)
-  assert.equal(toggle.props['aria-label'], 'Herdr')
+  assert.equal(toggle.props['aria-label'], 'Servers')
   assert.equal(toggle.props['aria-expanded'], false)
   assert.equal(herdrBody(view.tree).props['aria-hidden'], true)
   assert.equal(herdrBody(view.tree).props.inert, true)
   const [sync] = walk(herdr, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))
-  assert.equal(sync.props['aria-label'], 'Sync Herdr')
+  assert.equal(sync.props['aria-label'], 'Sync servers')
   assert.equal(sync.props.disabled, false)
-  assert.equal(textOf(sync), 'Sync Herdr')
+  assert.equal(textOf(sync), 'Sync servers')
 
   toggle.props.onClick()
   assert.equal(herdrToggle(view.tree).props['aria-expanded'], true)
@@ -262,14 +262,14 @@ test('the Herdr entry folds and unfolds, and stays visible with no herdr Bots', 
   assert.equal(toggle().props['aria-expanded'], true)
   assert.equal(body().props['aria-hidden'], undefined)
   assert.equal(body().props.inert, undefined)
-  assert.match(textOf(view.tree), /No herdr bots yet/)
+  assert.match(textOf(view.tree), /No server bots yet/)
   toggle().props.onClick()
   assert.equal(toggle().props['aria-expanded'], false)
   assert.equal(body().props['aria-hidden'], true)
   assert.equal(body().props.inert, true)
 })
 
-test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', async () => {
+test('Sync servers calls actions.syncHerdr, shows busy, and reports the answer', async () => {
   const pending = Promise.withResolvers()
   let syncCalls = 0
   const view = sidebar({
@@ -293,7 +293,7 @@ test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', a
   pending.resolve({ ok: true, live: 2, created: ['a', 'b'], updated: ['c'], rebound: [], unchanged: 0, failed: [] })
   await settle()
   assert.equal(sync().props.disabled, false)
-  assert.equal(textOf(sync()), 'Sync Herdr')
+  assert.equal(textOf(sync()), 'Sync servers')
   const body = herdrBody(view.tree)
   assert.equal(walk(body, node => hasClass(node, 'bt-herdr-status')).length, 1, 'status line lives inside the collapsible body')
   const [status] = walk(view.tree, node => hasClass(node, 'bt-herdr-status'))
@@ -305,12 +305,12 @@ test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', a
   assert.equal(walk(herdrBody(view.tree), node => hasClass(node, 'bt-herdr-status')).length, 1)
 })
 
-test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown errors', async () => {
+test('Sync servers shows the empty scan, partial failure, refusal, and thrown errors', async () => {
   const results = [
-    { result: { ok: true, live: 0, created: [], updated: [], rebound: [], failed: [] }, role: 'status', text: 'No live Herdr agents found' },
+    { result: { ok: true, live: 0, created: [], updated: [], rebound: [], failed: [] }, role: 'status', text: 'No live server agents found' },
     { result: { ok: true, live: 2, created: ['a'], updated: [], rebound: [], failed: [{ address: 't4', error: 'no terminal' }] }, role: 'alert', text: 'Synced 1 new, 0 updated, 1 failed', detail: 't4: no terminal' },
-    { result: { ok: false, error: { message: 'sync refused' } }, role: 'alert', text: 'Herdr sync failed: sync refused' },
-    { error: new Error('daemon offline'), role: 'alert', text: 'Herdr sync failed: daemon offline' },
+    { result: { ok: false, error: { message: 'sync refused' } }, role: 'alert', text: 'Server sync failed: sync refused' },
+    { error: new Error('daemon offline'), role: 'alert', text: 'Server sync failed: daemon offline' },
   ]
   for (const item of results) {
     const view = sidebar({
@@ -331,7 +331,7 @@ test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown erro
   }
 })
 
-test('the read-only sidebar disables Sync Herdr', () => {
+test('the read-only sidebar disables Sync servers', () => {
   const view = sidebar({
     bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }],
     rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
@@ -357,7 +357,7 @@ test('the rail Herdr icon unfolds the herdr Bots and the Sync button', async () 
     actions: { syncHerdr: () => Promise.resolve({ ok: true, live: 1, created: ['x'], updated: [], rebound: [], failed: [] }) },
   })
   const toggle = () => walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-toggle'))[0]
-  assert.equal(toggle().props['aria-label'], 'Herdr')
+  assert.equal(toggle().props['aria-label'], 'Servers')
   assert.equal(toggle().props['aria-expanded'], false)
   assert.equal(textOf(walk(view.tree, node => hasClass(node, 'bt-rail-herdr-count'))[0]), '1')
   // Folded: the herdr Bot is not in the regular rail list either.
@@ -374,7 +374,7 @@ test('the rail Herdr icon unfolds the herdr Bots and the Sync button', async () 
   assert.ok(railMarks.every(node => node.props.style.width === 44 && node.props.style.height === 44), 'rail Herdr row keeps the 44px avatar')
   const sync = walk(body, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync'))[0]
   assert.ok(sync)
-  assert.equal(sync.props['aria-label'], 'Sync Herdr')
+  assert.equal(sync.props['aria-label'], 'Sync servers')
   assert.equal(sync.props.disabled, false)
 
   sync.props.onClick()

@@ -552,14 +552,14 @@ var init_zh = __esm({
       "Local agent": "本地 Agent",
       "Herdr agent": "Herdr Agent",
       "Herdr agents": "Herdr Agent",
-      "Herdr": "Herdr",
-      "Sync Herdr": "同步 Herdr",
+      "Servers": "服务器",
+      "Sync servers": "同步服务器",
       "Syncing…": "同步中…",
       "Synced {created} new, {updated} updated": "已同步：新增 {created}，更新 {updated}",
       "Synced {created} new, {updated} updated, {failed} failed": "已同步：新增 {created}，更新 {updated}，失败 {failed}",
-      "Herdr sync failed: {error}": "Herdr 同步失败：{error}",
-      "No live Herdr agents found": "没有运行中的 Herdr Agent",
-      "No herdr bots yet": "还没有 Herdr Bot",
+      "Server sync failed: {error}": "服务器同步失败：{error}",
+      "No live server agents found": "没有运行中的服务器 Agent",
+      "No server bots yet": "还没有服务器 Bot",
       "CLI default": "CLI 默认",
       "Signed in": "已登录",
       "Not signed in": "未登录",
@@ -4944,14 +4944,14 @@ var init_ja = __esm({
       "Local agent": "ローカルエージェント",
       "Herdr agent": "Herdr エージェント",
       "Herdr agents": "Herdr エージェント",
-      "Herdr": "Herdr",
-      "Sync Herdr": "Herdr を同期",
+      "Servers": "サーバー",
+      "Sync servers": "サーバーを同期",
       "Syncing…": "同期中…",
       "Synced {created} new, {updated} updated": "同期しました：新規 {created} 件、更新 {updated} 件",
       "Synced {created} new, {updated} updated, {failed} failed": "同期しました：新規 {created} 件、更新 {updated} 件、失敗 {failed} 件",
-      "Herdr sync failed: {error}": "Herdr の同期に失敗しました：{error}",
-      "No live Herdr agents found": "実行中の Herdr エージェントが見つかりません",
-      "No herdr bots yet": "Herdr Bot はまだありません",
+      "Server sync failed: {error}": "サーバーの同期に失敗しました：{error}",
+      "No live server agents found": "実行中のサーバーエージェントが見つかりません",
+      "No server bots yet": "サーバー Bot はまだありません",
       "CLI default": "CLI デフォルト",
       "Signed in": "サインイン済み",
       "Not signed in": "未サインイン",
@@ -9636,14 +9636,14 @@ var init_ko = __esm({
       "Local agent": "로컬 Agent",
       "Herdr agent": "Herdr Agent",
       "Herdr agents": "Herdr Agent",
-      "Herdr": "Herdr",
-      "Sync Herdr": "Herdr 동기화",
+      "Servers": "서버",
+      "Sync servers": "서버 동기화",
       "Syncing…": "동기화 중…",
       "Synced {created} new, {updated} updated": "동기화됨: 새로 {created}개, 업데이트 {updated}개",
       "Synced {created} new, {updated} updated, {failed} failed": "동기화됨: 새로 {created}개, 업데이트 {updated}개, 실패 {failed}개",
-      "Herdr sync failed: {error}": "Herdr 동기화 실패: {error}",
-      "No live Herdr agents found": "실행 중인 Herdr 에이전트를 찾을 수 없습니다",
-      "No herdr bots yet": "아직 Herdr 봇이 없습니다",
+      "Server sync failed: {error}": "서버 동기화 실패: {error}",
+      "No live server agents found": "실행 중인 서버 에이전트를 찾을 수 없습니다",
+      "No server bots yet": "아직 서버 봇이 없습니다",
       "CLI default": "CLI 기본값",
       "Signed in": "로그인됨",
       "Not signed in": "로그인 안 됨",
@@ -14369,14 +14369,14 @@ var init_es = __esm({
       "Local agent": "Agente local",
       "Herdr agent": "Agente Herdr",
       "Herdr agents": "Agentes Herdr",
-      "Herdr": "Herdr",
-      "Sync Herdr": "Sincronizar Herdr",
+      "Servers": "Servidores",
+      "Sync servers": "Sincronizar servidores",
       "Syncing…": "Sincronizando…",
       "Synced {created} new, {updated} updated": "Sincronizado: {created} nuevos, {updated} actualizados",
       "Synced {created} new, {updated} updated, {failed} failed": "Sincronizado: {created} nuevos, {updated} actualizados, {failed} con error",
-      "Herdr sync failed: {error}": "Error al sincronizar Herdr: {error}",
-      "No live Herdr agents found": "No se encontraron agentes Herdr activos",
-      "No herdr bots yet": "Aún no hay bots de Herdr",
+      "Server sync failed: {error}": "Error al sincronizar servidores: {error}",
+      "No live server agents found": "No se encontraron agentes de servidor activos",
+      "No server bots yet": "Aún no hay bots de servidor",
       "CLI default": "Predeterminado del CLI",
       "Signed in": "Sesión iniciada",
       "Not signed in": "Sesión no iniciada",
@@ -19098,14 +19098,14 @@ var init_fr = __esm({
       "Local agent": "Agent local",
       "Herdr agent": "Agent Herdr",
       "Herdr agents": "Agents Herdr",
-      "Herdr": "Herdr",
-      "Sync Herdr": "Synchroniser Herdr",
+      "Servers": "Serveurs",
+      "Sync servers": "Synchroniser les serveurs",
       "Syncing…": "Synchronisation…",
       "Synced {created} new, {updated} updated": "Synchronisé : {created} nouveaux, {updated} mis à jour",
       "Synced {created} new, {updated} updated, {failed} failed": "Synchronisé : {created} nouveaux, {updated} mis à jour, {failed} en échec",
-      "Herdr sync failed: {error}": "Échec de la synchronisation Herdr : {error}",
-      "No live Herdr agents found": "Aucun agent Herdr actif trouvé",
-      "No herdr bots yet": "Aucun bot Herdr pour le moment",
+      "Server sync failed: {error}": "Échec de la synchronisation des serveurs : {error}",
+      "No live server agents found": "Aucun agent de serveur actif trouvé",
+      "No server bots yet": "Aucun bot de serveur pour le moment",
       "CLI default": "Valeur par défaut du CLI",
       "Signed in": "Connecté",
       "Not signed in": "Non connecté",
@@ -23790,14 +23790,14 @@ var init_de = __esm({
       "Local agent": "Lokaler Agent",
       "Herdr agent": "Herdr-Agent",
       "Herdr agents": "Herdr-Agenten",
-      "Herdr": "Herdr",
-      "Sync Herdr": "Herdr synchronisieren",
+      "Servers": "Server",
+      "Sync servers": "Server synchronisieren",
       "Syncing…": "Wird synchronisiert…",
       "Synced {created} new, {updated} updated": "Synchronisiert: {created} neu, {updated} aktualisiert",
       "Synced {created} new, {updated} updated, {failed} failed": "Synchronisiert: {created} neu, {updated} aktualisiert, {failed} fehlgeschlagen",
-      "Herdr sync failed: {error}": "Herdr-Synchronisierung fehlgeschlagen: {error}",
-      "No live Herdr agents found": "Keine aktiven Herdr-Agenten gefunden",
-      "No herdr bots yet": "Noch keine Herdr-Bots",
+      "Server sync failed: {error}": "Server-Synchronisierung fehlgeschlagen: {error}",
+      "No live server agents found": "Keine aktiven Server-Agenten gefunden",
+      "No server bots yet": "Noch keine Server-Bots",
       "CLI default": "CLI-Standard",
       "Signed in": "Angemeldet",
       "Not signed in": "Nicht angemeldet",
@@ -70082,7 +70082,7 @@ var listCount = (value) => Array.isArray(value) ? value.length : Number.isFinite
 var failedTextOf = (failed) => failed.map((item) => typeof item === "string" ? item : [item?.address, item?.error].filter(Boolean).map(String).join(": ")).filter(Boolean).join("; ");
 function herdrSyncStatus(result) {
   const nested = result !== null && typeof result === "object" && !Array.isArray(result) && result.live === void 0 && result.created === void 0 && result.value !== null && typeof result.value === "object" && !Array.isArray(result.value) ? result.value : result;
-  const failedStatus = (error) => ({ tone: "bad", text: t("Herdr sync failed: {error}", { error }), detail: "" });
+  const failedStatus = (error) => ({ tone: "bad", text: t("Server sync failed: {error}", { error }), detail: "" });
   if (nested === null || typeof nested !== "object" || Array.isArray(nested)) return failedStatus(hostText("Request failed"));
   if (nested.ok === false) {
     const reason = typeof nested.error === "string" ? nested.error : nested.error?.message;
@@ -70101,7 +70101,7 @@ function herdrSyncStatus(result) {
     };
   }
   const live = Number.isFinite(Number(nested.live)) ? Number(nested.live) : 0;
-  if (live === 0 && created === 0 && updated === 0) return { tone: "idle", text: t("No live Herdr agents found"), detail: "" };
+  if (live === 0 && created === 0 && updated === 0) return { tone: "idle", text: t("No live server agents found"), detail: "" };
   return { tone: "ok", text: t("Synced {created} new, {updated} updated", { created, updated }), detail: "" };
 }
 var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked: marked2, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow }) {
@@ -70440,7 +70440,7 @@ function renderSidebarEntry(entry, rowProps, markedUnread, rowDrag) {
 var entrySessionIds = (entry) => entry.kind === "bot" ? [currentPart(entry.item)] : entry.kind === "room" ? [entry.item.sessionId ?? entry.item.id] : entry.item.sessions ?? [];
 function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps, markedUnread, rowDrag, readOnly, onToggle, onSync, closed, setClosed }) {
   const count = entries2.length;
-  const label = t("Herdr");
+  const label = t("Servers");
   const groups = [...new Set(entries2.map((entry) => herdrMachineOf(entry.item)))].sort().map((machine) => {
     const shown = !closed[machine];
     const list = entries2.filter((entry) => herdrMachineOf(entry.item) === machine);
@@ -70456,7 +70456,7 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
       shown && list.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
     );
   });
-  const syncLabel = busy ? t("Syncing…") : t("Sync Herdr");
+  const syncLabel = busy ? t("Syncing…") : t("Sync servers");
   const syncTitle = readOnly ? t("Read-only") : syncLabel;
   const statusLine = status === null ? null : (0, import_react60.createElement)(
     "div",
@@ -70489,7 +70489,7 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
       open ? (0, import_react60.createElement)(
         "div",
         { className: "bt-rail-herdr-body" },
-        count > 0 ? groups : (0, import_react60.createElement)("span", { className: "bt-rail-herdr-empty" }, t("No herdr bots yet")),
+        count > 0 ? groups : (0, import_react60.createElement)("span", { className: "bt-rail-herdr-empty" }, t("No server bots yet")),
         (0, import_react60.createElement)("button", {
           type: "button",
           className: "bt-rail-folder bt-rail-herdr-sync",
@@ -70539,7 +70539,7 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
         "div",
         { className: "bt-herdr-body-in" },
         statusLine,
-        count > 0 ? groups : (0, import_react60.createElement)("div", { className: "bt-herdr-empty" }, t("No herdr bots yet"))
+        count > 0 ? groups : (0, import_react60.createElement)("div", { className: "bt-herdr-empty" }, t("No server bots yet"))
       )
     )
   );
@@ -71629,7 +71629,7 @@ function TeamSidebar(props) {
       (result) => settle(herdrSyncStatus(result)),
       (error) => settle({
         tone: "bad",
-        text: t("Herdr sync failed: {error}", { error: hostText(error?.message ?? String(error)) }),
+        text: t("Server sync failed: {error}", { error: hostText(error?.message ?? String(error)) }),
         detail: ""
       })
     );
