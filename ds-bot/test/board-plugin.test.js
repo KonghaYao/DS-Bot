@@ -40,8 +40,12 @@ function context() {
   const opened = []
   const routes = new Map()
   const tools = new Map()
+  const provided = new Map()
   const disposers = []
   const ctx = {
+    provide(name, service) {
+      provided.set(name, service)
+    },
     effect(execute) {
       const dispose = execute()
       if (typeof dispose === 'function') disposers.push(dispose)
@@ -87,7 +91,7 @@ function context() {
       },
     },
   }
-  return { ctx, opened, routes, tools, disposers }
+  return { ctx, opened, routes, tools, provided, disposers }
 }
 
 test('the Board host plugin is part of the ds-bot package and patch', () => {
@@ -331,6 +335,65 @@ test('the bundled Board entry registers its tools, route and storage domain', as
     }, {}))
     assert.equal(Object.hasOwn(untitled, 'title'), false)
     assert.equal(Object.hasOwn(untitled.task, 'title'), false)
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
+test('the bundled Board entry provides the dsBotBoard task service for delegated work', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const { ctx, provided, tools, disposers } = context()
+  await apply(ctx, { autoDispatch: false })
+  try {
+    const service = provided.get('dsBotBoard')
+    assert.ok(service, 'dsBotBoard service is provided')
+    assert.equal(provided.get('dsBoard'), service, 'dsBoard is the same service alias')
+    for (const name of ['createDelegatedTask', 'bindDelegatedTask', 'findDelegatedTask', 'settleDelegatedTask']) {
+      assert.equal(typeof service[name], 'function', name)
+    }
+    const me = JSON.parse(await tools.get('board_read').execute({ view: 'me' }, {}))
+    const created = await service.createDelegatedTask({
+      sessionId: 'missing-session',
+      cwd: '/Users/me/project',
+      from: 'Chief',
+      assignee: 'Writer',
+      title: 'Delegated heading',
+      text: 'Full goal body',
+      workRef: 'W1',
+    })
+    assert.equal(created.channel, 'dsh/project', 'falls back to the cwd channel')
+    assert.equal(created.state, 'claimed')
+    assert.equal(created.title, 'Delegated heading')
+    const tasks = JSON.parse(await tools.get('board_read').execute({ view: 'tasks', state: 'all' }, {})).tasks
+    const row = tasks.find((item) => item.message.id === created.id)
+    assert.equal(row.message.text, 'Full goal body')
+    assert.equal(row.message.task.state, 'claimed')
+    assert.equal(row.message.task.for, `${me.actor}+Writer`)
+    assert.equal(row.message.task.claim.actor, `${me.actor}+Writer`)
+    assert.equal(row.message.task.claim.until, null)
+    assert.equal(row.message.author.name, 'Chief')
+    assert.equal(row.message.labels.source, 'delegate_work')
+    assert.equal(row.message.labels.work, 'W1')
+    assert.equal(row.message.labels.bot, 'Writer')
+    assert.equal(row.message.labels.from, 'Chief')
+    assert.equal(row.message.labels['board.task'], 'claimed')
+    assert.equal(JSON.parse(await tools.get('board_read').execute({ view: 'inbox' }, {})).items.length, 0)
+    assert.equal((await service.findDelegatedTask({ workRef: 'W1' })).id, created.id)
+
+    const existing = JSON.parse(await tools.get('board_task').execute({
+      action: 'create', channel: 'work', title: 'Existing heading', text: 'Existing body', as: 'qa',
+    }, {})).id
+    const bound = await service.bindDelegatedTask({ taskId: existing, from: 'Chief', assignee: 'Writer', workRef: 'W2' })
+    assert.equal(bound.state, 'claimed')
+    const existingRow = JSON.parse(await tools.get('board_read').execute({ view: 'thread', id: existing }, {})).message
+    assert.equal(existingRow.task.title, 'Existing heading')
+    assert.equal(existingRow.task.claim.actor, `${me.actor}+Writer`)
+    assert.equal(existingRow.labels.work, 'W2')
+
+    const settled = await service.settleDelegatedTask({ workRef: 'W1', outcome: 'done', result: 'Finished.' })
+    assert.equal(settled.state, 'completed')
+    const blocked = await service.settleDelegatedTask({ taskId: existing, outcome: 'failed', reason: 'stuck' })
+    assert.equal(blocked.state, 'blocked')
   } finally {
     for (const dispose of disposers.splice(0).reverse()) dispose()
   }

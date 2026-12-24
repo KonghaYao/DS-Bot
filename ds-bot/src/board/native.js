@@ -423,6 +423,20 @@ export function createBoardStore({
     return root
   }
 
+  function findDelegatedTaskMessage(workRef) {
+    const ref = cleanText(workRef).trim().replace(/^#\s*/, '').toLowerCase()
+    if (!ref) return null
+    let found = null
+    for (const [, message] of t.messages.entries()) {
+      if (!message?.task || message.deleted) continue
+      if (message.labels?.source !== 'delegate_work') continue
+      const label = cleanText(message.labels?.work).trim().replace(/^#\s*/, '').toLowerCase()
+      if (label !== ref) continue
+      if (found === null || Number(message.id) > Number(found.id)) found = message
+    }
+    return found
+  }
+
   function writeTaskState(message, task, stateName) {
     task.state = stateName
     message.task = task
@@ -871,6 +885,166 @@ export function createBoardStore({
         )
         await saveState()
         return message
+      })
+    },
+
+    async createDelegatedTask({ channel, text, title, as, assignee, tags, needs = [], createdAt }) {
+      return enqueue(async () => {
+        const body = cleanText(text)
+        if (!body.trim()) throw new Error('任务内容不能为空')
+        const ch = cleanChannel(channel)
+        if (!ch) throw new Error('任务频道不能为空')
+        const assigneeProfile = typeof assignee === 'string' ? assignee.trim() : ''
+        if (!assigneeProfile) throw new Error('被委派 Bot 不能为空')
+        const context = actorFor(as)
+        const assigneeContext = actorFor(assigneeProfile)
+        const id = nextMessageId()
+        const taskTitle = cleanTitle(title, MAX_TASK_TITLE)
+        const task = {
+          ...(taskTitle ? { title: taskTitle } : {}),
+          state: 'claimed',
+          owner: state.me.principal,
+          by: context.by.actor,
+          for: assigneeContext.by.actor,
+          assignedBy: context.eventActor,
+          needs: [...needs],
+          needsBy: null,
+          epoch: 0,
+          claim: { actor: assigneeContext.by.actor, until: null },
+          blocked: null,
+          result: null,
+          reason: null,
+          dispatch: null,
+        }
+        const message = makeMessage({
+          id,
+          channel: ch,
+          text: body,
+          thread: uuid(),
+          labels: { ...object(tags), 'board.task': task.state },
+          by: context.by,
+          author: context.author,
+          createdAt: createdAt || nowIso(),
+          task,
+        })
+        await t.messages.put(message.id, message)
+        await pushEvent(
+          'task.created',
+          { task: task.state, by: message.by, labels: message.labels },
+          context.eventActor,
+          message,
+          message.createdAt,
+        )
+        await saveState()
+        return message
+      })
+    },
+
+    async bindDelegatedTask({ id, assignee, tags, workRef }) {
+      return enqueue(async () => {
+        const message = taskMessage(id)
+        const task = { ...message.task }
+        const assigneeProfile = typeof assignee === 'string' ? assignee.trim() : ''
+        if (!assigneeProfile) throw new Error('被委派 Bot 不能为空')
+        const assigneeContext = actorFor(assigneeProfile)
+        const previous = task.state
+        const linkLabels = { ...object(tags) }
+        delete linkLabels['board.task']
+        if (typeof workRef === 'string' && workRef.trim()) linkLabels.work = workRef.trim()
+        let changed = false
+        const claimed = task.state === 'ready'
+        if (claimed) {
+          task.for = assigneeContext.by.actor
+          task.claim = { actor: assigneeContext.by.actor, until: null }
+          writeTaskState(message, task, 'claimed')
+          changed = true
+        }
+        const nextLabels = { ...object(message.labels), ...linkLabels, 'board.task': task.state }
+        if (JSON.stringify(nextLabels) !== JSON.stringify(message.labels)) {
+          message.labels = nextLabels
+          if (!claimed) {
+            message.version = (Number(message.version) || 0) + 1
+            message.revision = (Number(message.revision) || 0) + 1
+          }
+          message.editedAt = nowIso()
+          changed = true
+        }
+        if (changed) await t.messages.put(message.id, message)
+        if (claimed) await pushEvent('task.claimed', { by: task.claim }, assigneeContext.eventActor, message)
+        await saveState()
+        return { message, task: message.task, previous, changed }
+      })
+    },
+
+    findDelegatedTask(workRef) {
+      const message = findDelegatedTaskMessage(workRef)
+      return message === null ? null : effectiveTaskMessage(message)
+    },
+
+    async updateDelegatedTask({ id, workRef, outcome, result, reason }) {
+      return enqueue(async () => {
+        const explicitId = id === undefined || id === null ? '' : String(id).trim()
+        const message = explicitId ? taskMessage(explicitId) : findDelegatedTaskMessage(workRef)
+        if (!message) return null
+        const task = { ...message.task }
+        const previous = task.state
+        const action = outcome === 'done' || outcome === 'complete' || outcome === 'completed'
+          ? 'complete'
+          : outcome === 'failed' || outcome === 'block' || outcome === 'blocked'
+            ? 'block'
+            : 'cancel'
+        const assigneeProfile = typeof task.for === 'string' && task.for.startsWith(`${state.me.principal}+`)
+          ? task.for.slice(state.me.principal.length + 1)
+          : undefined
+        const context = actorFor(assigneeProfile)
+        let changed = false
+        if (action === 'complete') {
+          if (TERMINAL_STATES.has(task.state)) return { message, task: message.task, previous, changed: false }
+          task.result = cleanText(result) || null
+          task.claim = null
+          writeTaskState(message, task, 'completed')
+          await pushEvent('task.completed', { result: task.result }, context.eventActor, message)
+          for (const [, candidate] of t.messages.entries()) {
+            if (!candidate.task || candidate.id === message.id) continue
+            if (!array(candidate.task.needs).includes(message.id)) continue
+            const copy = { ...candidate.task }
+            const next = addTasksNeedsState(copy, array(copy.needs))
+            if (candidate.task.state === 'waiting' && next === 'ready') {
+              writeTaskState(candidate, copy, next)
+              await t.messages.put(candidate.id, candidate)
+              await pushEvent('task.ready', { needs: copy.needs }, context.eventActor, candidate)
+            }
+          }
+          changed = true
+        } else if (action === 'block') {
+          if (TERMINAL_STATES.has(task.state)) return { message, task: message.task, previous, changed: false }
+          const nextReason = cleanText(reason) || null
+          if (task.state === 'blocked' && task.blocked?.reason === nextReason && task.claim === null) {
+            return { message, task: message.task, previous, changed: false }
+          }
+          task.blocked = { kind: null, reason: nextReason }
+          task.claim = null
+          writeTaskState(message, task, 'blocked')
+          await pushEvent('task.blocked', { reason: task.blocked.reason }, context.eventActor, message)
+          changed = true
+        } else {
+          if (task.state === 'completed' || task.state === 'canceled') {
+            return { message, task: message.task, previous, changed: false }
+          }
+          const nextReason = cleanText(reason) || null
+          if (task.state === 'canceled' && task.reason === nextReason) {
+            return { message, task: message.task, previous, changed: false }
+          }
+          task.reason = nextReason
+          task.claim = null
+          task.blocked = null
+          writeTaskState(message, task, 'canceled')
+          await pushEvent('task.canceled', { reason: task.reason }, context.eventActor, message)
+          changed = true
+        }
+        if (changed) await t.messages.put(message.id, message)
+        await saveState()
+        return { message, task: message.task, previous, changed }
       })
     },
 

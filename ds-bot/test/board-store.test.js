@@ -685,3 +685,130 @@ test('status sorting groups task states and keeps ordinary threads last', async 
   const inbox = store.read({ view: 'inbox', sort: 'status' }).items
   assert.equal(inbox.at(-1).first.id, normal.id)
 })
+
+test('delegated work tasks start claimed for the assigned Bot with work labels and no inbox noise', async () => {
+  let clock = Date.UTC(2026, 11, 18, 6, 0, 0)
+  const { store } = makeStore(() => new Date(clock))
+  await store.init()
+  const message = await store.createDelegatedTask({
+    channel: 'dsh/work',
+    title: '  Delegated   heading  ',
+    text: 'Full delegated goal',
+    as: 'Chief',
+    assignee: 'Writer',
+    tags: { source: 'delegate_work', work: 'W1', bot: 'Writer', from: 'Chief' },
+  })
+  assert.equal(message.task.state, 'claimed')
+  assert.equal(message.task.title, 'Delegated heading')
+  assert.equal(message.task.for, 'local:user:tester+Writer')
+  assert.equal(message.task.claim.actor, 'local:user:tester+Writer')
+  assert.equal(message.task.claim.until, null)
+  assert.equal(message.task.dispatch, null)
+  assert.equal(message.author.name, 'Chief')
+  assert.equal(message.by.actor, 'local:user:tester+Chief')
+  assert.deepEqual(message.labels, {
+    source: 'delegate_work',
+    work: 'W1',
+    bot: 'Writer',
+    from: 'Chief',
+    'board.task': 'claimed',
+  })
+  assert.equal(store.read({ view: 'inbox' }).items.length, 0, 'creating the task adds no inbox item')
+  assert.equal(store.findDelegatedTask('W1').id, message.id)
+  assert.equal(store.findDelegatedTask('#w1').id, message.id)
+  assert.equal(store.findDelegatedTask('W99'), null)
+
+  // The claim has no expiry, so the Board keeps showing the task as claimed later.
+  clock += 365 * 24 * 60 * 60 * 1000
+  const row = store.read({ view: 'tasks', state: 'claimed' }).tasks.find((item) => item.message.id === message.id)
+  assert.equal(row.message.task.state, 'claimed')
+  assert.equal(row.message.task.claim.until, null)
+})
+
+test('binding a delegated task claims a ready task for the Bot and attaches work labels', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const existing = await store.createTask({ channel: 'work', title: 'Existing heading', text: 'Existing body', as: 'qa' })
+  const bound = await store.bindDelegatedTask({
+    id: existing.id,
+    assignee: 'Writer',
+    workRef: 'W3',
+    tags: { source: 'delegate_work', work: 'W3', bot: 'Writer', from: 'Chief' },
+  })
+  assert.equal(bound.changed, true)
+  assert.equal(bound.task.state, 'claimed')
+  assert.equal(bound.task.title, 'Existing heading')
+  assert.equal(bound.task.for, 'local:user:tester+Writer')
+  assert.equal(bound.task.claim.actor, 'local:user:tester+Writer')
+  assert.equal(bound.task.claim.until, null)
+  assert.equal(bound.message.labels.work, 'W3')
+  assert.equal(bound.message.labels['board.task'], 'claimed')
+  assert.equal(store.findDelegatedTask('W3').id, existing.id)
+
+  // An already claimed task keeps its existing claimant; only the linkage labels are added.
+  const other = await store.createDelegatedTask({
+    channel: 'work',
+    text: 'Other task',
+    as: 'Chief',
+    assignee: 'Tester',
+    tags: { source: 'other', work: 'old' },
+  })
+  assert.equal(other.task.claim.actor, 'local:user:tester+Tester')
+  const relinked = await store.bindDelegatedTask({
+    id: other.id,
+    assignee: 'Writer',
+    workRef: 'W4',
+    tags: { source: 'delegate_work', work: 'W4', bot: 'Tester', from: 'Chief' },
+  })
+  assert.equal(relinked.task.state, 'claimed')
+  assert.equal(relinked.task.for, 'local:user:tester+Tester')
+  assert.equal(relinked.task.claim.actor, 'local:user:tester+Tester')
+  assert.equal(relinked.message.labels.work, 'W4')
+})
+
+test('settling a delegated task completes, blocks or cancels it idempotently', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const first = await store.createDelegatedTask({
+    channel: 'work', text: 'first', as: 'Chief', assignee: 'Writer',
+    tags: { source: 'delegate_work', work: 'W1', bot: 'Writer', from: 'Chief' },
+  })
+  const waiting = await store.createTask({ channel: 'work', text: 'after first', needs: [first.id], as: 'qa' })
+  assert.equal(waiting.task.state, 'waiting')
+  const completed = await store.updateDelegatedTask({ workRef: 'W1', outcome: 'done', result: 'Final answer' })
+  assert.equal(completed.changed, true)
+  assert.equal(completed.task.state, 'completed')
+  assert.equal(completed.task.result, 'Final answer')
+  assert.equal(completed.task.claim, null)
+  assert.equal(completed.message.labels['board.task'], 'completed')
+  assert.equal(store.read({ view: 'tasks', state: 'ready' }).tasks.some((row) => row.message.id === waiting.id), true)
+
+  const again = await store.updateDelegatedTask({ id: first.id, outcome: 'done', result: 'changed' })
+  assert.equal(again.changed, false)
+  assert.equal(again.task.result, 'Final answer')
+
+  await store.createDelegatedTask({
+    channel: 'work', text: 'second', as: 'Chief', assignee: 'Writer',
+    tags: { source: 'delegate_work', work: 'W2', bot: 'Writer', from: 'Chief' },
+  })
+  const blocked = await store.updateDelegatedTask({ workRef: 'W2', outcome: 'failed', reason: 'boom' })
+  assert.equal(blocked.task.state, 'blocked')
+  assert.equal(blocked.task.blocked.reason, 'boom')
+  assert.equal(blocked.task.claim, null)
+  assert.equal(blocked.message.labels['board.task'], 'blocked')
+  const blockedAgain = await store.updateDelegatedTask({ workRef: 'W2', outcome: 'failed', reason: 'boom' })
+  assert.equal(blockedAgain.changed, false)
+
+  const third = await store.createDelegatedTask({
+    channel: 'work', text: 'third', as: 'Chief', assignee: 'Writer',
+    tags: { source: 'delegate_work', work: 'W3', bot: 'Writer', from: 'Chief' },
+  })
+  const canceled = await store.updateDelegatedTask({ id: third.id, outcome: 'stopped', reason: 'user cancelled' })
+  assert.equal(canceled.task.state, 'canceled')
+  assert.equal(canceled.task.reason, 'user cancelled')
+  assert.equal(canceled.task.claim, null)
+  assert.equal(canceled.message.labels['board.task'], 'canceled')
+  const canceledAgain = await store.updateDelegatedTask({ id: third.id, outcome: 'canceled', reason: 'user cancelled' })
+  assert.equal(canceledAgain.changed, false)
+  assert.equal(await store.updateDelegatedTask({ workRef: 'W99', outcome: 'done' }), null)
+})

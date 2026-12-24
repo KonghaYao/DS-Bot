@@ -408,6 +408,8 @@ export interface HostRuntime {
   createRoom: any
   /** @owner src/host/roster.js */
   createSession: any
+  /** @owner src/host/board-work.js */
+  createWorkBoardTask: any
   /** @owner index.js */
   ctx: any
   /** @owner src/host/release-notes.js */
@@ -1708,6 +1710,8 @@ export interface HostRuntime {
   syncScopedSession: any
   /** @owner src/host/tools.js */
   syncScopedTools: any
+  /** @owner src/host/board-work.js */
+  syncWorkBoardTask: any
   /** @owner src/host/usage.js */
   tagUsage: any
   /** @owner src/host/im/index.js */
