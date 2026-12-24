@@ -5,12 +5,15 @@
 // position sync, and persisted follow-up to-dos (with composer draft insert and group sync).
 import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api.js'
+import { fetchBoardTasks } from './board-tasks-fetch.js'
 import { hostText, language, t } from './i18n.js'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon, ListCheckIcon, PlusIcon, ThreadMapIcon } from './icons.js'
 import { findMessageRow, highlightMessage } from './message-jump.js'
 import { currentPart, turnOutlineOf } from './text.js'
 import { Segmented } from './ui/controls.js'
 import { LightflowView } from './lightflow-app.js'
+import { TaskChainIcon } from './side-app-icons.js'
+import { normalizeBoardTasks } from '../shared/board-tasks.js'
 import { applyBranchCollapse, computeFlowGraph, lineageOf } from '../shared/chat-map.js'
 
 const SparkIcon = () => h('svg', { width: 13, height: 13, viewBox: '0 0 20 20', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
@@ -335,9 +338,64 @@ function FlowNodeRow({
     : null)
 }
 
-function TodoRow({ item, isGroup, readOnly, busy, highlighted, onToggle, onRemove, onJump, onAsk, onSyncRoom }) {
+function TodoRow({
+  item,
+  isGroup,
+  readOnly,
+  busy,
+  highlighted,
+  taskLinkOpen = false,
+  boardTasks = [],
+  boardTasksStatus = 'idle',
+  boardTasksError = '',
+  taskQuery = '',
+  onToggleTaskLink,
+  onTaskQuery,
+  onPickTask,
+  onRetryBoardTasks,
+  onToggle,
+  onRemove,
+  onJump,
+  onAsk,
+  onSyncRoom,
+}) {
   const turnLabel = Number.isInteger(item.turn) ? `T${item.turn}` : ''
   const isShared = item.source === 'room' || Boolean(item.syncedRoomTodoId)
+  const query = taskQuery.trim().toLowerCase()
+  const matchingTasks = query === ''
+    ? boardTasks
+    : boardTasks.filter((task) => {
+        const haystack = `${task.id} ${task.title ?? ''} ${task.text ?? ''}`.toLowerCase()
+        return haystack.includes(query)
+      })
+  const shownTasks = matchingTasks.slice(0, 40)
+  const pickerContent = boardTasksStatus === 'loading'
+    ? h('div', { className: 'bt-cmap-task-pick-note', role: 'status' }, t('Loading Board tasks…'))
+    : boardTasksStatus === 'error'
+      ? h('div', { className: 'bt-cmap-task-pick-note', 'data-status': 'error', role: 'alert' },
+          `${t('Could not load Board tasks')}: ${boardTasksError}`,
+          h('button', { type: 'button', className: 'bt-sapp-retry', onClick: onRetryBoardTasks }, t('Retry')))
+      : boardTasks.length === 0
+        ? h('div', { className: 'bt-cmap-task-pick-note' }, t('No Board tasks yet'))
+        : matchingTasks.length === 0
+          ? h('div', { className: 'bt-cmap-task-pick-note' }, t('No matching Board tasks'))
+          : h(Fragment, null,
+              h('div', { className: 'bt-cmap-task-pick-list', role: 'group', 'aria-label': t('Link to Board task') },
+                shownTasks.map(task => h('button', {
+                  key: task.id,
+                  type: 'button',
+                  className: 'bt-cmap-task-opt',
+                  'aria-pressed': item.boardTaskId === task.id,
+                  title: task.text || task.title || `#${task.id}`,
+                  disabled: busy,
+                  onClick: () => onPickTask(item, task.id),
+                },
+                h('span', { className: 'bt-cmap-task-opt-id' }, `#${task.id}`),
+                h('span', { className: 'bt-cmap-task-opt-title' }, task.title || `#${task.id}`)))),
+              matchingTasks.length > shownTasks.length
+                ? h('div', { className: 'bt-cmap-task-pick-note' },
+                    t('Showing {shown} of {count} tasks', { shown: shownTasks.length, count: matchingTasks.length }))
+                : null)
   return h('div', {
     role: 'listitem',
     className: ['bt-cmap-todo', item.done ? 'is-done' : '', highlighted ? 'is-highlight' : ''].filter(Boolean).join(' '),
@@ -365,7 +423,47 @@ function TodoRow({ item, isGroup, readOnly, busy, highlighted, onToggle, onRemov
           }, turnLabel)
         : null,
       isShared ? h('span', { className: 'bt-cmap-tag bt-cmap-tag-merge' }, t('Shared')) : null,
-      item.source === 'user' ? h('span', { className: 'bt-cmap-tag' }, t('Manual')) : null)),
+      item.source === 'user' ? h('span', { className: 'bt-cmap-tag' }, t('Manual')) : null,
+      item.boardTaskId
+        ? h('button', {
+            type: 'button',
+            className: 'bt-cmap-tag-btn bt-cmap-tag-task',
+            title: `${t('Change Board task')} #${item.boardTaskId}`,
+            'aria-label': `${t('Change Board task')} #${item.boardTaskId}`,
+            'aria-expanded': taskLinkOpen,
+            disabled: readOnly || busy,
+            onClick: () => onToggleTaskLink(item),
+          }, `#${item.boardTaskId}`)
+        : null),
+    taskLinkOpen
+      ? h('div', { className: 'bt-cmap-task-pick' },
+          h('div', { className: 'bt-cmap-task-pick-head' },
+            h('span', { className: 'bt-cmap-task-pick-title' }, t('Link to Board task')),
+            h('span', { className: 'bt-cmap-task-pick-acts' },
+              item.boardTaskId
+                ? h('button', {
+                    type: 'button',
+                    className: 'bt-cmap-tag-btn',
+                    disabled: busy,
+                    onClick: () => onPickTask(item, null),
+                  }, t('Unlink from Board task'))
+                : null,
+              h('button', {
+                type: 'button',
+                className: 'bt-cmap-tag-btn',
+                'aria-label': t('Close'),
+                onClick: () => onToggleTaskLink(item),
+              }, t('Close')))),
+          h('input', {
+            type: 'text',
+            className: 'bt-cmap-task-pick-in',
+            value: taskQuery,
+            placeholder: t('Search Board tasks…'),
+            'aria-label': t('Search Board tasks'),
+            onChange: event => onTaskQuery(event.target.value),
+          }),
+          pickerContent)
+      : null),
   h('div', { className: 'bt-cmap-todo-acts' },
     !readOnly && !item.done
       ? h('button', {
@@ -385,6 +483,17 @@ function TodoRow({ item, isGroup, readOnly, busy, highlighted, onToggle, onRemov
           'aria-label': t('Add to group to-dos'),
           onClick: () => onSyncRoom(item),
         }, h(ShareGroupIcon))
+      : null,
+    !readOnly && !item.boardTaskId
+      ? h('button', {
+          type: 'button',
+          className: 'bt-cmap-act',
+          disabled: busy,
+          title: t('Link Board task'),
+          'aria-label': t('Link Board task'),
+          'aria-expanded': taskLinkOpen,
+          onClick: () => onToggleTaskLink(item),
+        }, h(TaskChainIcon))
       : null,
     !readOnly
       ? h('button', {
@@ -440,6 +549,11 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
   const [todoDraft, setTodoDraft] = useState('')
   const [todoFilterNodeId, setTodoFilterNodeId] = useState(null)
   const [todoPending, setTodoPending] = useState(0)
+  const [todoTaskPickerId, setTodoTaskPickerId] = useState(null)
+  const [todoTaskQuery, setTodoTaskQuery] = useState('')
+  const [boardTasks, setBoardTasks] = useState([])
+  const [boardTasksStatus, setBoardTasksStatus] = useState('idle')
+  const [boardTasksError, setBoardTasksError] = useState('')
   const todoBusy = todoPending > 0
 
   const listRef = useRef(null)
@@ -450,6 +564,8 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
   const analyzeGenRef = useRef(0)
   const todoGenRef = useRef(0)
   const loadAbortRef = useRef(null)
+  const boardTasksGenRef = useRef(0)
+  const boardTasksAbortRef = useRef(null)
   const activeKey = `${scopeId ?? ''}\0${activeSessionId ?? ''}\0${range}`
   const activeKeyRef = useRef(activeKey)
   activeKeyRef.current = activeKey
@@ -459,6 +575,7 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     return () => {
       mountedRef.current = false
       loadAbortRef.current?.abort()
+      boardTasksAbortRef.current?.abort()
     }
   }, [])
 
@@ -472,6 +589,12 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     setCollapsedBranches(new Set())
     setTodoDraft('')
     setTodoFilterNodeId(null)
+    boardTasksGenRef.current += 1
+    boardTasksAbortRef.current?.abort()
+    boardTasksAbortRef.current = null
+    setTodoTaskPickerId(null)
+    setTodoTaskQuery('')
+    setBoardTasksStatus(prev => (prev === 'loading' ? 'idle' : prev))
     analyzeGenRef.current += 1
     setRange('current')
     setState(prev => ({ ...prev, loading: true, analyzing: false, error: null }))
@@ -560,6 +683,37 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     }
   }, [activeSessionId, range])
 
+  const loadBoardTasks = useCallback(async () => {
+    const gen = ++boardTasksGenRef.current
+    boardTasksAbortRef.current?.abort()
+    const controller = typeof AbortController === 'function' ? new AbortController() : null
+    boardTasksAbortRef.current = controller
+    setBoardTasksStatus('loading')
+    setBoardTasksError('')
+    try {
+      const rows = await fetchBoardTasks(controller?.signal)
+      if (!mountedRef.current || gen !== boardTasksGenRef.current) return
+      setBoardTasks(normalizeBoardTasks(rows))
+      setBoardTasksStatus('ready')
+    } catch (error) {
+      if (error?.name === 'AbortError' || controller?.signal?.aborted) return
+      if (!mountedRef.current || gen !== boardTasksGenRef.current) return
+      setBoardTasksError(hostText(error?.message ?? String(error)))
+      setBoardTasksStatus('error')
+    }
+  }, [])
+
+  const toggleTaskPicker = useCallback((item) => {
+    if (todoTaskPickerId === item.id) {
+      setTodoTaskPickerId(null)
+      setTodoTaskQuery('')
+      return
+    }
+    setTodoTaskPickerId(item.id)
+    setTodoTaskQuery('')
+    void loadBoardTasks()
+  }, [todoTaskPickerId, loadBoardTasks])
+
   const mutateTodo = useCallback(async (payload) => {
     if (readOnly || !activeSessionId) return false
     const targetKey = activeKeyRef.current
@@ -586,6 +740,27 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
       if (mountedRef.current) setTodoPending(count => Math.max(0, count - 1))
     }
   }, [readOnly, activeSessionId, range, actions])
+
+  const pickBoardTask = useCallback(async (item, taskId) => {
+    const ok = await mutateTodo({
+      action: 'set-board-task',
+      id: item.id,
+      text: item.text,
+      source: item.source,
+      nodeId: item.nodeId,
+      turn: item.turn,
+      anchorSessionId: item.sessionId,
+      messageId: item.messageId,
+      snippet: item.snippet,
+      syncedRoomTodoId: item.syncedRoomTodoId,
+      done: item.done,
+      boardTaskId: taskId ?? null,
+    })
+    if (ok && mountedRef.current) {
+      setTodoTaskPickerId(null)
+      setTodoTaskQuery('')
+    }
+  }, [mutateTodo])
 
   const map = state.map
   const allNodes = Array.isArray(map?.nodes) ? map.nodes : []
@@ -804,6 +979,16 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     ? doneTodos.filter(item => item.nodeId === todoFilterNodeId)
     : doneTodos
   const filterNode = todoFilterNodeId ? allNodes.find(n => n.id === todoFilterNodeId) : null
+  const taskLinkProps = {
+    boardTasks,
+    boardTasksStatus,
+    boardTasksError,
+    taskQuery: todoTaskQuery,
+    onToggleTaskLink: toggleTaskPicker,
+    onTaskQuery: setTodoTaskQuery,
+    onPickTask: pickBoardTask,
+    onRetryBoardTasks: () => void loadBoardTasks(),
+  }
 
   return h('div', { className: 'bt-sapp bt-cmap', 'data-mode': map?.mode ?? 'empty' },
     // Toolbar reusing canonical Segmented control and Side App bar rhythm.
@@ -1110,6 +1295,8 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
                               readOnly,
                               busy: todoBusy,
                               highlighted: todoFilterNodeId !== null && item.nodeId === todoFilterNodeId,
+                              ...taskLinkProps,
+                              taskLinkOpen: todoTaskPickerId === item.id,
                               onToggle: entry => void mutateTodo({
                                 action: 'toggle',
                                 id: entry.id,
@@ -1165,6 +1352,8 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
                               readOnly,
                               busy: todoBusy,
                               highlighted: false,
+                              ...taskLinkProps,
+                              taskLinkOpen: todoTaskPickerId === item.id,
                               onToggle: entry => void mutateTodo({
                                 action: 'toggle',
                                 id: entry.id,

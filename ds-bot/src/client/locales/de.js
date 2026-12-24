@@ -4752,3 +4752,18 @@ Object.assign(DE, {
   'Needs your decision': 'Entscheidung erforderlich',
   'Needs your decision: {reason}': 'Entscheidung erforderlich: {reason}',
 })
+
+// Task chain linked to-dos and Thread map task links
+Object.assign(DE, {
+  'Link Board task': 'Board-Aufgabe verknüpfen',
+  'Change Board task': 'Board-Aufgabe ändern',
+  'Link to Board task': 'Mit Board-Aufgabe verknüpfen',
+  'Unlink from Board task': 'Von Board-Aufgabe trennen',
+  'Search Board tasks…': 'Board-Aufgaben suchen…',
+  'Search Board tasks': 'Board-Aufgaben suchen',
+  'Loading Board tasks…': 'Board-Aufgaben werden geladen…',
+  'No matching Board tasks': 'Keine passenden Board-Aufgaben',
+  'Showing {shown} of {count} tasks': '{shown} von {count} Aufgaben werden angezeigt',
+  'Linked to-dos': 'Verknüpfte To-dos',
+  'Could not load linked to-dos': 'Verknüpfte To-dos konnten nicht geladen werden',
+})

@@ -4752,3 +4752,18 @@ Object.assign(ES, {
   'Needs your decision': 'Necesita tu decisión',
   'Needs your decision: {reason}': 'Necesita tu decisión: {reason}',
 })
+
+// Task chain linked to-dos and Thread map task links
+Object.assign(ES, {
+  'Link Board task': 'Vincular tarea del Board',
+  'Change Board task': 'Cambiar tarea del Board',
+  'Link to Board task': 'Vincular a una tarea del Board',
+  'Unlink from Board task': 'Desvincular de la tarea del Board',
+  'Search Board tasks…': 'Buscar tareas del Board…',
+  'Search Board tasks': 'Buscar tareas del Board',
+  'Loading Board tasks…': 'Cargando tareas del Board…',
+  'No matching Board tasks': 'No hay tareas del Board que coincidan',
+  'Showing {shown} of {count} tasks': 'Mostrando {shown} de {count} tareas',
+  'Linked to-dos': 'Tareas pendientes vinculadas',
+  'Could not load linked to-dos': 'No se pudieron cargar las tareas pendientes vinculadas',
+})

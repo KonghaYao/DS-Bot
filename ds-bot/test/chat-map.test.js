@@ -13,6 +13,7 @@ import {
   fingerprintTurns,
   lineageOf,
   mergeTodos,
+  normalizeBoardTaskId,
   parseAiChatMap,
 } from '../src/shared/chat-map.js'
 import { chatMapFile, chatMapRoutes, install as installChatMap } from '../src/host/chat-map.js'
@@ -153,6 +154,42 @@ test('parseAiChatMap validates anchors against real turns, fixes bad DAG links, 
   assert.equal(parsed.todos.length, 1)
   assert.equal(parsed.todos[0].messageId, 'm-3')
   assert.equal(parseAiChatMap('not json at all', { scopeId: 'b1', sessionId: 's1', turns }), null)
+})
+
+test('mergeTodos preserves boardTaskId through re-merge and room sync, and drops it with removed items', () => {
+  assert.equal(normalizeBoardTaskId(' 247 '), '247')
+  assert.equal(normalizeBoardTaskId('task_1:a-b.c'), 'task_1:a-b.c')
+  assert.equal(normalizeBoardTaskId(''), null)
+  assert.equal(normalizeBoardTaskId('#247'), null)
+  assert.equal(normalizeBoardTaskId('bad id'), null)
+  assert.equal(normalizeBoardTaskId('a'.repeat(81)), null)
+  assert.equal(normalizeBoardTaskId(null), null)
+
+  const existing = [
+    { id: 'u1', text: 'Ship release', done: false, source: 'user', boardTaskId: '247' },
+    { id: 'rt1', text: 'Rotate prod cert', done: false, source: 'room', syncedRoomTodoId: 'rt-1', boardTaskId: '248' },
+    { id: 'td1', text: 'Add regression test', done: true, source: 'ai', boardTaskId: 'bad id' },
+  ]
+  const extracted = [
+    { text: 'Add regression test', done: false, source: 'ai' },
+    { text: 'New follow-up', done: false, source: 'ai' },
+  ]
+  const roomTodos = [{ id: 'rt-1', text: 'Rotate prod cert', done: true }]
+  const { visible, stored } = mergeTodos(existing, extracted, { roomTodos })
+  assert.equal(visible.find(item => item.id === 'u1').boardTaskId, '247')
+  const roomItem = visible.find(item => item.syncedRoomTodoId === 'rt-1')
+  assert.equal(roomItem.boardTaskId, '248')
+  assert.equal(roomItem.done, true, 'room state still wins for shared to-dos')
+  const aiItem = visible.find(item => item.text === 'Add regression test')
+  assert.equal(aiItem.done, true, 'prior tick is preserved')
+  assert.equal(aiItem.boardTaskId, null, 'invalid persisted ids are dropped')
+  assert.equal(visible.find(item => item.text === 'New follow-up').boardTaskId, null)
+
+  const carried = mergeTodos([{ id: 'td2', text: 'Done follow-up', done: true, source: 'heuristic', boardTaskId: '247' }], [])
+  assert.equal(carried.visible.find(item => item.id === 'td2').boardTaskId, '247')
+  const afterRoomRemoved = mergeTodos(stored, [], { roomTodos: [] })
+  assert.equal(afterRoomRemoved.visible.some(item => item.syncedRoomTodoId === 'rt-1'), false)
+  assert.equal(afterRoomRemoved.visible.find(item => item.id === 'u1').boardTaskId, '247')
 })
 
 test('mergeTodos preserves manual entries, completion ticks, dismissed tombstones, and room todos', () => {
@@ -374,6 +411,141 @@ test('host chat-map lifecycle: read heuristic, AI analyze + atomic persist, stal
   assert.equal(existsSync(join(home, 'chat-map', 'r1.json')), false)
 })
 
+test('host links Thread Map to-dos to Board tasks and lists linked todos per task', async (t) => {
+  const home = mkdtempSync(join(tmpdir(), 'dsb-cmap-board-'))
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5 }))
+
+  const bot = { id: 'b1', sessionId: 's1', name: 'Chief' }
+  const room = {
+    id: 'r1',
+    sessionId: 'rs1',
+    name: 'Design',
+    todos: [{ id: 'rt-1', text: 'Rotate prod cert', done: false }],
+  }
+  let groupLocked = false
+  const rt = {
+    home,
+    config: {},
+    state: { bots: { b1: bot }, rooms: { r1: room } },
+    ctx: {
+      sessionController: { page: async () => ({ records: [], hasMore: false }) },
+      effect: () => {},
+    },
+    botOf: id => (id === 'b1' ? bot : undefined),
+    chatOf: id => (id === 'b1' ? 's1' : undefined),
+    chatOwners: new Map([['s1', 'b1']]),
+    roomOf: id => (id === 'r1' || id === 'rs1' ? room : undefined),
+    roomOwners: new Map([['rs1', 'r1']]),
+    sessionOfRoom: () => 'rs1',
+    groupVaultUnavailable: () => groupLocked,
+    partsOf: () => [],
+    load: async () => {},
+    loadSecrets: async () => {},
+    warn: () => {},
+  }
+  installChatMap(rt)
+  const routes = chatMapRoutes(rt)
+  assert.equal(routes['chat-map-board-todos'].readOnly, true)
+
+  // Add a manual to-do, attach it to Board task #247, and confirm reads keep the link.
+  const added = await routes['chat-map-todo'].handler({ body: { sessionId: 'b1', action: 'add', text: 'Trim cold CSS' } })
+  const manual = added.todos.find(item => item.text === 'Trim cold CSS')
+  assert.ok(manual)
+  assert.equal(manual.boardTaskId, null)
+  const linked = await routes['chat-map-todo'].handler({
+    body: { sessionId: 'b1', action: 'set-board-task', id: manual.id, text: manual.text, boardTaskId: '247' },
+  })
+  assert.equal(linked.todos.find(item => item.id === manual.id).boardTaskId, '247')
+  const readAfterLink = await routes['chat-map-read'].handler({ body: { sessionId: 'b1' } })
+  assert.equal(readAfterLink.map.todos.find(item => item.id === manual.id).boardTaskId, '247')
+
+  await assert.rejects(
+    () => routes['chat-map-todo'].handler({
+      body: { sessionId: 'b1', action: 'set-board-task', id: manual.id, boardTaskId: '#bad id' },
+    }),
+    err => err?.code === 'bot/invalid',
+  )
+  await assert.rejects(
+    () => routes['chat-map-todo'].handler({
+      body: { sessionId: 'b1', action: 'set-board-task', id: 'missing', text: '', boardTaskId: '247' },
+    }),
+    err => err?.code === 'bot/not-found',
+  )
+
+  const allBot = await routes['chat-map-board-todos'].handler({ body: {} })
+  assert.equal(allBot.todos.length, 1)
+  const botTodo = allBot.todos[0]
+  assert.equal(botTodo.id, manual.id)
+  assert.equal(botTodo.boardTaskId, '247')
+  assert.equal(botTodo.text, 'Trim cold CSS')
+  assert.equal(botTodo.done, false)
+  assert.equal(botTodo.source, 'user')
+  assert.equal(botTodo.scopeId, 'b1')
+  assert.equal(botTodo.scopeKind, 'bot')
+  assert.equal(botTodo.scopeName, 'Chief')
+  assert.equal(botTodo.anchorSessionId, 's1')
+  const filtered = await routes['chat-map-board-todos'].handler({ body: { boardTaskIds: ['247'] } })
+  assert.equal(filtered.todos.length, 1)
+  const otherFilter = await routes['chat-map-board-todos'].handler({ body: { boardTaskIds: ['999'] } })
+  assert.equal(otherFilter.todos.length, 0)
+
+  // Unlink and relink before adding a shared group to-do link.
+  const unlinked = await routes['chat-map-todo'].handler({
+    body: { sessionId: 'b1', action: 'set-board-task', id: manual.id, boardTaskId: null },
+  })
+  assert.equal(unlinked.todos.find(item => item.id === manual.id).boardTaskId, null)
+  assert.equal((await routes['chat-map-board-todos'].handler({ body: {} })).todos.length, 0)
+  await routes['chat-map-todo'].handler({
+    body: { sessionId: 'b1', action: 'set-board-task', id: manual.id, boardTaskId: '247' },
+  })
+
+  // Link a shared room to-do from the group Thread map; the room scope is reported too.
+  const roomRead = await routes['chat-map-read'].handler({ body: { sessionId: 'r1' } })
+  const roomTodo = roomRead.map.todos.find(item => item.syncedRoomTodoId === 'rt-1')
+  assert.ok(roomTodo)
+  const roomLinked = await routes['chat-map-todo'].handler({
+    body: {
+      sessionId: 'r1',
+      action: 'set-board-task',
+      id: roomTodo.id,
+      text: roomTodo.text,
+      source: 'room',
+      syncedRoomTodoId: 'rt-1',
+      boardTaskId: '248',
+    },
+  })
+  assert.equal(roomLinked.todos.find(item => item.syncedRoomTodoId === 'rt-1').boardTaskId, '248')
+  const both = await routes['chat-map-board-todos'].handler({ body: {} })
+  assert.equal(both.todos.length, 2)
+  const roomLinkedTodo = both.todos.find(item => item.scopeId === 'r1')
+  assert.equal(roomLinkedTodo.boardTaskId, '248')
+  assert.equal(roomLinkedTodo.scopeKind, 'room')
+  assert.equal(roomLinkedTodo.scopeName, 'Design')
+  assert.equal(roomLinkedTodo.source, 'room')
+  assert.equal(roomLinkedTodo.syncedRoomTodoId, 'rt-1')
+  assert.equal(roomLinkedTodo.done, false)
+
+  // External group updates (done/removed) reconcile with the linked shared to-do.
+  room.todos[0].done = true
+  const afterDone = await routes['chat-map-board-todos'].handler({ body: {} })
+  assert.equal(afterDone.todos.find(item => item.scopeId === 'r1').done, true)
+  groupLocked = true
+  const whileLocked = await routes['chat-map-board-todos'].handler({ body: {} })
+  assert.deepEqual(whileLocked.todos.map(item => item.scopeId), ['b1'])
+  groupLocked = false
+  room.todos.splice(0, 1)
+  const afterRemoved = await routes['chat-map-board-todos'].handler({ body: {} })
+  assert.deepEqual(afterRemoved.todos.map(item => item.scopeId), ['b1'])
+
+  // Without state metadata, plain scope files still resolve through botOf/roomOf.
+  rt.state = {}
+  const fallback = await routes['chat-map-board-todos'].handler({ body: {} })
+  assert.equal(fallback.todos.length, 1)
+  assert.equal(fallback.todos[0].scopeId, 'b1')
+  assert.equal(fallback.todos[0].scopeName, 'Chief')
+  assert.equal(fallback.todos[0].boardTaskId, '247')
+})
+
 test('host chat-map-analyze supports local-agent routes via localAgentAsk', async () => {
   const bot = { id: 'b2', sessionId: 's2', name: 'Codex', model: 'codex/gpt-5' }
   let asked = false
@@ -419,6 +591,8 @@ test('host chat-map-analyze supports local-agent routes via localAgentAsk', asyn
 test('privacy manifest marks chat-map shared, chatMapFile avoids collisions, and remote browser boundary omits chat-map-todo', () => {
   const lists = derivePrivacyLists()
   assert.equal(lists.sharedBotHomeDirs.includes('chat-map'), true)
+  assert.equal(TEAM_ENDPOINTS.has('chat-map-board-todos'), true)
+  assert.equal(BROWSER_ALLOWED.has('chat-map-board-todos'), false)
 
   assert.equal(chatMapFile('bot-1'), 'bot-1.json')
   // Case-insensitive macOS/Windows safety + Windows reserved names + hash prefix separation.

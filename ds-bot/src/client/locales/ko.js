@@ -4752,3 +4752,18 @@ Object.assign(KO, {
   'Needs your decision': '사용자 판단이 필요합니다',
   'Needs your decision: {reason}': '사용자 판단이 필요합니다: {reason}',
 })
+
+// Task chain linked to-dos and Thread map task links
+Object.assign(KO, {
+  'Link Board task': 'Board 작업에 연결',
+  'Change Board task': 'Board 작업 변경',
+  'Link to Board task': 'Board 작업에 연결',
+  'Unlink from Board task': 'Board 작업 연결 해제',
+  'Search Board tasks…': 'Board 작업 검색…',
+  'Search Board tasks': 'Board 작업 검색',
+  'Loading Board tasks…': 'Board 작업을 불러오는 중…',
+  'No matching Board tasks': '일치하는 Board 작업이 없습니다',
+  'Showing {shown} of {count} tasks': '{count}개 작업 중 {shown}개 표시',
+  'Linked to-dos': '연결된 할 일',
+  'Could not load linked to-dos': '연결된 할 일을 불러오지 못했습니다',
+})

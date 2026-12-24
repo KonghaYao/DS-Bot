@@ -10,6 +10,17 @@ export const MAX_NODES = 60
 export const MAX_TODOS = 80
 export const MAX_DISMISSED = 120
 
+const BOARD_TASK_ID_MAX = 80
+const BOARD_TASK_ID_RE = /^[A-Za-z0-9._:-]+$/
+
+/** Normalize the Board task id a Thread Map to-do is attached to, or null when unset/invalid. */
+export function normalizeBoardTaskId(value) {
+  if (typeof value !== 'string') return null
+  const id = value.trim()
+  if (id === '' || id.length > BOARD_TASK_ID_MAX || !BOARD_TASK_ID_RE.test(id)) return null
+  return id
+}
+
 const VALID_KINDS = new Set(['origin', 'step', 'branch', 'merge', 'decision', 'open'])
 const VALID_STATUSES = new Set(['done', 'active', 'open', 'parked'])
 const VALID_BRANCH_STATUSES = new Set(['active', 'merged', 'open', 'parked'])
@@ -281,6 +292,7 @@ export function mergeTodos(existingTodos = [], extracted = [], { roomTodos = [],
       messageId: typeof item.messageId === 'string' && item.messageId ? item.messageId : null,
       snippet: clipText(item.snippet ?? '', 120),
       syncedRoomTodoId: typeof item.syncedRoomTodoId === 'string' && item.syncedRoomTodoId ? item.syncedRoomTodoId : null,
+      boardTaskId: normalizeBoardTaskId(item.boardTaskId),
       createdAt: Number.isFinite(item.createdAt) ? item.createdAt : now,
       updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : now,
     }
@@ -310,6 +322,7 @@ export function mergeTodos(existingTodos = [], extracted = [], { roomTodos = [],
       messageId: entry.messageId ?? prev?.messageId ?? null,
       snippet: clipText(entry.snippet || prev?.snippet || '', 120),
       syncedRoomTodoId: entry.syncedRoomTodoId ?? prev?.syncedRoomTodoId ?? null,
+      boardTaskId: normalizeBoardTaskId(entry.boardTaskId) ?? prev?.boardTaskId ?? null,
       createdAt: prev?.createdAt ?? now,
       updatedAt: prev?.updatedAt ?? now,
     })

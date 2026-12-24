@@ -41,7 +41,7 @@ registerSideApp({
   width: { min: 360, initial: 460, max: 720 },
   icon: TaskChainIcon,
   label: () => t('Task chain'),
-  render: ({ visible }) => h(BoardTasksView, { key: 'task-chain', visible }),
+  render: ({ visible, actions }) => h(BoardTasksView, { key: 'task-chain', visible, actions }),
 })
 
 // Bind built-in file Side Apps lazily when the panel chunk loads, keeping Canvas

@@ -98,6 +98,7 @@ function mount(Component, firstProps) {
 }
 
 let responses = {}
+let apiCalls = []
 const documentStub = { querySelector: () => null, addEventListener() {}, removeEventListener() {}, hidden: false, body: {} }
 const windowStub = { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} }
 const sandbox = {
@@ -107,17 +108,27 @@ const sandbox = {
   localStorage: { getItem: () => null, setItem() {} },
   fetch: async (url, init) => {
     const target = String(url)
+    let requestBody = null
+    try { requestBody = JSON.parse(init?.body ?? 'null') } catch { /* not a JSON request */ }
+    apiCalls.push({ target, body: requestBody })
     // The Lightflow routes answer their snapshot; the team routes wrap it in a call result.
     if (target.startsWith('/lightflow/')) {
       const body = responses[target.split('?')[0]] ?? null
       return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
     }
+    if (target.startsWith('api/rs-board.read')) {
+      const raw = responses['rs-board.read']
+      const payload = typeof raw === 'function' ? await raw(target, init) : raw
+      if (payload instanceof Error) throw payload
+      const page = Array.isArray(payload) ? { tasks: payload, cursor: null } : (payload ?? { tasks: [], cursor: null })
+      return { ok: true, status: 200, json: async () => page }
+    }
     let key = target.split('/').pop()
-    try {
-      const body = JSON.parse(init?.body ?? 'null')
-      if (typeof body?.endpoint === 'string') key = body.endpoint
-    } catch { /* not a JSON request */ }
-    const body = { ok: true, value: responses[key] ?? null }
+    if (typeof requestBody?.endpoint === 'string') key = requestBody.endpoint
+    const raw = responses[key]
+    const value = typeof raw === 'function' ? await raw(requestBody?.payload, requestBody) : raw
+    if (value instanceof Error) throw value
+    const body = { ok: true, value: value ?? null }
     return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
   },
   setTimeout, clearTimeout, setInterval, clearInterval, AbortController,
@@ -144,7 +155,28 @@ const nodes = (tree, match) => {
 }
 const buttonByText = (tree, text) => nodes(tree, node => node.type === 'button' && flatten(node).join('') === text)[0]
 const classed = (tree, className) => nodes(tree, node => typeof node.props?.className === 'string' && node.props.className.split(/\s+/).includes(className))
+const tabButton = (tree, label) => nodes(tree, node => node.type === 'button' && flatten(node).join('').startsWith(label))[0]
+const todoElement = (tree, id) => nodes(tree, node => (
+  typeof node.type === 'function' && node.type.name === 'TodoRow' && node.props?.item?.id === id
+))[0]
+const todoTree = (tree, id) => {
+  const element = todoElement(tree, id)
+  return element ? element.type(element.props) : null
+}
 const settle = () => new Promise(done => setTimeout(done, 15))
+const boardTask = (id, title, state = 'ready') => ({
+  message: {
+    id,
+    text: title,
+    channel: 'dsh/DS-Bot',
+    createdAt: '2026-12-24T02:00:00.000Z',
+    author: { name: 'lead' },
+    labels: {},
+    task: { state, needs: [] },
+  },
+  replies: 0,
+  last: null,
+})
 
 const mapPayload = {
   analyzing: false,
@@ -298,5 +330,163 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
   assert.ok(brief, 'the panel renders the run brief')
   assert.equal(brief.props.run.description, 'Fix the retry loop')
   assert.equal(brief.props.progress.total, 1)
+  view.unmount()
+})
+
+test('Thread map to-dos can link, filter, and unlink a Board task from the inline picker', async () => {
+  const todo = {
+    id: 'u1', text: 'Trim cold CSS', done: false, source: 'user', nodeId: null, turn: null,
+    sessionId: 's1', messageId: null, snippet: '', syncedRoomTodoId: null, createdAt: 1, updatedAt: 1, boardTaskId: null,
+  }
+  const linkedTodo = { ...todo, boardTaskId: '247', updatedAt: 2 }
+  const unlinkedTodo = { ...linkedTodo, boardTaskId: null, updatedAt: 3 }
+  responses = {
+    'chat-map-read': { ...mapPayload, map: { ...mapPayload.map, todos: [todo] } },
+    'rs-board.read': [boardTask('247', 'Task 247 title'), boardTask('248', 'Other task', 'waiting')],
+    'chat-map-todo': payload => ({ todos: [payload.boardTaskId ? linkedTodo : unlinkedTodo] }),
+  }
+  apiCalls = []
+  const view = mount(ChatMapView, props())
+  await settle()
+  tabButton(view.tree, 'To-dos').props.onClick()
+  await settle()
+  let row = todoTree(view.tree, 'u1')
+  assert.ok(row, 'to-do row renders')
+  assert.equal(classed(row, 'bt-cmap-tag-task').length, 0)
+  const linkButton = nodes(row, node => node.type === 'button' && node.props?.['aria-label'] === 'Link Board task')[0]
+  assert.ok(linkButton)
+  linkButton.props.onClick()
+  await settle()
+  row = todoTree(view.tree, 'u1')
+  const picker = classed(row, 'bt-cmap-task-pick')[0]
+  assert.ok(picker, 'link picker opens inline under the to-do')
+  assert.match(flatten(picker).join(''), /Link to Board task/)
+  const boardCall = apiCalls.find(call => call.target.startsWith('api/rs-board.read'))
+  assert.ok(boardCall)
+  assert.equal(boardCall.target, 'api/rs-board.read?view=tasks&state=all&limit=200')
+  let options = classed(row, 'bt-cmap-task-opt')
+  assert.equal(options.length, 2)
+  assert.match(flatten(options[0]).join(''), /#247/)
+  options[0].props.onClick()
+  await settle()
+  const linkCall = apiCalls.filter(call => call.body?.endpoint === 'chat-map-todo').at(-1)
+  assert.equal(linkCall.body.payload.action, 'set-board-task')
+  assert.equal(linkCall.body.payload.sessionId, 's1')
+  assert.equal(linkCall.body.payload.id, 'u1')
+  assert.equal(linkCall.body.payload.text, 'Trim cold CSS')
+  assert.equal(linkCall.body.payload.source, 'user')
+  assert.equal(linkCall.body.payload.boardTaskId, '247')
+  row = todoTree(view.tree, 'u1')
+  assert.equal(classed(row, 'bt-cmap-task-pick').length, 0, 'picker closes after linking')
+  const chip = classed(row, 'bt-cmap-tag-task')[0]
+  assert.ok(chip)
+  assert.equal(flatten(chip).join(''), '#247')
+
+  const change = nodes(row, node => node.type === 'button' && node.props?.['aria-label'] === 'Change Board task #247')[0]
+  assert.ok(change)
+  change.props.onClick()
+  await settle()
+  row = todoTree(view.tree, 'u1')
+  const search = classed(row, 'bt-cmap-task-pick-in')[0]
+  assert.ok(search)
+  search.props.onChange({ target: { value: 'Other' } })
+  await settle()
+  row = todoTree(view.tree, 'u1')
+  options = classed(row, 'bt-cmap-task-opt')
+  assert.equal(options.length, 1)
+  assert.match(flatten(options[0]).join(''), /#248/)
+  const unlinkButton = nodes(row, node => node.type === 'button' && flatten(node).join('') === 'Unlink from Board task')[0]
+  assert.ok(unlinkButton)
+  unlinkButton.props.onClick()
+  await settle()
+  const unlinkCall = apiCalls.filter(call => call.body?.endpoint === 'chat-map-todo').at(-1)
+  assert.equal(unlinkCall.body.payload.action, 'set-board-task')
+  assert.equal(unlinkCall.body.payload.boardTaskId, null)
+  row = todoTree(view.tree, 'u1')
+  assert.equal(classed(row, 'bt-cmap-tag-task').length, 0)
+  assert.ok(nodes(row, node => node.type === 'button' && node.props?.['aria-label'] === 'Link Board task')[0])
+  view.unmount()
+})
+
+test('group shared Thread map to-dos link with their room sync reference', async () => {
+  const roomTodo = {
+    id: 'rt1', text: 'Rotate prod cert', done: false, source: 'room', nodeId: null, turn: null,
+    sessionId: 'sr1', messageId: null, snippet: '', syncedRoomTodoId: 'rt-1', createdAt: 1, updatedAt: 1, boardTaskId: null,
+  }
+  const roomLinked = { ...roomTodo, boardTaskId: '247' }
+  responses = {
+    'chat-map-read': { ...mapPayload, map: { ...mapPayload.map, scopeId: 'room-1', todos: [roomTodo] } },
+    'rs-board.read': [boardTask('247', 'Task 247 title')],
+    'chat-map-todo': { todos: [roomLinked] },
+  }
+  apiCalls = []
+  const view = mount(ChatMapView, {
+    subject: 'room-1',
+    roster: {
+      byId: {},
+      roomsById: {
+        'room-1': { id: 'room-1', sessionId: 'sr1', name: 'Design', todos: [{ id: 'rt-1', text: 'Rotate prod cert', done: false }] },
+      },
+    },
+    actions: {},
+    visible: true,
+    useSessions: () => '',
+    useSessionStatus: () => false,
+  })
+  await settle()
+  tabButton(view.tree, 'To-dos').props.onClick()
+  await settle()
+  let row = todoTree(view.tree, 'rt1')
+  assert.ok(row)
+  assert.match(flatten(classed(row, 'bt-cmap-todo-meta')[0]).join(''), /Shared/)
+  nodes(row, node => node.type === 'button' && node.props?.['aria-label'] === 'Link Board task')[0].props.onClick()
+  await settle()
+  row = todoTree(view.tree, 'rt1')
+  classed(row, 'bt-cmap-task-opt')[0].props.onClick()
+  await settle()
+  const call = apiCalls.filter(item => item.body?.endpoint === 'chat-map-todo').at(-1)
+  assert.equal(call.body.payload.sessionId, 'sr1')
+  assert.equal(call.body.payload.action, 'set-board-task')
+  assert.equal(call.body.payload.source, 'room')
+  assert.equal(call.body.payload.syncedRoomTodoId, 'rt-1')
+  assert.equal(call.body.payload.boardTaskId, '247')
+  row = todoTree(view.tree, 'rt1')
+  assert.equal(flatten(classed(row, 'bt-cmap-tag-task')[0]).join(''), '#247')
+  view.unmount()
+})
+
+test('the Board task picker shows load errors and retries in place', async () => {
+  const todo = {
+    id: 'u1', text: 'Trim cold CSS', done: false, source: 'user', nodeId: null, turn: null,
+    sessionId: 's1', messageId: null, snippet: '', syncedRoomTodoId: null, createdAt: 1, updatedAt: 1, boardTaskId: null,
+  }
+  let attempts = 0
+  responses = {
+    'chat-map-read': { ...mapPayload, map: { ...mapPayload.map, todos: [todo] } },
+    'rs-board.read': () => {
+      attempts += 1
+      if (attempts === 1) throw new Error('board offline')
+      return [boardTask('247', 'Task 247 title')]
+    },
+  }
+  apiCalls = []
+  const view = mount(ChatMapView, props())
+  await settle()
+  tabButton(view.tree, 'To-dos').props.onClick()
+  await settle()
+  nodes(todoTree(view.tree, 'u1'), node => node.type === 'button' && node.props?.['aria-label'] === 'Link Board task')[0].props.onClick()
+  await settle()
+  let row = todoTree(view.tree, 'u1')
+  const picker = classed(row, 'bt-cmap-task-pick')[0]
+  assert.ok(picker)
+  assert.match(flatten(picker).join(''), /Could not load Board tasks: board offline/)
+  const retry = nodes(row, node => node.type === 'button' && flatten(node).join('') === 'Retry')[0]
+  assert.ok(retry)
+  retry.props.onClick()
+  await settle()
+  row = todoTree(view.tree, 'u1')
+  assert.equal(classed(row, 'bt-cmap-task-pick-note').length, 0)
+  assert.equal(classed(row, 'bt-cmap-task-opt').length, 1)
+  assert.match(flatten(classed(row, 'bt-cmap-task-opt')[0]).join(''), /#247/)
   view.unmount()
 })

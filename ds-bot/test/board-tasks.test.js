@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   buildTaskChain,
+  groupTodosByTask,
   normalizeBoardTasks,
+  normalizeLinkedTodos,
 } from '../src/shared/board-tasks.js'
 
 const row = (id, task, extra = {}, message = {}) => ({
@@ -19,6 +21,91 @@ const row = (id, task, extra = {}, message = {}) => ({
   replies: 0,
   last: null,
   ...extra,
+})
+
+test('normalizeLinkedTodos keeps valid linked to-dos, skips malformed/duplicate rows, and fills defaults', () => {
+  const todos = normalizeLinkedTodos([
+    {
+      id: 'td-1',
+      boardTaskId: '247',
+      scopeId: 'bot-1',
+      scopeKind: 'bot',
+      scopeName: 'Chief',
+      text: 'Trim cold CSS',
+      done: true,
+      source: 'user',
+      createdAt: '2026-12-24T02:00:00.000Z',
+      updatedAt: 2000,
+      nodeId: 'n1',
+      turn: 3,
+      anchorSessionId: 's1',
+      messageId: 'm1',
+      snippet: 'Trim',
+    },
+    { id: 'td-1', boardTaskId: '247', scopeId: 'bot-1', text: 'Duplicate' },
+    { id: '', boardTaskId: '247', scopeId: 'bot-1', text: 'No id' },
+    { id: 'bad-task', boardTaskId: '#bad id', scopeId: 'bot-1', text: 'Bad task id' },
+    { id: 'no-scope', boardTaskId: '247', scopeId: '', text: 'No scope' },
+    { id: 'empty-text', boardTaskId: '247', scopeId: 'bot-1', text: '   ' },
+    null,
+    'junk',
+    {
+      id: 42,
+      boardTaskId: 'r1',
+      scopeId: 'room-1',
+      scopeKind: 'room',
+      scopeName: 'Design',
+      text: 'Shared launch checklist',
+      done: false,
+      source: 'room',
+      syncedRoomTodoId: 'rt-1',
+      createdAt: 'not-a-date',
+    },
+  ])
+  assert.equal(todos.length, 2)
+  const [first, second] = todos
+  assert.equal(first.id, 'td-1')
+  assert.equal(first.boardTaskId, '247')
+  assert.equal(first.scopeId, 'bot-1')
+  assert.equal(first.scopeKind, 'bot')
+  assert.equal(first.scopeName, 'Chief')
+  assert.equal(first.text, 'Trim cold CSS')
+  assert.equal(first.done, true)
+  assert.equal(first.source, 'user')
+  assert.equal(first.createdAt, Date.parse('2026-12-24T02:00:00.000Z'))
+  assert.equal(first.updatedAt, 2000)
+  assert.equal(first.nodeId, 'n1')
+  assert.equal(first.turn, 3)
+  assert.equal(first.anchorSessionId, 's1')
+  assert.equal(first.messageId, 'm1')
+  assert.equal(first.snippet, 'Trim')
+
+  assert.equal(second.id, '42')
+  assert.equal(second.boardTaskId, 'r1')
+  assert.equal(second.scopeKind, 'room')
+  assert.equal(second.source, 'room')
+  assert.equal(second.syncedRoomTodoId, 'rt-1')
+  assert.equal(second.done, false)
+  assert.equal(second.createdAt, 0)
+  assert.equal(second.updatedAt, 0)
+  assert.equal(second.nodeId, null)
+  assert.equal(second.turn, null)
+})
+
+test('groupTodosByTask groups by board task id and sorts open items before done, oldest first', () => {
+  const grouped = groupTodosByTask([
+    { id: 'b', boardTaskId: '247', text: 'B', done: true, createdAt: 5 },
+    { id: 'a', boardTaskId: '247', text: 'A', done: false, createdAt: 10 },
+    { id: 'c', boardTaskId: '247', text: 'C', done: false, createdAt: 2 },
+    { id: 'd', boardTaskId: '999', text: 'D', done: false, createdAt: 1 },
+    { id: 'e', boardTaskId: '', text: 'Ignored', done: false },
+    null,
+    'junk',
+  ])
+  assert.deepEqual([...grouped.keys()], ['247', '999'])
+  assert.deepEqual(grouped.get('247').map(todo => todo.id), ['c', 'a', 'b'])
+  assert.deepEqual(grouped.get('999').map(todo => todo.id), ['d'])
+  assert.deepEqual(groupTodosByTask(null).size, 0)
 })
 
 test('normalizeBoardTasks reads task rows, strips board.task, and skips invalid or duplicate rows', () => {

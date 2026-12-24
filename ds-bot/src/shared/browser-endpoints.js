@@ -18,8 +18,9 @@ export const BROWSER_ALLOWED = new Set([
   'resume-work', 'cancel-work', 'resume-room-pause',
   // Bot background tasks
   'bot-stop-task',
-  // Side questions and Thread Map side app (`chat-map-todo` stays excluded alongside
-  // `room-todo` so paired browsers cannot mutate shared group to-dos via Thread Map).
+  // Side questions and Thread Map side app (`chat-map-todo` and the cross-conversation
+  // `chat-map-board-todos` read stay excluded alongside `room-todo` so paired browsers
+  // cannot mutate shared group to-dos via Thread Map or read linked private-chat to-dos).
   'side-new', 'side-ask', 'side-cancel', 'side-close',
   'chat-map-read', 'chat-map-analyze', 'chat-map-cancel', 'chat-map-reset',
   // Bot and group management

@@ -4184,6 +4184,19 @@ var init_zh = __esm({
       "Needs your decision": "需要你判断",
       "Needs your decision: {reason}": "需要你判断：{reason}"
     });
+    Object.assign(ZH, {
+      "Link Board task": "关联 Board 任务",
+      "Change Board task": "更换 Board 任务",
+      "Link to Board task": "关联到 Board 任务",
+      "Unlink from Board task": "取消关联 Board 任务",
+      "Search Board tasks…": "搜索 Board 任务…",
+      "Search Board tasks": "搜索 Board 任务",
+      "Loading Board tasks…": "正在加载 Board 任务…",
+      "No matching Board tasks": "没有匹配的 Board 任务",
+      "Showing {shown} of {count} tasks": "显示前 {shown} 个，共 {count} 个任务",
+      "Linked to-dos": "关联的待办",
+      "Could not load linked to-dos": "无法加载关联的待办"
+    });
   }
 });
 
@@ -9040,6 +9053,19 @@ var init_ja = __esm({
       "Needs your decision": "判断が必要です",
       "Needs your decision: {reason}": "判断が必要です：{reason}"
     });
+    Object.assign(JA, {
+      "Link Board task": "Board タスクに関連付け",
+      "Change Board task": "Board タスクを変更",
+      "Link to Board task": "Board タスクに関連付け",
+      "Unlink from Board task": "Board タスクとの関連付けを解除",
+      "Search Board tasks…": "Board タスクを検索…",
+      "Search Board tasks": "Board タスクを検索",
+      "Loading Board tasks…": "Board タスクを読み込み中…",
+      "No matching Board tasks": "一致する Board タスクはありません",
+      "Showing {shown} of {count} tasks": "{count} 件中 {shown} 件のタスクを表示",
+      "Linked to-dos": "関連する ToDo",
+      "Could not load linked to-dos": "関連する ToDo を読み込めませんでした"
+    });
   }
 });
 
@@ -13803,6 +13829,19 @@ var init_ko = __esm({
     Object.assign(KO, {
       "Needs your decision": "사용자 판단이 필요합니다",
       "Needs your decision: {reason}": "사용자 판단이 필요합니다: {reason}"
+    });
+    Object.assign(KO, {
+      "Link Board task": "Board 작업에 연결",
+      "Change Board task": "Board 작업 변경",
+      "Link to Board task": "Board 작업에 연결",
+      "Unlink from Board task": "Board 작업 연결 해제",
+      "Search Board tasks…": "Board 작업 검색…",
+      "Search Board tasks": "Board 작업 검색",
+      "Loading Board tasks…": "Board 작업을 불러오는 중…",
+      "No matching Board tasks": "일치하는 Board 작업이 없습니다",
+      "Showing {shown} of {count} tasks": "{count}개 작업 중 {shown}개 표시",
+      "Linked to-dos": "연결된 할 일",
+      "Could not load linked to-dos": "연결된 할 일을 불러오지 못했습니다"
     });
   }
 });
@@ -18568,6 +18607,19 @@ var init_es = __esm({
       "Needs your decision": "Necesita tu decisión",
       "Needs your decision: {reason}": "Necesita tu decisión: {reason}"
     });
+    Object.assign(ES, {
+      "Link Board task": "Vincular tarea del Board",
+      "Change Board task": "Cambiar tarea del Board",
+      "Link to Board task": "Vincular a una tarea del Board",
+      "Unlink from Board task": "Desvincular de la tarea del Board",
+      "Search Board tasks…": "Buscar tareas del Board…",
+      "Search Board tasks": "Buscar tareas del Board",
+      "Loading Board tasks…": "Cargando tareas del Board…",
+      "No matching Board tasks": "No hay tareas del Board que coincidan",
+      "Showing {shown} of {count} tasks": "Mostrando {shown} de {count} tareas",
+      "Linked to-dos": "Tareas pendientes vinculadas",
+      "Could not load linked to-dos": "No se pudieron cargar las tareas pendientes vinculadas"
+    });
   }
 });
 
@@ -23286,6 +23338,19 @@ var init_fr = __esm({
     Object.assign(FR, {
       "Needs your decision": "Décision requise",
       "Needs your decision: {reason}": "Décision requise : {reason}"
+    });
+    Object.assign(FR, {
+      "Link Board task": "Lier une tâche du Board",
+      "Change Board task": "Changer de tâche du Board",
+      "Link to Board task": "Lier à une tâche du Board",
+      "Unlink from Board task": "Dissocier de la tâche du Board",
+      "Search Board tasks…": "Rechercher des tâches du Board…",
+      "Search Board tasks": "Rechercher des tâches du Board",
+      "Loading Board tasks…": "Chargement des tâches du Board…",
+      "No matching Board tasks": "Aucune tâche du Board correspondante",
+      "Showing {shown} of {count} tasks": "Affichage de {shown} sur {count} tâches",
+      "Linked to-dos": "Tâches à faire liées",
+      "Could not load linked to-dos": "Impossible de charger les tâches à faire liées"
     });
   }
 });
@@ -28050,6 +28115,19 @@ var init_de = __esm({
     Object.assign(DE, {
       "Needs your decision": "Entscheidung erforderlich",
       "Needs your decision: {reason}": "Entscheidung erforderlich: {reason}"
+    });
+    Object.assign(DE, {
+      "Link Board task": "Board-Aufgabe verknüpfen",
+      "Change Board task": "Board-Aufgabe ändern",
+      "Link to Board task": "Mit Board-Aufgabe verknüpfen",
+      "Unlink from Board task": "Von Board-Aufgabe trennen",
+      "Search Board tasks…": "Board-Aufgaben suchen…",
+      "Search Board tasks": "Board-Aufgaben suchen",
+      "Loading Board tasks…": "Board-Aufgaben werden geladen…",
+      "No matching Board tasks": "Keine passenden Board-Aufgaben",
+      "Showing {shown} of {count} tasks": "{shown} von {count} Aufgaben werden angezeigt",
+      "Linked to-dos": "Verknüpfte To-dos",
+      "Could not load linked to-dos": "Verknüpfte To-dos konnten nicht geladen werden"
     });
   }
 });
@@ -101055,6 +101133,23 @@ var SIDE_APP_CSS = `
 .bt-cmap-act svg{width:13px;height:13px}
 .bt-cmap-act:hover{background:var(--bt-active);color:var(--bt-ink)}
 .bt-cmap-act-del:hover{color:var(--bt-danger)}
+.bt-cmap-tag-task{color:var(--bt-accent);border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);background:var(--bt-accent-soft)}
+.bt-cmap-tag-task:hover{background:color-mix(in srgb,var(--bt-accent) 18%,transparent);color:var(--bt-accent)}
+.bt-cmap-task-pick{display:flex;flex-direction:column;gap:6px;margin-top:2px;padding:8px;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));min-width:0}
+.bt-cmap-task-pick-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;min-width:0}
+.bt-cmap-task-pick-title{font-size:11.5px;line-height:16px;font-weight:600;color:var(--bt-ink-2)}
+.bt-cmap-task-pick-acts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+.bt-cmap-task-pick-in{box-sizing:border-box;width:100%;height:28px;padding:0 8px;border:1px solid var(--bt-line);border-radius:6px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12px;line-height:18px}
+.bt-cmap-task-pick-in::placeholder{color:var(--bt-ink-3)}
+.bt-cmap-task-pick-in:focus-visible,.bt-cmap-task-opt:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-cmap-task-pick-note{display:flex;align-items:center;gap:6px;font-size:11.5px;line-height:17px;color:var(--bt-ink-3);overflow-wrap:anywhere}
+.bt-cmap-task-pick-note[data-status=error]{color:var(--bt-danger)}
+.bt-cmap-task-pick-list{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;min-width:0}
+.bt-cmap-task-opt{display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:28px;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink);font:inherit;font-size:12px;line-height:17px;text-align:left;cursor:pointer}
+.bt-cmap-task-opt:hover{background:var(--bt-hover)}
+.bt-cmap-task-opt[aria-pressed=true]{background:var(--bt-accent-soft);color:var(--bt-accent)}
+.bt-cmap-task-opt-id{flex:none;display:inline-flex;align-items:center;height:16px;padding:0 4px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
+.bt-cmap-task-opt-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Empty & skeleton states */
 .bt-cmap-empty-mark{width:44px;height:44px;border-radius:12px;background:var(--bt-hover);color:var(--bt-ink-2);display:inline-flex;align-items:center;justify-content:center;margin-bottom:4px}
@@ -101247,6 +101342,9 @@ var SIDE_APP_CSS = `
 .bt-tchain-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-tchain-missing{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:var(--bt-warn);font-family:var(--bt-mono);font-size:11px;line-height:16px;text-decoration:line-through}
 .bt-tchain-pre{margin:0;padding:6px 8px;border:.5px solid var(--bt-line);border-radius:6px;background:var(--bt-main);color:var(--bt-ink-2);font-family:var(--bt-mono);font-size:11.5px;line-height:17px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto;box-sizing:border-box}
+.bt-tchain-todo-flag{flex:none;background:var(--bt-accent-soft);color:var(--bt-accent)}
+.bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
+.bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 @media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-toggle,.bt-tchain-toggle svg{transition:none}}
 `;
 
@@ -107636,6 +107734,51 @@ function ReaderView({ tab, mode, onMode, visible, actions, openFile }) {
   );
 }
 
+// src/client/board-tasks-fetch.js
+var BOARD_TASKS_ROUTE = "api/rs-board.read";
+var BOARD_TASKS_LIMIT = 200;
+var BOARD_TASKS_MAX_PAGES = 10;
+var BOARD_TASKS_MAX_ROWS = 2e3;
+async function fetchBoardTasks(signal) {
+  if (typeof fetch !== "function") throw new Error("fetch is unavailable");
+  const rows2 = [];
+  const seen = /* @__PURE__ */ new Set();
+  let cursor = null;
+  for (let page = 0; page < BOARD_TASKS_MAX_PAGES; page += 1) {
+    const params = new URLSearchParams({ view: "tasks", state: "all", limit: String(BOARD_TASKS_LIMIT) });
+    if (cursor !== null) params.set("cursor", cursor);
+    const response = await fetch(`${BOARD_TASKS_ROUTE}?${params}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+      headers: { accept: "application/json" },
+      signal
+    });
+    if (!response || response.ok !== true) throw new Error(`HTTP ${response?.status ?? 0}`);
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error("Invalid JSON");
+    }
+    const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
+    for (const row of tasks) {
+      const rawId = row?.message?.id;
+      if (rawId === null || rawId === void 0) continue;
+      const id = String(rawId);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      rows2.push(row);
+      if (rows2.length >= BOARD_TASKS_MAX_ROWS) break;
+    }
+    if (rows2.length >= BOARD_TASKS_MAX_ROWS) break;
+    const rawCursor = data?.cursor;
+    const next = rawCursor === null || rawCursor === void 0 || rawCursor === "" ? null : String(rawCursor);
+    if (tasks.length !== BOARD_TASKS_LIMIT || next === null || next === cursor) break;
+    cursor = next;
+  }
+  return rows2;
+}
+
 // src/client/lightflow-app.js
 var import_react133 = require("react");
 init_i18n();
@@ -108618,6 +108761,333 @@ function LightflowView({ visible = true, onRun }) {
   );
 }
 
+// src/shared/board-tasks.js
+var textOf3 = (value) => typeof value === "string" ? value : "";
+function clipTitle(text, max = 120) {
+  const line = text.split(/\r?\n/).map((part) => part.trim()).find((part) => part !== "") ?? "";
+  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+}
+function timeOf2(value) {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim() !== "") {
+    const ms = Date.parse(value);
+    if (Number.isFinite(ms)) return ms;
+  }
+  return 0;
+}
+function countOf2(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
+}
+function assigneeOf(value) {
+  const raw = textOf3(value).trim();
+  if (raw === "") return "";
+  const plus = raw.lastIndexOf("+");
+  return (plus >= 0 ? raw.slice(plus + 1) : raw).trim();
+}
+function authorOf2(message) {
+  const author = message?.author;
+  if (typeof author === "string") return author.trim();
+  const fromAuthor = textOf3(author?.name) || textOf3(author?.handle);
+  if (fromAuthor.trim() !== "") return fromAuthor.trim();
+  const by = message?.by;
+  if (typeof by === "string") return by.trim();
+  return (textOf3(by?.name) || textOf3(by?.handle) || textOf3(by?.actor)).trim();
+}
+function labelsOf(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
+  const labels2 = {};
+  for (const [key, raw] of Object.entries(value)) {
+    if (key === "board.task" || raw === void 0 || raw === null) continue;
+    labels2[key] = typeof raw === "string" ? raw : JSON.stringify(raw);
+  }
+  return labels2;
+}
+function needsOf(value) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const raw of value) {
+    if (raw === null || raw === void 0) continue;
+    const id = String(raw).trim();
+    if (id === "" || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+  }
+  return out;
+}
+function blockedReasonOf(task) {
+  if (typeof task.blockedReason === "string" && task.blockedReason.trim() !== "") return task.blockedReason.trim();
+  if (typeof task.blocked === "string" && task.blocked.trim() !== "") return task.blocked.trim();
+  if (task.blocked && typeof task.blocked === "object") {
+    return (textOf3(task.blocked.reason) || textOf3(task.blocked.message)).trim();
+  }
+  return "";
+}
+function normalizeBoardTasks(rows2) {
+  const list = Array.isArray(rows2) ? rows2 : [];
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const row of list) {
+    if (row === null || typeof row !== "object" || Array.isArray(row)) continue;
+    const message = row.message;
+    if (message === null || typeof message !== "object" || Array.isArray(message)) continue;
+    const task = message.task;
+    if (task === null || typeof task !== "object" || Array.isArray(task)) continue;
+    const id = message.id === null || message.id === void 0 ? "" : String(message.id).trim();
+    if (id === "" || seen.has(id)) continue;
+    seen.add(id);
+    const text = textOf3(message.text);
+    const state = textOf3(task.state).trim() || "ready";
+    const labels2 = labelsOf(message.labels);
+    out.push({
+      id,
+      title: clipTitle(text),
+      text,
+      state,
+      needs: needsOf(task.needs),
+      assignee: assigneeOf(task.for),
+      author: authorOf2(message),
+      result: textOf3(task.result).trim(),
+      blockedReason: blockedReasonOf(task),
+      reason: textOf3(task.reason).trim(),
+      createdAt: timeOf2(message.createdAt),
+      channel: textOf3(message.channel).trim(),
+      labels: labels2,
+      replies: countOf2(row.replies),
+      last: row.last ?? null
+    });
+  }
+  return out;
+}
+var LINKED_TODO_TASK_ID_RE = /^[A-Za-z0-9._:-]{1,80}$/;
+function linkedTaskIdOf(value) {
+  const id = textOf3(value).trim();
+  return LINKED_TODO_TASK_ID_RE.test(id) ? id : "";
+}
+function normalizeLinkedTodos(rows2) {
+  const list = Array.isArray(rows2) ? rows2 : [];
+  const seen = /* @__PURE__ */ new Set();
+  const out = [];
+  for (const row of list) {
+    if (row === null || typeof row !== "object" || Array.isArray(row)) continue;
+    const id = typeof row.id === "number" && Number.isFinite(row.id) ? String(row.id) : textOf3(row.id).trim();
+    const boardTaskId = linkedTaskIdOf(row.boardTaskId);
+    const scopeId = textOf3(row.scopeId).trim();
+    const text = textOf3(row.text).trim();
+    if (id === "" || boardTaskId === "" || scopeId === "" || text === "") continue;
+    const key = `${scopeId}\0${id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      id,
+      boardTaskId,
+      scopeId,
+      scopeKind: textOf3(row.scopeKind).trim() === "room" ? "room" : "bot",
+      scopeName: textOf3(row.scopeName).trim(),
+      text,
+      done: row.done === true,
+      source: textOf3(row.source).trim() || "heuristic",
+      syncedRoomTodoId: textOf3(row.syncedRoomTodoId).trim() || null,
+      nodeId: textOf3(row.nodeId).trim() || null,
+      turn: Number.isInteger(row.turn) ? row.turn : null,
+      anchorSessionId: textOf3(row.anchorSessionId).trim() || null,
+      messageId: textOf3(row.messageId).trim() || null,
+      snippet: textOf3(row.snippet),
+      createdAt: timeOf2(row.createdAt),
+      updatedAt: timeOf2(row.updatedAt)
+    });
+  }
+  return out;
+}
+function groupTodosByTask(todos) {
+  const grouped3 = /* @__PURE__ */ new Map();
+  for (const todo of Array.isArray(todos) ? todos : []) {
+    if (todo === null || typeof todo !== "object" || Array.isArray(todo)) continue;
+    const taskId = linkedTaskIdOf(todo.boardTaskId);
+    if (taskId === "") continue;
+    const bucket = grouped3.get(taskId) ?? [];
+    bucket.push(todo);
+    grouped3.set(taskId, bucket);
+  }
+  for (const bucket of grouped3.values()) {
+    bucket.sort((left, right) => Number(left.done === true) - Number(right.done === true) || (Number.isFinite(left.createdAt) ? left.createdAt : 0) - (Number.isFinite(right.createdAt) ? right.createdAt : 0) || String(left.id).localeCompare(String(right.id)));
+  }
+  return grouped3;
+}
+function idNumber(id) {
+  const text = String(id).trim();
+  if (!/^\d+$/.test(text)) return null;
+  const value = Number(text);
+  return Number.isSafeInteger(value) ? value : null;
+}
+function compareIds(left, right) {
+  const a = idNumber(left);
+  const b2 = idNumber(right);
+  if (a !== null && b2 !== null) return a - b2;
+  if (a !== null) return -1;
+  if (b2 !== null) return 1;
+  return String(left).localeCompare(String(right));
+}
+function insertSorted(list, item, compare) {
+  let low = 0;
+  let high = list.length;
+  while (low < high) {
+    const mid = low + high >> 1;
+    if (compare(list[mid], item) <= 0) low = mid + 1;
+    else high = mid;
+  }
+  list.splice(low, 0, item);
+}
+function buildTaskChain(tasks) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const base = [];
+  const baseById = /* @__PURE__ */ new Map();
+  const inputIndex = /* @__PURE__ */ new Map();
+  for (const raw of list) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const id = raw.id === null || raw.id === void 0 ? "" : String(raw.id).trim();
+    if (id === "" || baseById.has(id)) continue;
+    const node = { ...raw, id };
+    base.push(node);
+    baseById.set(id, node);
+    inputIndex.set(id, base.length - 1);
+  }
+  const compare = (left, right) => {
+    const a = baseById.get(left);
+    const b2 = baseById.get(right);
+    const created = (Number.isFinite(a?.createdAt) ? a.createdAt : 0) - (Number.isFinite(b2?.createdAt) ? b2.createdAt : 0);
+    if (created !== 0) return created;
+    const byId = compareIds(left, right);
+    if (byId !== 0) return byId;
+    return (inputIndex.get(left) ?? 0) - (inputIndex.get(right) ?? 0);
+  };
+  const cleanNeeds = /* @__PURE__ */ new Map();
+  const missingByNode = /* @__PURE__ */ new Map();
+  const missingAll = /* @__PURE__ */ new Set();
+  const edges = [];
+  for (const node of base) {
+    const id = node.id;
+    const rawNeeds = needsOf(node.needs).filter((need) => need !== id);
+    cleanNeeds.set(id, rawNeeds);
+    const missing = [];
+    for (const need of rawNeeds) {
+      if (!baseById.has(need)) {
+        missing.push(need);
+        missingAll.add(need);
+        continue;
+      }
+      edges.push({ id: `${need}->${id}`, from: need, to: id });
+    }
+    missingByNode.set(id, missing);
+  }
+  const incoming = new Map(base.map((node) => [node.id, 0]));
+  const outgoing = new Map(base.map((node) => [node.id, []]));
+  for (const edge of edges) {
+    incoming.set(edge.to, incoming.get(edge.to) + 1);
+    outgoing.get(edge.from).push(edge.to);
+  }
+  const ready = base.map((node) => node.id).filter((id) => incoming.get(id) === 0).sort(compare);
+  const order = [];
+  const emitted = /* @__PURE__ */ new Set();
+  while (ready.length > 0) {
+    const id = ready.shift();
+    order.push(id);
+    emitted.add(id);
+    for (const child of outgoing.get(id)) {
+      const left = incoming.get(child) - 1;
+      incoming.set(child, left);
+      if (left === 0) insertSorted(ready, child, compare);
+    }
+  }
+  const remaining = base.map((node) => node.id).filter((id) => !emitted.has(id));
+  const remainingSet = new Set(remaining);
+  if (remaining.length > 0) {
+    remaining.sort(compare);
+    for (const id of remaining) order.push(id);
+  }
+  const position = new Map(order.map((id, index) => [id, index]));
+  const kept = [];
+  const broken = [];
+  for (const edge of edges) {
+    if (position.get(edge.from) < position.get(edge.to)) kept.push(edge);
+    else broken.push(edge);
+  }
+  const byPosition = (left, right) => position.get(left.from) - position.get(right.from) || position.get(left.to) - position.get(right.to) || compareIds(left.id, right.id);
+  kept.sort(byPosition);
+  broken.sort(byPosition);
+  const parentsOf = new Map(order.map((id) => [id, []]));
+  const childrenOf = new Map(order.map((id) => [id, []]));
+  for (const edge of kept) {
+    parentsOf.get(edge.to).push(edge.from);
+    childrenOf.get(edge.from).push(edge.to);
+  }
+  const depths = /* @__PURE__ */ new Map();
+  for (const id of order) {
+    let depth = 0;
+    for (const parent of parentsOf.get(id)) depth = Math.max(depth, (depths.get(parent) ?? 0) + 1);
+    depths.set(id, depth);
+  }
+  const nodes = order.map((id) => {
+    const node = baseById.get(id);
+    return {
+      ...node,
+      needs: cleanNeeds.get(id) ?? [],
+      missingNeeds: missingByNode.get(id) ?? [],
+      parents: parentsOf.get(id),
+      depth: depths.get(id) ?? 0,
+      cycle: remainingSet.has(id)
+    };
+  });
+  const roots = order.filter((id) => parentsOf.get(id).length === 0).sort(compare);
+  const rootIndex = new Map(roots.map((id, index) => [id, index]));
+  const rootOf = /* @__PURE__ */ new Map();
+  const rootsOf = /* @__PURE__ */ new Map();
+  for (const id of order) {
+    const parents = parentsOf.get(id);
+    if (parents.length === 0) {
+      rootsOf.set(id, /* @__PURE__ */ new Set([id]));
+      rootOf.set(id, id);
+      continue;
+    }
+    const reachable = /* @__PURE__ */ new Set();
+    for (const parent of parents) {
+      for (const rootId of rootsOf.get(parent) ?? []) reachable.add(rootId);
+    }
+    if (reachable.size === 0) {
+      reachable.add(id);
+      rootsOf.set(id, reachable);
+      rootOf.set(id, id);
+      continue;
+    }
+    let primary = null;
+    for (const rootId of reachable) {
+      if (primary === null || (rootIndex.get(rootId) ?? Number.MAX_SAFE_INTEGER) < (rootIndex.get(primary) ?? Number.MAX_SAFE_INTEGER)) {
+        primary = rootId;
+      }
+    }
+    rootsOf.set(id, reachable);
+    rootOf.set(id, primary ?? id);
+  }
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const chains = roots.map((rootId) => {
+    const root = nodeById.get(rootId);
+    const items = nodes.filter((node) => node.id !== rootId && rootOf.get(node.id) === rootId);
+    return { rootId, root, items, descendants: items.length };
+  });
+  return {
+    nodes,
+    edges: kept,
+    roots,
+    rootOf,
+    chains,
+    childrenOf,
+    missingNeeds: [...missingAll].sort(compareIds),
+    hasCycle: remaining.length > 0 || broken.length > 0,
+    brokenEdges: broken
+  };
+}
+
 // src/shared/chat-map.js
 var CHAT_MAP_VERSION = 1;
 var CHAT_MAP_MARKER = "ds-bot/chat-map";
@@ -108625,6 +109095,14 @@ var MAX_LANES = 3;
 var MAX_NODES2 = 60;
 var MAX_TODOS = 80;
 var MAX_DISMISSED = 120;
+var BOARD_TASK_ID_MAX = 80;
+var BOARD_TASK_ID_RE = /^[A-Za-z0-9._:-]+$/;
+function normalizeBoardTaskId(value) {
+  if (typeof value !== "string") return null;
+  const id = value.trim();
+  if (id === "" || id.length > BOARD_TASK_ID_MAX || !BOARD_TASK_ID_RE.test(id)) return null;
+  return id;
+}
 var VALID_KINDS = /* @__PURE__ */ new Set(["origin", "step", "branch", "merge", "decision", "open"]);
 var VALID_STATUSES = /* @__PURE__ */ new Set(["done", "active", "open", "parked"]);
 var VALID_BRANCH_STATUSES = /* @__PURE__ */ new Set(["active", "merged", "open", "parked"]);
@@ -108881,6 +109359,7 @@ function mergeTodos(existingTodos = [], extracted = [], { roomTodos = [], now: n
       messageId: typeof item.messageId === "string" && item.messageId ? item.messageId : null,
       snippet: clipText(item.snippet ?? "", 120),
       syncedRoomTodoId: typeof item.syncedRoomTodoId === "string" && item.syncedRoomTodoId ? item.syncedRoomTodoId : null,
+      boardTaskId: normalizeBoardTaskId(item.boardTaskId),
       createdAt: Number.isFinite(item.createdAt) ? item.createdAt : now3,
       updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : now3
     };
@@ -108908,6 +109387,7 @@ function mergeTodos(existingTodos = [], extracted = [], { roomTodos = [], now: n
       messageId: entry.messageId ?? prev?.messageId ?? null,
       snippet: clipText(entry.snippet || prev?.snippet || "", 120),
       syncedRoomTodoId: entry.syncedRoomTodoId ?? prev?.syncedRoomTodoId ?? null,
+      boardTaskId: normalizeBoardTaskId(entry.boardTaskId) ?? prev?.boardTaskId ?? null,
       createdAt: prev?.createdAt ?? now3,
       updatedAt: prev?.updatedAt ?? now3
     });
@@ -110251,9 +110731,67 @@ function FlowNodeRow({
     ) : null
   );
 }
-function TodoRow({ item, isGroup: isGroup2, readOnly, busy, highlighted, onToggle, onRemove, onJump, onAsk, onSyncRoom }) {
+function TodoRow({
+  item,
+  isGroup: isGroup2,
+  readOnly,
+  busy,
+  highlighted,
+  taskLinkOpen = false,
+  boardTasks = [],
+  boardTasksStatus = "idle",
+  boardTasksError = "",
+  taskQuery = "",
+  onToggleTaskLink,
+  onTaskQuery,
+  onPickTask,
+  onRetryBoardTasks,
+  onToggle,
+  onRemove,
+  onJump,
+  onAsk,
+  onSyncRoom
+}) {
   const turnLabel = Number.isInteger(item.turn) ? `T${item.turn}` : "";
   const isShared = item.source === "room" || Boolean(item.syncedRoomTodoId);
+  const query = taskQuery.trim().toLowerCase();
+  const matchingTasks = query === "" ? boardTasks : boardTasks.filter((task) => {
+    const haystack = `${task.id} ${task.title ?? ""} ${task.text ?? ""}`.toLowerCase();
+    return haystack.includes(query);
+  });
+  const shownTasks = matchingTasks.slice(0, 40);
+  const pickerContent = boardTasksStatus === "loading" ? (0, import_react134.createElement)("div", { className: "bt-cmap-task-pick-note", role: "status" }, t("Loading Board tasks…")) : boardTasksStatus === "error" ? (0, import_react134.createElement)(
+    "div",
+    { className: "bt-cmap-task-pick-note", "data-status": "error", role: "alert" },
+    `${t("Could not load Board tasks")}: ${boardTasksError}`,
+    (0, import_react134.createElement)("button", { type: "button", className: "bt-sapp-retry", onClick: onRetryBoardTasks }, t("Retry"))
+  ) : boardTasks.length === 0 ? (0, import_react134.createElement)("div", { className: "bt-cmap-task-pick-note" }, t("No Board tasks yet")) : matchingTasks.length === 0 ? (0, import_react134.createElement)("div", { className: "bt-cmap-task-pick-note" }, t("No matching Board tasks")) : (0, import_react134.createElement)(
+    import_react134.Fragment,
+    null,
+    (0, import_react134.createElement)(
+      "div",
+      { className: "bt-cmap-task-pick-list", role: "group", "aria-label": t("Link to Board task") },
+      shownTasks.map((task) => (0, import_react134.createElement)(
+        "button",
+        {
+          key: task.id,
+          type: "button",
+          className: "bt-cmap-task-opt",
+          "aria-pressed": item.boardTaskId === task.id,
+          title: task.text || task.title || `#${task.id}`,
+          disabled: busy,
+          onClick: () => onPickTask(item, task.id)
+        },
+        (0, import_react134.createElement)("span", { className: "bt-cmap-task-opt-id" }, `#${task.id}`),
+        (0, import_react134.createElement)("span", { className: "bt-cmap-task-opt-title" }, task.title || `#${task.id}`)
+      ))
+    ),
+    matchingTasks.length > shownTasks.length ? (0, import_react134.createElement)(
+      "div",
+      { className: "bt-cmap-task-pick-note" },
+      t("Showing {shown} of {count} tasks", { shown: shownTasks.length, count: matchingTasks.length })
+    ) : null
+  );
   return (0, import_react134.createElement)(
     "div",
     {
@@ -110288,8 +110826,51 @@ function TodoRow({ item, isGroup: isGroup2, readOnly, busy, highlighted, onToggl
           onClick: () => onJump(item)
         }, turnLabel) : null,
         isShared ? (0, import_react134.createElement)("span", { className: "bt-cmap-tag bt-cmap-tag-merge" }, t("Shared")) : null,
-        item.source === "user" ? (0, import_react134.createElement)("span", { className: "bt-cmap-tag" }, t("Manual")) : null
-      )
+        item.source === "user" ? (0, import_react134.createElement)("span", { className: "bt-cmap-tag" }, t("Manual")) : null,
+        item.boardTaskId ? (0, import_react134.createElement)("button", {
+          type: "button",
+          className: "bt-cmap-tag-btn bt-cmap-tag-task",
+          title: `${t("Change Board task")} #${item.boardTaskId}`,
+          "aria-label": `${t("Change Board task")} #${item.boardTaskId}`,
+          "aria-expanded": taskLinkOpen,
+          disabled: readOnly || busy,
+          onClick: () => onToggleTaskLink(item)
+        }, `#${item.boardTaskId}`) : null
+      ),
+      taskLinkOpen ? (0, import_react134.createElement)(
+        "div",
+        { className: "bt-cmap-task-pick" },
+        (0, import_react134.createElement)(
+          "div",
+          { className: "bt-cmap-task-pick-head" },
+          (0, import_react134.createElement)("span", { className: "bt-cmap-task-pick-title" }, t("Link to Board task")),
+          (0, import_react134.createElement)(
+            "span",
+            { className: "bt-cmap-task-pick-acts" },
+            item.boardTaskId ? (0, import_react134.createElement)("button", {
+              type: "button",
+              className: "bt-cmap-tag-btn",
+              disabled: busy,
+              onClick: () => onPickTask(item, null)
+            }, t("Unlink from Board task")) : null,
+            (0, import_react134.createElement)("button", {
+              type: "button",
+              className: "bt-cmap-tag-btn",
+              "aria-label": t("Close"),
+              onClick: () => onToggleTaskLink(item)
+            }, t("Close"))
+          )
+        ),
+        (0, import_react134.createElement)("input", {
+          type: "text",
+          className: "bt-cmap-task-pick-in",
+          value: taskQuery,
+          placeholder: t("Search Board tasks…"),
+          "aria-label": t("Search Board tasks"),
+          onChange: (event) => onTaskQuery(event.target.value)
+        }),
+        pickerContent
+      ) : null
     ),
     (0, import_react134.createElement)(
       "div",
@@ -110309,6 +110890,15 @@ function TodoRow({ item, isGroup: isGroup2, readOnly, busy, highlighted, onToggl
         "aria-label": t("Add to group to-dos"),
         onClick: () => onSyncRoom(item)
       }, (0, import_react134.createElement)(ShareGroupIcon)) : null,
+      !readOnly && !item.boardTaskId ? (0, import_react134.createElement)("button", {
+        type: "button",
+        className: "bt-cmap-act",
+        disabled: busy,
+        title: t("Link Board task"),
+        "aria-label": t("Link Board task"),
+        "aria-expanded": taskLinkOpen,
+        onClick: () => onToggleTaskLink(item)
+      }, (0, import_react134.createElement)(TaskChainIcon)) : null,
       !readOnly ? (0, import_react134.createElement)("button", {
         type: "button",
         className: "bt-cmap-act bt-cmap-act-del",
@@ -110358,6 +110948,11 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   const [todoDraft, setTodoDraft] = (0, import_react134.useState)("");
   const [todoFilterNodeId, setTodoFilterNodeId] = (0, import_react134.useState)(null);
   const [todoPending, setTodoPending] = (0, import_react134.useState)(0);
+  const [todoTaskPickerId, setTodoTaskPickerId] = (0, import_react134.useState)(null);
+  const [todoTaskQuery, setTodoTaskQuery] = (0, import_react134.useState)("");
+  const [boardTasks, setBoardTasks] = (0, import_react134.useState)([]);
+  const [boardTasksStatus, setBoardTasksStatus] = (0, import_react134.useState)("idle");
+  const [boardTasksError, setBoardTasksError] = (0, import_react134.useState)("");
   const todoBusy = todoPending > 0;
   const listRef = (0, import_react134.useRef)(null);
   const anchorRefs = (0, import_react134.useRef)(/* @__PURE__ */ new Map());
@@ -110367,6 +110962,8 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   const analyzeGenRef = (0, import_react134.useRef)(0);
   const todoGenRef = (0, import_react134.useRef)(0);
   const loadAbortRef = (0, import_react134.useRef)(null);
+  const boardTasksGenRef = (0, import_react134.useRef)(0);
+  const boardTasksAbortRef = (0, import_react134.useRef)(null);
   const activeKey = `${scopeId ?? ""}\0${activeSessionId ?? ""}\0${range}`;
   const activeKeyRef = (0, import_react134.useRef)(activeKey);
   activeKeyRef.current = activeKey;
@@ -110375,6 +110972,7 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
     return () => {
       mountedRef.current = false;
       loadAbortRef.current?.abort();
+      boardTasksAbortRef.current?.abort();
     };
   }, []);
   (0, import_react134.useEffect)(() => {
@@ -110386,6 +110984,12 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
     setCollapsedBranches(/* @__PURE__ */ new Set());
     setTodoDraft("");
     setTodoFilterNodeId(null);
+    boardTasksGenRef.current += 1;
+    boardTasksAbortRef.current?.abort();
+    boardTasksAbortRef.current = null;
+    setTodoTaskPickerId(null);
+    setTodoTaskQuery("");
+    setBoardTasksStatus((prev) => prev === "loading" ? "idle" : prev);
     analyzeGenRef.current += 1;
     setRange("current");
     setState((prev) => ({ ...prev, loading: true, analyzing: false, error: null }));
@@ -110475,6 +111079,35 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
       setState((prev) => ({ ...prev, analyzing: false }));
     }
   }, [activeSessionId, range]);
+  const loadBoardTasks = (0, import_react134.useCallback)(async () => {
+    const gen = ++boardTasksGenRef.current;
+    boardTasksAbortRef.current?.abort();
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    boardTasksAbortRef.current = controller;
+    setBoardTasksStatus("loading");
+    setBoardTasksError("");
+    try {
+      const rows2 = await fetchBoardTasks(controller?.signal);
+      if (!mountedRef.current || gen !== boardTasksGenRef.current) return;
+      setBoardTasks(normalizeBoardTasks(rows2));
+      setBoardTasksStatus("ready");
+    } catch (error) {
+      if (error?.name === "AbortError" || controller?.signal?.aborted) return;
+      if (!mountedRef.current || gen !== boardTasksGenRef.current) return;
+      setBoardTasksError(hostText(error?.message ?? String(error)));
+      setBoardTasksStatus("error");
+    }
+  }, []);
+  const toggleTaskPicker = (0, import_react134.useCallback)((item) => {
+    if (todoTaskPickerId === item.id) {
+      setTodoTaskPickerId(null);
+      setTodoTaskQuery("");
+      return;
+    }
+    setTodoTaskPickerId(item.id);
+    setTodoTaskQuery("");
+    void loadBoardTasks();
+  }, [todoTaskPickerId, loadBoardTasks]);
   const mutateTodo = (0, import_react134.useCallback)(async (payload) => {
     if (readOnly || !activeSessionId) return false;
     const targetKey = activeKeyRef.current;
@@ -110499,6 +111132,26 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
       if (mountedRef.current) setTodoPending((count) => Math.max(0, count - 1));
     }
   }, [readOnly, activeSessionId, range, actions]);
+  const pickBoardTask = (0, import_react134.useCallback)(async (item, taskId) => {
+    const ok = await mutateTodo({
+      action: "set-board-task",
+      id: item.id,
+      text: item.text,
+      source: item.source,
+      nodeId: item.nodeId,
+      turn: item.turn,
+      anchorSessionId: item.sessionId,
+      messageId: item.messageId,
+      snippet: item.snippet,
+      syncedRoomTodoId: item.syncedRoomTodoId,
+      done: item.done,
+      boardTaskId: taskId ?? null
+    });
+    if (ok && mountedRef.current) {
+      setTodoTaskPickerId(null);
+      setTodoTaskQuery("");
+    }
+  }, [mutateTodo]);
   const map = state.map;
   const allNodes = Array.isArray(map?.nodes) ? map.nodes : [];
   const allBranches = Array.isArray(map?.branches) ? map.branches : [];
@@ -110686,6 +111339,16 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   const filteredOpenTodos = todoFilterNodeId ? openTodos.filter((item) => item.nodeId === todoFilterNodeId) : openTodos;
   const filteredDoneTodos = todoFilterNodeId ? doneTodos.filter((item) => item.nodeId === todoFilterNodeId) : doneTodos;
   const filterNode = todoFilterNodeId ? allNodes.find((n) => n.id === todoFilterNodeId) : null;
+  const taskLinkProps = {
+    boardTasks,
+    boardTasksStatus,
+    boardTasksError,
+    taskQuery: todoTaskQuery,
+    onToggleTaskLink: toggleTaskPicker,
+    onTaskQuery: setTodoTaskQuery,
+    onPickTask: pickBoardTask,
+    onRetryBoardTasks: () => void loadBoardTasks()
+  };
   return (0, import_react134.createElement)(
     "div",
     { className: "bt-sapp bt-cmap", "data-mode": map?.mode ?? "empty" },
@@ -111053,6 +111716,8 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
                   readOnly,
                   busy: todoBusy,
                   highlighted: todoFilterNodeId !== null && item.nodeId === todoFilterNodeId,
+                  ...taskLinkProps,
+                  taskLinkOpen: todoTaskPickerId === item.id,
                   onToggle: (entry) => void mutateTodo({
                     action: "toggle",
                     id: entry.id,
@@ -111113,6 +111778,8 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
                   readOnly,
                   busy: todoBusy,
                   highlighted: false,
+                  ...taskLinkProps,
+                  taskLinkOpen: todoTaskPickerId === item.id,
                   onToggle: (entry) => void mutateTodo({
                     action: "toggle",
                     id: entry.id,
@@ -111155,285 +111822,9 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   );
 }
 
-// src/shared/board-tasks.js
-var textOf3 = (value) => typeof value === "string" ? value : "";
-function clipTitle(text, max = 120) {
-  const line = text.split(/\r?\n/).map((part) => part.trim()).find((part) => part !== "") ?? "";
-  return line.length > max ? `${line.slice(0, max - 1)}…` : line;
-}
-function timeOf2(value) {
-  if (typeof value === "number" && Number.isFinite(value)) return value;
-  if (typeof value === "string" && value.trim() !== "") {
-    const ms = Date.parse(value);
-    if (Number.isFinite(ms)) return ms;
-  }
-  return 0;
-}
-function countOf2(value) {
-  const number = Number(value);
-  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
-}
-function assigneeOf(value) {
-  const raw = textOf3(value).trim();
-  if (raw === "") return "";
-  const plus = raw.lastIndexOf("+");
-  return (plus >= 0 ? raw.slice(plus + 1) : raw).trim();
-}
-function authorOf2(message) {
-  const author = message?.author;
-  if (typeof author === "string") return author.trim();
-  const fromAuthor = textOf3(author?.name) || textOf3(author?.handle);
-  if (fromAuthor.trim() !== "") return fromAuthor.trim();
-  const by = message?.by;
-  if (typeof by === "string") return by.trim();
-  return (textOf3(by?.name) || textOf3(by?.handle) || textOf3(by?.actor)).trim();
-}
-function labelsOf(value) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
-  const labels2 = {};
-  for (const [key, raw] of Object.entries(value)) {
-    if (key === "board.task" || raw === void 0 || raw === null) continue;
-    labels2[key] = typeof raw === "string" ? raw : JSON.stringify(raw);
-  }
-  return labels2;
-}
-function needsOf(value) {
-  if (!Array.isArray(value)) return [];
-  const out = [];
-  const seen = /* @__PURE__ */ new Set();
-  for (const raw of value) {
-    if (raw === null || raw === void 0) continue;
-    const id = String(raw).trim();
-    if (id === "" || seen.has(id)) continue;
-    seen.add(id);
-    out.push(id);
-  }
-  return out;
-}
-function blockedReasonOf(task) {
-  if (typeof task.blockedReason === "string" && task.blockedReason.trim() !== "") return task.blockedReason.trim();
-  if (typeof task.blocked === "string" && task.blocked.trim() !== "") return task.blocked.trim();
-  if (task.blocked && typeof task.blocked === "object") {
-    return (textOf3(task.blocked.reason) || textOf3(task.blocked.message)).trim();
-  }
-  return "";
-}
-function normalizeBoardTasks(rows2) {
-  const list = Array.isArray(rows2) ? rows2 : [];
-  const seen = /* @__PURE__ */ new Set();
-  const out = [];
-  for (const row of list) {
-    if (row === null || typeof row !== "object" || Array.isArray(row)) continue;
-    const message = row.message;
-    if (message === null || typeof message !== "object" || Array.isArray(message)) continue;
-    const task = message.task;
-    if (task === null || typeof task !== "object" || Array.isArray(task)) continue;
-    const id = message.id === null || message.id === void 0 ? "" : String(message.id).trim();
-    if (id === "" || seen.has(id)) continue;
-    seen.add(id);
-    const text = textOf3(message.text);
-    const state = textOf3(task.state).trim() || "ready";
-    const labels2 = labelsOf(message.labels);
-    out.push({
-      id,
-      title: clipTitle(text),
-      text,
-      state,
-      needs: needsOf(task.needs),
-      assignee: assigneeOf(task.for),
-      author: authorOf2(message),
-      result: textOf3(task.result).trim(),
-      blockedReason: blockedReasonOf(task),
-      reason: textOf3(task.reason).trim(),
-      createdAt: timeOf2(message.createdAt),
-      channel: textOf3(message.channel).trim(),
-      labels: labels2,
-      replies: countOf2(row.replies),
-      last: row.last ?? null
-    });
-  }
-  return out;
-}
-function idNumber(id) {
-  const text = String(id).trim();
-  if (!/^\d+$/.test(text)) return null;
-  const value = Number(text);
-  return Number.isSafeInteger(value) ? value : null;
-}
-function compareIds(left, right) {
-  const a = idNumber(left);
-  const b2 = idNumber(right);
-  if (a !== null && b2 !== null) return a - b2;
-  if (a !== null) return -1;
-  if (b2 !== null) return 1;
-  return String(left).localeCompare(String(right));
-}
-function insertSorted(list, item, compare) {
-  let low = 0;
-  let high = list.length;
-  while (low < high) {
-    const mid = low + high >> 1;
-    if (compare(list[mid], item) <= 0) low = mid + 1;
-    else high = mid;
-  }
-  list.splice(low, 0, item);
-}
-function buildTaskChain(tasks) {
-  const list = Array.isArray(tasks) ? tasks : [];
-  const base = [];
-  const baseById = /* @__PURE__ */ new Map();
-  const inputIndex = /* @__PURE__ */ new Map();
-  for (const raw of list) {
-    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) continue;
-    const id = raw.id === null || raw.id === void 0 ? "" : String(raw.id).trim();
-    if (id === "" || baseById.has(id)) continue;
-    const node = { ...raw, id };
-    base.push(node);
-    baseById.set(id, node);
-    inputIndex.set(id, base.length - 1);
-  }
-  const compare = (left, right) => {
-    const a = baseById.get(left);
-    const b2 = baseById.get(right);
-    const created = (Number.isFinite(a?.createdAt) ? a.createdAt : 0) - (Number.isFinite(b2?.createdAt) ? b2.createdAt : 0);
-    if (created !== 0) return created;
-    const byId = compareIds(left, right);
-    if (byId !== 0) return byId;
-    return (inputIndex.get(left) ?? 0) - (inputIndex.get(right) ?? 0);
-  };
-  const cleanNeeds = /* @__PURE__ */ new Map();
-  const missingByNode = /* @__PURE__ */ new Map();
-  const missingAll = /* @__PURE__ */ new Set();
-  const edges = [];
-  for (const node of base) {
-    const id = node.id;
-    const rawNeeds = needsOf(node.needs).filter((need) => need !== id);
-    cleanNeeds.set(id, rawNeeds);
-    const missing = [];
-    for (const need of rawNeeds) {
-      if (!baseById.has(need)) {
-        missing.push(need);
-        missingAll.add(need);
-        continue;
-      }
-      edges.push({ id: `${need}->${id}`, from: need, to: id });
-    }
-    missingByNode.set(id, missing);
-  }
-  const incoming = new Map(base.map((node) => [node.id, 0]));
-  const outgoing = new Map(base.map((node) => [node.id, []]));
-  for (const edge of edges) {
-    incoming.set(edge.to, incoming.get(edge.to) + 1);
-    outgoing.get(edge.from).push(edge.to);
-  }
-  const ready = base.map((node) => node.id).filter((id) => incoming.get(id) === 0).sort(compare);
-  const order = [];
-  const emitted = /* @__PURE__ */ new Set();
-  while (ready.length > 0) {
-    const id = ready.shift();
-    order.push(id);
-    emitted.add(id);
-    for (const child of outgoing.get(id)) {
-      const left = incoming.get(child) - 1;
-      incoming.set(child, left);
-      if (left === 0) insertSorted(ready, child, compare);
-    }
-  }
-  const remaining = base.map((node) => node.id).filter((id) => !emitted.has(id));
-  const remainingSet = new Set(remaining);
-  if (remaining.length > 0) {
-    remaining.sort(compare);
-    for (const id of remaining) order.push(id);
-  }
-  const position = new Map(order.map((id, index) => [id, index]));
-  const kept = [];
-  const broken = [];
-  for (const edge of edges) {
-    if (position.get(edge.from) < position.get(edge.to)) kept.push(edge);
-    else broken.push(edge);
-  }
-  const byPosition = (left, right) => position.get(left.from) - position.get(right.from) || position.get(left.to) - position.get(right.to) || compareIds(left.id, right.id);
-  kept.sort(byPosition);
-  broken.sort(byPosition);
-  const parentsOf = new Map(order.map((id) => [id, []]));
-  const childrenOf = new Map(order.map((id) => [id, []]));
-  for (const edge of kept) {
-    parentsOf.get(edge.to).push(edge.from);
-    childrenOf.get(edge.from).push(edge.to);
-  }
-  const depths = /* @__PURE__ */ new Map();
-  for (const id of order) {
-    let depth = 0;
-    for (const parent of parentsOf.get(id)) depth = Math.max(depth, (depths.get(parent) ?? 0) + 1);
-    depths.set(id, depth);
-  }
-  const nodes = order.map((id) => {
-    const node = baseById.get(id);
-    return {
-      ...node,
-      needs: cleanNeeds.get(id) ?? [],
-      missingNeeds: missingByNode.get(id) ?? [],
-      parents: parentsOf.get(id),
-      depth: depths.get(id) ?? 0,
-      cycle: remainingSet.has(id)
-    };
-  });
-  const roots = order.filter((id) => parentsOf.get(id).length === 0).sort(compare);
-  const rootIndex = new Map(roots.map((id, index) => [id, index]));
-  const rootOf = /* @__PURE__ */ new Map();
-  const rootsOf = /* @__PURE__ */ new Map();
-  for (const id of order) {
-    const parents = parentsOf.get(id);
-    if (parents.length === 0) {
-      rootsOf.set(id, /* @__PURE__ */ new Set([id]));
-      rootOf.set(id, id);
-      continue;
-    }
-    const reachable = /* @__PURE__ */ new Set();
-    for (const parent of parents) {
-      for (const rootId of rootsOf.get(parent) ?? []) reachable.add(rootId);
-    }
-    if (reachable.size === 0) {
-      reachable.add(id);
-      rootsOf.set(id, reachable);
-      rootOf.set(id, id);
-      continue;
-    }
-    let primary = null;
-    for (const rootId of reachable) {
-      if (primary === null || (rootIndex.get(rootId) ?? Number.MAX_SAFE_INTEGER) < (rootIndex.get(primary) ?? Number.MAX_SAFE_INTEGER)) {
-        primary = rootId;
-      }
-    }
-    rootsOf.set(id, reachable);
-    rootOf.set(id, primary ?? id);
-  }
-  const nodeById = new Map(nodes.map((node) => [node.id, node]));
-  const chains = roots.map((rootId) => {
-    const root = nodeById.get(rootId);
-    const items = nodes.filter((node) => node.id !== rootId && rootOf.get(node.id) === rootId);
-    return { rootId, root, items, descendants: items.length };
-  });
-  return {
-    nodes,
-    edges: kept,
-    roots,
-    rootOf,
-    chains,
-    childrenOf,
-    missingNeeds: [...missingAll].sort(compareIds),
-    hasCycle: remaining.length > 0 || broken.length > 0,
-    brokenEdges: broken
-  };
-}
-
 // src/client/board-tasks-app.js
 var import_react135 = require("react");
 init_i18n();
-var BOARD_TASKS_ROUTE = "api/rs-board.read";
-var BOARD_TASKS_LIMIT = 200;
-var BOARD_TASKS_MAX_PAGES = 10;
-var BOARD_TASKS_MAX_ROWS = 2e3;
 var BOARD_TASKS_POLL_MS = 5e3;
 var TASK_STATE_KEY = {
   ready: "Ready",
@@ -111469,44 +111860,9 @@ function formatWhen(ms) {
     }
   }
 }
-async function fetchBoardTasks(signal) {
-  if (typeof fetch !== "function") throw new Error("fetch is unavailable");
-  const rows2 = [];
-  const seen = /* @__PURE__ */ new Set();
-  let cursor = null;
-  for (let page = 0; page < BOARD_TASKS_MAX_PAGES; page += 1) {
-    const params = new URLSearchParams({ view: "tasks", state: "all", limit: String(BOARD_TASKS_LIMIT) });
-    if (cursor !== null) params.set("cursor", cursor);
-    const response = await fetch(`${BOARD_TASKS_ROUTE}?${params}`, {
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { accept: "application/json" },
-      signal
-    });
-    if (!response || response.ok !== true) throw new Error(`HTTP ${response?.status ?? 0}`);
-    let data;
-    try {
-      data = await response.json();
-    } catch {
-      throw new Error("Invalid JSON");
-    }
-    const tasks = Array.isArray(data?.tasks) ? data.tasks : [];
-    for (const row of tasks) {
-      const rawId = row?.message?.id;
-      if (rawId === null || rawId === void 0) continue;
-      const id = String(rawId);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      rows2.push(row);
-      if (rows2.length >= BOARD_TASKS_MAX_ROWS) break;
-    }
-    if (rows2.length >= BOARD_TASKS_MAX_ROWS) break;
-    const rawCursor = data?.cursor;
-    const next = rawCursor === null || rawCursor === void 0 || rawCursor === "" ? null : String(rawCursor);
-    if (tasks.length !== BOARD_TASKS_LIMIT || next === null || next === cursor) break;
-    cursor = next;
-  }
-  return rows2;
+async function fetchLinkedBoardTodos(signal) {
+  const result = await call("chat-map-board-todos", null, signal);
+  return normalizeLinkedTodos(Array.isArray(result?.todos) ? result.todos : []);
 }
 function replyLabelOf(node) {
   if (!(node.replies > 0)) return "";
@@ -111531,7 +111887,37 @@ function linkChip(id, keyPrefix, nodeById, onLocate) {
     }
   }, `#${id}`) : (0, import_react135.createElement)("span", { key: `${keyPrefix}:${id}`, className: "bt-tchain-missing" }, `#${id}`);
 }
-function TaskDetail({ node, nodeById, childIds, onLocate }) {
+function LinkedTodoRow({ item, busy, onToggle }) {
+  const markLabel = item.done ? t("Mark incomplete: {text}", { text: item.text }) : t("Mark complete: {text}", { text: item.text });
+  const tags = [];
+  if (item.scopeName !== "") tags.push((0, import_react135.createElement)("span", { key: "scope", className: "bt-cmap-tag" }, item.scopeName));
+  if (item.source === "room") tags.push((0, import_react135.createElement)("span", { key: "shared", className: "bt-cmap-tag bt-cmap-tag-merge" }, t("Shared")));
+  else if (item.source === "user") tags.push((0, import_react135.createElement)("span", { key: "manual", className: "bt-cmap-tag" }, t("Manual")));
+  return (0, import_react135.createElement)(
+    "label",
+    {
+      className: "bt-cmap-mini-todo bt-tchain-todo",
+      "data-checked": item.done || void 0
+    },
+    (0, import_react135.createElement)("input", {
+      type: "checkbox",
+      className: "bt-cmap-cb-in",
+      checked: item.done === true,
+      disabled: busy,
+      "aria-label": markLabel,
+      onChange: () => onToggle(item)
+    }),
+    (0, import_react135.createElement)("span", { className: "bt-cmap-cb", "aria-hidden": true }, item.done ? (0, import_react135.createElement)(CheckIcon) : null),
+    (0, import_react135.createElement)(
+      "span",
+      { className: "bt-tchain-todo-body" },
+      (0, import_react135.createElement)("span", { className: "bt-cmap-mini-todo-text" }, item.text),
+      tags.length > 0 ? (0, import_react135.createElement)("span", { className: "bt-tchain-todo-meta" }, tags) : null
+    )
+  );
+}
+function TaskDetail({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {
+} }) {
   const stateKey = stateKeyOf(node.state) || "unknown";
   const stateLabel = stateLabelOf(node.state);
   const fullText = node.text || node.title || `#${node.id}`;
@@ -111555,6 +111941,21 @@ function TaskDetail({ node, nodeById, childIds, onLocate }) {
       node.channel !== "" ? (0, import_react135.createElement)(Field3, { label: t("Channel"), value: node.channel }) : null,
       node.createdAt > 0 ? (0, import_react135.createElement)(Field3, { label: t("Created"), value: formatWhen(node.createdAt) }) : null,
       replyLabel !== "" ? (0, import_react135.createElement)(Field3, { label: t("Replies"), value: replyLabel }) : null
+    ) : null,
+    linkedTodos.length > 0 ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section bt-tchain-todos" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Linked to-dos")),
+      (0, import_react135.createElement)(
+        "div",
+        { className: "bt-cmap-detail-todos" },
+        linkedTodos.map((item) => (0, import_react135.createElement)(LinkedTodoRow, {
+          key: `${item.scopeId}:${item.id}`,
+          item,
+          busy: todoBusy,
+          onToggle: onToggleTodo
+        }))
+      )
     ) : null,
     node.needs.length > 0 ? (0, import_react135.createElement)(
       "div",
@@ -111648,8 +112049,11 @@ function TaskRow4({
   selected,
   nodeById,
   childIds,
+  linkedTodos = [],
+  todoBusy = false,
   onSelect,
   onLocate,
+  onToggleTodo,
   registerRow
 }) {
   const stateKey = stateKeyOf(node.state) || "unknown";
@@ -111659,6 +112063,7 @@ function TaskRow4({
   const replyLabel = replyLabelOf(node);
   const missingLabel = node.missingNeeds.length > 0 ? t("Missing: {ids}", { ids: node.missingNeeds.map((id) => `#${id}`).join(", ") }) : "";
   const needsSummary = needsSummaryOf(node, nodeById);
+  const todoLabel = linkedTodos.length === 1 ? t("1 to-do") : linkedTodos.length > 0 ? t("{count} to-dos", { count: linkedTodos.length }) : "";
   const judgment = judgmentOf(node, stateKey, root);
   const tone = stateKey === "completed" || stateKey === "claimed" ? "normal" : "muted";
   return (0, import_react135.createElement)(
@@ -111702,33 +112107,46 @@ function TaskRow4({
         replyLabel !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-replies" }, replyLabel) : null
       ),
       (0, import_react135.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title),
-      node.assignee !== "" || needsSummary !== null || missingLabel !== "" || node.cycle ? (0, import_react135.createElement)(
+      node.assignee !== "" || needsSummary !== null || missingLabel !== "" || node.cycle || todoLabel !== "" ? (0, import_react135.createElement)(
         "span",
         { className: "bt-tchain-meta" },
         node.assignee !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-assignee" }, `@${node.assignee}`) : null,
+        todoLabel !== "" ? (0, import_react135.createElement)("span", { className: "bt-cmap-tag bt-tchain-todo-flag" }, todoLabel) : null,
         needsSummary,
         missingLabel !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-flag", "data-kind": "missing" }, missingLabel) : null,
         node.cycle ? (0, import_react135.createElement)("span", { className: "bt-tchain-flag", "data-kind": "cycle" }, t("Cycle")) : null
       ) : null
     ),
     judgment,
-    selected ? (0, import_react135.createElement)(TaskDetail, { node, nodeById, childIds, onLocate }) : null
+    selected ? (0, import_react135.createElement)(TaskDetail, { node, nodeById, childIds, onLocate, linkedTodos, todoBusy, onToggleTodo }) : null
   );
 }
-function BoardTasksView({ visible }) {
+function BoardTasksView({ visible, actions }) {
   const [tasks, setTasks] = (0, import_react135.useState)([]);
+  const [linkedTodos, setLinkedTodos] = (0, import_react135.useState)([]);
   const [loading, setLoading] = (0, import_react135.useState)(false);
   const [error, setError] = (0, import_react135.useState)("");
+  const [todosError, setTodosError] = (0, import_react135.useState)("");
+  const [todoPending, setTodoPending] = (0, import_react135.useState)(0);
   const [selectedId, setSelectedId] = (0, import_react135.useState)(null);
   const [collapsedRoots, setCollapsedRoots] = (0, import_react135.useState)(() => /* @__PURE__ */ new Set());
   const loadRef = (0, import_react135.useRef)(null);
   const rowRefs = (0, import_react135.useRef)(/* @__PURE__ */ new Map());
   const pendingScrollRef = (0, import_react135.useRef)(null);
+  const aliveRef = (0, import_react135.useRef)(true);
+  const todoBusy = todoPending > 0;
   const chain = (0, import_react135.useMemo)(() => buildTaskChain(tasks), [tasks]);
   const nodeById = (0, import_react135.useMemo)(() => new Map(chain.nodes.map((node) => [node.id, node])), [chain]);
+  const todosByTaskId = (0, import_react135.useMemo)(() => groupTodosByTask(linkedTodos), [linkedTodos]);
   const registerRow = (0, import_react135.useCallback)((id, el) => {
     if (el) rowRefs.current.set(id, el);
     else rowRefs.current.delete(id);
+  }, []);
+  (0, import_react135.useEffect)(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+    };
   }, []);
   (0, import_react135.useEffect)(() => {
     if (!visible) return void 0;
@@ -111744,23 +112162,35 @@ function BoardTasksView({ visible }) {
       const signal = controller?.signal;
       setLoading(true);
       setError("");
-      fetchBoardTasks(signal).then(
+      setTodosError("");
+      const stale = () => disposed || own !== generation || signal?.aborted === true;
+      const tasksDone = fetchBoardTasks(signal).then(
         (rows2) => {
-          if (disposed || own !== generation) return;
-          running = false;
-          controller = null;
+          if (stale()) return;
           setTasks(normalizeBoardTasks(rows2));
           setLoading(false);
         },
         (failure) => {
-          if (disposed || own !== generation) return;
-          running = false;
-          controller = null;
-          if (failure?.name === "AbortError" || signal?.aborted) return;
+          if (stale() || failure?.name === "AbortError") return;
           setError(errorMessageOf(failure));
           setLoading(false);
         }
       );
+      const todosDone = fetchLinkedBoardTodos(signal).then(
+        (rows2) => {
+          if (stale()) return;
+          setLinkedTodos(rows2);
+        },
+        (failure) => {
+          if (stale() || failure?.name === "AbortError") return;
+          setTodosError(errorMessageOf(failure));
+        }
+      );
+      Promise.all([tasksDone, todosDone]).then(() => {
+        if (stale()) return;
+        running = false;
+        controller = null;
+      });
     };
     loadRef.current = load;
     const abortCurrent = () => {
@@ -111823,6 +112253,37 @@ function BoardTasksView({ visible }) {
     }
     setSelectedId(id);
   };
+  const toggleLinkedTodo = async (todo) => {
+    if (todoBusy) return;
+    setTodoPending((count) => count + 1);
+    try {
+      const req = {
+        sessionId: todo.scopeId,
+        action: "toggle",
+        id: todo.id,
+        text: todo.text,
+        source: todo.source,
+        nodeId: todo.nodeId,
+        turn: todo.turn,
+        anchorSessionId: todo.anchorSessionId,
+        messageId: todo.messageId,
+        snippet: todo.snippet,
+        syncedRoomTodoId: todo.syncedRoomTodoId,
+        done: !todo.done
+      };
+      const result = typeof actions?.chatMapTodo === "function" ? await actions.chatMapTodo(req) : await call("chat-map-todo", req);
+      if (!aliveRef.current) return;
+      const updated = Array.isArray(result?.todos) ? result.todos.find((item) => item.id === todo.id && item.dismissed !== true) : null;
+      const nextDone = typeof updated?.done === "boolean" ? updated.done : !todo.done;
+      setLinkedTodos((previous) => previous.map((item) => item.scopeId === todo.scopeId && item.id === todo.id ? { ...item, done: nextDone } : item));
+      setTodosError("");
+    } catch (failure) {
+      if (aliveRef.current) setTodosError(errorMessageOf(failure));
+    } finally {
+      if (aliveRef.current) setTodoPending((count) => Math.max(0, count - 1));
+    }
+  };
+  const todosFor = (id) => todosByTaskId.get(id) ?? [];
   const countLabel = tasks.length === 1 ? t("1 task") : t("{count} tasks", { count: tasks.length });
   const showFlow = tasks.length > 0;
   const showSkeleton = loading && tasks.length === 0;
@@ -111864,8 +112325,11 @@ function BoardTasksView({ visible }) {
           selected: selectedId === rootId,
           nodeById,
           childIds: chain.childrenOf.get(rootId) ?? [],
+          linkedTodos: todosFor(rootId),
+          todoBusy,
           onSelect: selectTask,
           onLocate: locateTask,
+          onToggleTodo: toggleLinkedTodo,
           registerRow
         })
       ),
@@ -111880,8 +112344,11 @@ function BoardTasksView({ visible }) {
         selected: selectedId === node.id,
         nodeById,
         childIds: chain.childrenOf.get(node.id) ?? [],
+        linkedTodos: todosFor(node.id),
+        todoBusy,
         onSelect: selectTask,
         onLocate: locateTask,
+        onToggleTodo: toggleLinkedTodo,
         registerRow
       }))) : null
     );
@@ -111911,6 +112378,12 @@ function BoardTasksView({ visible }) {
       "div",
       { className: "bt-sapp-status bt-cmap-status", "data-status": "error", role: "alert" },
       (0, import_react135.createElement)("span", { className: "bt-cmap-status-msg" }, `${t("Could not load Board tasks")}: ${error}`),
+      (0, import_react135.createElement)("button", { type: "button", className: "bt-sapp-retry", onClick: () => loadRef.current?.() }, t("Retry"))
+    ) : null,
+    todosError !== "" && tasks.length > 0 ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-sapp-status bt-cmap-status", "data-status": "error", role: "status" },
+      (0, import_react135.createElement)("span", { className: "bt-cmap-status-msg" }, `${t("Could not load linked to-dos")}: ${todosError}`),
       (0, import_react135.createElement)("button", { type: "button", className: "bt-sapp-retry", onClick: () => loadRef.current?.() }, t("Retry"))
     ) : null,
     showSkeleton ? (0, import_react135.createElement)(
@@ -111965,7 +112438,7 @@ registerSideApp({
   width: { min: 360, initial: 460, max: 720 },
   icon: TaskChainIcon,
   label: () => t("Task chain"),
-  render: ({ visible }) => (0, import_react136.createElement)(BoardTasksView, { key: "task-chain", visible })
+  render: ({ visible, actions }) => (0, import_react136.createElement)(BoardTasksView, { key: "task-chain", visible, actions })
 });
 attachSideAppView("canvas", {
   icon: CanvasIcon,

@@ -4718,3 +4718,18 @@ Object.assign(JA, {
   'Needs your decision': '判断が必要です',
   'Needs your decision: {reason}': '判断が必要です：{reason}',
 })
+
+// Task chain linked to-dos and Thread map task links
+Object.assign(JA, {
+  'Link Board task': 'Board タスクに関連付け',
+  'Change Board task': 'Board タスクを変更',
+  'Link to Board task': 'Board タスクに関連付け',
+  'Unlink from Board task': 'Board タスクとの関連付けを解除',
+  'Search Board tasks…': 'Board タスクを検索…',
+  'Search Board tasks': 'Board タスクを検索',
+  'Loading Board tasks…': 'Board タスクを読み込み中…',
+  'No matching Board tasks': '一致する Board タスクはありません',
+  'Showing {shown} of {count} tasks': '{count} 件中 {shown} 件のタスクを表示',
+  'Linked to-dos': '関連する ToDo',
+  'Could not load linked to-dos': '関連する ToDo を読み込めませんでした',
+})

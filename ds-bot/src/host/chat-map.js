@@ -3,7 +3,7 @@
 // for Bot private chats and group chats.
 // Stored one JSON file per scope under `<home>/chat-map/<scopeId>.json`, never in state.json.
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, rm, unlink } from 'node:fs/promises'
+import { mkdir, readFile, readdir, rm, unlink } from 'node:fs/promises'
 import { join } from 'node:path'
 import { HISTORY_TIMEOUT_MS } from './constants.js'
 import { replaceFile, writeFileFlushed } from './files.js'
@@ -21,6 +21,7 @@ import {
   fingerprintHash,
   fingerprintTurns,
   mergeTodos,
+  normalizeBoardTaskId,
   normalizeFingerprint,
   parseAiChatMap,
   visibleTodosOf,
@@ -28,6 +29,7 @@ import {
 
 const ENDPOINTS = [
   ['chat-map-read', true],
+  ['chat-map-board-todos', true],
   ['chat-map-analyze', false],
   ['chat-map-cancel', false],
   ['chat-map-todo', false],
@@ -1174,6 +1176,7 @@ export function install(rt) {
           messageId: typeof body.messageId === 'string' && body.messageId ? body.messageId.slice(0, 128) : null,
           snippet: clipText(redactText(scope.sessionId, String(body.snippet ?? '')), 120),
           syncedRoomTodoId: null,
+          boardTaskId: null,
           createdAt: now,
           updatedAt: now,
         }
@@ -1198,6 +1201,7 @@ export function install(rt) {
               messageId: typeof body.messageId === 'string' && body.messageId ? body.messageId.slice(0, 128) : null,
               snippet: clipText(redactText(scope.sessionId, String(body.snippet ?? '')), 120),
               syncedRoomTodoId: matchedRoomId,
+              boardTaskId: null,
               createdAt: now,
               updatedAt: now,
             })
@@ -1312,6 +1316,7 @@ export function install(rt) {
               messageId: typeof body.messageId === 'string' && body.messageId ? body.messageId.slice(0, 128) : null,
               snippet: clipText(redactText(scope.sessionId, String(body.snippet ?? '')), 120),
               syncedRoomTodoId: null,
+              boardTaskId: null,
               createdAt: now,
               updatedAt: now,
             })
@@ -1337,6 +1342,38 @@ export function install(rt) {
             }
           }
         }
+      } else if (action === 'set-board-task') {
+        const rawTaskId = body.boardTaskId
+        const hasTask = rawTaskId !== null && rawTaskId !== undefined && String(rawTaskId).trim() !== ''
+        const boardTaskId = hasTask ? normalizeBoardTaskId(String(rawTaskId)) : null
+        if (hasTask && boardTaskId === null) throw invalid('Invalid Board task id.')
+        let idx = list.findIndex(item => item?.id === safeId && item.dismissed !== true)
+        if (idx < 0 && typeof body.text === 'string' && body.text.trim()) {
+          const text = clipText(redactText(scope.sessionId, body.text), 180)
+          if (text) {
+            assertCapacity()
+            const matchedRoomId = validRoomTodoId(currentRoom, body.syncedRoomTodoId)
+              ?? (body.source === 'room' ? (findRoomTodoByText(currentRoom, scope.sessionId, text)?.id ?? null) : null)
+            list.push({
+              id: safeId || `td_${randomUUID().slice(0, 8)}`,
+              text,
+              done: body.done === true,
+              source: body.source === 'room' && matchedRoomId ? 'room' : 'heuristic',
+              nodeId: typeof body.nodeId === 'string' && body.nodeId ? body.nodeId.slice(0, MAX_TODO_ID_LEN) : null,
+              turn: Number.isInteger(body.turn) ? body.turn : null,
+              sessionId: typeof body.anchorSessionId === 'string' && body.anchorSessionId ? body.anchorSessionId.slice(0, 128) : scope.sessionId,
+              messageId: typeof body.messageId === 'string' && body.messageId ? body.messageId.slice(0, 128) : null,
+              snippet: clipText(redactText(scope.sessionId, String(body.snippet ?? '')), 120),
+              syncedRoomTodoId: matchedRoomId,
+              boardTaskId: null,
+              createdAt: now,
+              updatedAt: now,
+            })
+            idx = list.length - 1
+          }
+        }
+        if (idx < 0) throw notFound('To-do item not found.')
+        list[idx] = { ...list[idx], boardTaskId, updatedAt: now }
       } else {
         throw invalid(`Unknown chat-map-todo action: ${action}`)
       }
@@ -1359,6 +1396,136 @@ export function install(rt) {
       await writeStore(scope.scopeId, { version: CHAT_MAP_VERSION, maps: nextMaps, todos: list })
       return { todos: visible }
     })
+  }
+
+  function scopeMetaOf(scopeId) {
+    const bot = rt.botOf?.(scopeId)
+    if (bot?.id === scopeId) {
+      return {
+        scopeKind: 'bot',
+        scopeName: typeof bot.name === 'string' ? bot.name : '',
+        sessionId: rt.chatOf?.(bot.id) ?? bot.sessionId ?? bot.id,
+      }
+    }
+    const room = rt.roomOf?.(scopeId)
+    if (room?.id === scopeId) {
+      return {
+        scopeKind: 'room',
+        scopeName: typeof room.name === 'string' ? room.name : '',
+        sessionId: rt.sessionOfRoom?.(room) ?? room.sessionId ?? room.id,
+        room,
+      }
+    }
+    return null
+  }
+
+  // Read every Thread Map to-do attached to a Board task across Bots and groups.
+  async function boardTodos(body = {}) {
+    await rt.loadSecrets?.()
+    const filterTasks = Array.isArray(body.boardTaskIds)
+    const wanted = new Set()
+    if (filterTasks) {
+      for (const raw of body.boardTaskIds) {
+        const id = normalizeBoardTaskId(String(raw ?? ''))
+        if (id) wanted.add(id)
+      }
+    }
+    const found = []
+    const visited = new Set()
+    const readScope = async (scopeId, fallbackMeta = null) => {
+      if (typeof scopeId !== 'string' || scopeId === '' || visited.has(scopeId) || dropped.has(scopeId)) return
+      visited.add(scopeId)
+      const meta = fallbackMeta ?? scopeMetaOf(scopeId)
+      if (!meta) return
+      if (meta.scopeKind === 'room' && rt.groupVaultUnavailable?.()) return
+      const store = await readStore(scopeId)
+      if (!store) return
+      const roomTodos = meta.scopeKind === 'room' && Array.isArray(meta.room?.todos) ? meta.room.todos : []
+      const roomTodoById = new Map()
+      const roomTodoByFp = new Map()
+      for (const entry of roomTodos) {
+        if (!entry || typeof entry.id !== 'string' || entry.id === '') continue
+        roomTodoById.set(entry.id, entry)
+        if (typeof entry.text === 'string') {
+          const fp = normalizeFingerprint(redactText(meta.sessionId, entry.text))
+          if (fp) roomTodoByFp.set(fp, entry)
+        }
+      }
+      for (const rawItem of visibleTodosOf(store.todos)) {
+        const boardTaskId = normalizeBoardTaskId(rawItem.boardTaskId)
+        if (!boardTaskId) continue
+        if (filterTasks && !wanted.has(boardTaskId)) continue
+        let item = sanitizeTodo(meta.sessionId, rawItem)
+        if (meta.scopeKind === 'room') {
+          const synced = item.syncedRoomTodoId ? roomTodoById.get(item.syncedRoomTodoId) : null
+          const fp = normalizeFingerprint(item.text ?? '')
+          const live = synced ?? (item.source === 'room' && fp ? roomTodoByFp.get(fp) : null)
+          if (live) {
+            item = {
+              ...item,
+              done: live.done === true,
+              ...(item.source === 'room' && typeof live.text === 'string'
+                ? { text: redactText(meta.sessionId, live.text) }
+                : {}),
+            }
+          } else if (item.source === 'room') {
+            continue
+          }
+        }
+        if (typeof item.id !== 'string' || item.id === '' || typeof item.text !== 'string' || item.text.trim() === '') continue
+        found.push({
+          id: item.id,
+          text: item.text,
+          done: item.done === true,
+          source: item.source,
+          boardTaskId,
+          scopeId,
+          scopeKind: meta.scopeKind,
+          scopeName: meta.scopeName,
+          syncedRoomTodoId: item.syncedRoomTodoId ?? null,
+          nodeId: item.nodeId ?? null,
+          turn: Number.isInteger(item.turn) ? item.turn : null,
+          anchorSessionId: item.sessionId ?? null,
+          messageId: item.messageId ?? null,
+          snippet: item.snippet ?? '',
+          createdAt: Number.isFinite(item.createdAt) ? item.createdAt : 0,
+          updatedAt: Number.isFinite(item.updatedAt) ? item.updatedAt : 0,
+        })
+      }
+    }
+    const state = rt.state ?? {}
+    for (const bot of Object.values(state.bots ?? {})) {
+      if (!bot || typeof bot.id !== 'string') continue
+      await readScope(bot.id, {
+        scopeKind: 'bot',
+        scopeName: typeof bot.name === 'string' ? bot.name : '',
+        sessionId: rt.chatOf?.(bot.id) ?? bot.sessionId ?? bot.id,
+      })
+    }
+    for (const room of Object.values(state.rooms ?? {})) {
+      if (!room || typeof room.id !== 'string') continue
+      await readScope(room.id, {
+        scopeKind: 'room',
+        scopeName: typeof room.name === 'string' ? room.name : '',
+        sessionId: rt.sessionOfRoom?.(room) ?? room.sessionId ?? room.id,
+        room,
+      })
+    }
+    if (mapDir !== undefined) {
+      let entries = []
+      try {
+        entries = await readdir(mapDir)
+      } catch (error) {
+        if (error?.code !== 'ENOENT') rt.warn?.('ds-bot: chat-map list failed: %s', error)
+      }
+      for (const name of entries) {
+        if (typeof name !== 'string' || !name.endsWith('.json')) continue
+        const base = name.slice(0, -5)
+        if (!SAFE_SCOPE_ID.test(base) || WIN_RESERVED.test(base)) continue
+        await readScope(base)
+      }
+    }
+    return { todos: found }
   }
 
   async function resetMap(body, signal) {
@@ -1387,6 +1554,7 @@ export function install(rt) {
   async function chatMapEndpoint(endpoint, body = {}, signal) {
     switch (endpoint) {
       case 'chat-map-read': return readMap(body, signal)
+      case 'chat-map-board-todos': return boardTodos(body)
       case 'chat-map-analyze': return analyzeMap(body)
       case 'chat-map-cancel': return cancelAnalyze(body)
       case 'chat-map-todo': return mutateTodo(body, signal)

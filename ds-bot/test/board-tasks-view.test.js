@@ -160,7 +160,29 @@ const byClass = (tree, className) => nodes(tree, node => hasClass(node, classNam
 const textOf = tree => flatten(tree).join('')
 const buttonByText = (tree, text) => nodes(tree, node => node.type === 'button' && textOf(node) === text)[0]
 const settle = () => new Promise(done => setTimeout(done, 10))
-const jsonResponse = (data) => ({ ok: true, status: 200, json: async () => data })
+const jsonResponse = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data })
+const apiBody = (init) => {
+  try { return JSON.parse(init?.body ?? 'null') } catch { return null }
+}
+const isBoardCall = url => String(url).startsWith('api/rs-board.read')
+const routeFetch = ({ board = { tasks: [], cursor: null }, linked = [], boardError = null, linkedError = null, onTodo = null } = {}) => async (url, init) => {
+  if (isBoardCall(url, init)) {
+    if (boardError) throw boardError
+    return jsonResponse(typeof board === 'function' ? board(url, init) : board)
+  }
+  const body = apiBody(init) ?? {}
+  if (body.endpoint === 'chat-map-board-todos') {
+    if (linkedError) throw linkedError
+    return jsonResponse({ ok: true, value: { todos: typeof linked === 'function' ? linked() : linked } })
+  }
+  if (body.endpoint === 'chat-map-todo') {
+    const value = onTodo ? onTodo(body.payload) : { todos: [] }
+    if (value instanceof Error) throw value
+    if (value && value.httpError) return jsonResponse({}, value.httpError)
+    return jsonResponse({ ok: true, value: value ?? { todos: [] } })
+  }
+  throw new Error(`unexpected fetch: ${String(url)}`)
+}
 
 const boardRow = (id, task, extra = {}, message = {}) => ({
   message: {
@@ -242,14 +264,17 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
     ],
     cursor: null,
   }
-  const pending = Promise.withResolvers()
-  fetchImpl = () => pending.promise
+  const boardPending = Promise.withResolvers()
+  const linkedPending = Promise.withResolvers()
+  fetchImpl = (url, init) => (isBoardCall(url, init) ? boardPending.promise : linkedPending.promise)
   const view = mount(BoardTasksView, { visible: true })
-  assert.equal(fetchCalls.length, 1)
+  assert.equal(fetchCalls.length, 2)
   assert.equal(String(fetchCalls[0][0]), 'api/rs-board.read?view=tasks&state=all&limit=200')
+  assert.equal(apiBody(fetchCalls[1][1])?.endpoint, 'chat-map-board-todos')
   assert.equal(byClass(view.tree, 'bt-cmap-skel').length, 1, 'loading skeleton before the response')
 
-  pending.resolve(jsonResponse(payload))
+  linkedPending.resolve(jsonResponse({ ok: true, value: { todos: [] } }))
+  boardPending.resolve(jsonResponse(payload))
   await settle()
   assert.equal(byClass(view.tree, 'bt-cmap-skel').length, 0)
   assert.equal(textOf(byClass(view.tree, 'bt-tchain-heading')[0]), 'Task chain')
@@ -370,7 +395,7 @@ test('root toggles fold and unfold the whole list, keep selection, and survive p
     ],
     cursor: null,
   }
-  fetchImpl = async () => jsonResponse(payload)
+  fetchImpl = routeFetch({ board: payload })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
   const section157 = () => byClass(view.tree, 'bt-tchain-chain').find(section => section.props['data-root-id'] === '157')
@@ -427,7 +452,7 @@ test('locating a task in a folded list expands its chain, selects it, and scroll
     ],
     cursor: null,
   }
-  fetchImpl = async () => jsonResponse(payload)
+  fetchImpl = routeFetch({ board: payload })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
   const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
@@ -474,7 +499,7 @@ test('locating a task in a folded list expands its chain, selects it, and scroll
 
 test('BoardTasksView shows the empty state and recovers from errors with Retry', async () => {
   resetHarness()
-  fetchImpl = async () => jsonResponse({ tasks: [], cursor: null })
+  fetchImpl = routeFetch({ board: { tasks: [], cursor: null } })
   const empty = mount(BoardTasksView, { visible: true })
   await settle()
   assert.equal(byClass(empty.tree, 'bt-tchain-empty').length, 1)
@@ -499,10 +524,13 @@ test('BoardTasksView shows the empty state and recovers from errors with Retry',
 
   resetHarness()
   let attempt = 0
-  fetchImpl = async () => {
-    attempt += 1
-    if (attempt === 1) throw new Error('temporary failure')
-    return jsonResponse({ tasks: [boardRow('157', { state: 'ready' })], cursor: null })
+  fetchImpl = (url, init) => {
+    if (isBoardCall(url, init)) {
+      attempt += 1
+      if (attempt === 1) return Promise.reject(new Error('temporary failure'))
+      return Promise.resolve(jsonResponse({ tasks: [boardRow('157', { state: 'ready' })], cursor: null }))
+    }
+    return Promise.resolve(jsonResponse({ ok: true, value: { todos: [] } }))
   }
   const view = mount(BoardTasksView, { visible: true })
   await settle()
@@ -516,40 +544,53 @@ test('BoardTasksView shows the empty state and recovers from errors with Retry',
 
 test('BoardTasksView polls every 5 seconds only while visible and not hidden, aborts on hide/unmount, and ignores stale answers', async () => {
   resetHarness()
-  const pending = []
-  fetchImpl = () => new Promise((resolve, reject) => {
-    pending.push({ resolve, reject })
+  const calls = []
+  fetchImpl = (url, init) => new Promise((resolve, reject) => {
+    const board = isBoardCall(url, init)
+    calls.push({
+      board,
+      resolve: (payload) => resolve(board ? jsonResponse(payload) : jsonResponse({ ok: true, value: { todos: payload } })),
+      reject,
+    })
   })
+  const boardCalls = () => calls.filter(call => call.board)
+  const linkedCalls = () => calls.filter(call => !call.board)
   const view = mount(BoardTasksView, { visible: false })
-  assert.equal(fetchCalls.length, 0, 'hidden tab does not fetch')
+  assert.equal(calls.length, 0, 'hidden tab does not fetch')
   assert.equal(intervals.length, 0)
   view.rerender({ visible: true })
-  assert.equal(fetchCalls.length, 1)
+  assert.equal(calls.length, 2)
+  assert.equal(boardCalls().length, 1)
+  assert.equal(linkedCalls().length, 1)
   assert.equal(intervals.length, 1)
   assert.equal(intervals[0].ms, BOARD_TASKS_POLL_MS)
   assert.equal(BOARD_TASKS_POLL_MS, 5000)
 
-  // Stale response after hide/show: the first request resolves late and must not win.
+  // Stale response after hide/show: the first request pair resolves late and must not win.
   documentStub.hidden = true
   dispatchVisibility()
   assert.equal(fetchCalls[0][1].signal.aborted, true)
+  assert.equal(fetchCalls[1][1].signal.aborted, true)
   documentStub.hidden = false
   dispatchVisibility()
-  assert.equal(fetchCalls.length, 2)
-  pending[1].resolve(jsonResponse({ tasks: [boardRow('159', { state: 'completed' })], cursor: null }))
+  assert.equal(calls.length, 4)
+  boardCalls()[1].resolve({ tasks: [boardRow('159', { state: 'completed' })], cursor: null })
+  linkedCalls()[1].resolve([])
   await settle()
-  pending[0].resolve(jsonResponse({ tasks: [boardRow('157', { state: 'ready' })], cursor: null }))
+  boardCalls()[0].resolve({ tasks: [boardRow('157', { state: 'ready' })], cursor: null })
+  linkedCalls()[0].resolve([])
   await settle()
   assert.deepEqual(byClass(view.tree, 'bt-tchain-row').map(row => row.props['data-task-id']), ['159'])
 
   // A tick while visible refreshes; overlapping ticks are ignored.
   intervals[0].fn()
   await settle()
-  assert.equal(fetchCalls.length, 3)
+  assert.equal(calls.length, 6)
   intervals[0].fn()
   await settle()
-  assert.equal(fetchCalls.length, 3, 'an in-flight refresh blocks re-entry')
-  pending[2].resolve(jsonResponse({ tasks: [boardRow('160', { state: 'waiting' })], cursor: null }))
+  assert.equal(calls.length, 6, 'an in-flight refresh blocks re-entry')
+  boardCalls()[2].resolve({ tasks: [boardRow('160', { state: 'waiting' })], cursor: null })
+  linkedCalls()[2].resolve([])
   await settle()
   assert.deepEqual(byClass(view.tree, 'bt-tchain-row').map(row => row.props['data-task-id']), ['160'])
 
@@ -563,11 +604,12 @@ test('BoardTasksView polls every 5 seconds only while visible and not hidden, ab
   intervals[0].fn()
   intervals[0].fn()
   await settle()
-  assert.equal(fetchCalls.length, pendingCount + 1, 'overlapping refresh is ignored')
+  assert.equal(fetchCalls.length, pendingCount + 2, 'overlapping refresh is ignored')
   view.unmount()
   assert.equal(intervals[0].cleared, true)
   assert.equal(documentListeners.get('visibilitychange')?.size ?? 0, 0)
   assert.equal(fetchCalls.at(-1)[1].signal.aborted, true)
+  assert.equal(fetchCalls.at(-2)[1].signal.aborted, true)
 })
 
 test('task rows mark ready, waiting, blocked, failed, canceled, and unknown as muted tones', async () => {
@@ -582,9 +624,11 @@ test('task rows mark ready, waiting, blocked, failed, canceled, and unknown as m
     ['canceled', '163'],
     ['weird', '164'],
   ]
-  fetchImpl = async () => jsonResponse({
-    tasks: states.map(([state, id]) => boardRow(id, { state })),
-    cursor: null,
+  fetchImpl = routeFetch({
+    board: {
+      tasks: states.map(([state, id]) => boardRow(id, { state })),
+      cursor: null,
+    },
   })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
@@ -617,7 +661,7 @@ test('blocked or reasoned root tasks show a decision note outside the row button
     ],
     cursor: null,
   }
-  fetchImpl = async () => jsonResponse(payload)
+  fetchImpl = routeFetch({ board: payload })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
   const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
@@ -674,6 +718,172 @@ test('blocked or reasoned root tasks show a decision note outside the row button
   const statusOrder = nodes(expandedRow, node => hasClass(node, 'bt-tchain-judgment') || hasClass(node, 'bt-tchain-detail'))
     .map(node => (hasClass(node, 'bt-tchain-judgment') ? 'note' : 'detail'))
   assert.deepEqual(statusOrder, ['note', 'detail'])
+  view.unmount()
+})
+
+test('linked Thread Map to-dos appear on task rows and toggle from the task detail', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('157', { state: 'ready' }),
+      boardRow('159', { state: 'completed', needs: ['157'] }),
+      boardRow('170', { state: 'waiting' }),
+    ],
+    cursor: null,
+  }
+  const linked = [
+    { id: 'td1', boardTaskId: '157', scopeId: 'b1', scopeKind: 'bot', scopeName: 'Chief', text: 'Trim cold CSS', done: false, source: 'heuristic', nodeId: 'n1', turn: 2, anchorSessionId: 's1', messageId: 'm1', snippet: 'trim', createdAt: 10 },
+    { id: 'rt1', boardTaskId: '157', scopeId: 'r1', scopeKind: 'room', scopeName: 'Design', text: 'Shared launch checklist', done: true, source: 'room', syncedRoomTodoId: 'room-1', createdAt: 20 },
+    { id: 'u1', boardTaskId: '159', scopeId: 'b1', scopeKind: 'bot', scopeName: 'Chief', text: 'Measure M4 cold boot', done: false, source: 'user', createdAt: 30 },
+    { id: 'orphan', boardTaskId: '999', scopeId: 'b1', scopeKind: 'bot', scopeName: 'Chief', text: 'Deleted task todo', done: false, source: 'heuristic', createdAt: 40 },
+  ]
+  const todoCalls = []
+  fetchImpl = routeFetch({
+    board: payload,
+    linked,
+    onTodo: (body) => {
+      todoCalls.push(body)
+      return {
+        todos: linked
+          .filter(item => item.scopeId === body.sessionId)
+          .map(item => (item.id === body.id ? { ...item, done: body.done === true } : item)),
+      }
+    },
+  })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  assert.equal(textOf(byClass(row('157'), 'bt-tchain-todo-flag')[0]), '2 to-dos')
+  assert.equal(textOf(byClass(row('159'), 'bt-tchain-todo-flag')[0]), '1 to-do')
+  assert.equal(byClass(row('170'), 'bt-tchain-todo-flag').length, 0)
+  assert.equal(textOf(view.tree).includes('Deleted task todo'), false, 'links to missing tasks are not shown')
+
+  byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  const detail = byClass(view.tree, 'bt-tchain-detail')[0]
+  assert.ok(detail)
+  assert.match(textOf(detail), /Linked to-dos/)
+  const todoRows = byClass(detail, 'bt-tchain-todo')
+  assert.equal(todoRows.length, 2)
+  assert.match(textOf(todoRows[0]), /Trim cold CSS/)
+  assert.match(textOf(todoRows[0]), /Chief/)
+  assert.match(textOf(todoRows[1]), /Shared launch checklist/)
+  assert.match(textOf(todoRows[1]), /Design/)
+  assert.match(textOf(todoRows[1]), /Shared/)
+  assert.equal(byClass(todoRows[0], 'bt-cmap-cb-in')[0].props.checked, false)
+  assert.equal(byClass(todoRows[1], 'bt-cmap-cb-in')[0].props.checked, true)
+  assert.equal(byClass(todoRows[0], 'bt-cmap-cb-in')[0].props.disabled, false)
+
+  byClass(todoRows[0], 'bt-cmap-cb-in')[0].props.onChange()
+  await settle()
+  assert.equal(todoCalls.length, 1)
+  assert.equal(todoCalls[0].sessionId, 'b1')
+  assert.equal(todoCalls[0].action, 'toggle')
+  assert.equal(todoCalls[0].id, 'td1')
+  assert.equal(todoCalls[0].text, 'Trim cold CSS')
+  assert.equal(todoCalls[0].source, 'heuristic')
+  assert.equal(todoCalls[0].nodeId, 'n1')
+  assert.equal(todoCalls[0].turn, 2)
+  assert.equal(todoCalls[0].anchorSessionId, 's1')
+  assert.equal(todoCalls[0].messageId, 'm1')
+  assert.equal(todoCalls[0].snippet, 'trim')
+  assert.equal(todoCalls[0].done, true)
+  const afterToggle = byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-tchain-todo')
+  assert.equal(byClass(afterToggle[0], 'bt-cmap-cb-in')[0].props.checked, true)
+
+  byClass(afterToggle[1], 'bt-cmap-cb-in')[0].props.onChange()
+  await settle()
+  assert.equal(todoCalls.length, 2)
+  assert.equal(todoCalls[1].sessionId, 'r1')
+  assert.equal(todoCalls[1].action, 'toggle')
+  assert.equal(todoCalls[1].id, 'rt1')
+  assert.equal(todoCalls[1].source, 'room')
+  assert.equal(todoCalls[1].syncedRoomTodoId, 'room-1')
+  assert.equal(todoCalls[1].done, false)
+  view.unmount()
+})
+
+test('task detail to-dos prefer the shared chatMapTodo action when provided', async () => {
+  resetHarness()
+  fetchImpl = routeFetch({
+    board: { tasks: [boardRow('157', { state: 'ready' })], cursor: null },
+    linked: [{
+      id: 'u1',
+      boardTaskId: '157',
+      scopeId: 'b1',
+      scopeKind: 'bot',
+      scopeName: 'Chief',
+      text: 'Measure M4 cold boot',
+      done: false,
+      source: 'user',
+    }],
+  })
+  const actionCalls = []
+  const view = mount(BoardTasksView, {
+    visible: true,
+    actions: {
+      chatMapTodo: async (req) => {
+        actionCalls.push(req)
+        return { todos: [{ id: req.id, done: req.done }] }
+      },
+    },
+  })
+  await settle()
+  byClass(byClass(view.tree, 'bt-tchain-row')[0], 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-cmap-cb-in')[0].props.onChange()
+  await settle()
+  assert.equal(actionCalls.length, 1)
+  assert.equal(actionCalls[0].action, 'toggle')
+  assert.equal(actionCalls[0].sessionId, 'b1')
+  assert.equal(actionCalls[0].id, 'u1')
+  assert.equal(actionCalls[0].done, true)
+  assert.equal(byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-cmap-cb-in')[0].props.checked, true)
+  view.unmount()
+})
+
+test('a linked to-do read failure keeps Board tasks visible and Retry reloads them', async () => {
+  resetHarness()
+  let linkedAttempts = 0
+  fetchImpl = (url, init) => {
+    if (isBoardCall(url, init)) {
+      return Promise.resolve(jsonResponse({ tasks: [boardRow('157', { state: 'ready' })], cursor: null }))
+    }
+    const body = apiBody(init) ?? {}
+    if (body.endpoint === 'chat-map-board-todos') {
+      linkedAttempts += 1
+      if (linkedAttempts === 1) return Promise.resolve({ ok: false, status: 500, json: async () => ({}) })
+      return Promise.resolve(jsonResponse({
+        ok: true,
+        value: {
+          todos: [{
+            id: 'td1',
+            boardTaskId: '157',
+            scopeId: 'b1',
+            scopeKind: 'bot',
+            scopeName: 'Chief',
+            text: 'Trim cold CSS',
+            done: false,
+            source: 'heuristic',
+          }],
+        },
+      }))
+    }
+    throw new Error(`unexpected fetch: ${String(url)}`)
+  }
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-row').map(row => row.props['data-task-id']), ['157'])
+  const status = nodes(view.tree, node => node.props?.role === 'status')[0]
+  assert.ok(status)
+  assert.match(textOf(status), /Could not load linked to-dos: HTTP 500/)
+  assert.equal(byClass(view.tree, 'bt-tchain-todo-flag').length, 0)
+  buttonByText(status, 'Retry').props.onClick()
+  await settle()
+  assert.equal(nodes(view.tree, node => node.props?.role === 'status').length, 0)
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-row').map(row => row.props['data-task-id']), ['157'])
+  assert.equal(textOf(byClass(view.tree, 'bt-tchain-todo-flag')[0]), '1 to-do')
+  assert.equal(linkedAttempts, 2)
   view.unmount()
 })
 

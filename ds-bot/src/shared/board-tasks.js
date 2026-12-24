@@ -111,6 +111,71 @@ export function normalizeBoardTasks(rows) {
   return out
 }
 
+const LINKED_TODO_TASK_ID_RE = /^[A-Za-z0-9._:-]{1,80}$/
+
+function linkedTaskIdOf(value) {
+  const id = textOf(value).trim()
+  return LINKED_TODO_TASK_ID_RE.test(id) ? id : ''
+}
+
+/** Normalize the read rows of Thread Map to-dos linked to Board tasks; invalid or duplicate rows are skipped. */
+export function normalizeLinkedTodos(rows) {
+  const list = Array.isArray(rows) ? rows : []
+  const seen = new Set()
+  const out = []
+  for (const row of list) {
+    if (row === null || typeof row !== 'object' || Array.isArray(row)) continue
+    const id = typeof row.id === 'number' && Number.isFinite(row.id) ? String(row.id) : textOf(row.id).trim()
+    const boardTaskId = linkedTaskIdOf(row.boardTaskId)
+    const scopeId = textOf(row.scopeId).trim()
+    const text = textOf(row.text).trim()
+    if (id === '' || boardTaskId === '' || scopeId === '' || text === '') continue
+    const key = `${scopeId}\0${id}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push({
+      id,
+      boardTaskId,
+      scopeId,
+      scopeKind: textOf(row.scopeKind).trim() === 'room' ? 'room' : 'bot',
+      scopeName: textOf(row.scopeName).trim(),
+      text,
+      done: row.done === true,
+      source: textOf(row.source).trim() || 'heuristic',
+      syncedRoomTodoId: textOf(row.syncedRoomTodoId).trim() || null,
+      nodeId: textOf(row.nodeId).trim() || null,
+      turn: Number.isInteger(row.turn) ? row.turn : null,
+      anchorSessionId: textOf(row.anchorSessionId).trim() || null,
+      messageId: textOf(row.messageId).trim() || null,
+      snippet: textOf(row.snippet),
+      createdAt: timeOf(row.createdAt),
+      updatedAt: timeOf(row.updatedAt),
+    })
+  }
+  return out
+}
+
+/** Group linked Thread Map to-dos by Board task id; open items come first, then oldest first. */
+export function groupTodosByTask(todos) {
+  const grouped = new Map()
+  for (const todo of Array.isArray(todos) ? todos : []) {
+    if (todo === null || typeof todo !== 'object' || Array.isArray(todo)) continue
+    const taskId = linkedTaskIdOf(todo.boardTaskId)
+    if (taskId === '') continue
+    const bucket = grouped.get(taskId) ?? []
+    bucket.push(todo)
+    grouped.set(taskId, bucket)
+  }
+  for (const bucket of grouped.values()) {
+    bucket.sort((left, right) => (
+      Number(left.done === true) - Number(right.done === true)
+      || (Number.isFinite(left.createdAt) ? left.createdAt : 0) - (Number.isFinite(right.createdAt) ? right.createdAt : 0)
+      || String(left.id).localeCompare(String(right.id))
+    ))
+  }
+  return grouped
+}
+
 function idNumber(id) {
   const text = String(id).trim()
   if (!/^\d+$/.test(text)) return null

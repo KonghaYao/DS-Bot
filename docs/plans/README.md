@@ -16,6 +16,7 @@
 |---|---|
 | [架构与代码结构渐进加固](2026-12-04-architecture-hardening.md) | 9 步不停更架构加固：`rt` 成员契约守卫、路由增量注册表、drop-in UI 插件门禁、持久化清单、`privacy.js` 瘦身、提交时写租约、`store.js` 解耦与高内聚叶子拆分 |
 | [DSH 让步总账](2026-10-13-dsh-concessions.md) | 当前仍在生效的 DSH 上游限制、现行绕法与清理方向（以及已清理清单） |
+| [构建与分发自包含：内置 Board](2026-12-24-bundled-board.md) | 把外部 `dsh-rs-board` 0.3.0 并入 `ds-bot/src/board`，随 npm 包、桌面应用与 Docker 构建分发，旧独立 bundle 自动停用 |
 | [角色与权限](2026-10-07-roles-and-permissions.md) | 用户、Main Bot、群管理员、普通 Bot 的权责边界；Bot 权限预设与群统一权限 |
 | [隐私 Bot](2026-10-27-private-bots.md) | 独立工作文件夹、团队内隔离边界、外发审批与删除后保留保护 |
 | [Bot 运行配置](2026-10-10-bot-runtime.md) | Agent 预设、每 Bot 模型与思考强度、新 Bot 默认模型、工作文件夹与能力 |
@@ -99,6 +100,7 @@
 | [键盘快捷键系统](2026-11-25-shortcuts.md) | 统一快捷键注册表、切换经典模式/收件箱/浏览器/1–9 切对话、设置页自定义改键与冲突检测、Bot 浏览器视图透传 |
 | [Bot 视图](2026-10-20-widget-views.md) | `show_view` 结构化蓝图组件（图表/表格/表单/公式）与沙箱 HTML 视图 |
 | [收件箱](2026-11-25-inbox.md) | 宿主派生一份「等你处理」清单（决定 / 修复 / 建议），侧栏标记、收件箱页、桌面通知、手机「需要你」与推送都读它 |
+| [待办 × 任务链视图融合](2026-12-24-todo-task-chain-links.md) | Thread map 待办用 `boardTaskId` 关联 Board task，任务链按 task 展示并勾选；新增只读 `chat-map-board-todos` 聚合接口 |
 | [侧边栏分组](2026-11-04-sidebar-sections.md) | 折叠分组、微缩角色簇与待处理状态透出、右键/拖拽归组与 88px 窄栏 |
 | [消息布局和宽度](2026-10-22-message-layout.md) | 气泡 / 平铺两种消息布局与百分比宽度滑块 |
 | [头像库](2026-10-23-avatar-library.md) | 按内容哈希去重的可复用自定义头像库与批量导入 |

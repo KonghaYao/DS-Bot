@@ -4141,3 +4141,18 @@ Object.assign(ZH, {
   'Needs your decision': '需要你判断',
   'Needs your decision: {reason}': '需要你判断：{reason}',
 })
+
+// Task chain linked to-dos and Thread map task links
+Object.assign(ZH, {
+  'Link Board task': '关联 Board 任务',
+  'Change Board task': '更换 Board 任务',
+  'Link to Board task': '关联到 Board 任务',
+  'Unlink from Board task': '取消关联 Board 任务',
+  'Search Board tasks…': '搜索 Board 任务…',
+  'Search Board tasks': '搜索 Board 任务',
+  'Loading Board tasks…': '正在加载 Board 任务…',
+  'No matching Board tasks': '没有匹配的 Board 任务',
+  'Showing {shown} of {count} tasks': '显示前 {shown} 个，共 {count} 个任务',
+  'Linked to-dos': '关联的待办',
+  'Could not load linked to-dos': '无法加载关联的待办',
+})

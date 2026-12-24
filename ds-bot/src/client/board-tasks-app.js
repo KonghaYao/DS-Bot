@@ -1,15 +1,15 @@
 // Task chain Side App: read-only roots with a flat collapsible list of descendants.
-// It reads the Board plugin's same-origin read route and expands task details inline.
+// It reads the Board plugin's same-origin read route, expands task details inline,
+// and lists Thread Map to-dos attached to each task with inline checkboxes.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { call } from './api.js'
 import { dateLocale, t } from './i18n.js'
-import { ChevronRightIcon, RefreshIcon } from './icons.js'
+import { CheckIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
 import { TaskChainIcon } from './side-app-icons.js'
-import { buildTaskChain, normalizeBoardTasks } from '../shared/board-tasks.js'
+import { buildTaskChain, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
+import { fetchBoardTasks } from './board-tasks-fetch.js'
 
-export const BOARD_TASKS_ROUTE = 'api/rs-board.read'
-export const BOARD_TASKS_LIMIT = 200
-export const BOARD_TASKS_MAX_PAGES = 10
-export const BOARD_TASKS_MAX_ROWS = 2000
+export { BOARD_TASKS_ROUTE, BOARD_TASKS_LIMIT, BOARD_TASKS_MAX_PAGES, BOARD_TASKS_MAX_ROWS, fetchBoardTasks } from './board-tasks-fetch.js'
 export const BOARD_TASKS_POLL_MS = 5000
 
 const TASK_STATE_KEY = {
@@ -46,45 +46,10 @@ function formatWhen(ms) {
   }
 }
 
-/** Read every page of Board tasks (up to 10 pages / 2000 rows) from the Board plugin. */
-export async function fetchBoardTasks(signal) {
-  if (typeof fetch !== 'function') throw new Error('fetch is unavailable')
-  const rows = []
-  const seen = new Set()
-  let cursor = null
-  for (let page = 0; page < BOARD_TASKS_MAX_PAGES; page += 1) {
-    const params = new URLSearchParams({ view: 'tasks', state: 'all', limit: String(BOARD_TASKS_LIMIT) })
-    if (cursor !== null) params.set('cursor', cursor)
-    const response = await fetch(`${BOARD_TASKS_ROUTE}?${params}`, {
-      credentials: 'same-origin',
-      cache: 'no-store',
-      headers: { accept: 'application/json' },
-      signal,
-    })
-    if (!response || response.ok !== true) throw new Error(`HTTP ${response?.status ?? 0}`)
-    let data
-    try {
-      data = await response.json()
-    } catch {
-      throw new Error('Invalid JSON')
-    }
-    const tasks = Array.isArray(data?.tasks) ? data.tasks : []
-    for (const row of tasks) {
-      const rawId = row?.message?.id
-      if (rawId === null || rawId === undefined) continue
-      const id = String(rawId)
-      if (seen.has(id)) continue
-      seen.add(id)
-      rows.push(row)
-      if (rows.length >= BOARD_TASKS_MAX_ROWS) break
-    }
-    if (rows.length >= BOARD_TASKS_MAX_ROWS) break
-    const rawCursor = data?.cursor
-    const next = rawCursor === null || rawCursor === undefined || rawCursor === '' ? null : String(rawCursor)
-    if (tasks.length !== BOARD_TASKS_LIMIT || next === null || next === cursor) break
-    cursor = next
-  }
-  return rows
+/** Read every Thread Map to-do linked to a Board task. */
+export async function fetchLinkedBoardTodos(signal) {
+  const result = await call('chat-map-board-todos', null, signal)
+  return normalizeLinkedTodos(Array.isArray(result?.todos) ? result.todos : [])
 }
 
 function replyLabelOf(node) {
@@ -109,7 +74,33 @@ function linkChip(id, keyPrefix, nodeById, onLocate) {
     : h('span', { key: `${keyPrefix}:${id}`, className: 'bt-tchain-missing' }, `#${id}`)
 }
 
-function TaskDetail({ node, nodeById, childIds, onLocate }) {
+function LinkedTodoRow({ item, busy, onToggle }) {
+  const markLabel = item.done
+    ? t('Mark incomplete: {text}', { text: item.text })
+    : t('Mark complete: {text}', { text: item.text })
+  const tags = []
+  if (item.scopeName !== '') tags.push(h('span', { key: 'scope', className: 'bt-cmap-tag' }, item.scopeName))
+  if (item.source === 'room') tags.push(h('span', { key: 'shared', className: 'bt-cmap-tag bt-cmap-tag-merge' }, t('Shared')))
+  else if (item.source === 'user') tags.push(h('span', { key: 'manual', className: 'bt-cmap-tag' }, t('Manual')))
+  return h('label', {
+    className: 'bt-cmap-mini-todo bt-tchain-todo',
+    'data-checked': item.done || undefined,
+  },
+  h('input', {
+    type: 'checkbox',
+    className: 'bt-cmap-cb-in',
+    checked: item.done === true,
+    disabled: busy,
+    'aria-label': markLabel,
+    onChange: () => onToggle(item),
+  }),
+  h('span', { className: 'bt-cmap-cb', 'aria-hidden': true }, item.done ? h(CheckIcon) : null),
+  h('span', { className: 'bt-tchain-todo-body' },
+    h('span', { className: 'bt-cmap-mini-todo-text' }, item.text),
+    tags.length > 0 ? h('span', { className: 'bt-tchain-todo-meta' }, tags) : null))
+}
+
+function TaskDetail({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {} }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
   const fullText = node.text || node.title || `#${node.id}`
@@ -127,6 +118,17 @@ function TaskDetail({ node, nodeById, childIds, onLocate }) {
           node.channel !== '' ? h(Field, { label: t('Channel'), value: node.channel }) : null,
           node.createdAt > 0 ? h(Field, { label: t('Created'), value: formatWhen(node.createdAt) }) : null,
           replyLabel !== '' ? h(Field, { label: t('Replies'), value: replyLabel }) : null)
+      : null,
+    linkedTodos.length > 0
+      ? h('div', { className: 'bt-tchain-section bt-tchain-todos' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Linked to-dos')),
+          h('div', { className: 'bt-cmap-detail-todos' },
+            linkedTodos.map(item => h(LinkedTodoRow, {
+              key: `${item.scopeId}:${item.id}`,
+              item,
+              busy: todoBusy,
+              onToggle: onToggleTodo,
+            }))))
       : null,
     node.needs.length > 0
       ? h('div', { className: 'bt-tchain-section' },
@@ -204,8 +206,11 @@ function TaskRow({
   selected,
   nodeById,
   childIds,
+  linkedTodos = [],
+  todoBusy = false,
   onSelect,
   onLocate,
+  onToggleTodo,
   registerRow,
 }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
@@ -217,6 +222,9 @@ function TaskRow({
     ? t('Missing: {ids}', { ids: node.missingNeeds.map(id => `#${id}`).join(', ') })
     : ''
   const needsSummary = needsSummaryOf(node, nodeById)
+  const todoLabel = linkedTodos.length === 1
+    ? t('1 to-do')
+    : linkedTodos.length > 0 ? t('{count} to-dos', { count: linkedTodos.length }) : ''
   const judgment = judgmentOf(node, stateKey, root)
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
 
@@ -251,35 +259,47 @@ function TaskRow({
         h('span', null, stateLabel)),
       replyLabel !== '' ? h('span', { className: 'bt-tchain-replies' }, replyLabel) : null),
     h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
-    node.assignee !== '' || needsSummary !== null || missingLabel !== '' || node.cycle
+    node.assignee !== '' || needsSummary !== null || missingLabel !== '' || node.cycle || todoLabel !== ''
       ? h('span', { className: 'bt-tchain-meta' },
           node.assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${node.assignee}`) : null,
+          todoLabel !== '' ? h('span', { className: 'bt-cmap-tag bt-tchain-todo-flag' }, todoLabel) : null,
           needsSummary,
           missingLabel !== '' ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
           node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
       : null),
   judgment,
   selected
-    ? h(TaskDetail, { node, nodeById, childIds, onLocate })
+    ? h(TaskDetail, { node, nodeById, childIds, onLocate, linkedTodos, todoBusy, onToggleTodo })
     : null)
 }
 
-export function BoardTasksView({ visible }) {
+export function BoardTasksView({ visible, actions }) {
   const [tasks, setTasks] = useState([])
+  const [linkedTodos, setLinkedTodos] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [todosError, setTodosError] = useState('')
+  const [todoPending, setTodoPending] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
   const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
   const loadRef = useRef(null)
   const rowRefs = useRef(new Map())
   const pendingScrollRef = useRef(null)
+  const aliveRef = useRef(true)
+  const todoBusy = todoPending > 0
 
   const chain = useMemo(() => buildTaskChain(tasks), [tasks])
   const nodeById = useMemo(() => new Map(chain.nodes.map(node => [node.id, node])), [chain])
+  const todosByTaskId = useMemo(() => groupTodosByTask(linkedTodos), [linkedTodos])
 
   const registerRow = useCallback((id, el) => {
     if (el) rowRefs.current.set(id, el)
     else rowRefs.current.delete(id)
+  }, [])
+
+  useEffect(() => {
+    aliveRef.current = true
+    return () => { aliveRef.current = false }
   }, [])
 
   useEffect(() => {
@@ -296,23 +316,35 @@ export function BoardTasksView({ visible }) {
       const signal = controller?.signal
       setLoading(true)
       setError('')
-      fetchBoardTasks(signal).then(
+      setTodosError('')
+      const stale = () => disposed || own !== generation || signal?.aborted === true
+      const tasksDone = fetchBoardTasks(signal).then(
         (rows) => {
-          if (disposed || own !== generation) return
-          running = false
-          controller = null
+          if (stale()) return
           setTasks(normalizeBoardTasks(rows))
           setLoading(false)
         },
         (failure) => {
-          if (disposed || own !== generation) return
-          running = false
-          controller = null
-          if (failure?.name === 'AbortError' || signal?.aborted) return
+          if (stale() || failure?.name === 'AbortError') return
           setError(errorMessageOf(failure))
           setLoading(false)
         },
       )
+      const todosDone = fetchLinkedBoardTodos(signal).then(
+        (rows) => {
+          if (stale()) return
+          setLinkedTodos(rows)
+        },
+        (failure) => {
+          if (stale() || failure?.name === 'AbortError') return
+          setTodosError(errorMessageOf(failure))
+        },
+      )
+      Promise.all([tasksDone, todosDone]).then(() => {
+        if (stale()) return
+        running = false
+        controller = null
+      })
     }
     loadRef.current = load
     const abortCurrent = () => {
@@ -377,6 +409,43 @@ export function BoardTasksView({ visible }) {
     }
     setSelectedId(id)
   }
+  const toggleLinkedTodo = async (todo) => {
+    if (todoBusy) return
+    setTodoPending(count => count + 1)
+    try {
+      const req = {
+        sessionId: todo.scopeId,
+        action: 'toggle',
+        id: todo.id,
+        text: todo.text,
+        source: todo.source,
+        nodeId: todo.nodeId,
+        turn: todo.turn,
+        anchorSessionId: todo.anchorSessionId,
+        messageId: todo.messageId,
+        snippet: todo.snippet,
+        syncedRoomTodoId: todo.syncedRoomTodoId,
+        done: !todo.done,
+      }
+      const result = typeof actions?.chatMapTodo === 'function'
+        ? await actions.chatMapTodo(req)
+        : await call('chat-map-todo', req)
+      if (!aliveRef.current) return
+      const updated = Array.isArray(result?.todos)
+        ? result.todos.find(item => item.id === todo.id && item.dismissed !== true)
+        : null
+      const nextDone = typeof updated?.done === 'boolean' ? updated.done : !todo.done
+      setLinkedTodos(previous => previous.map(item => (
+        item.scopeId === todo.scopeId && item.id === todo.id ? { ...item, done: nextDone } : item
+      )))
+      setTodosError('')
+    } catch (failure) {
+      if (aliveRef.current) setTodosError(errorMessageOf(failure))
+    } finally {
+      if (aliveRef.current) setTodoPending(count => Math.max(0, count - 1))
+    }
+  }
+  const todosFor = id => todosByTaskId.get(id) ?? []
 
   const countLabel = tasks.length === 1 ? t('1 task') : t('{count} tasks', { count: tasks.length })
   const showFlow = tasks.length > 0
@@ -415,8 +484,11 @@ export function BoardTasksView({ visible }) {
           selected: selectedId === rootId,
           nodeById,
           childIds: chain.childrenOf.get(rootId) ?? [],
+          linkedTodos: todosFor(rootId),
+          todoBusy,
           onSelect: selectTask,
           onLocate: locateTask,
+          onToggleTodo: toggleLinkedTodo,
           registerRow,
         })),
       descendants > 0
@@ -431,8 +503,11 @@ export function BoardTasksView({ visible }) {
             selected: selectedId === node.id,
             nodeById,
             childIds: chain.childrenOf.get(node.id) ?? [],
+            linkedTodos: todosFor(node.id),
+            todoBusy,
             onSelect: selectTask,
             onLocate: locateTask,
+            onToggleTodo: toggleLinkedTodo,
             registerRow,
           })))
         : null)
@@ -455,6 +530,12 @@ export function BoardTasksView({ visible }) {
     showErrorStatus
       ? h('div', { className: 'bt-sapp-status bt-cmap-status', 'data-status': 'error', role: 'alert' },
           h('span', { className: 'bt-cmap-status-msg' }, `${t('Could not load Board tasks')}: ${error}`),
+          h('button', { type: 'button', className: 'bt-sapp-retry', onClick: () => loadRef.current?.() }, t('Retry')))
+      : null,
+
+    todosError !== '' && tasks.length > 0
+      ? h('div', { className: 'bt-sapp-status bt-cmap-status', 'data-status': 'error', role: 'status' },
+          h('span', { className: 'bt-cmap-status-msg' }, `${t('Could not load linked to-dos')}: ${todosError}`),
           h('button', { type: 'button', className: 'bt-sapp-retry', onClick: () => loadRef.current?.() }, t('Retry')))
       : null,
 
