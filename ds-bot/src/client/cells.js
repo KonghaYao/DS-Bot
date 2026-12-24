@@ -2,7 +2,7 @@ import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, 
 import { createPortal } from 'react-dom'
 import { MarkdownText, writeClipboard } from './dsh-primitives.js'
 import { inkText } from './inks.js'
-import { linkMentions, normalizeFileLinks, mentionTarget, dayLabel, contentText, stripHeader, stripToolCallTags, isHiddenTurn, isRelayContext, relaysBefore, relayPart, commRunOf, toolName, toolArgs, reminderPrompts, elapsedLabel, clockLabel, messageClock } from './text.js'
+import { linkMentions, normalizeFileLinks, mentionTarget, dayLabel, contentText, stripHeader, relaySummary, relayPreview, stripToolCallTags, isHiddenTurn, isRelayContext, relaysBefore, relayPart, commRunOf, toolName, toolArgs, reminderPrompts, elapsedLabel, clockLabel, messageClock } from './text.js'
 import { messageAnchor, sessionEventMessageId } from './message-jump.js'
 import { SmileIcon, ReplyIcon, DotsIcon, CheckIcon, DownloadIcon, CopyIcon, EyeIcon, HideIcon, GoalIcon, MemoryIcon } from './icons.js'
 import { detectSecrets, projectSecretsToSlice } from '../shared/secret-mask.js'
@@ -558,9 +558,10 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
   const head = speaker !== undefined && opensReply(steps, data, shown)
     && (reasoning !== '' || activity.length > 0 || (texts.length > 0 && !(groupPart === 'response' && hasLeadingThought)))
   return h(Fragment, null,
-    relays.map(relay => {
+    relays.map((relay) => {
       const source = relay.source
       const sender = roster.byId[source.senderSessionId] ?? { id: source.senderSessionId, name: source.senderName ?? t('a Bot'), color: 'gray' }
+      const raw = typeof relay.text === 'string' ? relay.text : typeof relay.content === 'string' ? relay.content : contentText(relay.content)
       return h(EventLine, {
         key: relay.seq,
         prefix: source.role === 'stopped' ? t('Stopped by')
@@ -572,6 +573,8 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
         bots: [sender],
         onOpen: () => { if (sender.id) actions.openExchange(selfId, sender.id) },
         whole: true,
+        preview: relayPreview(raw),
+        full: relaySummary(raw),
       })
     }),
     head ? h(SpeakerHead, { bot: speaker, time: data.time }) : null,
@@ -621,11 +624,13 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
 // `code` in an activity line is the command or path the agent works on.
 const activityParts = line => line.split('`').map((part, index) => (index % 2 === 1 ? h('code', { key: index }, part) : part))
 
-function EventLine({ prefix, bots, joiner = t('and'), onOpen, whole = false }) {
+function EventLine({ prefix, bots, joiner = t('and'), onOpen, whole = false, preview, full }) {
+  const summary = preview ? h('span', { className: 'bt-event-preview', title: full || preview }, preview) : null
   if (whole && bots.length === 1) {
     return h('div', { className: 'bt-event' },
-      h('button', { type: 'button', className: 'bt-event-whole', title: bots[0].name, onClick: () => onOpen?.(bots[0]) },
-        h('span', null, prefix), h(BotMark, { bot: bots[0], size: 16 }), h('span', { className: 'bt-event-name' }, bots[0].name)))
+      h('button', { type: 'button', className: 'bt-event-whole', title: full || bots[0].name, onClick: () => onOpen?.(bots[0]) },
+        h('span', null, prefix), h(BotMark, { bot: bots[0], size: 16 }), h('span', { className: 'bt-event-name' }, bots[0].name)),
+      summary)
   }
   const parts = []
   parts.push(h('span', { key: 'p' }, prefix))
@@ -634,7 +639,7 @@ function EventLine({ prefix, bots, joiner = t('and'), onOpen, whole = false }) {
     parts.push(h('button', { key: bot.id ?? index, type: 'button', onClick: () => onOpen?.(bot) },
       h(BotMark, { bot, size: 16 }), bot.name))
   })
-  return h('div', { className: 'bt-event' }, parts)
+  return h('div', { className: 'bt-event' }, parts, summary)
 }
 
 // The flat layout's head over a Bot's reply in its own chat: avatar, name, time.
@@ -1487,7 +1492,10 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
         answer: t('Answer from'),
         reply: t('Reply from'),
       }[row.role] ?? t('Message from')
-      return h(MemoEventLine, { key, prefix, bots: stableEventBots(row, other), onOpen: stableEventOpen(row, selfId, other.id, actions), whole: true, locale })
+      const raw = typeof row.text === 'string' ? row.text : ''
+      const full = relaySummary(raw)
+      const preview = typeof row.preview === 'string' ? row.preview : relayPreview(raw)
+      return h(MemoEventLine, { key, prefix, bots: stableEventBots(row, other), onOpen: stableEventOpen(row, selfId, other.id, actions), whole: true, locale, preview, full: full || preview })
     }
     default: return null
   }
@@ -1769,6 +1777,7 @@ export function TriggerCell({ node, sessionId, openFile, useRoster, useSessions,
       for (const peer of (run?.peerIds ?? []).map(id => roster.byId[id]).filter(Boolean)) {
         if (!bots.some(bot => bot.id === peer.id)) bots.push(peer)
       }
+      const raw = contentText(data.content)
       return h(EventLine, {
         prefix: source.role === 'stopped' ? t('Stopped by')
           : source.role === 'ask_back' ? t('Question from')
@@ -1777,6 +1786,8 @@ export function TriggerCell({ node, sessionId, openFile, useRoster, useSessions,
         bots,
         onOpen: bot => actions.openExchange(selfId, bot.id),
         whole: true,
+        preview: relayPreview(raw),
+        full: relaySummary(raw),
       })
     }
     if (source.kind === 'schedule') {

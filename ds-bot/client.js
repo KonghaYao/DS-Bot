@@ -28948,6 +28948,10 @@ function reminderPrompts(text) {
     return [];
   }
 }
+function relayPreview(text, max = 120) {
+  const body = relaySummary(text);
+  return body.length > max ? `${body.slice(0, max).trimEnd()}…` : body;
+}
 function latestMemoryChange(news, ids) {
   const at2 = (id) => news?.[id]?.seen ? news[id].at ?? 0 : 0;
   return ids.reduce((best, id) => at2(id) > at2(best) ? id : best, ids[0] ?? null);
@@ -29095,7 +29099,7 @@ function runStatsOf(values) {
   }
   return shown;
 }
-var MENTION_ORIGIN, DRIVE_BACKSLASH_PATH, isEscaped, lineEnd, isBlankLine, WINDOWS_DRIVE_LINK_RE, MAX_DATE_MS, dateFormatters, clock, midnight, daysBefore, contentText, HEADER, currentPart, stripHeader, toolName, RELAY_ROLES, isRelayContext, stepShows, stepHasReasoning, relayPart, formatTokens;
+var MENTION_ORIGIN, DRIVE_BACKSLASH_PATH, isEscaped, lineEnd, isBlankLine, WINDOWS_DRIVE_LINK_RE, MAX_DATE_MS, dateFormatters, clock, midnight, daysBefore, contentText, HEADER, currentPart, stripHeader, relaySummary, toolName, RELAY_ROLES, isRelayContext, stepShows, stepHasReasoning, relayPart, formatTokens;
 var init_text = __esm({
   "src/client/text.js"() {
     init_i18n();
@@ -29120,9 +29124,10 @@ var init_text = __esm({
     midnight = (value) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
     daysBefore = (date, now3) => Math.round((midnight(new Date(now3)) - midnight(date)) / 864e5);
     contentText = (content) => (content ?? []).filter((block) => block?.type === "text").map((block) => typeof block.text === "string" ? stripToolCallTags(block.text) : "").join("\n");
-    HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/;
+    HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Question from|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/;
     currentPart = (bot) => bot.sessionId ?? bot.id;
     stripHeader = (text) => text.replace(HEADER, "");
+    relaySummary = (text) => typeof text === "string" ? stripHeader(text).replace(/\s+/g, " ").trim() : "";
     toolName = (root) => root.name || root.call?.name;
     RELAY_ROLES = /* @__PURE__ */ new Set(["request", "reply", "stopped", "ask_back", "answer"]);
     isRelayContext = (data) => {
@@ -45933,6 +45938,7 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event-whole>span:first-child{margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-event:not(.dsb-tool)>span.bt-event-preview{flex:1 1 100%;min-width:0;max-width:100%;padding:0 8px;color:var(--bt-ink-3);font-size:11.5px;line-height:16px;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;box-sizing:border-box}
 /* Keep message tools outside paint containment; keep newest tail rows laid out at true height. */
 .bt-bubble,.bt-ububble{content-visibility:auto;contain-intrinsic-size:auto 160px}
 [data-bt-flow]>:nth-last-child(-n+12):not(.bt-earlier) :is(.bt-bubble,.bt-ububble){content-visibility:visible}
@@ -67853,6 +67859,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
     relays.map((relay) => {
       const source = relay.source;
       const sender = roster.byId[source.senderSessionId] ?? { id: source.senderSessionId, name: source.senderName ?? t("a Bot"), color: "gray" };
+      const raw = typeof relay.text === "string" ? relay.text : typeof relay.content === "string" ? relay.content : contentText(relay.content);
       return (0, import_react56.createElement)(EventLine, {
         key: relay.seq,
         prefix: source.role === "stopped" ? t("Stopped by") : source.role === "cancelled" ? t("Cancelled by") : source.role === "note" ? t("Note from") : source.role === "ask_back" ? t("Question from") : source.role === "answer" ? t("Answer from") : source.role === "reply" ? t("Reply from") : t("Message from"),
@@ -67860,7 +67867,9 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
         onOpen: () => {
           if (sender.id) actions.openExchange(selfId, sender.id);
         },
-        whole: true
+        whole: true,
+        preview: relayPreview(raw),
+        full: relaySummary(raw)
       });
     }),
     head ? (0, import_react56.createElement)(SpeakerHead, { bot: speaker, time: data.time }) : null,
@@ -67909,18 +67918,20 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
   );
 }
 var activityParts = (line) => line.split("`").map((part, index) => index % 2 === 1 ? (0, import_react56.createElement)("code", { key: index }, part) : part);
-function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = false }) {
+function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = false, preview, full: full2 }) {
+  const summary = preview ? (0, import_react56.createElement)("span", { className: "bt-event-preview", title: full2 || preview }, preview) : null;
   if (whole2 && bots.length === 1) {
     return (0, import_react56.createElement)(
       "div",
       { className: "bt-event" },
       (0, import_react56.createElement)(
         "button",
-        { type: "button", className: "bt-event-whole", title: bots[0].name, onClick: () => onOpen?.(bots[0]) },
+        { type: "button", className: "bt-event-whole", title: full2 || bots[0].name, onClick: () => onOpen?.(bots[0]) },
         (0, import_react56.createElement)("span", null, prefix),
         (0, import_react56.createElement)(BotMark, { bot: bots[0], size: 16 }),
         (0, import_react56.createElement)("span", { className: "bt-event-name" }, bots[0].name)
-      )
+      ),
+      summary
     );
   }
   const parts = [];
@@ -67934,7 +67945,7 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = fa
       bot.name
     ));
   });
-  return (0, import_react56.createElement)("div", { className: "bt-event" }, parts);
+  return (0, import_react56.createElement)("div", { className: "bt-event" }, parts, summary);
 }
 function SpeakerHead({ bot, time }) {
   return (0, import_react56.createElement)(
@@ -68719,7 +68730,10 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
         answer: t("Answer from"),
         reply: t("Reply from")
       }[row.role] ?? t("Message from");
-      return (0, import_react56.createElement)(MemoEventLine, { key, prefix, bots: stableEventBots(row, other), onOpen: stableEventOpen(row, selfId, other.id, actions), whole: true, locale });
+      const raw = typeof row.text === "string" ? row.text : "";
+      const full2 = relaySummary(raw);
+      const preview = typeof row.preview === "string" ? row.preview : relayPreview(raw);
+      return (0, import_react56.createElement)(MemoEventLine, { key, prefix, bots: stableEventBots(row, other), onOpen: stableEventOpen(row, selfId, other.id, actions), whole: true, locale, preview, full: full2 || preview });
     }
     default:
       return null;
@@ -68963,11 +68977,14 @@ function TriggerCell({ node, sessionId, openFile, useRoster, useSessions, useTur
       for (const peer of (run2?.peerIds ?? []).map((id) => roster.byId[id]).filter(Boolean)) {
         if (!bots.some((bot) => bot.id === peer.id)) bots.push(peer);
       }
+      const raw = contentText(data.content);
       return (0, import_react56.createElement)(EventLine, {
         prefix: source.role === "stopped" ? t("Stopped by") : source.role === "ask_back" ? t("Question from") : source.role === "answer" ? t("Answer from") : count > 1 ? t("{count} messages with", { count }) : t("Message from"),
         bots,
         onOpen: (bot) => actions.openExchange(selfId, bot.id),
-        whole: true
+        whole: true,
+        preview: relayPreview(raw),
+        full: relaySummary(raw)
       });
     }
     if (source.kind === "schedule") {

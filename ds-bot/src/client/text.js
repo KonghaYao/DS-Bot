@@ -319,7 +319,7 @@ export const contentText = content => (content ?? [])
   .join('\n')
 // A name can contain brackets. Generated headers end at the newline; without a
 // newline, a legacy inline header still stops at its first closing bracket.
-export const HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/
+export const HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Question from|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/
 export const currentPart = bot => bot.sessionId ?? bot.id
 // The prompts in a due scheduled task's message. DSH frames it for the model: one
 // task as `reminder_prompt_json: "…"`, several as `reminders_json: [{reminder_prompt}]`.
@@ -335,6 +335,13 @@ export function reminderPrompts(text) {
   }
 }
 export const stripHeader = text => text.replace(HEADER, '')
+// One line of a relayed message for an event line: its generated header dropped
+// and whitespace folded. Long text keeps its full line for the tooltip.
+export const relaySummary = text => (typeof text === 'string' ? stripHeader(text).replace(/\s+/g, ' ').trim() : '')
+export function relayPreview(text, max = 120) {
+  const body = relaySummary(text)
+  return body.length > max ? `${body.slice(0, max).trimEnd()}…` : body
+}
 
 // Of the Bots in a conversation, the one whose memory changed last, by the host's
 // clock: changes reaching one window in the same poll share a `seen` time.

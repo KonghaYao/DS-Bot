@@ -1072,6 +1072,30 @@ test('an earlier part keeps the request its Bot answered', async () => {
   assert.equal(items[0].botId, 'a')
 })
 
+test('earlier-part relay events carry a cleaned summary and preview', async () => {
+  const long = `[Reply from Writer]\n${'x'.repeat(200)}`
+  const rt = earlierParts([
+    { type: 'user/message', seq: 1, time: 10, data: { turn: 1, content: [{ type: 'text', text: '[Message from Chief]\nDo not delete\n\n  that file' }], source: replySource('request') } },
+    { type: 'user/message', seq: 2, time: 11, data: { turn: 1, content: [{ type: 'text', text: long }], source: replySource('reply') } },
+    { type: 'user/message', seq: 3, time: 12, data: { turn: 1, content: [{ type: 'text', text: '[Stopped by Chief · no reply needed]\nno more' }], source: replySource('stopped') } },
+    { type: 'user/message', seq: 4, time: 13, data: { turn: 1, content: [{ type: 'text', text: '[Question from Chief · wait q1]\nWhich branch?\nUse dev.' }], source: replySource('ask_back') } },
+    { type: 'user/message', seq: 5, time: 14, data: { turn: 1, content: [{ type: 'text', text: '[Reply from Writer]' }], source: replySource('answer') } },
+  ])
+  const { items } = await rt.earlierPage('b2')
+  const events = items.filter(item => item.kind === 'event')
+  assert.deepEqual(events.map(item => item.role), ['request', 'reply', 'stopped', 'ask_back', 'answer'])
+  assert.equal(events[0].text, 'Do not delete that file')
+  assert.equal(events[0].preview, 'Do not delete that file')
+  assert.equal(events[1].text, 'x'.repeat(200))
+  assert.equal(events[1].preview, `${'x'.repeat(120)}…`)
+  assert.equal(events[2].text, 'no more')
+  assert.equal(events[2].preview, 'no more')
+  assert.equal(events[3].text, 'Which branch? Use dev.')
+  assert.equal(events[3].preview, 'Which branch? Use dev.')
+  assert.equal('text' in events[4], false)
+  assert.equal('preview' in events[4], false)
+})
+
 test('earlierPage can return standalone deliverables with their original file indexes', async () => {
   const rt = earlierParts([
     { type: 'deliverables/presented', seq: 1, time: 10, data: {
@@ -1172,7 +1196,7 @@ test('earlier-part rows carry seq and the turn that turn/start opened', () => {
     { type: 'user/message', seq: 9, time: 9, data: { content: [{ type: 'text', text: 'next' }], source: { kind: 'user' } } },
     { type: 'assistant/message', time: 10, data: { message: { content: [{ type: 'text', text: 'no seq' }] } } },
   ])
-  assert.deepEqual(items.map(item => [item.kind, item.text ?? item.role, item.seq, item.turn]), [
+  assert.deepEqual(items.map(item => [item.kind, item.kind === 'event' ? item.role : item.text, item.seq, item.turn]), [
     ['user', 'before', 1, undefined],
     ['bot', 'also before', 2, undefined],
     ['bot', 'second bubble', 2, undefined],
@@ -1190,6 +1214,8 @@ test('earlier-part rows carry seq and the turn that turn/start opened', () => {
   assert.equal(items[4].turn, 4)
   assert.equal(items[5].botId, 'a')
   assert.equal(items[5].name, 'Chief')
+  assert.equal(items[5].text, 'steer')
+  assert.equal(items[5].preview, 'steer')
 })
 
 // parts.js: an earlier group page stacks the replies of one turn. The change line must

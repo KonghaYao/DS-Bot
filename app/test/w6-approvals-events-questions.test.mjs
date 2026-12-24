@@ -90,6 +90,7 @@ const react = {
   Component: MiniComponent,
   Fragment: 'fragment',
   memo: fn => fn,
+  lazy: () => () => null,
   createContext: value => ({ _v: value, Provider: ({ children }) => children }),
   useContext: ctx => ctx?._v,
   createElement: (type, props, ...children) => ({ type, props: { ...props, children: children.flat() } }),
@@ -819,4 +820,59 @@ test('W6 PR D: ClassicPlanCard open state updates when status transitions, and C
   cTree = comp.render(compProps('s2'))
   assert.equal(all(cTree, n => n.props?.className === 'dsb-composer-error').length, 0,
     'stale error from s1 command must NOT appear after switching to s2')
+})
+
+test('W6 PR D: desktop SessionEventRow shows the relay summary under its title and preserves the full tooltip', () => {
+  const bot1 = { id: 'b1', name: 'Chief', sessionId: 'b1-part3' }
+  const bot2 = { id: 'b2', name: 'Writer', sessionId: 'b2' }
+  const roster = {
+    ready: true,
+    bots: [bot1, bot2],
+    byId: { b1: bot1, 'b1-part3': bot1, b2: bot2 },
+    rooms: [],
+    roomsById: {},
+    prefs: {},
+  }
+  const long = 'x'.repeat(200)
+  const log = {
+    header: { id: 'b1-part3', cwd: '/repo' },
+    events: [
+      { type: 'user/message', seq: 1, time: 100, data: { turn: 1, source: { kind: 'bot', role: 'request', senderSessionId: 'b2', senderName: 'Writer' }, content: [{ type: 'text', text: '[Message from Writer]\nPlan the release\n\n  then report' }] } },
+      { type: 'user/message', seq: 2, time: 200, data: { turn: 2, source: { kind: 'bot', role: 'reply', senderSessionId: 'b2', senderName: 'Writer' }, content: [{ type: 'text', text: `[Reply from Writer]\n${long}` }] } },
+      { type: 'user/message', seq: 3, time: 300, data: { turn: 3, source: { kind: 'bot', role: 'ask_back', senderSessionId: 'b2', senderName: 'Writer' }, content: [{ type: 'text', text: '[Work #W1 · Writer asks before continuing]\nWhich branch?\nUse dev.' }] } },
+      { type: 'user/message', seq: 4, time: 400, data: { turn: 4, source: { kind: 'bot', role: 'answer', senderSessionId: 'b2', senderName: 'Writer' }, content: [{ type: 'text', text: '[Work #W1 from Writer]\nAnswer: dev' }] } },
+      { type: 'user/message', seq: 5, time: 500, data: { turn: 5, source: { kind: 'bot', role: 'request', senderSessionId: 'b2', senderName: 'Writer' }, content: [{ type: 'text', text: '[Reply from Writer]' }] } },
+    ],
+    writing: null,
+  }
+  const rows = buildSessionRows(log, roster, 'b1-part3')
+  const events = rows.filter(row => row.kind === 'event')
+  assert.deepEqual(plain(events.map(row => row.eventKind)), ['request', 'reply', 'ask_back', 'answer', 'request'])
+  assert.equal(events[0].text, '[Message from Writer]\nPlan the release\n\n  then report')
+  const opened = []
+  const tx = mount(SessionTranscript, {
+    log,
+    sessionId: 'b1-part3',
+    bot: bot1,
+    roster,
+    actions: { openExchange: (...args) => opened.push(args), openFile() {} },
+    useUi: s => s({}),
+    useRoster: s => s(roster),
+  })
+  const tree = tx.render()
+  const previews = all(tree, node => node.props?.className === 'bt-event-preview')
+  assert.deepEqual(plain(previews.map(preview => textOf(preview))), [
+    'Plan the release then report',
+    `${long.slice(0, 120)}…`,
+    'Which branch? Use dev.',
+    'Answer: dev',
+  ])
+  assert.equal(previews[0].props.title, 'Plan the release then report')
+  assert.equal(previews[1].props.title, long)
+  const eventNodes = all(tree, node => node.props?.className === 'bt-event')
+  assert.equal(eventNodes.length, 5)
+  assert.equal(eventNodes[4].props.children.filter(Boolean).length, 1, 'a header-only relay adds no summary line')
+  assert.equal(eventNodes[4].props.children[0].props.title, 'Writer')
+  eventNodes[0].props.children[0].props.onClick()
+  assert.deepEqual(opened, [['b1', 'b2']])
 })

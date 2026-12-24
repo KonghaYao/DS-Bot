@@ -156,3 +156,28 @@ test('a running subagent step updates text live-note length in place without fla
   const afterUnmount = notes.filter(note => note.id.startsWith('text:'))
   assert.equal(afterUnmount.at(-1)?.entry, null)
 })
+
+test('mid-turn relay contexts show their content or text summary on the event line', () => {
+  const contexts = [
+    { seq: 4, time: 20, source: { kind: 'bot', role: 'request', senderSessionId: 'b', senderName: 'Writer' }, content: [{ type: 'text', text: '[Message from Writer]\nInvestigate deploy\n\nThen report back' }] },
+    { seq: 5, time: 25, source: { kind: 'bot', role: 'reply', senderSessionId: 'b', senderName: 'Writer' }, text: '[Reply from Writer]\nReply body' },
+    { seq: 6, time: 26, source: { kind: 'bot', role: 'reply', senderSessionId: 'b', senderName: 'Writer' }, content: [{ type: 'text', text: '[Reply from Writer]' }] },
+  ]
+  const step = { turn: 3, step: 1, seq: 10, status: 'settled', time: 30, blocks: [{ kind: 'text', text: 'Done.' }] }
+  const props = {
+    ...propsFor(step),
+    useTurnSteps: () => [step],
+    useTurnContext: () => contexts,
+  }
+  const cell = AssistantCell(props)
+  const lines = findAll(cell, node => typeof node.type === 'function' && node.type.name === 'EventLine')
+  assert.equal(lines.length, 3)
+  assert.deepEqual(lines.map(line => line.props.preview), ['Investigate deploy Then report back', 'Reply body', ''])
+  const drawn = lines.map(line => line.type({ ...line.props }))
+  const previews = drawn.map(node => node.children.find(child => child?.props?.className === 'bt-event-preview'))
+  assert.deepEqual(previews[0].children, ['Investigate deploy Then report back'])
+  assert.equal(previews[0].props.title, 'Investigate deploy Then report back')
+  assert.deepEqual(previews[1].children, ['Reply body'])
+  assert.equal(previews[1].props.title, 'Reply body')
+  assert.equal(previews[2], undefined)
+})

@@ -258,6 +258,7 @@ function classifyUserMessage(event, { turn, roster, sessionId, classic = false }
         eventKind: source.role,
         botId: source.senderSessionId ?? null,
         name: source.senderName ?? null,
+        text: contentText(content),
       }
     }
     return null
