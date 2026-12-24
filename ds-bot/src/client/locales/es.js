@@ -4715,3 +4715,25 @@ Object.assign(ES, {
   "Restore this quest": "Restaurar este Quest",
   "Unarchive": "Desarchivar",
 })
+
+// Task chain Side App
+Object.assign(ES, {
+  'Task chain': 'Cadena de tareas',
+  'No Board tasks yet': 'Aún no hay tareas del Board',
+  'Could not load Board tasks': 'No se pudieron cargar las tareas del Board',
+  '{count} tasks': '{count} tareas',
+  '1 task': '1 tarea',
+  'Task {id}: {title}': 'Tarea {id}: {title}',
+  'Claimed': 'Reclamada',
+  'Missing: {ids}': 'Faltan: {ids}',
+  'Cycle': 'Ciclo',
+  'Needs': 'Requiere',
+  'Children': 'Siguientes',
+  'Assignee': 'Asignada a',
+  'Author': 'Autor',
+  'Channel': 'Canal',
+  'Replies': 'Respuestas',
+  'Labels': 'Etiquetas',
+  '1 reply': '1 respuesta',
+  '{count} replies': '{count} respuestas',
+})

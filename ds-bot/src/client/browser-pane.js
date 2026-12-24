@@ -17,18 +17,32 @@ export { Favicon, GlobeIcon, PanelMenu, PlusTabIcon, menuItemFor, sideAppMenuIte
 import { SideChatView } from './side-chat.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from './side-model.js'
 import { FileIcon, SideIcon, ThreadMapIcon } from './icons.js'
-import { CanvasIcon, LivePreviewIcon, ReaderIcon } from './side-app-icons.js'
+import { CanvasIcon, LivePreviewIcon, ReaderIcon, TaskChainIcon } from './side-app-icons.js'
 import { ImportCard, ImportMenu, PreviewCard, RemoteDebugCard, SafariPermissionCard, orderImportSources, siteMatchesHost, useCookieImportFlow } from './cookie-import-ui.js'
-import { attachSideAppView, defaultWidthOf, getSideApp, isFileApp, isSideAppAvailable, sideAppsVersion, subscribeSideApps, tabLabels, widthRangeOf } from './side-apps.js'
+import { attachSideAppView, defaultWidthOf, getSideApp, isFileApp, isSideAppAvailable, registerSideApp, sideAppsVersion, subscribeSideApps, tabLabels, widthRangeOf } from './side-apps.js'
 import { focusTargetOnClose, openerBeforeOpen } from './panel-focus.js'
 import { CanvasView } from './canvas-app.js'
 import { LivePreviewView } from './live-preview-app.js'
 import { ReaderView } from './reader-app.js'
 import { ChatMapView } from './chat-map-app.js'
+import { BoardTasksView } from './board-tasks-app.js'
 import { t } from './i18n.js'
 import { rectsOverlap } from './browser-overlap.js'
 import { browserPaneMode } from './browser-plugin-mode.js'
 import { ESCAPE_PRIORITY, topEscapePriority, useEscape, useInert } from './overlay-hooks.js'
+
+// Task chain is client-only and global (no subject/session), so it registers in
+// the lazy panel chunk instead of the eager built-in list.
+registerSideApp({
+  id: 'task-chain',
+  pluginId: 'ds-bot',
+  order: 80,
+  title: 'Task chain',
+  width: { min: 360, initial: 460, max: 720 },
+  icon: TaskChainIcon,
+  label: () => t('Task chain'),
+  render: ({ visible }) => h(BoardTasksView, { key: 'task-chain', visible }),
+})
 
 // Bind built-in file Side Apps lazily when the panel chunk loads, keeping Canvas
 // and Reader out of the cold-start graph while sharing one registry contract.

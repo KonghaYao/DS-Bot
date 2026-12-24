@@ -176,26 +176,28 @@ test('the drawer `···` lists browser, a side chat, column tabs, and built-in 
   }
   const browseRoster = { ...roster, browser: true }
   const withBrowser = drawer('a', actions, browseRoster)
-  assert.deepEqual(menuKeys(withBrowser), ['browser', 'side', 'sep', 'terminal', 'files', 'sep', 'side-app:chat-map'])
+  assert.deepEqual(menuKeys(withBrowser), ['browser', 'side', 'sep', 'terminal', 'files', 'sep', 'side-app:chat-map', 'side-app:task-chain'])
   for (const key of ['browser', 'side', 'terminal', 'files']) {
     const action = { browser: 'openBrowser', side: 'newSideChat', terminal: 'newTerminal', files: 'openFiles' }[key]
     menuItem(withBrowser, key).onPick()
     assert.equal(picks[action], 1, `${key} runs ${action}`)
   }
   menuItem(withBrowser, 'side-app:chat-map').onPick()
-  assert.deepEqual(views, ['chat-map'])
+  assert.equal(menuItem(withBrowser, 'side-app:task-chain').label, 'Task chain')
+  menuItem(withBrowser, 'side-app:task-chain').onPick()
+  assert.deepEqual(views, ['chat-map', 'task-chain'])
   assert.equal(menuItem(withBrowser, 'side-app:lightflow'), undefined)
 })
 
-test('a bot in a window without a browser still gets Side chat and Thread map in the `···`', () => {
-  assert.deepEqual(menuKeys(drawer('a', {})), ['side', 'sep', 'side-app:chat-map'])
+test('a bot in a window without a browser still gets Side chat, Thread map, and Task chain in the `···`', () => {
+  assert.deepEqual(menuKeys(drawer('a', {})), ['side', 'sep', 'side-app:chat-map', 'side-app:task-chain'])
 })
 
 test('a group keeps column tabs and built-in menu side apps', () => {
   const actions = { canOpenTerminal: () => true, canOpenFiles: () => true, newTerminal: () => {}, openFiles: () => {} }
-  assert.deepEqual(menuKeys(drawer('g', actions)), ['terminal', 'files', 'sep', 'side-app:chat-map'])
-  assert.deepEqual(menuKeys(drawer('g', {})), ['side-app:chat-map'])
-  assert.deepEqual(menuKeys(drawer('g', { canOpenTerminal: () => false })), ['side-app:chat-map'])
+  assert.deepEqual(menuKeys(drawer('g', actions)), ['terminal', 'files', 'sep', 'side-app:chat-map', 'side-app:task-chain'])
+  assert.deepEqual(menuKeys(drawer('g', {})), ['side-app:chat-map', 'side-app:task-chain'])
+  assert.deepEqual(menuKeys(drawer('g', { canOpenTerminal: () => false })), ['side-app:chat-map', 'side-app:task-chain'])
 })
 
 test('a non-team surface shows no `···`', () => {

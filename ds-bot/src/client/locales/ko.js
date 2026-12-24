@@ -4715,3 +4715,25 @@ Object.assign(KO, {
   "Restore this quest": "이 Quest 복원",
   "Unarchive": "보관 해제",
 })
+
+// Task chain Side App
+Object.assign(KO, {
+  'Task chain': '작업 체인',
+  'No Board tasks yet': '아직 Board 작업이 없습니다',
+  'Could not load Board tasks': 'Board 작업을 불러오지 못했습니다',
+  '{count} tasks': '작업 {count}개',
+  '1 task': '작업 1개',
+  'Task {id}: {title}': '작업 {id}: {title}',
+  'Claimed': '담당됨',
+  'Missing: {ids}': '누락된 선행 작업: {ids}',
+  'Cycle': '순환',
+  'Needs': '선행 작업',
+  'Children': '후속 작업',
+  'Assignee': '담당자',
+  'Author': '작성자',
+  'Channel': '채널',
+  'Replies': '답글',
+  'Labels': '라벨',
+  '1 reply': '답글 1개',
+  '{count} replies': '답글 {count}개',
+})

@@ -4681,3 +4681,25 @@ Object.assign(JA, {
   "Restore this quest": "この Quest を復元",
   "Unarchive": "アーカイブ解除",
 })
+
+// Task chain Side App
+Object.assign(JA, {
+  'Task chain': 'タスクチェーン',
+  'No Board tasks yet': 'Board タスクはまだありません',
+  'Could not load Board tasks': 'Board タスクを読み込めませんでした',
+  '{count} tasks': '{count} 件のタスク',
+  '1 task': '1 件のタスク',
+  'Task {id}: {title}': 'タスク {id}：{title}',
+  'Claimed': '担当中',
+  'Missing: {ids}': '不足している前提：{ids}',
+  'Cycle': '循環',
+  'Needs': '前提',
+  'Children': '後続',
+  'Assignee': '担当者',
+  'Author': '作成者',
+  'Channel': 'チャンネル',
+  'Replies': '返信',
+  'Labels': 'ラベル',
+  '1 reply': '返信 1 件',
+  '{count} replies': '返信 {count} 件',
+})

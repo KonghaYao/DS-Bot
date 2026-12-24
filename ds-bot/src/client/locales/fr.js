@@ -4681,3 +4681,25 @@ Object.assign(FR, {
   "Restore this quest": "Restaurer ce Quest",
   "Unarchive": "Désarchiver",
 })
+
+// Task chain Side App
+Object.assign(FR, {
+  'Task chain': 'Chaîne des tâches',
+  'No Board tasks yet': 'Aucune tâche du Board pour le moment',
+  'Could not load Board tasks': 'Impossible de charger les tâches du Board',
+  '{count} tasks': '{count} tâches',
+  '1 task': '1 tâche',
+  'Task {id}: {title}': 'Tâche {id} : {title}',
+  'Claimed': 'Prise en charge',
+  'Missing: {ids}': 'Manquant : {ids}',
+  'Cycle': 'Cycle',
+  'Needs': 'Prérequis',
+  'Children': 'Suivantes',
+  'Assignee': 'Assignée à',
+  'Author': 'Auteur',
+  'Channel': 'Canal',
+  'Replies': 'Réponses',
+  'Labels': 'Étiquettes',
+  '1 reply': '1 réponse',
+  '{count} replies': '{count} réponses',
+})

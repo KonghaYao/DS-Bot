@@ -4104,3 +4104,25 @@ Object.assign(ZH, {
   "Restore this quest": "恢复此 Quest",
   "Unarchive": "取消归档",
 })
+
+// Task chain Side App
+Object.assign(ZH, {
+  'Task chain': '任务链',
+  'No Board tasks yet': '还没有 Board 任务',
+  'Could not load Board tasks': '无法加载 Board 任务',
+  '{count} tasks': '{count} 个任务',
+  '1 task': '1 个任务',
+  'Task {id}: {title}': '任务 {id}：{title}',
+  'Claimed': '已认领',
+  'Missing: {ids}': '缺失前置：{ids}',
+  'Cycle': '环',
+  'Needs': '前置',
+  'Children': '后续',
+  'Assignee': '执行者',
+  'Author': '作者',
+  'Channel': '频道',
+  'Replies': '回复',
+  'Labels': '标签',
+  '1 reply': '1 条回复',
+  '{count} replies': '{count} 条回复',
+})
