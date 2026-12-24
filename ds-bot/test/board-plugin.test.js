@@ -32,8 +32,8 @@ class MemoryTable {
   }
 }
 
-function context() {
-  const tables = Object.fromEntries(
+function context({ roster, summaries = [], eventsBySession = {}, tables: sharedTables } = {}) {
+  const tables = sharedTables || Object.fromEntries(
     ['messages', 'events', 'mirror', 'attachments', 'inbox', 'follows', 'schedules', 'watchers', 'schemas', 'grants', 'members', 'meta']
       .map((name) => [name, new MemoryTable()]),
   )
@@ -41,17 +41,23 @@ function context() {
   const routes = new Map()
   const tools = new Map()
   const disposers = []
+  const listeners = new Map()
+  const services = new Map()
   const ctx = {
     effect(execute) {
       const dispose = execute()
       if (typeof dispose === 'function') disposers.push(dispose)
       return () => {}
     },
-    on() {
+    on(name, listener) {
+      listeners.set(name, [...(listeners.get(name) || []), listener])
       return () => {}
     },
-    get() {
-      return undefined
+    get(name) {
+      return services.get(name)
+    },
+    provide(name, service) {
+      services.set(name, service)
     },
     storageDomain: {
       async open(domain) {
@@ -75,10 +81,11 @@ function context() {
     },
     sessionController: {
       async list() {
-        return { items: [] }
+        return { items: summaries }
       },
-      async events() {
-        return { records: [] }
+      async events(request) {
+        const sessionId = request?.address?.sessionId
+        return { records: (eventsBySession[sessionId] || []).map((event) => ({ type: 'event', event })) }
       },
     },
     subagents: {
@@ -87,7 +94,8 @@ function context() {
       },
     },
   }
-  return { ctx, opened, routes, tools, disposers }
+  if (roster !== undefined) services.set('dsBotRoster', roster)
+  return { ctx, opened, routes, tools, disposers, listeners, services, tables }
 }
 
 test('the Board host plugin is part of the ds-bot package and patch', () => {
@@ -124,8 +132,12 @@ test('the Board client presents groups, participant chips, thread kinds, and a h
   assert.match(client, /aria-label": "参与者"/u)
   assert.match(client, /"aria-pressed": active === p\.id/u)
   assert.match(client, /api\/rs-board\.post/u)
-  assert.match(client, /会话 = 你和 DSH 的对话/u)
+  assert.match(client, /会话 = 该会话 Bot 与用户\/其他 Bot 的对话/u)
+  assert.match(client, /会话根作者为会话 Bot/u)
   assert.match(client, /子代理不镜像/u)
+  assert.match(client, /relayRoleNames/u)
+  assert.match(client, /任务请求/u)
+  assert.match(client, /key\.startsWith\("relay\."\)/u)
   assert.match(client, /threadKindNames = \{ task: "任务", session: "会话", discussion: "讨论" \}/u)
   assert.match(client, /className: "composer"/u)
   assert.doesNotMatch(client, /from ['"][^'"]*ds-bot/u)
@@ -336,6 +348,233 @@ test('the bundled Board entry registers its tools, route and storage domain', as
   }
 })
 
+const until = async (check, timeout = 2000) => {
+  const deadline = Date.now() + timeout
+  let last
+  while (Date.now() < deadline) {
+    try {
+      last = await check()
+      if (last) return last
+    } catch (error) {
+      last = error
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5))
+  }
+  throw new Error('condition was not met in time: ' + String(last?.message || last))
+}
+
+const waitTicks = async (n = 4) => {
+  for (let i = 0; i < n; i += 1) await new Promise((resolve) => setTimeout(resolve, 5))
+}
+
+test('Board live mirror keeps relay authors and labels, real Bot owners, and skips noise and room Sessions', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const roster = {
+    sessionOwner(sessionId) {
+      if (sessionId === 'sess-coder') return { botId: 'coder', name: 'Coder UI' }
+      if (sessionId === 'sess-room') return { botId: 'coder', name: 'Coder UI', roomId: 'r1' }
+      return undefined
+    },
+  }
+  const { ctx, tools, disposers, listeners } = context({ roster })
+  await apply(ctx, { autoDispatch: false })
+  try {
+    const emit = (session, event) => {
+      for (const listener of listeners.get('session/event') || []) listener(session, event)
+    }
+    const session = { id: 'sess-coder', header: { cwd: '/work/DS-Bot', createdAt: '2026-12-24T10:00:00.000Z' } }
+    const relay = (seq, role, extra = {}) => ({
+      type: 'user/message',
+      seq,
+      time: '2026-12-24T10:00:0' + seq + '.000Z',
+      data: {
+        content: [{ type: 'text', text: `[Work #W12 from Chief · reply closes work]\nBody ${seq}` }],
+        source: { kind: 'bot', form: 'relay', role, senderName: 'Chief', workRef: 'W12', exchangeId: 'ex-' + seq, senderSessionId: 'chief-session', ...extra },
+      },
+    })
+    emit(session, relay(1, 'request'))
+    emit(session, { type: 'user/message', seq: 2, time: '2026-12-24T10:00:02.000Z', data: { content: [{ type: 'text', text: 'human question' }], source: { kind: 'user' } } })
+    emit(session, { type: 'assistant/message', seq: 3, time: '2026-12-24T10:00:03.000Z', data: { message: { content: [{ type: 'text', text: 'Coder answer' }] } } })
+    emit(session, { type: 'user/message', seq: 4, data: { content: [{ type: 'text', text: 'note noise' }], source: { kind: 'bot', form: 'relay', role: 'note', senderName: 'Chief' } } })
+    emit(session, { type: 'user/message', seq: 5, data: { content: [{ type: 'text', text: 'cancel noise' }], source: { kind: 'bot', form: 'relay', role: 'cancelled', senderName: 'Chief' } } })
+    emit(session, { type: 'user/message', seq: 6, data: { content: [{ type: 'text', text: 'internal' }], source: { kind: 'memory' } } })
+    emit(session, { type: 'tool/call', seq: 7, data: { name: 'bash', arguments: '{}' } })
+    emit({ id: 'sess-room', header: { cwd: '/work/DS-Bot' } }, relay(1, 'request'))
+    emit({ id: 'sess-room' }, { type: 'assistant/message', seq: 2, data: { message: { content: [{ type: 'text', text: 'room member reply' }] } } })
+    emit({ id: 'sess-sub', header: { origin: 'subagent', cwd: '/work/DS-Bot' } }, { type: 'assistant/message', seq: 1, data: { message: { content: [{ type: 'text', text: 'subagent reply' }] } } })
+    emit(session, relay(1, 'request'))
+
+    const readChannel = async () => JSON.parse(await tools.get('board_read').execute({ view: 'channel', channel: 'dsh/DS-Bot' }, {}))
+    const summary = await until(async () => {
+      const value = await readChannel()
+      return value.totals.threads === 1 && value.totals.messages === 4 ? value : null
+    })
+    await waitTicks()
+    const after = await readChannel()
+    assert.equal(after.totals.threads, 1)
+    assert.equal(after.totals.messages, 4)
+    const thread = after.threads[0]
+    assert.equal(thread.kind, 'session')
+    assert.equal(thread.author.name, 'Coder UI')
+    assert.equal(thread.title, 'Coder UI 的会话')
+    const detail = JSON.parse(await tools.get('board_read').execute({ view: 'thread', id: thread.id }, {}))
+    assert.equal(detail.replies.length, 3)
+    const request = detail.replies[0]
+    assert.equal(request.author.name, 'Chief')
+    assert.equal(request.author.kind, 'agent')
+    assert.equal(request.text, 'Body 1')
+    assert.deepEqual(request.labels, {
+      'relay.role': 'request',
+      'relay.from': 'Chief',
+      'relay.to': 'Coder UI',
+      'relay.workRef': 'W12',
+    })
+    assert.equal(detail.replies[1].author.kind, 'person')
+    assert.equal(detail.replies[1].text, 'human question')
+    assert.equal(detail.replies[2].author.name, 'Coder UI')
+    assert.equal(detail.replies[2].text, 'Coder answer')
+    assert.deepEqual(
+      summary.participants.map((p) => [p.name, p.kind]).sort(),
+      [['Chief', 'agent'], ['Coder UI', 'agent'], [summary.participants.find((p) => p.kind === 'person').name, 'person']],
+    )
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
+test('Board backfill inserts missing relay messages, relabels old DSH rows, and is idempotent', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const baseEvents = [
+    { type: 'user/message', seq: 1, time: '2026-12-24T09:00:01.000Z', data: { content: [{ type: 'text', text: 'First human message' }], source: { kind: 'user' } } },
+    { type: 'assistant/message', seq: 3, time: '2026-12-24T09:00:03.000Z', data: { message: { content: [{ type: 'text', text: 'Legacy reply' }] } } },
+  ]
+  const relayEvent = {
+    type: 'user/message',
+    seq: 2,
+    time: '2026-12-24T09:00:02.000Z',
+    data: {
+      content: [{ type: 'text', text: '[Work #W7 from Coder UI · reply closes work]\nDone with the task' }],
+      source: { kind: 'bot', form: 'relay', role: 'report', senderName: 'Coder UI', senderSessionId: 'coder', workRef: 'W7', exchangeId: 'ex-7' },
+    },
+  }
+  const summaries = [
+    { sessionId: 'sess-old', cwd: '/work/DS-Bot', updatedAt: '2026-12-24T09:00:00.000Z', origin: 'user' },
+    { sessionId: 'sess-room', cwd: '/work/DS-Bot', updatedAt: '2026-12-24T09:00:00.000Z', origin: 'user' },
+  ]
+  // First start has no roster yet: the Session is mirrored the legacy way (DSH author).
+  const first = context({ summaries: [summaries[0]], eventsBySession: { 'sess-old': baseEvents } })
+  await apply(first.ctx, { autoDispatch: false })
+  try {
+    const readChannel = async () => JSON.parse(await first.tools.get('board_read').execute({ view: 'channel', channel: 'dsh/DS-Bot' }, {}))
+    await until(async () => (await readChannel()).totals.messages === 3)
+    const before = await readChannel()
+    assert.equal(before.threads[0].author.name, 'DSH')
+    const beforeDetail = JSON.parse(await first.tools.get('board_read').execute({ view: 'thread', id: before.threads[0].id }, {}))
+    assert.ok(beforeDetail.replies.some((reply) => reply.author.name === 'DSH'))
+  } finally {
+    for (const dispose of first.disposers.splice(0).reverse()) dispose()
+  }
+
+  // Second start with the roster: relabel old rows and fill in the missing relay once.
+  const roster = {
+    sessionOwner(sessionId) {
+      if (sessionId === 'sess-old') return { botId: 'coder', name: 'Coder UI' }
+      if (sessionId === 'sess-room') return { botId: 'coder', name: 'Coder UI', roomId: 'r1' }
+      return undefined
+    },
+  }
+  const second = context({
+    roster,
+    summaries,
+    eventsBySession: { 'sess-old': [...baseEvents, relayEvent], 'sess-room': [relayEvent] },
+    tables: first.tables,
+  })
+  await apply(second.ctx, { autoDispatch: false })
+  try {
+    const readChannel = async () => JSON.parse(await second.tools.get('board_read').execute({ view: 'channel', channel: 'dsh/DS-Bot' }, {}))
+    const after = await until(async () => {
+      const value = await readChannel()
+      const thread = value.threads[0]
+      if (!thread) return null
+      const detail = JSON.parse(await second.tools.get('board_read').execute({ view: 'thread', id: thread.id }, {}))
+      return detail.replies.length === 3 ? { value, detail } : null
+    })
+    await waitTicks()
+    assert.equal(after.value.totals.threads, 1, 'room member Session is not mirrored')
+    assert.equal(after.value.totals.messages, 4)
+    assert.equal(after.value.threads[0].author.name, 'Coder UI')
+    assert.deepEqual(
+      after.detail.replies.map((reply) => reply.text),
+      ['First human message', 'Done with the task', 'Legacy reply'],
+    )
+    assert.equal(after.detail.replies[0].author.kind, 'person')
+    const report = after.detail.replies[1]
+    assert.equal(report.author.name, 'Coder UI')
+    assert.equal(report.labels['relay.role'], 'report')
+    assert.equal(after.detail.replies[2].author.name, 'Coder UI')
+    assert.equal(after.detail.replies[2].author.kind, 'agent')
+  } finally {
+    for (const dispose of second.disposers.splice(0).reverse()) dispose()
+  }
+})
+
+test('the Board plugin exposes the narrow dsBoardMirror bridge for room threads', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const { ctx, tools, disposers } = context()
+  await apply(ctx, { autoDispatch: false })
+  try {
+    const bridge = ctx.get('dsBoardMirror')
+    assert.ok(bridge, 'dsBoardMirror service is provided')
+    assert.deepEqual(Object.keys(bridge), ['mirrorRoomLine'])
+    await bridge.mirrorRoomLine({
+      roomId: 'r1',
+      roomName: 'Ops',
+      workspace: '/work/DS-Bot',
+      seq: 1,
+      time: Date.parse('2026-12-24T10:00:00.000Z'),
+      text: 'hello room',
+      author: null,
+    })
+    await bridge.mirrorRoomLine({
+      roomId: 'r1',
+      roomName: 'Ops',
+      workspace: '/work/DS-Bot',
+      seq: 2,
+      time: Date.parse('2026-12-24T10:00:01.000Z'),
+      text: 'Writer: on it',
+      author: 'Writer',
+    })
+    await bridge.mirrorRoomLine({
+      roomId: 'r1',
+      roomName: 'Ops',
+      workspace: '/work/DS-Bot',
+      seq: 2,
+      time: Date.parse('2026-12-24T10:00:01.000Z'),
+      text: 'Writer: duplicate',
+      author: 'Writer',
+    })
+    await bridge.mirrorRoomLine({
+      roomId: 'r2',
+      roomName: 'Design',
+      seq: 1,
+      text: 'no workspace falls back to dsh/DS-Bot',
+      author: 'Reviewer',
+    })
+    const summary = JSON.parse(await tools.get('board_read').execute({ view: 'channel', channel: 'dsh/DS-Bot' }, {}))
+    assert.equal(summary.totals.threads, 2)
+    assert.equal(summary.totals.messages, 5)
+    const ops = summary.threads.find((thread) => thread.title === 'Ops')
+    assert.equal(ops.author.name, 'room')
+    const detail = JSON.parse(await tools.get('board_read').execute({ view: 'thread', id: ops.id }, {}))
+    assert.equal(detail.replies.length, 2)
+    assert.equal(detail.replies[0].author.kind, 'person')
+    assert.equal(detail.replies[1].author.name, 'Writer')
+    assert.equal(detail.replies[1].text, 'Writer: on it')
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
 // --- Board client behavior (caching, prefetch, poll debounce, visibility) ---
 
 const flush = async () => {
@@ -540,6 +779,44 @@ test('the Board client caches read results, shows loading only once, and prefetc
   tree = harness.renderPanel()
   assert.doesNotMatch(treeText(tree), /正在读取 Board…/u, 'the response cache survives remounting the tab')
   assert.match(treeText(tree), /# alpha/u)
+  harness.unmount()
+})
+
+test('the Board client renders relay labels as a friendly pill and shows the real Bot author', async () => {
+  const root = {
+    id: '101',
+    thread: '101',
+    channel: 'alpha',
+    text: 'Please implement this',
+    author: { id: 'local:user:tester+Chief', kind: 'agent', name: 'Chief' },
+    labels: {
+      'relay.role': 'request',
+      'relay.from': 'Chief',
+      'relay.to': 'Coder UI',
+      'relay.workRef': 'W12',
+    },
+    createdAt: '2026-12-24T10:00:00.000Z',
+  }
+  const responder = (params) => {
+    if (params.view === 'threads') return { threads: [{ id: '101', thread: '101', message: root, first: root, replies: 0, lastAt: root.createdAt }] }
+    if (params.view === 'channels') return { channels: [], next: null }
+    if (params.view === 'tasks') return { tasks: [], cursor: '0' }
+    return { list: [] }
+  }
+  const harness = createBoardHarness(responder)
+  let tree = harness.renderPanel('dsh-rs-board')
+  await flush()
+  tree = harness.renderPanel('dsh-rs-board')
+  const tab = findNode(tree, (node) => node.type === 'button' && treeText(node.children) === '动态')
+  assert.ok(tab, 'the 动态 tab renders')
+  tab.props.onClick()
+  tree = harness.renderPanel('dsh-rs-board')
+  await flush()
+  tree = harness.renderPanel('dsh-rs-board')
+  const text = treeText(tree)
+  assert.match(text, /Chief/)
+  assert.match(text, /Chief → Coder UI · 任务请求 · #W12/u)
+  assert.doesNotMatch(text, /relay\.role=/u)
   harness.unmount()
 })
 

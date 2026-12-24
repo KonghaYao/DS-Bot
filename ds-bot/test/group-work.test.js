@@ -9572,3 +9572,84 @@ test('recovering a large group ledger keeps the next message sequence unique', a
   assert.equal(appended.seq, count + 1)
   assert.equal(rt.ledger.record('group-restored', 1).text, 'Test entry')
 })
+
+test('room lines notify the Board mirror bridge non-blockingly with redaction and noise filtering', async (t) => {
+  const mirrored = []
+  const bridge = {
+    async mirrorRoomLine(input) {
+      mirrored.push(input)
+      return { ok: true }
+    },
+  }
+  const host = await start(t, { workDir: '/work/DS-Bot' }, { dsBoardMirror: bridge })
+  await rt.backfillBoardRooms()
+  const room = rt.roomOf('r1')
+  rt.redactGroupVault = (_sessionId, value) => String(value).replace(/secret-token/g, '[REDACTED]')
+  rt.logRoom(room, { who: 'User', text: 'hello secret-token' })
+  rt.logRoom(room, { who: 'Writer', botId: 'b', text: 'visible member line' })
+  rt.logRoom(room, { who: 'Writer', botId: 'b', kind: 'working' })
+  rt.logRoom(room, { who: 'Writer', botId: 'b', kind: 'approval' })
+  rt.logRoom(room, { who: 'DS Bot', kind: 'notice', reason: 'paused', text: 'noise' })
+  await settle(() => mirrored.length >= 2)
+  await loopTurn(50)
+  assert.deepEqual(mirrored.map((line) => [line.roomId, line.seq, line.author, line.text, line.workspace, line.roomName]), [
+    ['r1', 1, null, 'hello [REDACTED]', '/work/DS-Bot', 'Ops'],
+    ['r1', 2, 'Writer', 'visible member line', '/work/DS-Bot', 'Ops'],
+  ])
+  assert.equal(typeof mirrored[0].time, 'number')
+
+  let rejectPending
+  const pending = []
+  bridge.mirrorRoomLine = (input) => {
+    pending.push(input)
+    return new Promise((_resolve, reject) => { rejectPending = reject })
+  }
+  rt.logRoom(room, { who: 'Writer', botId: 'b', text: 'bridge is still pending' })
+  assert.equal(room.seq, 6, 'the room write does not wait for the Board bridge')
+  assert.equal(pending.length, 1)
+  rejectPending(new Error('bridge down'))
+  await loopTurn(20)
+
+  const before = mirrored.length
+  const privateRoom = { ...room, id: 'private-room', private: true, seq: 0, log: [] }
+  rt.logRoom(privateRoom, { who: 'Writer', botId: 'b', text: 'private room line' })
+  await loopTurn(20)
+  assert.equal(mirrored.length, before, 'private rooms are not mirrored')
+  void host
+})
+
+test('room history backfills to the Board bridge once per room and retries after a failed line', async (t) => {
+  const seen = new Map()
+  const calls = []
+  let failuresLeft = 1
+  const bridge = {
+    async mirrorRoomLine(input) {
+      calls.push(input)
+      if (input.text === 'retry me' && failuresLeft > 0) {
+        failuresLeft -= 1
+        throw new Error('temporary board failure')
+      }
+      seen.set(`${input.roomId}-${input.seq}`, input)
+    },
+  }
+  const host = await start(t, {
+    workDir: '/work/DS-Bot',
+    seq: 3,
+    log: [
+      { seq: 1, who: 'User', text: 'old human line', time: 101 },
+      { seq: 2, who: 'Writer', botId: 'b', text: 'retry me', time: 102 },
+      { seq: 3, who: 'Writer', botId: 'b', kind: 'working', time: 103 },
+    ],
+  }, { dsBoardMirror: bridge })
+  await rt.backfillBoardRooms()
+  await rt.backfillBoardRooms()
+  await settle(() => seen.has('r1-1') && seen.has('r1-2'))
+  assert.equal(seen.get('r1-1').author, null)
+  assert.equal(seen.get('r1-2').author, 'Writer')
+  assert.equal(seen.get('r1-3'), undefined, 'working rows stay out of the Board')
+  assert.ok(calls.some((line) => line.text === 'retry me'))
+  const afterRetry = calls.length
+  await rt.backfillBoardRooms()
+  assert.equal(calls.length, afterRetry, 'a finished room is not backfilled again')
+  void host
+})

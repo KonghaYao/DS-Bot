@@ -293,6 +293,14 @@ export function createBoardStore({
     }
   }
 
+  const isLegacyDshAuthor = (message) => {
+    const author = object(message?.author)
+    const by = object(message?.by)
+    const labels = object(message?.labels)
+    if (labels['relay.role'] !== undefined || labels['relay.from'] !== undefined) return false
+    return author.kind === 'agent' && (author.name === 'DSH' || by.profile === 'dsh')
+  }
+
   function makeMessage({
     id,
     channel,
@@ -1015,24 +1023,35 @@ export function createBoardStore({
       })
     },
 
-    async ensureSessionRoot({ sessionId, title, channel, createdAt }) {
+    async ensureSessionRoot({ sessionId, title, channel, createdAt, owner }) {
       return enqueue(async () => {
+        const ownerName = typeof owner === 'string' && owner.trim() ? owner.trim() : ''
         const key = `${sessionId}-root`
         const existingId = t.mirror.get(key)
         if (existingId) {
           const existing = t.messages.get(String(existingId))
           if (existing) {
+            let changed = false
             if (title && existing.text !== cleanTitle(title)) {
               existing.text = cleanTitle(title) || existing.text
               existing.editedAt = nowIso()
               existing.revision = (Number(existing.revision) || 0) + 1
-              await t.messages.put(existing.id, existing)
+              changed = true
             }
+            if (ownerName && isLegacyDshAuthor(existing)) {
+              const context = actorFor(ownerName)
+              existing.by = context.by
+              existing.author = context.author
+              existing.editedAt = nowIso()
+              existing.revision = (Number(existing.revision) || 0) + 1
+              changed = true
+            }
+            if (changed) await t.messages.put(existing.id, existing)
             return existing
           }
         }
         const id = nextMessageId()
-        const context = actorFor('dsh')
+        const context = actorFor(ownerName || 'dsh')
         const text = cleanTitle(title) || 'DSH 会话'
         const message = makeMessage({
           id,
@@ -1087,7 +1106,7 @@ export function createBoardStore({
       })
     },
 
-    async mirrorSessionMessage({ sessionId, seq, role, text, time, channel, title }) {
+    async mirrorSessionMessage({ sessionId, seq, role, text, time, channel, title, author, labels }) {
       const body = cleanText(text).trim()
       if (!body) return null
       return enqueue(async () => {
@@ -1098,7 +1117,7 @@ export function createBoardStore({
         let rootId = t.mirror.get(rootKey)
         if (!rootId) {
           // The caller normally ensures the root first; create a minimal root if not.
-          const rootActor = actorFor('dsh')
+          const rootActor = actorFor(role === 'relay' && author ? author : 'dsh')
           const root = makeMessage({
             id: nextMessageId(),
             channel: channel || 'dsh',
@@ -1133,7 +1152,8 @@ export function createBoardStore({
           rootId = root.id
         }
         const root = t.messages.get(String(rootId))
-        const context = actorFor(role === 'user' ? null : 'dsh')
+        const authorName = typeof author === 'string' && author.trim() ? author.trim() : ''
+        const context = role === 'user' && !authorName ? actorFor(null) : actorFor(authorName || 'dsh')
         const id = nextMessageId()
         const message = makeMessage({
           id,
@@ -1141,6 +1161,135 @@ export function createBoardStore({
           text: body,
           re: root?.id || null,
           thread: root?.thread || `dsh-${sessionId}`,
+          labels: object(labels),
+          by: context.by,
+          author: context.author,
+          createdAt: time || nowIso(),
+          origin: 'dsh',
+        })
+        await t.messages.put(message.id, message)
+        await t.mirror.put(key, message.id)
+        await pushEvent(
+          'message.posted',
+          {
+            from: null,
+            channel: message.channel,
+            text: message.text,
+            re: message.re,
+            replyTo: null,
+            thread: message.thread,
+            labels: message.labels,
+            noSync: false,
+            by: message.by,
+            origin: message.origin,
+          },
+          context.eventActor,
+          message,
+          message.createdAt,
+        )
+        await saveState()
+        return message
+      })
+    },
+
+    // One-time/idempotent repair for threads mirrored before owners were known: DSH was
+    // shown as the author of both the root and every assistant reply.
+    async relabelSession({ sessionId, owner }) {
+      const ownerName = typeof owner === 'string' && owner.trim() ? owner.trim() : ''
+      if (typeof sessionId !== 'string' || !sessionId || !ownerName) return { updated: 0 }
+      return enqueue(async () => {
+        const context = actorFor(ownerName)
+        let updated = 0
+        const thread = `dsh-${sessionId}`
+        for (const [, message] of t.messages.entries()) {
+          if (!message || message.thread !== thread || !isLegacyDshAuthor(message)) continue
+          message.by = context.by
+          message.author = context.author
+          message.editedAt = nowIso()
+          message.revision = (Number(message.revision) || 0) + 1
+          await t.messages.put(message.id, message)
+          updated += 1
+        }
+        if (updated > 0) await saveState()
+        return { updated }
+      })
+    },
+
+    mirroredSessionIds() {
+      const ids = new Set()
+      for (const [key] of t.mirror.entries()) {
+        if (typeof key !== 'string' || !key.endsWith('-root')) continue
+        if (key.startsWith('room-')) continue
+        const sessionId = key.slice(0, -'-root'.length)
+        if (sessionId) ids.add(sessionId)
+      }
+      return [...ids]
+    },
+
+    // DS Bot rooms mirror each room as one discussion thread. Every line is deduplicated
+    // by `room-<roomId>-<seq>` independently from session mirror keys.
+    async mirrorRoomLine({ roomId, title, channel, seq, text, time, author }) {
+      const roomKey = typeof roomId === 'string' ? roomId.trim() : ''
+      const body = cleanText(text).trim()
+      if (!roomKey || !body || !Number.isInteger(seq)) return null
+      return enqueue(async () => {
+        const key = `room-${roomKey}-${seq}`
+        const existingId = t.mirror.get(key)
+        if (existingId) return t.messages.get(String(existingId)) || null
+        const rootKey = `room-${roomKey}-root`
+        let rootId = t.mirror.get(rootKey)
+        let root = rootId === undefined ? null : t.messages.get(String(rootId))
+        if (root) {
+          if (title && root.text !== cleanTitle(title)) {
+            root.text = cleanTitle(title) || root.text
+            root.editedAt = nowIso()
+            root.revision = (Number(root.revision) || 0) + 1
+            await t.messages.put(root.id, root)
+          }
+        } else {
+          const rootContext = actorFor('room')
+          const id = nextMessageId()
+          root = makeMessage({
+            id,
+            channel: channel || 'dsh/DS-Bot',
+            text: cleanTitle(title) || '群组聊天',
+            thread: `room-${roomKey}`,
+            labels: {},
+            by: rootContext.by,
+            author: rootContext.author,
+            createdAt: time || nowIso(),
+            origin: 'dsh',
+          })
+          await t.messages.put(root.id, root)
+          await t.mirror.put(rootKey, root.id)
+          await pushEvent(
+            'message.posted',
+            {
+              from: null,
+              channel: root.channel,
+              text: root.text,
+              re: null,
+              replyTo: null,
+              thread: root.thread,
+              labels: root.labels,
+              noSync: false,
+              by: root.by,
+              origin: root.origin,
+            },
+            rootContext.eventActor,
+            root,
+            root.createdAt,
+          )
+        }
+        const authorName = typeof author === 'string' && author.trim() ? author.trim() : ''
+        const context = authorName ? actorFor(authorName) : actorFor(null)
+        const id = nextMessageId()
+        const message = makeMessage({
+          id,
+          channel: root.channel,
+          text: body,
+          re: root.id,
+          thread: root.thread,
           labels: {},
           by: context.by,
           author: context.author,

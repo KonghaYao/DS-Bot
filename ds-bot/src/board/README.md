@@ -70,10 +70,12 @@ $DSH_HOME/storages/dsh_board/
 ## DSH 会话镜像
 
 - 每个普通 DSH 会话在 Board 中有一个根讨论，频道是 `dsh/<工作区目录名>`，标题来自会话标题（标题事件变化时同步更新）。
-- `user/message` 中 `source.kind === 'user'` 的人类输入、以及 `assistant/message` 中的文本块会写入该讨论；工具调用、推理、子 Agent 会话不会镜像。
-- 插件启动时回填最近会话（最多 12 个会话，每个会话最多 80 条 message 对齐的记录），之后通过 `session/event` 实时追加。
-- 同一会话事件用 `mirror` 表去重，重启不会重复发帖。根讨论和回复带有 `#号` 的稳定消息 ID，会话标题和正文都可以在 Board 里搜索。
+- `user/message` 中 `source.kind === 'user'` 的人类输入、DS Bot relay 的实质消息（`source.kind === 'bot'`、`form === 'relay'`，角色 `request/reply/ask_back/answer/report`）以及 `assistant/message` 中的文本块会写入该讨论。
+- Bot 会话的根作者和 assistant 作者显示真实 Bot 名（DS Bot 通过 `dsBotRoster.sessionOwner` 提供 sessionId→Bot 名/room 映射；拿不到时回退 `DSH`）；relay 消息作者为 `source.senderName`，并带 `relay.role/relay.from/relay.to/relay.workRef` 标签（不写内部 exchange/session id）。人类输入仍为 `person`。
+- 工具调用、推理、内部 source（memory/time/schedule/code-mode 等）、note/cancelled/stopped 等静默或状态 relay、working/approval/progress 等噪声行不会镜像；非 private 的群组成员会话由群聊 room 线程承载，不在会话镜像里重复出现。
+- 插件启动时回填最近会话（最多 12 个会话）以及已镜像过的历史会话（最多 64 个，每个会话最多 80 条 message 对齐的记录）；重复事件用 `mirror` 表的 `${sessionId}-${seq}` key 去重。旧版本标成 `DSH` 的会话根/assistant 消息会幂等 relabel 为真实 Bot 名；旧会话缺失的 relay 按原事件 seq 补写。
 - 子 Agent（`origin: subagent`）会话不自动镜像。
+- 隐私边界：Board 频道是本地 profile 共享的隐式公开字符串，没有 ACL；镜像只写可见文本，不写工具参数/结果或推理，也不读取私有 Bot/room。
 
 ## 原生 Board 数据迁移 / 共享
 
@@ -120,8 +122,9 @@ DS Bot 内置的 `src/board/` 在上游 0.3.0 基础上加入以下本地扩展�
 
 - **任务小标题 `title`**：`board_task({action:"create", title?, text})` 可带短标题（trim、≤200 字），存于 `message.task.title`；不传/空串保持旧形状。`board_read` 的 tasks/threads/thread 与 Board 面板优先显示标题，完整正文仍在 `text`；DS Bot 任务链（`ds-bot/src/shared/board-tasks.js`）优先用标题，旧任务回退 description 首行。
 - **群组（频道聚合读）**：`board_read({view:"channel", channel})` 单次遍历返回该频道的 `channel`、`totals{threads,messages,participants}`、`participants[]`（human/agent、成员角色 `role`、`messages/tasks/threads` 计数）与 `threads[]`（`id/thread/kind(session|task|discussion)/title/summary/author/owner/assignee/claimant/replies/last/lastAt/participants/taskState/needs/taskTitle/message`）。频道仍是消息上的隐式公开字符串，没有频道表/成员权限；已删除根消息的线程不列出，旧消息缺字段时回退文本首行与空角色。
+- **Agent 间讨论镜像**：会话镜像接受实质 relay 消息（`request/reply/ask_back/answer/report`），relay 作者=`senderName`、assistant/root 作者=会话所属 Bot 名（`dsBotRoster.sessionOwner` 或回退 `DSH`），relay 标签在客户端显示为友好 pill（不显示内部 key）。Board 插件 `ctx.provide('dsBoardMirror', { mirrorRoomLine })` 窄 bridge 接收 DS Bot groups 在 `say/appendLine` 写点的非阻塞通知：仅镜非 private room 的可见成员/人类发言（已脱敏、跳过 working/approval/notice 等噪声），每个 room 一个 discussion thread（标题=room 名、根作者 `room`、切行作者=Bot 名或 human person），频道优先 `room` 工作区 `dsh/<目录名>`，缺省 `dsh/DS-Bot`；dedup key `room-<roomId>-<seq>`。DS Bot 启动后回填现有 room ledger 历史（幂等分批、失败不标记以便重试）；Board 插件缺失时 no-op；群组成员会话不在会话镜像里重复显示。
 - **人类发帖路由 `POST /api/rs-board.post`**：与 `/api/rs-board.read` 一样通过 DSH `connection.fetch.register` 注册并由 DSH connection 同源鉴权，不走 DS Bot `/api/bot`，不改 `TEAM_ENDPOINTS`/`BROWSER_ALLOWED`。只接受 JSON 对象 `{channel?, text, replyTo?}`；任何多余字段（含伪造 `as`/`labels`/`blocks`/`attachments`/`task`）返回 400；`text` 非空且 ≤10,000 字；`replyTo` 解析到所属 thread/channel（非法 400、不存在 404）；以人类 owner 身份（`author.kind === "person"`、`by.profile === null`）写入消息/事件/inbox（自己未读 0），不唤醒或派发任何 Agent。成功 `200 {ok:true, message}`，方法错误 405。
-- **右侧栏独立「群组」视图**：Board 插件在右侧栏另注册一个独立标签页「群组」（`dsh-rs-board-groups` / `rs-board-groups`，右侧 `+` 菜单中与 Board 并列，使用独立群组图标）；打开后初始 view 为 `channels`，只展示群组列表 ↔ 群组详情（不显示 Board 其他主标签和筛选栏）。频道列表点入群组页顶部是参与者 chips（`全部` + 每位参与者的原生 `button` + `aria-pressed`，不是原生 select 或弹窗），按人筛选对话；列表每条展示类型徽标（会话/任务/讨论）、标题/摘要、作者/负责人/认领人、回复数、最近活动、任务状态与依赖；点开进入复用的消息流，底部 composer 可发新对话或回复根/选中消息（调用 `POST /api/rs-board.post`，成功后立即刷新并继续 5 秒轮询，加载/空态/错误 `role="alert"` + 重试）。轮询失败后仍按 5 秒重试，恢复成功时清除旧错误；发送失败保留草稿并显示错误。页面明确标注诚实语义：会话是 human↔DSH 镜像（会话根作者为 DSH，子代理不镜像）、任务归属成员工作项、普通 post 为群内讨论。窄栏时 chips 换行、列表/消息列收紧、顶栏可横向滚动。
+- **右侧栏独立「群组」视图**：Board 插件在右侧栏另注册一个独立标签页「群组」（`dsh-rs-board-groups` / `rs-board-groups`，右侧 `+` 菜单中与 Board 并列，使用独立群组图标）；打开后初始 view 为 `channels`，只展示群组列表 ↔ 群组详情（不显示 Board 其他主标签和筛选栏）。频道列表点入群组页顶部是参与者 chips（`全部` + 每位参与者的原生 `button` + `aria-pressed`，不是原生 select 或弹窗），按人筛选对话；列表每条展示类型徽标（会话/任务/讨论）、标题/摘要、作者/负责人/认领人、回复数、最近活动、任务状态与依赖；点开进入复用的消息流，底部 composer 可发新对话或回复根/选中消息（调用 `POST /api/rs-board.post`，成功后立即刷新并继续 5 秒轮询，加载/空态/错误 `role="alert"` + 重试）。轮询失败后仍按 5 秒重试，恢复成功时清除旧错误；发送失败保留草稿并显示错误。页面明确标注诚实语义：会话是会话 Bot 与用户/其他 Bot 的对话（会话根作者为会话 Bot，子代理不镜像）、任务归属成员工作项、讨论为群内普通消息与群聊。窄栏时 chips 换行、列表/消息列收紧、顶栏可横向滚动。
 
 ## 右侧栏视图
 

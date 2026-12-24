@@ -16,8 +16,13 @@ export const Config = z.object({
 })
 
 const MAX_BACKFILL_SESSIONS = 12
+const MAX_BACKFILL_EXISTING_SESSIONS = 64
 const MAX_BACKFILL_MESSAGES = 80
 const MAX_SCHEDULE_DELAY = 24 * 60 * 60 * 1000
+// Relay roles shown as conversation content. Silent notes, cancellations and stops stay out
+// of the Board; tool calls, reasoning and working/progress noise are never mirrored.
+const RELAY_MIRROR_ROLES = new Set(['request', 'reply', 'ask_back', 'answer', 'report'])
+const ROOM_DEFAULT_CHANNEL = 'dsh/DS-Bot'
 const BOARD_VIEWS = [
   'threads',
   'thread',
@@ -78,6 +83,80 @@ export async function apply(ctx, config = {}) {
   let timer
   const controller = new AbortController()
   const warn = (message, error) => console.warn('[dsh-board]', message, error?.message || error || '')
+
+  // DS Bot provides dsBotRoster so mirrored sessions show their real Bot author. The Board
+  // also mounts outside DS Bot, so every lookup stays optional and falls back to DSH.
+  const rosterService = () => {
+    try {
+      return typeof ctx.get === 'function' ? ctx.get('dsBotRoster') : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const sessionOwner = (sessionId) => {
+    try {
+      const owner = rosterService()?.sessionOwner?.(sessionId)
+      if (owner && typeof owner === 'object') return owner
+    } catch {
+      // A roster from another host or an older DS Bot keeps the legacy behaviour.
+    }
+    return null
+  }
+  const relayAllowed = (source) => (
+    Boolean(source)
+    && source.kind === 'bot'
+    && source.form === 'relay'
+    && RELAY_MIRROR_ROLES.has(source.role)
+    && source.silent !== true
+  )
+  const relaySender = (source) => (
+    typeof source?.senderName === 'string' && source.senderName.trim() ? source.senderName.trim() : ''
+  )
+  // The relay text starts with a synthetic header line (`[Work #W12 from Chief · ...]`);
+  // the author and relay labels carry that context, so keep the human-readable body.
+  const relayBody = (content) => {
+    const raw = textOfContent(content)
+    const match = /^\[[^\n]*\]\n/.exec(raw)
+    if (!match) return raw.trim()
+    const body = raw.slice(match[0].length).trim()
+    return body || raw.trim()
+  }
+  const relayLabels = (source, owner) => {
+    const labels = {}
+    const role = typeof source?.role === 'string' ? source.role.trim() : ''
+    if (role) labels['relay.role'] = role
+    const from = relaySender(source)
+    if (from) labels['relay.from'] = from
+    const to = typeof owner?.name === 'string' ? owner.name.trim() : ''
+    if (to && to !== from) labels['relay.to'] = to
+    const workRef = typeof source?.workRef === 'string' ? source.workRef.trim() : ''
+    if (workRef) labels['relay.workRef'] = workRef
+    return labels
+  }
+
+  // Narrow bridge for DS Bot's groups module: room lines are mirrored as one discussion
+  // thread per room. Without DS Bot the service is simply never called.
+  const mirrorRoomLine = (input) => {
+    if (closed) return Promise.resolve(null)
+    const roomId = typeof input?.roomId === 'string' ? input.roomId.trim() : ''
+    const body = typeof input?.text === 'string' ? input.text.trim() : ''
+    if (!roomId || !body || !Number.isInteger(input?.seq)) return Promise.resolve(null)
+    const workspace = typeof input?.workspace === 'string' ? input.workspace.trim() : ''
+    const channel = workspace ? channelForCwd(workspace) : ROOM_DEFAULT_CHANNEL
+    const author = typeof input?.author === 'string' && input.author.trim() ? input.author.trim() : null
+    return store.mirrorRoomLine({
+      roomId,
+      title: input?.roomName,
+      channel,
+      seq: input.seq,
+      time: Number.isFinite(input?.time) ? iso(input.time) : undefined,
+      text: body,
+      author,
+    })
+  }
+  if (typeof ctx.provide === 'function') {
+    ctx.provide('dsBoardMirror', Object.freeze({ mirrorRoomLine }))
+  }
 
   // The route is the Web client's only data source. Every request is already
   // authenticated by the DSH connection service.
@@ -554,25 +633,48 @@ export async function apply(ctx, config = {}) {
     presentCall: (args) => ({ card: 'generic', title: 'Board inbox: ' + args.action, kind: 'other', rawInput: args }),
   })
 
-  async function mirrorEvent(sessionId, event, { title, channel, createdAt }) {
+  async function mirrorEvent(sessionId, event, { title, channel, createdAt, owner }) {
+    const ownerName = typeof owner?.name === 'string' && owner.name.trim() ? owner.name.trim() : undefined
     if (event.type === 'user/message') {
-      if (event.data?.source?.kind !== 'user') return
-      const text = textOfContent(event.data.content)
+      const source = event.data?.source
+      if (source?.kind === 'user') {
+        const text = textOfContent(event.data.content)
+        if (!text) return
+        await store.ensureSessionRoot({ sessionId, title: title || text, channel, createdAt, owner: ownerName })
+        await store.mirrorSessionMessage({
+          sessionId,
+          seq: event.seq,
+          role: 'user',
+          text,
+          time: iso(event.time),
+          channel,
+          title: title || text,
+        })
+        return
+      }
+      if (!relayAllowed(source)) return
+      const text = relayBody(event.data.content)
       if (!text) return
-      await store.ensureSessionRoot({ sessionId, title: title || text, channel, createdAt })
+      const from = relaySender(source) || ownerName || 'Bot'
+      const rootTitle = title || (ownerName ? `${ownerName} 的会话` : 'DSH 会话')
+      await store.ensureSessionRoot({ sessionId, title: rootTitle, channel, createdAt, owner: ownerName })
       await store.mirrorSessionMessage({
         sessionId,
         seq: event.seq,
-        role: 'user',
+        role: 'relay',
         text,
         time: iso(event.time),
         channel,
-        title: title || text,
+        title: rootTitle,
+        author: from,
+        labels: relayLabels(source, owner),
       })
-    } else if (event.type === 'assistant/message') {
+      return
+    }
+    if (event.type === 'assistant/message') {
       const text = textOfContent(event.data?.message?.content)
       if (!text) return
-      await store.ensureSessionRoot({ sessionId, title: title || 'DSH 会话', channel, createdAt })
+      await store.ensureSessionRoot({ sessionId, title: title || 'DSH 会话', channel, createdAt, owner: ownerName })
       await store.mirrorSessionMessage({
         sessionId,
         seq: event.seq,
@@ -581,6 +683,7 @@ export async function apply(ctx, config = {}) {
         time: iso(event.time),
         channel,
         title: title || 'DSH 会话',
+        author: ownerName,
       })
     }
   }
@@ -594,11 +697,13 @@ export async function apply(ctx, config = {}) {
     }
   }
 
-  async function updateTitle(session, event) {
+  async function updateTitle(session, event, owner) {
     const title = typeof event.data?.title === 'string' ? event.data.title : ''
     if (!title) return
+    const ownerName = typeof owner?.name === 'string' && owner.name.trim() ? owner.name.trim() : undefined
     if (store.sessionInfo(session.id)) {
       await store.updateSessionTitle(session.id, title)
+      if (ownerName) await store.relabelSession({ sessionId: session.id, owner: ownerName })
       return
     }
     await store.ensureSessionRoot({
@@ -606,32 +711,64 @@ export async function apply(ctx, config = {}) {
       title,
       channel: channelForCwd(session.header?.cwd),
       createdAt: iso(session.header?.createdAt || event.time || Date.now()),
+      owner: ownerName,
     })
   }
 
   ctx.on('session/event', (session, event) => {
     if (closed || session.header?.origin === 'subagent') return
+    const owner = sessionOwner(session.id)
+    // Group member Sessions speak through the room ledger, which has its own Board thread.
+    if (owner?.roomId) return
     if (event.type === 'session/title') {
-      updateTitle(session, event).catch((error) => warn('session title mirror failed', error))
+      updateTitle(session, event, owner).catch((error) => warn('session title mirror failed', error))
       return
     }
     if (event.type !== 'user/message' && event.type !== 'assistant/message') return
-    if (event.type === 'user/message' && event.data?.source?.kind !== 'user') return
+    if (event.type === 'user/message') {
+      const source = event.data?.source
+      if (source?.kind !== 'user' && !relayAllowed(source)) return
+    }
     mirrorEvent(session.id, event, {
       title: liveTitle(session),
       channel: channelForCwd(session.header?.cwd),
       createdAt: iso(session.header?.createdAt || event.time || Date.now()),
+      owner,
     }).catch((error) => warn('session event mirror failed', error))
   })
 
   async function backfill(signal) {
     const summaries = await ctx.sessionController.list({}, signal)
-    const targets = (summaries.items || [])
+    const items = summaries.items || []
+    const byId = new Map(items.map((summary) => [summary.sessionId, summary]))
+    const existingIds = typeof store.mirroredSessionIds === 'function' ? store.mirroredSessionIds() : []
+    // Relabel already mirrored threads even when their Session is no longer in the recent list.
+    for (const sessionId of existingIds) {
+      if (signal.aborted || closed) return
+      const owner = sessionOwner(sessionId)
+      if (!owner?.name || owner.roomId) continue
+      try {
+        await store.relabelSession({ sessionId, owner: owner.name })
+      } catch (error) {
+        warn(`session relabel failed for ${sessionId}`, error)
+      }
+    }
+    const recent = items
       .filter((summary) => !summary.blank && summary.origin !== 'subagent')
       .slice(0, MAX_BACKFILL_SESSIONS)
+    const seen = new Set(recent.map((summary) => summary.sessionId))
+    const existing = existingIds
+      .filter((sessionId) => !seen.has(sessionId))
+      .map((sessionId) => byId.get(sessionId))
+      .filter((summary) => summary && !summary.blank && summary.origin !== 'subagent')
+      .slice(0, MAX_BACKFILL_EXISTING_SESSIONS)
+    const targets = [...recent, ...existing]
     for (const summary of targets) {
       if (signal.aborted || closed) return
       const sessionId = summary.sessionId
+      const owner = sessionOwner(sessionId)
+      if (owner?.roomId) continue
+      const ownerName = typeof owner?.name === 'string' && owner.name.trim() ? owner.name.trim() : undefined
       const channel = channelForCwd(summary.cwd)
       const createdAt = iso(summary.updatedAt || Date.now())
       const title = summaryTitle(summary)
@@ -657,10 +794,11 @@ export async function apply(ctx, config = {}) {
         )
         .find(Boolean)
       const rootTitle = title || firstUser || 'DSH 会话'
-      await store.ensureSessionRoot({ sessionId, title: rootTitle, channel, createdAt })
+      await store.ensureSessionRoot({ sessionId, title: rootTitle, channel, createdAt, owner: ownerName })
+      if (ownerName) await store.relabelSession({ sessionId, owner: ownerName })
       for (const event of events) {
         if (signal.aborted || closed) return
-        await mirrorEvent(sessionId, event, { title: rootTitle, channel, createdAt })
+        await mirrorEvent(sessionId, event, { title: rootTitle, channel, createdAt, owner })
       }
     }
   }

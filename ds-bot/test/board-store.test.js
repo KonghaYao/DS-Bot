@@ -685,3 +685,123 @@ test('status sorting groups task states and keeps ordinary threads last', async 
   const inbox = store.read({ view: 'inbox', sort: 'status' }).items
   assert.equal(inbox.at(-1).first.id, normal.id)
 })
+
+test('session mirroring keeps real Bot authors, relay labels, and relabels legacy DSH rows once', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const root = await store.ensureSessionRoot({ sessionId: 'sess-owner', title: 'Coder UI chat', channel: 'work' })
+  await store.mirrorSessionMessage({
+    sessionId: 'sess-owner',
+    seq: 1,
+    role: 'assistant',
+    text: 'legacy reply',
+    time: new Date(Date.UTC(2026, 11, 18, 6, 0, 1)).toISOString(),
+  })
+  await store.mirrorSessionMessage({
+    sessionId: 'sess-owner',
+    seq: 2,
+    role: 'user',
+    text: 'hello',
+    time: new Date(Date.UTC(2026, 11, 18, 6, 0, 2)).toISOString(),
+  })
+  const first = await store.relabelSession({ sessionId: 'sess-owner', owner: 'Coder UI' })
+  assert.equal(first.updated, 2)
+  const second = await store.relabelSession({ sessionId: 'sess-owner', owner: 'Coder UI' })
+  assert.equal(second.updated, 0)
+  assert.equal(store.read({ view: 'thread', id: root.id }).message.author.name, 'Coder UI')
+
+  const relay = await store.mirrorSessionMessage({
+    sessionId: 'sess-owner',
+    seq: 3,
+    role: 'relay',
+    text: 'Please implement #340',
+    time: new Date(Date.UTC(2026, 11, 18, 6, 0, 3)).toISOString(),
+    author: 'Chief',
+    labels: { 'relay.role': 'request', 'relay.from': 'Chief', 'relay.to': 'Coder UI', 'relay.workRef': 'W12' },
+  })
+  const duplicate = await store.mirrorSessionMessage({
+    sessionId: 'sess-owner',
+    seq: 3,
+    role: 'relay',
+    text: 'duplicate',
+    author: 'Chief',
+  })
+  assert.equal(duplicate.id, relay.id)
+  const thread = store.read({ view: 'thread', id: root.id })
+  assert.equal(thread.replies.length, 3)
+  assert.equal(thread.replies[0].author.name, 'Coder UI')
+  assert.equal(thread.replies[0].author.kind, 'agent')
+  assert.equal(thread.replies[1].author.kind, 'person')
+  assert.equal(thread.replies[2].author.name, 'Chief')
+  assert.equal(thread.replies[2].author.kind, 'agent')
+  assert.deepEqual(thread.replies[2].labels, {
+    'relay.role': 'request',
+    'relay.from': 'Chief',
+    'relay.to': 'Coder UI',
+    'relay.workRef': 'W12',
+  })
+  assert.deepEqual(store.mirroredSessionIds(), ['sess-owner'])
+  const summary = store.read({ view: 'channel', channel: 'work' })
+  assert.deepEqual(
+    summary.participants.map((p) => [p.name, p.kind]).sort(),
+    [['Chief', 'agent'], ['Coder UI', 'agent'], ['tester', 'person']],
+  )
+})
+
+test('room mirroring creates one thread per room, keeps authors, dedups by room seq and updates the title', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const first = await store.mirrorRoomLine({
+    roomId: 'r1',
+    title: 'Ops',
+    channel: 'dsh/DS-Bot',
+    seq: 1,
+    text: 'hello room',
+    time: new Date(Date.UTC(2026, 11, 18, 6, 10, 0)).toISOString(),
+  })
+  const reply = await store.mirrorRoomLine({
+    roomId: 'r1',
+    title: 'Ops',
+    channel: 'dsh/DS-Bot',
+    seq: 2,
+    text: 'Writer: checked',
+    time: new Date(Date.UTC(2026, 11, 18, 6, 10, 1)).toISOString(),
+    author: 'Writer',
+  })
+  const duplicate = await store.mirrorRoomLine({
+    roomId: 'r1',
+    title: 'Ops',
+    channel: 'dsh/DS-Bot',
+    seq: 2,
+    text: 'Writer: duplicate',
+    author: 'Writer',
+  })
+  assert.equal(duplicate.id, reply.id)
+  const threads = store.read({ view: 'channel', channel: 'dsh/DS-Bot' }).threads
+  assert.equal(threads.length, 1)
+  const root = threads[0].message
+  assert.equal(root.text, 'Ops')
+  assert.equal(root.author.name, 'room')
+  assert.equal(threads[0].kind, 'discussion')
+  const detail = store.read({ view: 'thread', id: root.id })
+  assert.equal(detail.replies.length, 2)
+  assert.equal(detail.replies[0].author.kind, 'person')
+  assert.equal(detail.replies[0].author.name, 'tester')
+  assert.equal(detail.replies[1].author.name, 'Writer')
+  assert.equal(detail.replies[1].author.kind, 'agent')
+  assert.equal(first.re, root.id)
+
+  await store.mirrorRoomLine({ roomId: 'r1', title: 'Ops renamed', channel: 'dsh/DS-Bot', seq: 3, text: 'next', author: 'Writer' })
+  assert.equal(store.read({ view: 'thread', id: root.id }).message.text, 'Ops renamed')
+  const summary = store.read({ view: 'channel', channel: 'dsh/DS-Bot' })
+  assert.equal(summary.totals.threads, 1)
+  assert.equal(summary.totals.messages, 4)
+  assert.deepEqual(
+    summary.participants.map((p) => [p.name, p.kind, p.messages]).sort(),
+    [['Writer', 'agent', 2], ['room', 'agent', 1], ['tester', 'person', 1]],
+  )
+  assert.deepEqual(store.mirroredSessionIds(), [])
+
+  await store.mirrorRoomLine({ roomId: 'r2', title: 'Design', channel: 'dsh/DS-Bot', seq: 1, text: 'design talk' })
+  assert.equal(store.read({ view: 'channel', channel: 'dsh/DS-Bot' }).totals.threads, 2)
+})

@@ -436,12 +436,35 @@ window.__ModuleLoader__.load({
         actors.length,
       )
     }
+    const relayRoleNames = {
+      request: "任务请求",
+      reply: "完成回复",
+      ask_back: "反问",
+      answer: "答复",
+      report: "群组报告",
+    }
+    function relayPill(labels) {
+      const role = labels["relay.role"]
+      if (!role) return null
+      const from = labels["relay.from"]
+      const to = labels["relay.to"]
+      const workRef = labels["relay.workRef"]
+      const text = [
+        [from, to].filter(Boolean).join(" → ") || "Agent",
+        relayRoleNames[role] || role,
+        workRef ? "#" + workRef : "",
+      ].filter(Boolean).join(" · ")
+      return h("span", { className: "pill relay", key: "relay", title: text }, text)
+    }
     function messagePills(m, row, { list = false, includeTask = true } = {}) {
       const result = []
       if (includeTask && m.task) result.push(taskPill(m.task))
       if (m.task?.for) result.push(span("pill", "@" + user(m.task.for)))
-      for (const [key, value] of Object.entries(m.labels || {})) {
-        if (key === "board.task") continue
+      const labels = m.labels || {}
+      const relay = relayPill(labels)
+      if (relay) result.push(relay)
+      for (const [key, value] of Object.entries(labels)) {
+        if (key === "board.task" || key.startsWith("relay.") || key.startsWith("room.")) continue
         result.push(h("span", { className: "pill", key }, key + "=" + String(value)))
       }
       for (const [key, actors] of Object.entries(m.reactions || {})) {
@@ -1550,7 +1573,7 @@ window.__ModuleLoader__.load({
             h(
               'div',
               { className: 'group-note' },
-              '会话 = 你和 DSH 的对话（会话根作者为 DSH，子代理不镜像） · 任务 = 成员工作项 · 讨论 = 群内普通消息',
+              '会话 = 该会话 Bot 与用户/其他 Bot 的对话（会话根作者为会话 Bot，子代理不镜像） · 任务 = 成员工作项 · 讨论 = 群内普通消息与群聊',
             ),
           ),
         h(

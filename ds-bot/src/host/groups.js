@@ -693,6 +693,98 @@ export function install(rt) {
   // Read-only observation point for tests: it only reads the keys already in the table, never
   // takes part in a write, and scopes itself to one room through the `bookOf` prefix above.
   rt.lineWriteKeysOf = roomId => [...lineWrites.keys()].filter(key => String(key).startsWith(`${bookOf(roomId)}:`))
+  // Optional Board mirror bridge (provided by the bundled Board plugin as `dsBoardMirror`).
+  // Missing service means no-op; every call stays asynchronous and never blocks a room write.
+  const boardMirrorService = () => {
+    try {
+      return typeof ctx.get === 'function' ? ctx.get('dsBoardMirror') : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const boardRoomAuthor = (record) => {
+    if (record.botId === undefined) return record.who === 'User' ? null : undefined
+    const bot = rt.botOf(record.botId)
+    if (bot === undefined || isPrivateBot(bot)) return undefined
+    return bot.name ?? record.who ?? 'Bot'
+  }
+  const mirrorRoomLineToBoard = (room, record, { project = false } = {}) => {
+    const bridge = boardMirrorService()
+    if (bridge === undefined || bridge === null || typeof bridge.mirrorRoomLine !== 'function') return undefined
+    if (room === undefined || room.private === true || room.privacy === true) return undefined
+    if (record === undefined || record.kind !== undefined || !Number.isInteger(record.seq)) return undefined
+    const author = boardRoomAuthor(record)
+    if (author === undefined) return undefined
+    const line = project ? projectRoomLine(room, record) : record
+    const text = typeof line.text === 'string' ? line.text.trim() : ''
+    if (text === '') return undefined
+    const workspace = rt.workDirOf?.({ roomId: room.id }) ?? rt.teamFolder?.()
+    try {
+      return Promise.resolve(bridge.mirrorRoomLine({
+        roomId: room.id,
+        roomName: room.name,
+        workspace: typeof workspace === 'string' ? workspace : undefined,
+        seq: record.seq,
+        time: Number.isFinite(record.time) ? record.time : Date.now(),
+        text,
+        author,
+      }))
+    } catch (error) {
+      return Promise.reject(error)
+    }
+  }
+  let boardRoomBackfillRun
+  let boardRoomBackfillClosed = false
+  const boardRoomsBackfilled = new Set()
+  async function backfillBoardRooms() {
+    const bridge = boardMirrorService()
+    if (bridge === undefined || bridge === null || typeof bridge.mirrorRoomLine !== 'function') return { mirrored: 0, rooms: 0 }
+    if (boardRoomBackfillRun !== undefined) return boardRoomBackfillRun
+    const run = (async () => {
+      let mirrored = 0
+      let rooms = 0
+      const all = Object.values(rt.state?.rooms ?? {})
+      for (const room of all) {
+        if (disposed || boardRoomBackfillClosed) break
+        if (room === null || typeof room !== 'object' || typeof room.id !== 'string') continue
+        if (boardRoomsBackfilled.has(room.id)) continue
+        if (room.private === true || room.privacy === true) {
+          boardRoomsBackfilled.add(room.id)
+          continue
+        }
+        const records = typeof rt.ledger?.records === 'function' ? rt.ledger.records(bookOf(room.id)) : []
+        const lines = records.filter(record => record && record.kind === undefined && Number.isInteger(record.seq))
+        let failed = false
+        for (let i = 0; i < lines.length; i += 50) {
+          if (disposed || boardRoomBackfillClosed) { failed = true; break }
+          for (const record of lines.slice(i, i + 50)) {
+            const pending = mirrorRoomLineToBoard(room, record, { project: true })
+            if (pending === undefined) continue
+            try {
+              await pending
+              mirrored += 1
+            } catch (error) {
+              failed = true
+              if (!disposed && !boardRoomBackfillClosed) {
+                rt.warn('ds-bot: Board room backfill failed for %s: %s', room.name, error?.message ?? error)
+              }
+              break
+            }
+          }
+          if (failed) break
+          await new Promise(resolve => setImmediate(resolve))
+        }
+        if (failed) continue
+        boardRoomsBackfilled.add(room.id)
+        rooms += 1
+      }
+      return { mirrored, rooms }
+    })().finally(() => {
+      if (boardRoomBackfillRun === run) boardRoomBackfillRun = undefined
+    })
+    boardRoomBackfillRun = run
+    return run
+  }
   const appendLine = (room, line, references, options) => {
     ensureRoomLog(room)
     if (lineOverflow(line) !== undefined) line = { ...line, overflow: true }
@@ -732,6 +824,13 @@ export function install(rt) {
       lineWrites.set(key, write)
       if (lineWrites.size > ROOM_LOG_MAX) lineWrites.delete(lineWrites.keys().next().value)
       void write.then(() => lineWrites.delete(key), () => lineWrites.delete(key))
+    }
+    const pendingBoardMirror = mirrorRoomLineToBoard(room, record)
+    if (pendingBoardMirror !== undefined) {
+      pendingBoardMirror.catch(error => rt.warn('ds-bot: Board room mirror failed for %s: %s', room.name, error?.message ?? error))
+      if (boardRoomsBackfilled.size < Object.keys(rt.state?.rooms ?? {}).length) {
+        void backfillBoardRooms().catch(() => {})
+      }
     }
     return record
   }
@@ -3015,6 +3114,7 @@ export function install(rt) {
       return () => roomLineListeners.delete(listener)
     },
     backfillGroupLog,
+    backfillBoardRooms,
     groupLinesAfter: async (roomId, since) => rt.ledger.after(bookOf(roomId), since).filter(memberLine)
       .map(line => projectRoomLine(rt.roomOf(roomId), line)),
     groupLine: async (roomId, seq) => {
@@ -11806,4 +11906,21 @@ export function install(rt) {
       yield { type: 'finish', reason: { kind: 'tool-calls' } }
     })()
   })
+
+  // Room history reaches the Board once at startup; new lines stream from appendLine above.
+  // The bridge may mount after DS Bot (it is a sibling plugin), so wait for it when the
+  // host supports service injection and also retry on room writes.
+  const startBoardRoomBackfill = () => {
+    void rt.load?.().then(async () => {
+      if (disposed || boardRoomBackfillClosed) return
+      await backfillBoardRooms()
+    }).catch(error => rt.warn('ds-bot: Board room backfill failed: %s', error?.message ?? error))
+  }
+  ctx.effect(() => {
+    startBoardRoomBackfill()
+    return () => {
+      boardRoomBackfillClosed = true
+    }
+  })
+  if (typeof ctx.inject === 'function') ctx.inject(['dsBoardMirror'], startBoardRoomBackfill)
 }

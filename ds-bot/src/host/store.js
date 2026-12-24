@@ -1840,9 +1840,29 @@ export function install(rt) {
     groupSessionsOf, hasGroupVaultHistory, roomsOf, dropGroupSession, retireGroupSession, findBot, findRooms, isAdminOf,
   })
 
+  // A Session the team owns (a Bot's own chat, a group member Session, a room Session,
+  // or an archived segment of any of them) and the Bot it speaks for. Board uses this to
+  // name session message authors and to skip group member Sessions it mirrors as room threads.
+  const sessionOwnerOf = (sessionId) => {
+    if (typeof sessionId !== 'string' || sessionId === '') return undefined
+    const taskOwner = taskOwners.get(sessionId)
+    const botId = selfOf(sessionId) ?? taskOwner?.botId
+    const roomId = groupOwners.get(sessionId)?.roomId ?? roomOwners.get(sessionId)
+      ?? pastOwners.get(sessionId)?.roomId ?? taskOwner?.roomId
+    if (botId === undefined && roomId === undefined) return undefined
+    const bot = botId === undefined ? undefined : botOf(botId)
+    const name = typeof bot?.name === 'string' && bot.name.trim() !== '' ? bot.name.trim() : botId
+    return {
+      ...(botId === undefined ? {} : { botId }),
+      ...(name === undefined ? {} : { name }),
+      ...(roomId === undefined ? {} : { roomId }),
+    }
+  }
+
   if (typeof ctx.provide === 'function') {
     ctx.provide('dsBotRoster', Object.freeze({
       botOf: id => (typeof id === 'string' && botOf(id) !== undefined ? chatOf(id) : undefined),
+      sessionOwner: sessionId => sessionOwnerOf(sessionId),
     }))
   }
 }
