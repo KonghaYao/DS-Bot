@@ -355,7 +355,7 @@ export function PhonePage({ roster, actions, Section, Row }) {
 
       // Official relay details
       showCloudRow ? h(Row, {
-        label: t('DS Bot'),
+        label: t('AOS 公司'),
         hint: cloudSignedIn
           ? (cloudAuth.user.displayName || cloudAuth.user.email || t('Signed in'))
           : (phone.authRequired ? t('Sign in required for this Relay Server') : t('Not signed in')),
@@ -650,7 +650,7 @@ export function PhonePage({ roster, actions, Section, Row }) {
       ? h('div', { className: 'bt-phone-pair' },
         h(QrCode, { text: phone.pairing.uri }),
         h('div', { className: 'bt-phone-pair-copy' },
-          h('span', null, t('Scan this code with the DS Bot app on your phone.')),
+          h('span', null, t('Scan this code with the AOS 公司 app on your phone.')),
           h('span', { className: 'bt-set-hint' }, t('The code works once. It stops working in {count} min.', { count: minutesLeft(phone.pairing.expiresAt) })),
           phone.server ? h('span', { className: 'bt-set-hint bt-phone-via' }, serverHost(phone.server)) : null,
           browserUrl !== null

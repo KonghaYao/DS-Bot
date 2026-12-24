@@ -34,16 +34,16 @@ test('main window restores clamped bounds on primary display and applies saved m
   assert.equal(win.isMaximized(), true, 'saved maximized state is restored once focused')
 })
 
-test('page-title-updated allows DS Bot conversation titles and blocks arbitrary titles', () => {
+test('page-title-updated allows AOS 公司 conversation titles and blocks arbitrary titles', () => {
   const win = window()
 
   let prevented = false
-  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'Chief — DS Bot')
+  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'Chief — AOS 公司')
   assert.equal(prevented, false, 'conversation title is allowed through')
 
   prevented = false
-  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'DS Bot')
-  assert.equal(prevented, false, 'plain DS Bot title is allowed through')
+  win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'AOS 公司')
+  assert.equal(prevented, false, 'plain AOS 公司 title is allowed through')
 
   prevented = false
   win.emit('page-title-updated', { preventDefault: () => { prevented = true } }, 'http://127.0.0.1:41234/')

@@ -2260,7 +2260,7 @@ function createWindow() {
     // The window never squeezes the chat: RAIL_WIDTH + MIN_CHAT from ds-bot's
     // src/client/frame-layout.js is the avatar rail plus the smallest chat column.
     ...initialBounds, minWidth: 508, minHeight: 480,
-    title: 'DS Bot', show: false, icon: windowIcon,
+    title: 'AOS 公司', show: false, icon: windowIcon,
     backgroundColor: material ? '#00000000' : dark ? '#1b1b1c' : '#ffffff',
     // Frameless as in DSH Desktop: the window controls overlay the page's band. On Windows the
     // caption buttons keep the sidebar's colors until the page sends the colors of the surface
@@ -2883,7 +2883,7 @@ function setMenu() {
   const text = shellText()
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     {
-      label: app.name,
+      label: 'AOS 公司',
       submenu: [
         { role: 'about' },
         { type: 'separator' },

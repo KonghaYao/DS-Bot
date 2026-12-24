@@ -82,7 +82,7 @@ test('the trigger and the Bot hint read one directory', () => {
 test('the default follows the directory and dsBotDefault metadata, and the hint says the same', () => {
   const plain = { ...bot, agentPreset: undefined }
   const plainSettings = () => walk(BotSettingsForm({ bot: plain, roster, actions: {}, run: fn => fn }))
-  assert.equal(triggerName(menu({ value: undefined, presets: [{ id: 'standard', name: 'Standard' }] })), 'DS Bot default (Standard)')
+  assert.equal(triggerName(menu({ value: undefined, presets: [{ id: 'standard', name: 'Standard' }] })), 'AOS 公司 default (Standard)')
   assert.equal(presetHint(plain, [{ id: 'standard', name: 'Standard' }], ''), 'The standard agent preset')
   assert.equal(triggerName(menu({ value: undefined, presets: [{ id: 'ptc', name: 'PTC' }] })), 'DSH default')
   assert.equal(presetHint(plain, [{ id: 'ptc', name: 'PTC' }], ''), 'The default for new tasks in DeepSeek Harness.')
@@ -92,7 +92,7 @@ test('the default follows the directory and dsBotDefault metadata, and the hint 
     fallbackReason: 'Missing service',
   }
   const fallbackCatalog = [{ id: 'standard', name: 'Standard', broken: 'Missing service' }, { id: 'ops-ptc', name: 'OPS (PTC)' }]
-  assert.equal(triggerName(menu({ value: undefined, presets: fallbackCatalog, dsBotDefault: fallback })), 'DS Bot default (Standard)')
+  assert.equal(triggerName(menu({ value: undefined, presets: fallbackCatalog, dsBotDefault: fallback })), 'AOS 公司 default (Standard)')
   assert.equal(presetHint(plain, fallbackCatalog, '', fallback), 'Using OPS (PTC) because Standard is unavailable (Missing service).')
   const unusable = {
     id: 'standard', name: 'Standard',

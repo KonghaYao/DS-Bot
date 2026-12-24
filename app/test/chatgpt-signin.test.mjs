@@ -131,7 +131,7 @@ test('first registration persists encrypted credentials, PKCE, account, scopes a
   await f.login()
   const params = f.authorization.searchParams
   assert.equal(params.get('client_id'), 'dynamic_agent_client')
-  assert.equal(params.get('agent_name_hint'), 'DS Bot')
+  assert.equal(params.get('agent_name_hint'), 'AOS 公司')
   assert.equal(params.get('resource'), 'https://api.openai.com/v1')
   assert.equal(params.get('scope'), scope)
   assert.equal(params.get('code_challenge_method'), 'S256')

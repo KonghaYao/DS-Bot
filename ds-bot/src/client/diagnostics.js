@@ -1,6 +1,6 @@
 // What went wrong in this browser, for Settings → Feedback and the report it builds.
 // Calls whose failures the interface swallows (polls, previews) still land here.
-import { t, language } from './i18n.js'
+import { t, language, BRAND_NAME } from './i18n.js'
 
 const MAX = 30
 // The same failure again within this window bumps a count instead of a new line.
@@ -41,7 +41,7 @@ export const clientErrors = () => entries.map(entry => (entry.count > 1 ? { ...e
 
 export function clientFacts() {
   return {
-    surface: globalThis.dsBotApp ? 'DS Bot Desktop' : globalThis.dsBotPlugins ? 'DS Bot Web' : window.dshDesktop ? 'DSH Desktop' : 'DSH Web',
+    surface: globalThis.dsBotApp ? `${BRAND_NAME} Desktop` : globalThis.dsBotPlugins ? `${BRAND_NAME} Web` : window.dshDesktop ? 'DSH Desktop' : 'DSH Web',
     language: language(),
     userAgent: navigator.userAgent,
   }
@@ -88,7 +88,7 @@ const FAILURES = {
   MALFORMED_RESPONSE: 'The model returned an unreadable reply',
   INVALID_REPLAY_STATE: 'The conversation history could not be replayed',
   INVALID_CONFIG: 'The model configuration is invalid',
-  CLIENT_UPGRADE_REQUIRED: 'DS Bot needs to be updated to use this model service',
+  CLIENT_UPGRADE_REQUIRED: `${BRAND_NAME} needs to be updated to use this model service`,
   TIMEOUT: 'The model took too long to answer',
   TRANSPORT: 'Could not reach the model service',
   INTERRUPTED: 'DeepSeek Harness stopped before this turn finished',
@@ -230,22 +230,4 @@ export function failureLabelWithStatus(code, status, message) {
   if (status === undefined || status === null || status === '') return base
   const codeText = String(status)
   return base.includes(`(${codeText})`) ? base : `${base} (${codeText})`
-}
-
-// GitHub refuses very long addresses; past this the diagnostics go by the clipboard.
-const URL_LIMIT = 7000
-export const WHAT_MAX = 2000
-const PASTE_NOTE = 'DS Bot copied the diagnostics to the clipboard. Paste them here.'
-const REST_NOTE = 'The recent errors do not fit in the link. DS Bot copied the diagnostics to the clipboard: paste them below this line.'
-
-export function issueUrl(base, { what = '', diagnostics }) {
-  const text = what.trim().slice(0, WHAT_MAX)
-  const title = text.split('\n')[0].slice(0, 80)
-  const build = body => `${base}?${new URLSearchParams({ template: 'bug.yml', ...(title ? { title } : {}), ...(text ? { what: text } : {}), diagnostics: body })}`
-  const full = build(diagnostics)
-  if (full.length <= URL_LIMIT) return { url: full, inline: true }
-  // The versions table leads the report and stays short; only the errors make it
-  // long, and a report that lost the versions is hard to act on.
-  const facts = build(`${diagnostics.split('\n\n')[0]}\n\n${REST_NOTE}`)
-  return { url: facts.length <= URL_LIMIT ? facts : build(PASTE_NOTE), inline: false }
 }

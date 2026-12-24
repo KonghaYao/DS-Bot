@@ -953,7 +953,7 @@ test('a turn start retries a model that failed to apply before it', () => {
 })
 
 test('issueUrl fills the issue form, keeps the versions when the errors are too long, and falls back to the clipboard', async () => {
-  const { issueUrl } = await import('../src/client/diagnostics.js')
+  const { issueUrl } = await import('../src/client/feedback-link.js')
   const base = 'https://github.com/Fei-Craft/DS-Bot/issues/new'
   const short = issueUrl(base, { what: 'Writer failed\nin the group', diagnostics: '| DS Bot | 0.1.0 |' })
   assert.equal(short.inline, true)

@@ -211,6 +211,9 @@ const fill = (text, params) => (params
   ? text.replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match))
   : text)
 
+// One product name for interface copy; host messages may still carry the former name.
+export const BRAND_NAME = 'AOS 公司'
+
 let service = null
 let bound = null
 
@@ -358,14 +361,15 @@ export function presetText(key) {
 
 // A message from the host, in the interface language.
 export function hostText(message) {
+  const text = message?.replace?.(/DS[ -]?Bot/g, BRAND_NAME) ?? message
   const lang = resolveLangKey(language())
-  if (lang === 'en') return message
+  if (lang === 'en') return text
   const pack = loadedPacks.get(lang)
-  if (pack?.dict && Object.hasOwn(pack.dict, message)) return t(message)
+  if (pack?.dict && Object.hasOwn(pack.dict, text)) return t(text)
   for (const [pattern, template] of HOST_ERROR_TABLE[lang] ?? []) {
-    if (pattern.test(message)) return message.replace(pattern, template)
+    if (pattern.test(text)) return text.replace(pattern, template)
   }
-  return message
+  return text
 }
 
 // The active DSH language tag, for dates and times.

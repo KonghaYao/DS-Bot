@@ -13,7 +13,7 @@ export function StatusAlert({ error, notice }) {
 export function ReadOnlyBanner({ readOnly = false, writable = true }) {
   if (!readOnly && writable !== false) return null
   const text = readOnly
-    ? t('This window is read-only. Close the other DS Bot window to make changes here.')
+    ? t('This window is read-only. Close the other AOS 公司 window to make changes here.')
     : t('Engine settings are read-only in this profile.')
   return h('div', { className: 'dsb-engine-readonly', role: 'status' }, text)
 }

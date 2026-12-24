@@ -103,7 +103,7 @@ export function defaultPreset(presets, dsBotDefault) {
   }
   const list = normalizePresets(presets)
   const meta = resolveDefaultArg(presets, dsBotDefault)
-  const name = t('DS Bot default ({name})', { name: defaultLabelName(meta) })
+  const name = t('AOS 公司 default ({name})', { name: defaultLabelName(meta) })
   if (meta !== null) {
     const { effective, fallbackReason } = meta
     if (effective !== null) {

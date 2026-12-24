@@ -35,7 +35,7 @@ function statusHint(api) {
   if (api.status === 'readonly') return t('Read-only window: API is served by the primary window.')
   if (api.status === 'error' && api.error) return api.error
   if (api.status === 'running' && api.baseUrl) return t('Running at {url}', { url: api.baseUrl })
-  return t('Off. External apps cannot reach DS Bot.')
+  return t('Off. External apps cannot reach AOS 公司.')
 }
 
 function targetSummary(token) {
