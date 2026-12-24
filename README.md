@@ -134,6 +134,10 @@ Because it uses the CLI's own tools, shared capabilities and connectors in DS Bo
 
 DS Bot bundles Lightflow's workflow tools: define a YAML DAG, start a run, and let Bots pick up the node tasks it hands out. The tools call the local `lightflow` command, so the machine needs one: `mise use -g github:KonghaYao/lightflow@0.5.0`, a release binary, or `LIGHTFLOW_BIN`. A missing command fails the tool call with that hint. Lightflow itself lives in `lightflow/` (see `lightflow/README.md`); DS Bot's own desktop interface has no Workflows panel yet.
 
+### Board
+
+DS Bot bundles the DSH-native Board (`dsh-rs-board` 0.3.0) inside the `ds-bot` package, so no separate plugin install is needed: the `board_read`, `board_post`, `board_task`, `board_member` and `board_inbox` tools, the `/api/rs-board.read` route, the task chain Side App and the Board panel all ship with it. Board data stays in `$DSH_HOME/storages/dsh_board`. If you installed `dsh-rs-board` separately in a DSH profile before updating, remove that plugin so the bundled copy is the only one mounted; its data is kept. The desktop app retires the old bundle automatically and offers to remove its package on startup.
+
 ### Quest mode
 
 The `ds-bot` package bundles Quest mode (merged from `dsh-quest` 1.0.0): an unquoted prompt starts a new quest and a quoted prompt continues its source quest; the Quest view groups the transcript into collapsible quest sections with quoting, archiving and automatic steer while a turn runs. In the DS Bot desktop app's Bot chat, turn on **Quest mode** in the conversation header to switch the Chat transcript to the grouped Quest view (it renders the native Chat rows); DSH Web shows the same view through its slot tree. The host lives in `ds-bot/src/quest/`. See [docs/quest.md](docs/quest.md).

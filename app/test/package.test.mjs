@@ -39,6 +39,8 @@ test('sharp native modules and versioned libvips libraries are unpacked together
     'ds-bot/src/host/skills/ds-bot-plugin-dev/references/capabilities-and-mcp.md',
     'ds-bot/src/host/skills/ds-bot-manual/SKILL.md',
     'ds-bot/src/host/skills/ds-bot-manual/references/settings.md',
+    'ds-bot/src/board/client.js',
+    'ds-bot/src/board/index.js',
   ]) assert.equal(filter(join(root, 'node_modules', file), stat), true, file)
   assert.equal(filter(join(root, 'node_modules/yaml/dist/index.js'), stat), false)
 })

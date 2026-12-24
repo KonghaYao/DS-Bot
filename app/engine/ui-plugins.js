@@ -774,7 +774,7 @@ export async function discoverUiPlugins({
   if (Array.isArray(bundles) && typeof resolveBundleDir === 'function') {
     for (const bundle of bundles) {
       const pkgName = typeof bundle?.name === 'string' ? bundle.name.trim() : ''
-      if (!pkgName || isOfficialDshPackage(pkgName) || !isBundleEligibleForUi(bundle)) continue
+      if (!pkgName || !isBundleEligibleForUi(bundle)) continue
       let pkgDir = null
       try {
         pkgDir = await resolveBundleDir(pkgName)
@@ -782,15 +782,19 @@ export async function discoverUiPlugins({
         pkgDir = null
       }
       if (!pkgDir) continue
-      await registerPackageUi({
-        pkgDir,
-        fallbackName: pkgName,
-        fallbackVersion: typeof bundle?.version === 'string' ? bundle.version : null,
-        sourcePrefix: 'bundle',
-        dshPrefix: 'dsh',
-        source: 'bundle',
-        dshSource: 'dsh-bundle',
-      })
+      // Core bundles (ds-bot) keep their own client inside DS Bot's frontend, but may
+      // mount a nested non-core UI package (the bundled Board) through a row.
+      if (!isOfficialDshPackage(pkgName)) {
+        await registerPackageUi({
+          pkgDir,
+          fallbackName: pkgName,
+          fallbackVersion: typeof bundle?.version === 'string' ? bundle.version : null,
+          sourcePrefix: 'bundle',
+          dshPrefix: 'dsh',
+          source: 'bundle',
+          dshSource: 'dsh-bundle',
+        })
+      }
       // Also inspect any non-official sub-packages referenced by enabled rows of this bundle.
       for (const row of bundle?.rows ?? []) {
         if (row?.enabled === false || row?.error) continue

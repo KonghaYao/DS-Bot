@@ -189,6 +189,12 @@ The package also includes Quest mode, merged from the `dsh-quest` 1.0.0 bundle. 
 - Browser: `src/client/quest.js` is bundled into `client.js` for DSH Web; the desktop Bot chat renders its Quest view in `app/ui/src/quest-chat.js` on the normal Chat rows.
 - Behaviour and limits: see [Quest mode](../docs/quest.md).
 
+## Board
+
+The package bundles the DSH-native Board plugin (`src/board/`, copied from `dsh-rs-board` 0.3.0) and mounts it from `cordis.patch.yml`. It registers the `board_read`, `board_post`, `board_task`, `board_member` and `board_inbox` tools, the `/api/rs-board.read` route used by the task chain Side App, the `dsh_board` storage domain and the Board panel client through the nested `src/board/package.json` manifest. Board data lives in `$DSH_HOME/storages/dsh_board`; installing or updating `ds-bot` needs no separate `dsh-rs-board` package or external build step.
+
+If an older profile still enables a separately installed `dsh-rs-board` bundle, remove that plugin after updating and keep its storage directory. The desktop app drops the old bundle from the app profile automatically and offers to remove the package on startup. See [`src/board/README.md`](src/board/README.md) for the tools and data layout.
+
 ## Bot browser
 
 In dsh Desktop and the desktop app, each Bot has its own browser panel in the right column (open a page from the Bot's details panel or the panel bar's `···` menu).
@@ -301,6 +307,7 @@ dev/check.sh                             # all checks (see below)
 | `src/host/` | Host modules: roster and store (`roster`, `store`, `home-lock`), tools (`tools`), turns and delivery (`turns`, `delivery`, `handoffs`, `bot-tasks`), group chats (`groups`, `ledger`, `goals`, `tasks`), conversation parts and search (`parts`, `steward`, `chat-index`), memory and learning (`memory*`, `learning`), capabilities and packs (`capabilities`, `builtin-packs`), connectors and secrets (`connectors/`, `secrets*`), local agents (`local-agents/`), browser and computer use (`browser*`, `computer/`), IM/phone/MCP bridges (`im/`, `phone`, `mobile`, `remote`, `mcp-server`), DeepSeek services (`deepseek-services`), and the `POST api/bot` + `GET api/bot/feed` routes (`channel`, `feed`) |
 | `src/client/` | Browser source: sidebar and sections, chat header/island, transcript cells, Settings console (`settings*`), panels and dialogs, themes and `motion-rest`, 8-language `i18n`, characters, Bot browser panel, and `quest.js` (Quest mode view) |
 | `src/quest/` | Quest mode host plugin, merged from dsh-quest 1.0.0 and mounted as `ds-bot/quest` |
+| `src/board/` | DSH-native Board host and browser plugin, copied from dsh-rs-board 0.3.0 and mounted by `cordis.patch.yml` |
 | `client.js` | Built from `src/client/` by `scripts/build-client.mjs` (esbuild); committed |
 | `web-search.js` | The `auto` search provider; independent of the team code |
 | `test/` | Unit tests and fixtures |

@@ -134,6 +134,10 @@ Main Bot 是你的团队总管，拥有创建和修改其他 Bot、管理群聊�
 
 DS Bot 内置 Lightflow 的工作流工具：定义 YAML DAG、启动运行，Bot 领取其中下发的节点任务。这些工具调用本机的 `lightflow` 命令，所以机器上要装一个：`mise use -g github:KonghaYao/lightflow@0.5.0`、官方 release 二进制，或设置 `LIGHTFLOW_BIN`；没装时调用会带这段提示失败。Lightflow 本体在 `lightflow/`（见 `lightflow/README.md`），DS Bot 桌面应用自己的界面里还没有 Workflows 面板。
 
+### 看板（Board）
+
+DS Bot 在 `ds-bot` 包里内置了 DSH 原生 Board（`dsh-rs-board` 0.3.0），无需另外安装插件：`board_read`、`board_post`、`board_task`、`board_member`、`board_inbox` 工具、`/api/rs-board.read` 路由、任务链 Side App 和 Board 面板都随包提供。Board 数据仍保存在 `$DSH_HOME/storages/dsh_board`。如果升级前在 DSH profile 里单独装过 `dsh-rs-board`，请移除该插件，只保留内置副本；数据会保留。桌面应用会自动停用旧的独立 bundle，并在启动时提供移除其软件包的选项。
+
 ### Quest 模式
 
 `ds-bot` 包内置了 Quest 模式（由 `dsh-quest` 1.0.0 并入）：不带引用的输入开始新 quest，带引用则续写来源 quest；Quest 视图按 quest 分组显示、可折叠、支持引用、归档和运行中自动 steer。在 DS Bot 桌面应用的 Bot 聊天里，点会话头部的 **Quest mode** 即可把 Chat 切换为分组的 Quest 展示模式（渲染仍复用 Chat 的消息与工具卡片）；DSH Web 也能通过插槽显示同一视图。Host 在 `ds-bot/src/quest/`，详见 [docs/quest.md](docs/quest.md)。

@@ -71,8 +71,8 @@ describe('claimBundles', () => {
   }
   const read = () => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
 
-  test('puts the app bundles first, keeps the user bundles and drops the retired ones (including dsh-web-app)', () => {
-    write(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', LEGACY_ENGINE, 'ds-bot', 'a-plugin'])
+  test('puts the app bundles first, keeps the user bundles and drops the retired ones (including dsh-web-app and a separately installed dsh-rs-board)', () => {
+    write(['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', LEGACY_ENGINE, 'ds-bot', 'dsh-rs-board', 'a-plugin'])
     claimBundles(dir)
     assert.deepEqual(read().dsh.profile.bundles, [...BUNDLES, 'a-plugin'])
     assert.deepEqual(read().dependencies, { 'a-plugin': '1.0.0' })

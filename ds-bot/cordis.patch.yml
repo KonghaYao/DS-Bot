@@ -29,6 +29,12 @@
     # Its browser half is bundled into ds-bot/client.js for the DSH Web page.
     - id: quest
       name: ds-bot/quest
+    # DSH-native Board (src/board, merged from dsh-rs-board 0.3.0): the board_*
+    # tools, the /api/rs-board.read route and the dsh_board storage domain. The
+    # relative entry resolves inside this package, so the Board client manifest
+    # nested at src/board/package.json is discovered without a separate install.
+    - id: rs-board
+      name: ./src/board/index.js
 
 # A config override replaces the whole entry config, so searchProvider and
 # fetchProvider are both stated. A profile patch that names another

@@ -22,6 +22,8 @@ asarUnpack:
   - node_modules/ds-bot/src/host/skills/**
   # The use-lightflow workflow skill and its references, read the same way.
   - node_modules/ds-bot/src/lightflow/skill/**
+  # The Board plugin's package manifest, client bundle and migration script are read as files.
+  - node_modules/ds-bot/src/board/**
   # Automatic unpacking misses versioned Linux libraries such as libvips-cpp.so.8.18.7.
   - node_modules/@img/sharp*/**
   # The signed "DSH Computer Use" helper and the Cua Driver binaries are programs;

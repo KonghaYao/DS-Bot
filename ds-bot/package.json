@@ -49,6 +49,7 @@
     "src/office/",
     "src/lightflow/",
     "src/quest/",
+    "src/board/",
     "client.js",
     "link.js",
     "office.js",

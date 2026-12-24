@@ -366,3 +366,15 @@ MIT License, Copyright (c) 2026 Amano-Tooko
     files under app/ui/src (quest-mode.js, quest-mode-button.js,
     quest-mode-state.js, quest-model.js, quest-chat.js) are merged from the
     dsh-quest 1.0.0 bundle.
+
+Board (bundled from dsh-rs-board 0.3.0, https://github.com/KonghaYao/rs-board)
+Apache License, Version 2.0, Copyright 2026 KonghaYao
+
+  - ds-bot/src/board/ is the dsh-rs-board 0.3.0 plugin from the rs-board
+    repository (plugins/dsh-board, commit c4531e79acaa12a089f08d092aa61815877e7847),
+    including its host plugin, built browser client, migration script and
+    documentation. The rs-board LICENSE and NOTICE ship beside it.
+  - rs-board is an independent Rust port of Board by Vercel, Inc. and
+    contributors (https://github.com/vercel/board at
+    5563ddc49268c58dbf550dcdd6ab8f14f083ab32). The original code, built-in
+    avatars, protocol data and tests are distributed under Apache-2.0.

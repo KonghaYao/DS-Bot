@@ -164,6 +164,20 @@ test('detects and removes stale official DSH plugins (pinned, hoisted, fallback)
   }), [])
 })
 
+test('a separately installed dsh-rs-board is retired and removed without touching a user plugin', async (t) => {
+  const dir = folder(t)
+  profile(dir, { 'dsh-rs-board': 'file:/tmp/dsh-rs-board-0.3.0.tgz', 'other-plugin': '1.0.0' })
+  plant(dir, 'dsh-rs-board', '0.3.0')
+  plant(dir, 'other-plugin', '1.0.0')
+  const found = shadowedBundles(dir, BUNDLES, { retiredNames: RETIRED_BUNDLES })
+  assert.deepEqual(found, [{ name: 'dsh-rs-board', version: '0.3.0' }])
+  await removeShadowed(dir, found.map(entry => entry.name))
+  const saved = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  assert.deepEqual(saved.dependencies, { 'other-plugin': '1.0.0' })
+  assert.equal(existsSync(join(dir, 'node_modules', 'dsh-rs-board')), false)
+  assert.equal(existsSync(join(dir, 'node_modules', 'other-plugin')), true)
+})
+
 test('formatShadowedNames collapses long lists cleanly', () => {
   assert.equal(
     formatShadowedNames([{ name: 'a', version: '1.0.0' }, { name: 'b', version: '2.0.0' }]),

@@ -60,9 +60,9 @@ The Host's profile `ds-bot` is in `profiles/ds-bot` in the data location. It sta
 | `@deepseek-ai/dsh-base` | DSH's shared core: models, Sessions, tools, settings, plugin management |
 | `dsbot-engine` | Loopback transport, pure-host services, built-in agent presets, and the static server for `ui/dist` (no DSH Web front end) |
 | `@deepseek-ai/dsh-experimental-voice-input-bundle` | Local SenseVoice / speech-to-text host service |
-| `ds-bot` | The Bot team |
+| `ds-bot` | The Bot team, with the bundled Board plugin, Lightflow tools and Quest mode |
 
-At every start the Host puts these bundles at the head of the profile's bundle list. Settings for one machine go into the profile's `cordis.patch.yml`, as in DSH. A profile from an earlier build that lists `@deepseek-ai/dsh-web-app` is migrated automatically to `dsbot-engine`.
+At every start the Host puts these bundles at the head of the profile's bundle list. Settings for one machine go into the profile's `cordis.patch.yml`, as in DSH. A profile from an earlier build that lists `@deepseek-ai/dsh-web-app` is migrated automatically to `dsbot-engine`. A profile that lists a separately installed `dsh-rs-board` bundle has it retired automatically, keeping Board data in `storages/dsh_board`; startup then offers to remove the old package.
 
 ## Check a change
 
