@@ -4162,14 +4162,10 @@ Object.assign(ZH, {
   'Task details: {title}': '任务详情：{title}',
 })
 
-// Team template
+// New team dialog
 Object.assign(ZH, {
-  'Team template': '团队模板',
-  'AOS 公司 R&D team': 'AOS 公司研发团队',
-  'Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.': '包含 Chief、Explorer、Coder、Coder UI、Coder Core、Deploy；已有同名 Bot 会自动跳过',
-  'Create from template': '一键创建',
-  'Creating…': '创建中…',
-  'Created {created} Bots, skipped {skipped} with existing names': '已创建 {created} 个 Bot，跳过 {skipped} 个已存在同名 Bot',
-  'All {count} Bots in the template already exist': '模板里的 {count} 个 Bot 都已存在',
-  '{count} Bots could not be created': '{count} 个 Bot 创建失败',
+  'New team': '新建团队',
+  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': '选择一个模板，Chief 会先检查现有团队，复用合适的 Bot，并只创建缺少的角色。',
+  'Basic': '基础',
+  'No Main Bot yet. Set one in Bots first.': '还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。',
 })

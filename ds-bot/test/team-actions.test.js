@@ -207,16 +207,3 @@ test('syncHerdr asks the host to sync live herdr terminals and reads the team ag
   assert.equal(pulls(), 1)
   assert.deepEqual(result, { ok: 'herdr-sync' })
 })
-
-test('createTeamTemplate asks the host with the template id and refreshes the roster', async () => {
-  const { actions, sent, pulls } = bench()
-  assert.equal(typeof actions.createTeamTemplate, 'function')
-  const result = await actions.createTeamTemplate('aos-default')
-  await actions.createTeamTemplate()
-  assert.deepEqual(sent, [
-    ['create-team-template', { template: 'aos-default' }],
-    ['create-team-template', {}],
-  ])
-  assert.equal(pulls(), 2)
-  assert.deepEqual(result, { ok: 'create-team-template' })
-})

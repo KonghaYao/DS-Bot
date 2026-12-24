@@ -7,7 +7,7 @@ import { isMainOf, sectionCollapsed } from './sources.js'
 import { currentPart, previewOf, relativeShort } from './text.js'
 import { activityTime, reorderIdList } from '../shared/conversation-order.js'
 import { orderedTeamEntries } from './sidebar-order.js'
-import { PlusIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, DotsIcon, FolderIcon, RefreshIcon, TerminalIcon } from './icons.js'
+import { PlusIcon, PeopleIcon, SearchIcon, SidebarIcon, GaugeIcon, ClockIcon, GearIcon, PinMarkIcon, ConnectorIcon, PlugIcon, SwitchIcon, CloudDownloadIcon, SignInIcon, SignOutIcon, SlidersIcon, ChevronRightIcon, DotsIcon, FolderIcon, RefreshIcon, TerminalIcon } from './icons.js'
 import { lookOf, MAIN_LOOK } from './characters.js'
 import { botState, lastTurnFailed, latestTurnOf, BotMark, BotAvatar, RoomAvatar } from './mark.js'
 export { botPendingOf } from './mark.js'
@@ -919,6 +919,18 @@ function BootFailed({ actions }) {
       : null)
 }
 
+// The "New team" entry opens a lazy dialog with the team template catalog.
+export function NewTeamEntry({ roster, actions }) {
+  const [Dialog, setDialog] = useState()
+  const label = t('New team')
+  return Dialog
+    ? h(Dialog, { roster, actions, onClose: () => setDialog() })
+    : h('button', {
+        type: 'button', className: 'bt-newteam', 'aria-label': label,
+        onClick: () => import('./team-template-dialog.js').then(mod => setDialog(() => mod.NewTeamDialog), () => {}),
+      }, h(PeopleIcon), label)
+}
+
 export function TeamSidebar(props) {
   const { wide, useRoster, useUi, useSessions, actions } = props
   const listRef = useRef(null)
@@ -1764,7 +1776,8 @@ export function TeamSidebar(props) {
         onDragOverSec,
         onDropSec,
         onKeyDownSec,
-      }))),
+      })),
+      h(NewTeamEntry, { key: 'new-team', roster, actions: rowActions })),
     foot)
   const hideTitleToggle = props.hideTitleToggle === true
   return h(Fragment, null,

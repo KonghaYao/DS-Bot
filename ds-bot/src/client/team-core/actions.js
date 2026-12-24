@@ -431,7 +431,6 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
       })
     },
     createBot: payload => after(call('create-bot', payload)),
-    createTeamTemplate: template => after(call('create-team-template', { ...(template ? { template } : {}) })),
     // The avatar library: photos the user imported once, kept by the host.
     avatarLibrary: (options = {}) => call('avatar-library', options),
     importAvatars: items => call('avatar-import', { items }),
