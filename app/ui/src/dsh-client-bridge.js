@@ -861,7 +861,7 @@ export function createDshClientLoader({
         const hit = loadCache.get(normalized)
         if (hit !== undefined) return hit
         if (factories.has(normalized)) return materialize(normalized, normalized, seeds)
-        throw new Error(`dsh-bridge: require("${spec}") is not available in DS Bot desktop`)
+        throw new Error(`dsh-bridge: require("${spec}") is not available in AOS 公司 desktop`)
       }
       requireFn.asset = (ref) => resolvePluginAssetUrl(descriptors.get(ownerId), ref)
       requireFn.async = async (spec) => {

@@ -419,7 +419,7 @@ test('PluginsPage enforces readOnly mode, displays restart/unavailable/catalog-e
 
   assert.match(text, /Open in another dsh window/)
   assert.match(text, /Plugin removed/)
-  assert.match(text, /Restart DS Bot to finish applying plugin changes/)
+  assert.match(text, /Restart AOS 公司 to finish applying plugin changes/)
   assert.match(text, /team: HTTP 502/)
   assert.doesNotMatch(text, /Notes MCP/)
   const useBtn = findAll(tree, n => n.type === 'button' && textOf(n) === 'Use')[0]
@@ -531,7 +531,7 @@ test('PluginsPage hides uninstalled engine bundles and internal DSH profile/suba
       status: 'inactive', builtin: false, sourceId: 'installed', packageName: '@deepseek-ai/dsh-headless',
     },
     {
-      id: 'dsh:dsbot-engine', name: 'DS Bot Engine', description: 'Internal desktop engine bundle',
+      id: 'dsh:dsbot-engine', name: 'AOS 公司 Engine', description: 'Internal desktop engine bundle',
       category: 'other', slot: null, kind: 'dsh', installed: true, enabled: true, active: true,
       status: 'ready', builtin: false, sourceId: 'installed', packageName: 'dsbot-engine',
     },
@@ -559,7 +559,7 @@ test('PluginsPage hides uninstalled engine bundles and internal DSH profile/suba
     plugins: [
       ...emptyGeneralView.plugins,
       {
-        id: 'dsh:dsbot-notes', name: 'DS Bot Notes', description: 'Official Bot plugin',
+        id: 'dsh:dsbot-notes', name: 'AOS 公司 Notes', description: 'Official Bot plugin',
         category: 'productivity', slot: null, kind: 'dsh', installed: false, enabled: false, active: false,
         status: 'unavailable', builtin: false, sourceId: 'official', packageName: 'dsbot-notes',
       },
@@ -570,7 +570,7 @@ test('PluginsPage hides uninstalled engine bundles and internal DSH profile/suba
   await flush()
   const catalogText = textOf(catalogMount.draw())
   assert.match(catalogText, /Discover/)
-  assert.match(catalogText, /DS Bot Notes/)
+  assert.match(catalogText, /AOS 公司 Notes/)
   assert.doesNotMatch(catalogText, /ACP Profile|Agent Team|Subagent Core|Developer Tools|Headless Profile|DS Bot Engine/)
 })
 

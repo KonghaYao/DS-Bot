@@ -31,7 +31,7 @@ test('the profile directory is the only source of presets', () => {
 test('the picker offers the default first and every preset the profile serves', () => {
   const rows = presetRows(null, directory)
   assert.deepEqual(rows.map(row => row.id), [null, 'standard', 'ptc', 'writer'])
-  assert.equal(rows[0].name, 'DS Bot default (Standard)')
+  assert.equal(rows[0].name, 'AOS 公司 default (Standard)')
   assert.equal(rows[0].disabled, false)
   // The directory names the presets; nothing else is offered.
   assert.deepEqual(rows.slice(1).map(row => row.name), ['Standard', 'PTC', 'Writer'])
@@ -56,7 +56,7 @@ test('the default uses dsBotDefault metadata and handles fallback, error, null e
     effective: { id: 'standard', name: 'Standard', usable: true },
   }
   assert.deepEqual(defaultPreset([{ id: 'standard', name: 'Standard' }, { id: 'ops-ptc', name: 'OPS (PTC)' }], normal), {
-    name: 'DS Bot default (Standard)', description: 'The standard agent preset', fallback: false, error: false,
+    name: 'AOS 公司 default (Standard)', description: 'The standard agent preset', fallback: false, error: false,
   })
   // Fallback: Standard cannot start, effective is a different usable preset.
   const fallback = {
@@ -66,14 +66,14 @@ test('the default uses dsBotDefault metadata and handles fallback, error, null e
   }
   const fallbackCatalog = [{ id: 'standard', name: 'Standard', broken: 'Missing service' }, { id: 'ops-ptc', name: 'OPS (PTC)' }]
   assert.deepEqual(defaultPreset(fallbackCatalog, fallback), {
-    name: 'DS Bot default (Standard)',
+    name: 'AOS 公司 default (Standard)',
     description: 'Using OPS (PTC) because Standard is unavailable (Missing service).',
     fallback: true,
     error: false,
   })
   // Fallback without fallbackReason still names the effective preset.
   assert.deepEqual(defaultPreset(fallbackCatalog, { ...fallback, fallbackReason: undefined }), {
-    name: 'DS Bot default (Standard)',
+    name: 'AOS 公司 default (Standard)',
     description: 'Using OPS (PTC) because Standard is unavailable.',
     fallback: true,
     error: false,
@@ -83,7 +83,7 @@ test('the default uses dsBotDefault metadata and handles fallback, error, null e
   assert.equal(presetState('ops-ptc', fallbackCatalog, fallback).id, 'ops-ptc')
   assert.equal(presetState('standard', fallbackCatalog, fallback).id, 'standard')
   assert.equal(presetRows(undefined, fallbackCatalog, fallback)[0].id, null)
-  assert.equal(presetRows(undefined, fallbackCatalog, fallback)[0].name, 'DS Bot default (Standard)')
+  assert.equal(presetRows(undefined, fallbackCatalog, fallback)[0].name, 'AOS 公司 default (Standard)')
   assert.equal(presetRows(undefined, fallbackCatalog, fallback)[0].description, 'Using OPS (PTC) because Standard is unavailable (Missing service).')
 
   // Unusable effective fallback: show context-neutral error (no "in its settings" in Create Bot) and never claim the Bot uses it.
@@ -91,13 +91,13 @@ test('the default uses dsBotDefault metadata and handles fallback, error, null e
     id: 'standard', name: 'Standard',
     effective: {
       id: 'research', name: 'Research', usable: false,
-      problem: 'The default agent preset "research" cannot be used for a Bot: DS Bot needs the Bot\'s own prompt, which this preset replaces. Choose a preset for the Bot in its settings.',
+      problem: 'The default agent preset "research" cannot be used for a Bot: AOS 公司 needs the Bot\'s own prompt, which this preset replaces. Choose a preset for the Bot in its settings.',
     },
     fallbackReason: 'Standard is not available in this DeepSeek Harness',
   }
   assert.deepEqual(defaultPreset([{ id: 'research', name: 'Research' }], unusable), {
-    name: 'DS Bot default (Standard)',
-    description: 'The default agent preset (Research) cannot be used for a Bot (DS Bot needs the Bot\'s own prompt, which this preset replaces). Pick another one.',
+    name: 'AOS 公司 default (Standard)',
+    description: 'The default agent preset (Research) cannot be used for a Bot (AOS 公司 needs the Bot\'s own prompt, which this preset replaces). Pick another one.',
     fallback: false,
     error: true,
   })
@@ -111,13 +111,13 @@ test('the default uses dsBotDefault metadata and handles fallback, error, null e
     fallbackReason: 'Standard is not available in this DeepSeek Harness',
   }
   assert.deepEqual(defaultPreset([], unknown), {
-    name: 'DS Bot default (Standard)',
+    name: 'AOS 公司 default (Standard)',
     description: 'Standard is unavailable (Standard is not available in this DeepSeek Harness); DeepSeek Harness will choose the preset.',
     fallback: true,
     error: false,
   })
   assert.deepEqual(defaultPreset([], { ...unknown, fallbackReason: undefined }), {
-    name: 'DS Bot default (Standard)',
+    name: 'AOS 公司 default (Standard)',
     description: 'Standard is unavailable; DeepSeek Harness will choose the preset.',
     fallback: true,
     error: false,
@@ -125,7 +125,7 @@ test('the default uses dsBotDefault metadata and handles fallback, error, null e
 
   // Older host without dsBotDefault: Standard usable vs missing/broken (keep dev's generic copy; never claim DSH will choose).
   assert.deepEqual(defaultPreset([{ id: 'standard', name: 'Standard' }]), {
-    name: 'DS Bot default (Standard)', description: 'The standard agent preset', fallback: false, error: false,
+    name: 'AOS 公司 default (Standard)', description: 'The standard agent preset', fallback: false, error: false,
   })
   assert.deepEqual(defaultPreset([{ id: 'ptc', name: 'PTC' }]), {
     name: 'DSH default', description: 'The default for new tasks in DeepSeek Harness.', fallback: false, error: false,
@@ -145,7 +145,7 @@ test('the default stays a choice, so a Bot can go back to the old behaviour', ()
   const rows = presetRows('ptc', directory)
   const fallback = rows.find(row => row.id === null)
   assert.equal(fallback.disabled, false)
-  assert.equal(fallback.name, 'DS Bot default (Standard)')
+  assert.equal(fallback.name, 'AOS 公司 default (Standard)')
 })
 
 test('a saved preset the profile no longer serves is shown as missing, not replaced', () => {
@@ -171,7 +171,7 @@ test('a directory that has not loaded yet is not called missing', () => {
 
 test('a Bot without a saved preset runs on the default', () => {
   assert.deepEqual(presetState(undefined, directory), {
-    id: null, name: 'DS Bot default (Standard)', description: 'The standard agent preset', missing: false, broken: undefined, pending: false, error: false,
+    id: null, name: 'AOS 公司 default (Standard)', description: 'The standard agent preset', missing: false, broken: undefined, pending: false, error: false,
   })
   assert.equal(presetState('', directory).id, null)
 })
@@ -241,7 +241,7 @@ test('the copy for the Agent preset picker is translated', () => {
     'Agent preset',
     'Agent preset: {preset}',
     'Default',
-    'DS Bot default ({name})',
+    'AOS 公司 default ({name})',
     'The standard agent preset',
     'Using {name} because Standard is unavailable.',
     'Using {name} because Standard is unavailable ({reason}).',
@@ -273,7 +273,7 @@ test('the host errors about a preset are translated where the interface shows th
   }
   const off = installLocale(locale)
   try {
-    assert.equal(t('DS Bot default ({name})', { name: t('Standard') }), 'DS Bot 默认（标准）')
+    assert.equal(t('AOS 公司 default ({name})', { name: t('Standard') }), 'AOS 公司 默认（标准）')
     assert.equal(t('Using {name} because Standard is unavailable ({reason}).', { name: 'OPS (PTC)', reason: 'Missing service' }),
       '标准预设不可用（Missing service），当前改用 OPS (PTC)。')
     assert.equal(t('The preset list could not be loaded.'), '无法加载预设列表。')
@@ -283,7 +283,7 @@ test('the host errors about a preset are translated where the interface shows th
       id: 'standard', name: 'Standard',
       effective: {
         id: 'research', name: 'Research', usable: false,
-        problem: 'The default agent preset "research" cannot be used for a Bot: DS Bot needs the Bot\'s own prompt, which this preset replaces. Choose a preset for the Bot in its settings.',
+        problem: 'The default agent preset "research" cannot be used for a Bot: AOS 公司 needs the Bot\'s own prompt, which this preset replaces. Choose a preset for the Bot in its settings.',
       },
     })
     assert.equal(zhUnusable.description, '默认 Agent 预设（Research）不能用于 Bot（这个预设会覆盖 Bot 的身份和指令，无法用于 Bot）。请换一个。')
@@ -320,7 +320,7 @@ test('built-in presets use the host locale at render time and keep custom names 
     const custom = [{ id: 'standard', name: 'My standard', description: 'My description' }]
     assert.equal(presetState('standard', custom).name, 'My standard')
     assert.equal(presetState('standard', custom).description, 'My description')
-    const broken = [{ id: 'minimal', broken: 'DS Bot needs the Bot\'s own prompt, which this preset replaces' }]
+    const broken = [{ id: 'minimal', broken: 'AOS 公司 needs the Bot\'s own prompt, which this preset replaces' }]
     assert.equal(presetRows('minimal', broken)[1].description, '这个预设会覆盖 Bot 的身份和指令，无法用于 Bot。')
     assert.doesNotMatch(presetHint({ agentPreset: 'minimal' }, broken, ''), /DS Bot needs/)
     language = 'en'

@@ -57,7 +57,7 @@ export function PrivacyPage({ actions, run, Section, Row, readOnly = false }) {
       ? h('div', { key: 'env', className: 'bt-note bt-priv-banner', role: 'status' },
           t('Data sharing is disabled by {env}.', { env: state.envReason }))
       : null,
-    h(Section, { key: 'dsbot', title: t('DS Bot data') },
+    h(Section, { key: 'dsbot', title: t('AOS 公司 data') },
       h(Row, {
         label: t('Anonymous usage statistics'),
         hint: t('Daily active count, versions, OS, built-in features, and rough token totals.'),
@@ -69,7 +69,7 @@ export function PrivacyPage({ actions, run, Section, Row, readOnly = false }) {
       })),
       h(Row, {
         label: t('Anonymous error reports'),
-        hint: t('Error codes and DS Bot source frames only. No messages, file paths, or chats.'),
+        hint: t('Error codes and AOS 公司 source frames only. No messages, file paths, or chats.'),
       }, h(Switch, {
         label: t('Anonymous error reports'),
         on: !disabled && state?.errors === true && state?.noticeAccepted === true,
@@ -156,7 +156,7 @@ export function TelemetryNotice({ actions, leaving = false, onDone }) {
   h('div', { className: 'bt-priv-head' },
     h('span', { className: 'bt-priv-icon', 'aria-hidden': true }, h(ShieldIcon)),
     h('div', { className: 'bt-priv-head-copy' },
-      h('h2', { id: 'bt-priv-title', className: 'bt-priv-title' }, t('Help improve DS Bot')),
+      h('h2', { id: 'bt-priv-title', className: 'bt-priv-title' }, t('Help improve AOS 公司')),
       h('p', { className: 'bt-priv-sub' }, t('Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.')))),
   h('div', { className: 'bt-set-card bt-priv-card' },
     h('div', { className: 'bt-set-row bt-priv-row' },
@@ -168,11 +168,11 @@ export function TelemetryNotice({ actions, leaving = false, onDone }) {
     h('div', { className: 'bt-set-row bt-priv-row' },
       h('div', { className: 'bt-set-copy' },
         h('span', null, t('Anonymous error reports')),
-        h('span', { className: 'bt-set-hint' }, t('Error codes and DS Bot source line frames only — no messages, paths, or chats.'))),
+        h('span', { className: 'bt-set-hint' }, t('Error codes and AOS 公司 source line frames only — no messages, paths, or chats.'))),
       h('div', { className: 'bt-set-control' },
         h(Switch, { label: t('Anonymous error reports'), on: errors, disabled: busy, onChange: setErrors })))),
   h('p', { className: 'bt-priv-foot-note' },
-    t('Change anytime in Settings → About DS Bot → Privacy.'),
+    t('Change anytime in Settings → About AOS 公司 → Privacy.'),
     ' ',
     h('a', { className: 'bt-priv-link', href: 'https://dsbot.app/privacy', target: '_blank', rel: 'noopener noreferrer' }, t('Privacy policy'))),
   h('div', { className: 'bt-priv-actions' },

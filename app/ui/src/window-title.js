@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
+import { BRAND_NAME } from '../../../ds-bot/src/client/i18n.js'
 
-export const APP_TITLE = 'DS Bot'
+export const APP_TITLE = BRAND_NAME
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]+/gu
 
 export function formatWindowTitle(name) {

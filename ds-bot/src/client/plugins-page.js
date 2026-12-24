@@ -871,8 +871,8 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
       h('button', { type: 'button', className: 'bt-soft bt-soft-sm', disabled: readOnly || busyId !== null, onClick: handleRetry }, t('Try again'))) : null,
     hasPendingRestart ? h('div', { key: 'restart', className: 'bt-plg-banner', 'data-tone': 'warn' },
       h('span', null, browserSlot?.status === 'restart-required'
-        ? t('Restart DS Bot to finish loading the selected browser plugin.')
-        : t('Restart DS Bot to finish applying plugin changes.'))) : null,
+        ? t('Restart AOS 公司 to finish loading the selected browser plugin.')
+        : t('Restart AOS 公司 to finish applying plugin changes.'))) : null,
     catalogErrors.length > 0 ? h('div', { key: 'cat-err', className: 'bt-plg-banner', 'data-tone': 'warn' },
       h('span', null, t('Catalog sync failed: {details}', { details: catalogErrors.map(e => `${e.sourceId}: ${e.message}`).join('; ') }))) : null,
   ].filter(Boolean)

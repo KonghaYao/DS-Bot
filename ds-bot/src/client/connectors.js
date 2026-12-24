@@ -611,7 +611,7 @@ const GMAIL_FAILURES = {
 export function mailDiagnostics(code, provider) {
   const facts = clientFacts()
   return [
-    'DS Bot mailbox add diagnostics',
+    'AOS 公司 mailbox add diagnostics',
     `Code: ${code}`,
     `Provider: ${provider}`,
     `Surface: ${facts.surface}`,

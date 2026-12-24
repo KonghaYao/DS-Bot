@@ -102,7 +102,7 @@ const NAV_GROUPS = [
   { id: 'usage', label: 'Usage', icon: 'usage', pages: [['usage', 'Usage']], section: 'main' },
   {
     id: 'about',
-    label: 'About DS Bot',
+    label: 'About AOS 公司',
     icon: 'about',
     pages: [['about', 'About'], ['privacy', 'Privacy'], ['feedback', 'Feedback']],
     section: 'last',

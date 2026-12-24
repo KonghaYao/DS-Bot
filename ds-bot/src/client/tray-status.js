@@ -300,10 +300,10 @@ export function trayLabels() {
     working: t('Working'),
     waiting: t('Waiting for you'),
     unread: t('Unread activity'),
-    open: t('Open DS Bot'),
+    open: t('Open AOS 公司'),
     reloadTeam: t('Reload team view'),
     settings: t('Settings…'),
-    quit: t('Quit DS Bot'),
+    quit: t('Quit AOS 公司'),
     stopAll: t('Stop all'),
   }
 }

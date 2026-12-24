@@ -137,10 +137,10 @@ var init_zh = __esm({
       "Message is further back; scroll up to load more": "消息在更早的历史中，向上滚动可继续加载",
       "Message not found in history": "历史记录中未找到该消息",
       "Recent Bots": "最近的 Bot",
-      "Open DS Bot": "打开 DS Bot",
+      "Open AOS 公司": "打开 AOS 公司",
       "Reload team view": "重新载入团队界面",
       "Settings…": "设置…",
-      "Quit DS Bot": "退出 DS Bot",
+      "Quit AOS 公司": "退出 AOS 公司",
       "Session views": "会话视图",
       "Prompt trace": "提示词轨迹",
       "Inactive": "未运行",
@@ -276,7 +276,7 @@ var init_zh = __esm({
       "Reviewing this action…": "正在审核此操作…",
       "ChatGPT plan": "ChatGPT 套餐",
       "Sign in with ChatGPT": "使用 ChatGPT 登录",
-      "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "ChatGPT 登录需要 DS Bot 桌面应用和操作系统安全存储支持。",
+      "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.": "ChatGPT 登录需要 AOS 公司 桌面应用和操作系统安全存储支持。",
       "Sign in to use your ChatGPT plan": "登录以使用你的 ChatGPT 套餐",
       "Complete sign-in in your browser": "请在浏览器中完成登录",
       "Enable plan usage to load your ChatGPT models": "启用套餐用量以加载你的 ChatGPT 模型",
@@ -513,7 +513,7 @@ var init_zh = __esm({
       "Switch to classic Agent mode": "切换到经典 Agent 模式",
       "Bot mode": "Bot 模式",
       "Switch": "切换",
-      "Back to DS Bot": "返回 DS Bot",
+      "Back to AOS 公司": "返回 AOS 公司",
       "{model} is not available anymore. Pick another model for me.": "{model} 已经不可用了。给我换一个模型吧。",
       "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": "你好，我是 {name}。我还没有可用的模型。你想怎么配置？",
       "Hi, I'm {name}. Pick a model for me first. You can change it later in my details.": "你好，我是 {name}。先给我选一个模型吧，以后可以在我的详情里换。",
@@ -531,7 +531,7 @@ var init_zh = __esm({
       "Add a provider": "添加服务商",
       "Needs an API key": "需要 API key",
       "Key set": "已配置",
-      "Key set outside DS Bot": "API Key 在 DS Bot 之外设置",
+      "Key set outside AOS 公司": "API Key 在 AOS 公司 之外设置",
       "No models": "没有模型",
       "{count} models": "{count} 个模型",
       "Refresh models": "刷新模型列表",
@@ -548,7 +548,7 @@ var init_zh = __esm({
       "Local agent, not affected: {names}": "本地 Agent，不受影响：{names}",
       // What a Bot runs on
       "Runs on": "运行方式",
-      "DS Bot model": "DS Bot 模型",
+      "AOS 公司 model": "AOS 公司 模型",
       "Local agent": "本地 Agent",
       "Herdr agent": "Herdr Agent",
       "Herdr agents": "Herdr Agent",
@@ -566,7 +566,7 @@ var init_zh = __esm({
       "Sign-in unknown": "登录状态未知",
       "Looking for agent CLIs…": "正在查找 Agent CLI…",
       "Reading models…": "正在读取模型…",
-      "Answers with a model served by DS Bot, with DS Bot's tools.": "用 DS Bot 里的模型回答，用 DS Bot 的工具。",
+      "Answers with a model served by AOS 公司, with AOS 公司's tools.": "用 AOS 公司 里的模型回答，用 AOS 公司 的工具。",
       "Answers through this CLI on your computer, with its own tools and sign-in.": "通过这台电脑上的 CLI 回答，用它自己的工具和登录。",
       "Change what {name} runs on?": "更换 {name} 的运行方式？",
       "Its own chat starts a new part with a handoff before the next turn.": "下一轮开始前，它的私聊会开新的一段并做好交接。",
@@ -631,7 +631,7 @@ var init_zh = __esm({
       Agent: "Agent",
       "This page could not be shown.": "这个页面无法显示。",
       "This view closed because of an error.": "该界面出错，已自动关闭。",
-      "This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.": "这个 key 来自 DS Bot 之外，例如环境变量，这里改不了。",
+      "This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.": "这个 key 来自 AOS 公司 之外，例如环境变量，这里改不了。",
       "and {count} more": "还有 {count} 个",
       "Remove {name}? Bots on its models need another model.": "删除 {name}？用它的模型的 Bot 要换一个模型。",
       "Remove provider": "删除服务商",
@@ -737,7 +737,7 @@ var init_zh = __esm({
       "HTTP status": "HTTP 状态码",
       "Request ID": "请求 ID",
       "Provider message": "原文",
-      "DS Bot": "DS Bot",
+      "AOS 公司": "AOS 公司",
       // Header
       "Message {name}": "给 {name} 发消息",
       Message: "发消息",
@@ -784,7 +784,7 @@ var init_zh = __esm({
       "Browser access": "浏览器权限",
       "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Bot 可以读取你打开的页面：标题、地址和可见文字。默认不能点击、输入、滚动或打开页面。",
       "How to enable interactive browsing": "如何开启交互式浏览",
-      "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "在这个 DSH profile 里把 browserPlugin 设为 refs、script 或 task，然后重启 DS Bot。",
+      "In this DSH profile, set browserPlugin to refs, script or task, then restart AOS 公司.": "在这个 DSH profile 里把 browserPlugin 设为 refs、script 或 task，然后重启 AOS 公司。",
       "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "启用交互插件后，Bot 可以浏览、点击和填写表单。发布、上传、下载和删除会先征求你的同意，除非你在这里预先允许。付款始终由你自己完成：Bot 会把页面交给你。",
       "These grants apply only after an interactive browser plugin is enabled.": "这些授权只在启用交互式浏览器插件后生效。",
       "Allowed actions": "已允许的操作",
@@ -843,7 +843,7 @@ var init_zh = __esm({
       "Name after members": "按成员命名",
       "Rename {name}": "重命名 {name}",
       Rename: "重命名",
-      "The browser is in DSH Desktop and the DS Bot app.": "浏览器在 DSH 桌面版和 DS Bot 应用里。",
+      "The browser is in DSH Desktop and the AOS 公司 app.": "浏览器在 DSH 桌面版和 AOS 公司 应用里。",
       "New tab": "新标签页",
       "Close tab": "关闭标签页",
       "Open {title}": "打开 {title}",
@@ -924,9 +924,9 @@ var init_zh = __esm({
       "Permission needed": "需要权限",
       "Safari cookies could not be read. Try again or import from a file.": "无法读取 Safari 的 cookie。请重试，或改为从文件导入。",
       "Allow Safari access": "允许访问 Safari",
-      "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS 用「完全磁盘访问权限」保护 Safari 的 cookie。在系统设置里开启 DS Bot 一次即可从 Safari 导入。",
-      "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. 在系统设置中打开「完全磁盘访问权限」，开启 DS Bot。",
-      "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. 如果 macOS 提示退出并重新打开 DS Bot，点击确认后再重试。",
+      "macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.": "macOS 用「完全磁盘访问权限」保护 Safari 的 cookie。在系统设置里开启 AOS 公司 一次即可从 Safari 导入。",
+      "1. Open Full Disk Access in System Settings and turn on AOS 公司.": "1. 在系统设置中打开「完全磁盘访问权限」，开启 AOS 公司。",
+      "2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again.": "2. 如果 macOS 提示退出并重新打开 AOS 公司，点击确认后再重试。",
       "Full Disk Access granted — ready to import.": "已授予完全磁盘访问权限，可以导入了。",
       "Open System Settings": "打开系统设置",
       "This browser’s cookie database is busy. Quit the browser and try again.": "这个浏览器的 cookie 数据库正被占用。请退出该浏览器后重试。",
@@ -963,7 +963,7 @@ var init_zh = __esm({
       "Agent preset": "Agent 预设",
       "Agent preset: {preset}": "Agent 预设：{preset}",
       "DSH default": "DSH 默认",
-      "DS Bot default ({name})": "DS Bot 默认（{name}）",
+      "AOS 公司 default ({name})": "AOS 公司 默认（{name}）",
       "The standard agent preset": "标准 Agent 预设",
       "The default for new tasks in DeepSeek Harness.": "DeepSeek Harness 为新任务选择的默认预设。",
       "Using {name} because Standard is unavailable.": "标准预设不可用，当前改用 {name}。",
@@ -979,8 +979,8 @@ var init_zh = __esm({
       "This preset cannot start ({reason}). Pick another one.": "这个预设无法启动（{reason}）。请换一个。",
       "This preset is not in the profile anymore. Pick another one.": "这个预设已不在当前 profile 中。请换一个。",
       "The preset list could not be loaded.": "无法加载预设列表。",
-      "DS Bot needs the Bot's own prompt, which this preset replaces": "这个预设会覆盖 Bot 的身份和指令，无法用于 Bot。",
-      "DS Bot could not verify that it keeps the Bot's own prompt": "无法确认这个预设是否保留 Bot 的身份和指令，请选择其他预设。",
+      "AOS 公司 needs the Bot's own prompt, which this preset replaces": "这个预设会覆盖 Bot 的身份和指令，无法用于 Bot。",
+      "AOS 公司 could not verify that it keeps the Bot's own prompt": "无法确认这个预设是否保留 Bot 的身份和指令，请选择其他预设。",
       "Applies from the next conversation segment.": "从下一段对话开始生效。",
       "The Bot runs on the default agent preset.": "Bot 会使用默认 Agent 预设。",
       "The Bot runs on the {name} agent preset.": "Bot 会使用 {name} Agent 预设。",
@@ -1155,7 +1155,7 @@ var init_zh = __esm({
       "No group chats yet.": "还没有群聊。",
       "A group chat lets several Bots work on one thing with you.": "在群聊里，几个 Bot 和你一起做一件事。",
       "Back to group chats": "返回群聊列表",
-      "DS Bot settings": "DS Bot 设置",
+      "AOS 公司 settings": "AOS 公司 设置",
       "Settings pages": "设置页面",
       "Advanced settings": "高级设置",
       "Back to models": "返回模型",
@@ -1260,7 +1260,7 @@ var init_zh = __esm({
       "Select Bots below and pick a model here to switch them together.": "在下方勾选 Bot，再在这里选模型即可一键切换。",
       'Click "+ New Bot" to add a member, or click any Bot row to edit it.': "点「新建 Bot」添加成员，点下方列表项可单独调整。",
       "Use the tabs above for connectors or IM, or click here to pair your phone.": "上方标签可切换连接器或 IM，点这里直接扫码连手机。",
-      "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot.": "在这里切换主题、强调色和排版；随时可在「关于 DS Bot」重开引导。",
+      "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司.": "在这里切换主题、强调色和排版；随时可在「关于 AOS 公司」重开引导。",
       "DeepSeek API": "DeepSeek API",
       "DeepSeek Web Search API": "DeepSeek 联网搜索 API",
       "Find it in Plugins → Web search.": "在 插件 → 网页搜索 里设置。",
@@ -1287,12 +1287,12 @@ var init_zh = __esm({
       // Phone
       Phone: "手机",
       "Off. Phones cannot reach this computer.": "已关闭。手机连不上这台电脑。",
-      "On. Paired phones can use DS Bot here.": "已开启。配对过的手机可以用这台电脑上的 DS Bot。",
+      "On. Paired phones can use AOS 公司 here.": "已开启。配对过的手机可以用这台电脑上的 AOS 公司。",
       "Cannot reach the Server. Trying again…": "连不上服务器，正在重试…",
       "Phone access": "手机访问",
       "MCP access": "MCP 访问",
-      "Off. Other agents cannot reach DS Bot.": "已关闭",
-      "On. Agents with a token can reach DS Bot at {url}": "已开启。持有令牌的 Agent 可通过 {url} 访问 DS Bot",
+      "Off. Other agents cannot reach AOS 公司.": "已关闭",
+      "On. Agents with a token can reach AOS 公司 at {url}": "已开启。持有令牌的 Agent 可通过 {url} 访问 AOS 公司",
       "Port": "端口",
       "Only programs on this computer can connect.": "只有本机上的程序可以连接。",
       "Add a client": "添加客户端",
@@ -1312,7 +1312,7 @@ var init_zh = __esm({
       "The Server forwards encrypted messages. Browser access also trusts the page it serves.": "服务器转发加密消息。浏览器访问还需要信任服务器提供的网页。",
       "The browser runs the page the Server sends. Only use a Server you trust.": "浏览器运行服务器发来的网页。请只使用你信任的服务器。",
       "Pair a phone": "配对手机",
-      "Scan this code with the DS Bot app on your phone.": "用手机上的 DS Bot App 扫这个码。",
+      "Scan this code with the AOS 公司 app on your phone.": "用手机上的 AOS 公司 App 扫这个码。",
       "The code works once. It stops working in {count} min.": "这个码只能用一次，{count} 分钟后失效。",
       "Show a QR code": "显示二维码",
       "Open in a browser": "在浏览器中打开",
@@ -1328,7 +1328,7 @@ var init_zh = __esm({
       "via API · {name}": "来自 API · {name}",
       "Read-only window: API is served by the primary window.": "只读窗口：API 由主窗口提供。",
       "Running at {url}": "运行中：{url}",
-      "Off. External apps cannot reach DS Bot.": "已关闭，外部程序无法访问 DS Bot。",
+      "Off. External apps cannot reach AOS 公司.": "已关闭，外部程序无法访问 AOS 公司。",
       "All public": "全部非隐私",
       "{count} Bots": "{count} 个 Bot",
       "{count} groups": "{count} 个群",
@@ -1378,7 +1378,7 @@ var init_zh = __esm({
       "Unmute notifications": "取消静音",
       Notifications: "通知",
       "Tell me when a Bot answers while I am looking elsewhere.": "Bot 在你没看着时回复，提醒我。",
-      "System notifications are turned off for DS Bot. Unread marks still show them.": "DS Bot 的系统通知已被关闭，仍会用未读标记提示。",
+      "System notifications are turned off for AOS 公司. Unread marks still show them.": "AOS 公司 的系统通知已被关闭，仍会用未读标记提示。",
       "Rename Bot": "重命名 Bot",
       "Group settings": "群设置",
       "Shared to-do": "共享待办",
@@ -1403,14 +1403,14 @@ var init_zh = __esm({
       "{n} h": "{n} 小时",
       "{n} d": "{n} 天",
       // Plugin updates
-      "DS Bot {version} is available": "DS Bot {version} 可以更新",
-      "Updating DS Bot…": "正在更新 DS Bot…",
-      "DS Bot {version} is installed. Restart DSH to use it.": "DS Bot {version} 已安装，重启 DSH 后生效",
-      "DS Bot {version} is installed.": "DS Bot {version} 已安装。",
-      "DS Bot update": "DS Bot 更新",
-      "DS Bot {version}": "DS Bot {version}",
+      "AOS 公司 {version} is available": "AOS 公司 {version} 可以更新",
+      "Updating AOS 公司…": "正在更新 AOS 公司…",
+      "AOS 公司 {version} is installed. Restart DSH to use it.": "AOS 公司 {version} 已安装，重启 DSH 后生效",
+      "AOS 公司 {version} is installed.": "AOS 公司 {version} 已安装。",
+      "AOS 公司 update": "AOS 公司 更新",
+      "AOS 公司 {version}": "AOS 公司 {version}",
       "Update installed": "更新已安装",
-      "Restart DSH to start using DS Bot {version}.": "重启 DSH 后开始使用 DS Bot {version}。",
+      "Restart DSH to start using AOS 公司 {version}.": "重启 DSH 后开始使用 AOS 公司 {version}。",
       "You have {version}.": "当前版本 {version}。",
       "The update did not finish: {reason}": "更新没有完成：{reason}",
       "What's new": "更新说明",
@@ -1420,7 +1420,7 @@ var init_zh = __esm({
       "DSH update": "DSH 更新",
       "DSH {version}": "DSH {version}",
       "Restart DSH to start using DSH {version}.": "重启 DSH 后开始使用 DSH {version}。",
-      "Update DS Bot {version} first.": "先更新 DS Bot {version}。",
+      "Update AOS 公司 {version} first.": "先更新 AOS 公司 {version}。",
       "Open updates": "打开更新",
       // Command palette
       Messages: "消息",
@@ -1491,7 +1491,7 @@ var init_zh = __esm({
       "Yesterday {time}": "昨天 {time}",
       "Ran for {duration}": "本次用时 {duration}",
       "No background work detected": "未检测到后台任务",
-      "DS Bot has no recorded tool call or active background task for this reply.": "DS Bot 未记录到这条回复的工具调用或正在运行的后台任务。",
+      "AOS 公司 has no recorded tool call or active background task for this reply.": "AOS 公司 未记录到这条回复的工具调用或正在运行的后台任务。",
       "File not found: {path}": "文件不存在：{path}",
       "{tokens} tok · Cache hit {hit}%": "{tokens} tok · 缓存命中 {hit}%",
       "1 turn": "1 轮",
@@ -1745,7 +1745,7 @@ var init_zh = __esm({
       "Repeat the passphrase": "再输一次口令",
       "The passphrases do not match.": "两次输入的口令不一致。",
       "Turn on encryption": "开启加密",
-      "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "密钥加密存放；DS Bot 运行期间解密后的值只在内存里。",
+      "Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.": "密钥加密存放；AOS 公司 运行期间解密后的值只在内存里。",
       "Turn off encryption": "关闭加密",
       "Secrets are locked": "密钥已锁定",
       "Passphrase": "口令",
@@ -1977,11 +1977,11 @@ var init_zh = __esm({
       "Compared with the {count} days before": "与再往前 {count} 天相比",
       "{share}% of all usage from {span}": "占 {span} 全部用量的 {share}%",
       // About
-      "About DS Bot": "关于 DS Bot",
+      "About AOS 公司": "关于 AOS 公司",
       "Version {version}": "版本 {version}",
-      "Star DS Bot on GitHub": "在 GitHub 上给 DS Bot 点 Star",
+      "Star AOS 公司 on GitHub": "在 GitHub 上给 AOS 公司 点 Star",
       "{count} stars": "{count} 个 Star",
-      "If DS Bot helps you, a star on GitHub helps more people find it.": "如果 DS Bot 对你有用，欢迎在 GitHub 上点个 Star，让更多人看到它。",
+      "If AOS 公司 helps you, a star on GitHub helps more people find it.": "如果 AOS 公司 对你有用，欢迎在 GitHub 上点个 Star，让更多人看到它。",
       Updates: "更新",
       "Check for updates": "检查更新",
       "Checking…": "正在检查…",
@@ -2002,7 +2002,7 @@ var init_zh = __esm({
       "{version} is available": "{version} 已发布",
       "Installed from a local folder; update it there.": "从本地文件夹安装，请在那里更新。",
       "Updates are not offered for this install.": "这种安装方式不提供更新。",
-      "Updates come with the DS Bot app.": "随 DS Bot 应用一起更新。",
+      "Updates come with the AOS 公司 app.": "随 AOS 公司 应用一起更新。",
       Links: "链接",
       "Source code": "源代码",
       "Release notes": "发布说明",
@@ -2018,7 +2018,7 @@ var init_zh = __esm({
       Show: "查看",
       Hide: "收起",
       "GitHub issue": "GitHub issue",
-      "Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.": "在 DS Bot 仓库新建一个 issue，并填好以上内容。你在 GitHub 上提交之前，什么都不会发出。",
+      "Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.": "在 AOS 公司 仓库新建一个 issue，并填好以上内容。你在 GitHub 上提交之前，什么都不会发出。",
       "Report on GitHub": "在 GitHub 上报告",
       "Copied the diagnostics.": "已复制诊断信息。",
       "Could not copy. Select the text below and copy it.": "无法复制。请选中下面的文字手动复制。",
@@ -2026,11 +2026,11 @@ var init_zh = __esm({
       "Opened a new GitHub issue. The diagnostics are long, so they are on the clipboard: paste them into the issue.": "已打开新的 GitHub issue。诊断信息太长，已复制到剪贴板，请粘贴到 issue 里。",
       "Opened a new GitHub issue. Copy the diagnostics below into it.": "已打开新的 GitHub issue。请把下面的诊断信息复制进去。",
       "Downloaded the log. Keys, tokens, and your home folder are hidden in it.": "已下载日志。里面的密钥、令牌和用户目录都已隐藏。",
-      "DS Bot data": "DS Bot 数据",
+      "AOS 公司 data": "AOS 公司 数据",
       "Anonymous usage statistics": "匿名使用统计",
       "Daily active count, versions, OS, built-in features, and rough token totals.": "日活、版本、系统、内置功能和大致用量。",
       "Anonymous error reports": "匿名错误报告",
-      "Error codes and DS Bot source frames only. No messages, file paths, or chats.": "仅包含错误码与 DS Bot 源码位置，不含报错原文、文件路径和聊天内容。",
+      "Error codes and AOS 公司 source frames only. No messages, file paths, or chats.": "仅包含错误码与 AOS 公司 源码位置，不含报错原文、文件路径和聊天内容。",
       "Anonymous ID": "匿名 ID",
       "Rotates monthly on {month}": "按月自动轮换，当前 {month}",
       "Recently sent data": "最近发送的数据",
@@ -2045,17 +2045,17 @@ var init_zh = __esm({
       "Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.": "仅在经典模式下主动提交反馈时生效。隐私 Bot 与密钥始终排除，重启后完全生效。",
       "Anonymous ID rotated.": "匿名 ID 已重置。",
       "Cleared sent telemetry history.": "已清空发送记录。",
-      "Help improve DS Bot": "帮助改进 DS Bot",
+      "Help improve AOS 公司": "帮助改进 AOS 公司",
       "Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.": "对话、记忆、密钥、文件路径、Bot 名称、隐私 Bot 及 IP 地址绝不会发送。",
-      "Change anytime in Settings → About DS Bot → Privacy.": "随时可在「设置 → 关于 DS Bot → 隐私」中修改或关闭。",
+      "Change anytime in Settings → About AOS 公司 → Privacy.": "随时可在「设置 → 关于 AOS 公司 → 隐私」中修改或关闭。",
       "Turn all off": "全部关闭",
       "Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly.": "日活、版本、系统、内置功能和大致用量，随机 ID 每月自动轮换。",
-      "Error codes and DS Bot source line frames only — no messages, paths, or chats.": "仅错误码与 DS Bot 源码行号，不含报错文本、路径和聊天内容。",
+      "Error codes and AOS 公司 source line frames only — no messages, paths, or chats.": "仅错误码与 AOS 公司 源码行号，不含报错文本、路径和聊天内容。",
       "Cleared the error log.": "已清空错误日志。",
       "Recent errors": "最近的错误",
       "Recent errors · {count}": "最近的错误 · {count}",
       "No errors recorded.": "没有错误记录。",
-      "Failed model calls and DS Bot problems show here, newest first.": "模型调用失败和 DS Bot 的问题会显示在这里，最新的在前。",
+      "Failed model calls and AOS 公司 problems show here, newest first.": "模型调用失败和 AOS 公司 的问题会显示在这里，最新的在前。",
       "Model call": "模型调用",
       "This window": "这个窗口",
       "Error log": "错误日志",
@@ -2134,7 +2134,7 @@ var init_zh = __esm({
       "The model returned an unreadable reply": "模型返回的内容无法解析",
       "The conversation history could not be replayed": "这段对话的历史记录无法重放",
       "The model configuration is invalid": "模型配置有误",
-      "DS Bot needs to be updated to use this model service": "需要更新 DS Bot 才能使用这个模型服务",
+      "AOS 公司 needs to be updated to use this model service": "需要更新 AOS 公司 才能使用这个模型服务",
       "DeepSeek Harness stopped before this turn finished": "DeepSeek Harness 在本轮完成前停止了",
       "The team coordination service hit an error": "团队协调服务出错",
       "{name} stopped: {reason}. {hint}": "{name} 停下了：{reason}。{hint}",
@@ -2150,7 +2150,7 @@ var init_zh = __esm({
       "Wait a moment, then ask it to go on.": "稍等片刻后再让它继续。",
       "Ask it to go on, or switch its model.": "让它继续，或换个模型。",
       "Check its local agent settings or switch its model.": "请检查本地代理设置，或给它换个模型。",
-      "Update DS Bot to use this model service.": "请更新 DS Bot 后再使用这个模型服务。",
+      "Update AOS 公司 to use this model service.": "请更新 AOS 公司 后再使用这个模型服务。",
       "Switch its model or ask it to go on.": "换个模型，或让它继续。",
       "Too many requests ({status}). Wait a moment, then try again.": "请求太频繁（{status}）。稍等片刻再重试。",
       "{provider} failed ({status}).": "{provider} 出错了（{status}）。",
@@ -2169,7 +2169,7 @@ var init_zh = __esm({
       "The connection closed before the model finished. Try again.": "模型还没答完连接就断开了。再试一次。",
       "The model returned an unreadable reply. Try again.": "模型返回的内容无法解析。再试一次。",
       "The model configuration is invalid. Check model settings or pick another model.": "模型配置有误。检查模型设置，或换个模型。",
-      "DS Bot needs to be updated to use this model service.": "需要更新 DS Bot 才能使用这个模型服务。",
+      "AOS 公司 needs to be updated to use this model service.": "需要更新 AOS 公司 才能使用这个模型服务。",
       "The local agent is not available. Check its installation or pick another model.": "本地代理不可用。检查安装状态，或换个模型。",
       "The local agent needs a sign-in before it can run.": "本地代理需要先登录才能运行。",
       "The local agent is out of quota.": "本地代理额度已用尽。",
@@ -2257,9 +2257,9 @@ var init_zh = __esm({
       "Turn on scheduled tasks to run prompts automatically on a schedule.": "开启后，Bot 会按设定时间自动运行任务。",
       "Turn on scheduled tasks": "开启定时任务",
       "Turning on…": "正在开启…",
-      "Restart DS Bot for scheduled tasks to take effect.": "请重启 DS Bot 使定时任务生效。",
+      "Restart AOS 公司 for scheduled tasks to take effect.": "请重启 AOS 公司 使定时任务生效。",
       "Scheduled tasks failed to start": "定时任务启动失败",
-      "Restart DS Bot, or refresh status after fixing the issue.": "请重启 DS Bot，或在排查后刷新状态。",
+      "Restart AOS 公司, or refresh status after fixing the issue.": "请重启 AOS 公司，或在排查后刷新状态。",
       "Refresh status": "刷新状态",
       "Starting scheduled tasks…": "正在启动定时任务…",
       "Scheduled tasks cannot be turned on from here.": "当前环境无法直接开启定时任务。",
@@ -2580,7 +2580,7 @@ var init_zh = __esm({
       "Approve & install": "批准并安装",
       "Build scripts require approval for: {packages}": "以下包的构建脚本需要你的批准：{packages}",
       "Catalog sync failed: {details}": "插件目录同步失败：{details}",
-      "Restart DS Bot to finish applying plugin changes.": "请重启 DS Bot 以完成插件变更生效。",
+      "Restart AOS 公司 to finish applying plugin changes.": "请重启 AOS 公司 以完成插件变更生效。",
       "Repository": "仓库",
       "Engine plugins": "引擎插件",
       "Back to Plugins": "返回插件",
@@ -2643,7 +2643,7 @@ var init_zh = __esm({
       "Search plugins": "搜索插件",
       "Categories": "分类",
       "Active browser plugin failed to load.": "当前浏览器插件加载失败。",
-      "Restart DS Bot to finish loading the selected browser plugin.": "请重启 DS Bot 以完成所选浏览器插件的加载。",
+      "Restart AOS 公司 to finish loading the selected browser plugin.": "请重启 AOS 公司 以完成所选浏览器插件的加载。",
       "Browser plugins": "浏览器插件",
       "Available plugins": "可用插件",
       "Installed plugins": "已安装插件",
@@ -3189,7 +3189,7 @@ var init_zh = __esm({
       "Background jobs are unavailable": "后台任务服务不可用",
       "Job not found": "未找到该后台任务",
       "A job id is needed": "缺少后台任务 ID",
-      "This window is read-only. Close the other DS Bot window to make changes here.": "当前窗口为只读模式。关闭另一个 DS Bot 窗口后即可在此操作。",
+      "This window is read-only. Close the other AOS 公司 window to make changes here.": "当前窗口为只读模式。关闭另一个 AOS 公司 窗口后即可在此操作。",
       "This window now saves changes to the team.": "现在由这个窗口保存团队的更改。",
       "Contact sheet": "缩略图总览",
       // The inbox.
@@ -3298,7 +3298,7 @@ var init_zh = __esm({
       "Replaces the saved key when you save": "保存后替换已存的密钥",
       "Search providers": "搜索服务商",
       "Set by {names} in the environment": "由环境变量 {names} 设置",
-      "Set outside DS Bot": "在 DS Bot 之外设置",
+      "Set outside AOS 公司": "在 AOS 公司 之外设置",
       "Show key": "显示密钥",
       "This protocol needs an API key": "这个协议需要 API 密钥",
       "Unsaved changes": "有未保存的更改",
@@ -3444,7 +3444,7 @@ var init_zh = __esm({
       [/^The agent preset "(.+)" of (.+) cannot run a Bot in this DeepSeek Harness, so it keeps the preset its running conversations were made with\. Pick another preset in the Bot's settings\.$/, "$2 的 Agent 预设「$1」无法在当前 DeepSeek Harness 中运行 Bot，因此已有的对话会继续沿用创建时的预设。请在 Bot 设置里换一个预设。"],
       [/^Only the user can choose the agent preset of (.+)$/, "只有你能选择 $1 的 Agent 预设"],
       [/^Model (.+) is not available\. Available: (.*)$/, "模型 $1 不可用。可用的：$2"],
-      [/^The API key for (.+) is set outside DS Bot and cannot be changed here$/, "$1 的 API key 是在 DS Bot 之外设置的，这里改不了"],
+      [/^The API key for (.+) is set outside AOS 公司 and cannot be changed here$/, "$1 的 API key 是在 AOS 公司 之外设置的，这里改不了"],
       [/^(.+) takes no API key here$/, "$1 不能在这里填 API key"],
       [/^(.+) is already set up$/, "$1 已经设置过了"],
       [/^DSH offers no provider (.+)$/, "DSH 没有服务商 $1"],
@@ -3502,7 +3502,7 @@ var init_zh = __esm({
       [/^This DSH has no speech-to-text service \(voice input is not mounted\)$/, "未启用语音输入插件"],
       [/^The speech provider is registering$/, "语音识别提供方正在注册"],
       [/^This DSH has no credential store\.$/, "这个 DSH 没有凭据存储"],
-      [/^DS Bot cannot tell the DeepSeek key from another server's: [\s\S]*$/, "DS Bot 无法区分 DeepSeek key 和其它服务器的 key，这些服务保持关闭。"],
+      [/^AOS 公司 cannot tell the DeepSeek key from another server's: [\s\S]*$/, "AOS 公司 无法区分 DeepSeek key 和其它服务器的 key，这些服务保持关闭。"],
       // Memory changes the memory panel asked for; the whole message is matched.
       [/^This looks like a key, token, or password[\s\S]*$/, "看起来像密钥、令牌或密码，记忆不会保存这类内容"],
       [/^An entry holds at most (\d+) characters; this one has (\d+)\.[\s\S]*$/, "一条记忆最多 $1 个字符，这条有 $2 个"],
@@ -3529,7 +3529,7 @@ var init_zh = __esm({
       // Appearance (appearance.js on the host)
       [/^The picture is too large: the limit is (\d+) MB$/, "图片太大：最大 $1 MB"],
       [/^Pick a PNG, JPEG, WebP or GIF picture$/, "请选 PNG、JPEG、WebP 或 GIF 图片"],
-      [/^This file is not a DS Bot theme$/, "这个文件不是 DS Bot 主题"],
+      [/^This file is not a AOS 公司 theme$/, "这个文件不是 AOS 公司 主题"],
       [/^A theme needs a name and its light and dark colors$/, "这个主题缺少名称或浅色、深色的颜色"],
       [/^A theme needs a name$/, "主题需要一个名称"],
       [/^Theme (light|dark)\.(\w+) must be a #rrggbb color$/, "主题 $1.$2 必须是 #rrggbb 颜色"],
@@ -3596,14 +3596,14 @@ var init_zh = __esm({
       "This side chat is no longer here.": "这个侧边对话已经不在了。",
       "This side question is no longer here.": "这个侧边提问已经不在了。",
       "This Bot has not called a model yet. Send a normal message first.": "这个 Bot 还没有调用过模型，请先正常发一条消息。",
-      "DS Bot restarted before this answer finished.": "DS Bot 在回答完成前重启了。",
+      "AOS 公司 restarted before this answer finished.": "AOS 公司 在回答完成前重启了。",
       "The model called a tool again after being told not to, so this aside was not answered.": "模型在被要求不要调用工具之后又调用了工具，所以这次没有回答。",
       "The model wrote nothing.": "模型没有写任何内容。",
       "Nothing to ask": "没有要问的内容",
       "Nothing to open": "没有要打开的内容",
       "Nothing to cancel": "没有要取消的内容",
       "Nothing to close": "没有要关闭的内容",
-      "DS Bot is still loading this chat.": "DS Bot 还在加载这个对话。",
+      "AOS 公司 is still loading this chat.": "AOS 公司 还在加载这个对话。",
       "This message is no longer kept": "这条消息已经不再保留",
       "No file named": "没有指定文件",
       "This file cannot be read here": "这个文件在这里读不了",
@@ -3611,10 +3611,10 @@ var init_zh = __esm({
       "Nothing to send": "没有要发送的内容",
       "This question is no longer open": "这个提问已经关闭了",
       "This view is no longer open": "这个视图已经关闭了",
-      "This is not a photo DS Bot can send": "这不是 DS Bot 能发送的照片",
+      "This is not a photo AOS 公司 can send": "这不是 AOS 公司 能发送的照片",
       "A photo did not arrive. Send it again.": "有张照片没传到，请重新发送。",
       "File uploads are not available on this host": "当前宿主不支持上传文件",
-      "This is not a file DS Bot can send": "这不是 DS Bot 能发送的文件",
+      "This is not a file AOS 公司 can send": "这不是 AOS 公司 能发送的文件",
       "This file is too large to send (max 16 MB)": "文件太大，无法发送（最大 16 MB）",
       "A file did not arrive. Send it again.": "有个文件没传到，请重新发送。",
       "Nothing to delete": "没有要删除的内容",
@@ -3698,7 +3698,7 @@ var init_zh = __esm({
       "The Bot that learned this skill is gone": "学到这个技能的 Bot 已经不在了",
       "System permissions are not available here": "当前环境不支持系统权限设置",
       "This host keeps no Bot data folder, so it has no avatar library.": "这台主机没有保存 Bot 数据文件夹，因此没有头像库。",
-      "DS Bot is shutting down": "DS Bot 正在关闭",
+      "AOS 公司 is shutting down": "AOS 公司 正在关闭",
       // Computer use
       "Computer use": "电脑操控",
       "Computer": "电脑",
@@ -4014,14 +4014,14 @@ var init_zh = __esm({
       "New folder": "新建文件夹",
       "New folder name": "新文件夹名称",
       // Account
-      "Sign in to DS Bot": "登录 DS Bot",
-      "Sign out of your DS Bot account?": "退出 DS Bot 账号？",
+      "Sign in to AOS 公司": "登录 AOS 公司",
+      "Sign out of your AOS 公司 account?": "退出 AOS 公司 账号？",
       "Zhihu": "知乎",
       "Signing in with {provider}": "正在使用 {provider} 登录",
       "Copy link": "复制链接",
       "Session expired. Sign in again.": "登录已过期，请重新登录。",
       "Sign in required for this Relay Server": "此中转服务器需要登录账号",
-      "Your DS Bot session expired. Sign in again.": "你的 DS Bot 登录已过期，请重新登录。",
+      "Your AOS 公司 session expired. Sign in again.": "你的 AOS 公司 登录已过期，请重新登录。",
       "Sign-in was cancelled.": "登录已取消。",
       "Sign-in failed. Please try again.": "登录失败，请重试。",
       "Sign-in timed out. Try again.": "登录超时，请重试。",
@@ -4035,7 +4035,7 @@ var init_zh = __esm({
       "Could not start remote sign-in. Try again.": "无法启动远程登录，请重试。",
       "Authentication server returned an invalid sign-in response.": "认证服务器返回的登录信息无效。",
       "No browser callback sign-in is currently pending.": "当前没有等待回调的登录流程。",
-      "DS Bot account is managed on the computer": "DS Bot 账号只能在电脑端管理",
+      "AOS 公司 account is managed on the computer": "AOS 公司 账号只能在电脑端管理",
       "Official relay": "官方中转",
       "Custom relay": "自定义中转",
       "Tailscale": "Tailscale",
@@ -4439,10 +4439,10 @@ var init_ja = __esm({
       "Message is further back; scroll up to load more": "さらに以前のメッセージです。上にスクロールして読み込んでください",
       "Message not found in history": "履歴にこのメッセージが見つかりませんでした",
       "Recent Bots": "最近の Bot",
-      "Open DS Bot": "DS Bot を開く",
+      "Open AOS 公司": "AOS 公司 を開く",
       "Reload team view": "チーム画面を再読み込み",
       "Settings…": "設定…",
-      "Quit DS Bot": "DS Bot を終了",
+      "Quit AOS 公司": "AOS 公司 を終了",
       "Session views": "セッション表示",
       "Prompt trace": "プロンプトの履歴",
       "Inactive": "停止中",
@@ -4546,7 +4546,7 @@ var init_ja = __esm({
       "Agent preset": "Agent プリセット",
       "Agent preset: {preset}": "Agent プリセット: {preset}",
       "DSH default": "DSH の既定値",
-      "DS Bot default ({name})": "DS Bot デフォルト（{name}）",
+      "AOS 公司 default ({name})": "AOS 公司 デフォルト（{name}）",
       "The standard agent preset": "標準の Agent プリセット",
       "The default for new tasks in DeepSeek Harness.": "DeepSeek Harness の新しいタスク用の既定プリセット。",
       "Using {name} because Standard is unavailable.": "標準が利用できないため {name} を使用します。",
@@ -4562,8 +4562,8 @@ var init_ja = __esm({
       "This preset cannot start ({reason}). Pick another one.": "このプリセットは起動できません（{reason}）。別のものを選んでください。",
       "This preset is not in the profile anymore. Pick another one.": "このプリセットは現在のプロファイルにありません。別のものを選んでください。",
       "The preset list could not be loaded.": "プリセット一覧を読み込めませんでした。",
-      "DS Bot needs the Bot's own prompt, which this preset replaces": "このプリセットは DS Bot に必要な Bot 固有のプロンプトを置き換えます。",
-      "DS Bot could not verify that it keeps the Bot's own prompt": "Bot 固有のプロンプトが維持されることを確認できませんでした。",
+      "AOS 公司 needs the Bot's own prompt, which this preset replaces": "このプリセットは AOS 公司 に必要な Bot 固有のプロンプトを置き換えます。",
+      "AOS 公司 could not verify that it keeps the Bot's own prompt": "Bot 固有のプロンプトが維持されることを確認できませんでした。",
       "Applies from the next conversation segment.": "次の会話セグメントから適用されます。",
       "The Bot runs on the default agent preset.": "Bot はデフォルトの Agent プリセットで動作します。",
       "The Bot runs on the {name} agent preset.": "Bot は {name} Agent プリセットで動作します。",
@@ -4613,7 +4613,7 @@ var init_ja = __esm({
       "Reviewing this action…": "この操作を審査中…",
       "ChatGPT plan": "ChatGPT プラン",
       "Sign in with ChatGPT": "ChatGPT でサインイン",
-      "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "ChatGPT へのサインインには DS Bot デスクトップアプリと OS の安全なストレージが必要です。",
+      "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.": "ChatGPT へのサインインには AOS 公司 デスクトップアプリと OS の安全なストレージが必要です。",
       "Sign in to use your ChatGPT plan": "ChatGPT プランを使うにはサインインしてください",
       "Complete sign-in in your browser": "ブラウザーでサインインを完了してください",
       "Enable plan usage to load your ChatGPT models": "プランの利用を有効にして ChatGPT モデルを読み込んでください",
@@ -4657,7 +4657,7 @@ var init_ja = __esm({
       "via API · {name}": "API 経由 · {name}",
       "Read-only window: API is served by the primary window.": "読み取り専用ウィンドウです。API はメインウィンドウから提供されます。",
       "Running at {url}": "{url} で稼働中",
-      "Off. External apps cannot reach DS Bot.": "オフです。外部アプリから DS Bot へ接続できません。",
+      "Off. External apps cannot reach AOS 公司.": "オフです。外部アプリから AOS 公司 へ接続できません。",
       "All public": "すべての公開対象",
       "{count} Bots": "{count} 体の Bot",
       "{count} groups": "{count} 個のグループ",
@@ -4698,14 +4698,14 @@ var init_ja = __esm({
       "No API requests recorded yet": "API リクエストはまだ記録されていません",
       "Unauthenticated": "未認証",
       "Off. Phones cannot reach this computer.": "オフ。スマートフォンからこのコンピューターに接続できません。",
-      "On. Paired phones can use DS Bot here.": "オン。ペアリング済みのスマートフォンからここで DS Bot を使えます。",
+      "On. Paired phones can use AOS 公司 here.": "オン。ペアリング済みのスマートフォンからここで AOS 公司 を使えます。",
       "Pair a phone": "スマートフォンをペアリング",
       "Paired on {date}": "{date} にペアリング",
       "Phone": "スマートフォン",
       "Phone access": "スマートフォンからのアクセス",
       "MCP access": "MCP アクセス",
-      "Off. Other agents cannot reach DS Bot.": "オフ。ほかのエージェントは DS Bot に接続できません。",
-      "On. Agents with a token can reach DS Bot at {url}": "オン。トークンを持つエージェントは {url} で DS Bot に接続できます",
+      "Off. Other agents cannot reach AOS 公司.": "オフ。ほかのエージェントは AOS 公司 に接続できません。",
+      "On. Agents with a token can reach AOS 公司 at {url}": "オン。トークンを持つエージェントは {url} で AOS 公司 に接続できます",
       "Port": "ポート",
       "Only programs on this computer can connect.": "このコンピューター上のプログラムだけが接続できます。",
       "Add a client": "クライアントを追加",
@@ -4720,7 +4720,7 @@ var init_ja = __esm({
       "nothing yet": "まだなし",
       "Phone app": "スマートフォンアプリ",
       "Phones": "スマートフォン",
-      "Scan this code with the DS Bot app on your phone.": "スマートフォンの DS Bot アプリでこのコードをスキャンしてください。",
+      "Scan this code with the AOS 公司 app on your phone.": "スマートフォンの AOS 公司 アプリでこのコードをスキャンしてください。",
       "Server": "サーバー",
       "Show a QR code": "QR コードを表示",
       "Open in a browser": "ブラウザーで開く",
@@ -4954,7 +4954,7 @@ var init_ja = __esm({
       "Switch to classic Agent mode": "クラシック Agent モードに切り替え",
       "Bot mode": "Bot モード",
       "Switch": "切り替え",
-      "Back to DS Bot": "DS Bot に戻る",
+      "Back to AOS 公司": "AOS 公司 に戻る",
       "{model} is not available anymore. Pick another model for me.": "{model} は現在利用できません。別のモデルを選んでください。",
       "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": "こんにちは、{name} です。まだモデルが設定されていません。どのように設定しますか？",
       "Hi, I'm {name}. Pick a model for me first. You can change it later in my details.": "こんにちは、{name} です。まずは使用するモデルを選んでください。後から詳細画面で変更できます。",
@@ -4971,7 +4971,7 @@ var init_ja = __esm({
       "Add a provider": "プロバイダーを追加",
       "Needs an API key": "API キーが必要",
       "Key set": "キー設定済み",
-      "Key set outside DS Bot": "DS Bot 外でキー設定済み",
+      "Key set outside AOS 公司": "AOS 公司 外でキー設定済み",
       "No models": "モデルなし",
       "{count} models": "{count} 個のモデル",
       "Refresh models": "モデル一覧を更新",
@@ -4987,7 +4987,7 @@ var init_ja = __esm({
       "{name} has no model to fall back to; its next turn will fail.": "{name} にはフォールバック先のモデルがなく、次のターンは失敗します。",
       "Local agent, not affected: {names}": "ローカルエージェントのため影響なし: {names}",
       "Runs on": "実行環境",
-      "DS Bot model": "DS Bot モデル",
+      "AOS 公司 model": "AOS 公司 モデル",
       "Local agent": "ローカルエージェント",
       "Herdr agent": "Herdr エージェント",
       "Herdr agents": "Herdr エージェント",
@@ -5005,7 +5005,7 @@ var init_ja = __esm({
       "Sign-in unknown": "サインイン状態不明",
       "Looking for agent CLIs…": "エージェント CLI を検索中…",
       "Reading models…": "モデルを読み込み中…",
-      "Answers with a model served by DS Bot, with DS Bot's tools.": "DS Bot のモデルとツールを使って応答します。",
+      "Answers with a model served by AOS 公司, with AOS 公司's tools.": "AOS 公司 のモデルとツールを使って応答します。",
       "Answers through this CLI on your computer, with its own tools and sign-in.": "このコンピュータ上の CLI を通じて、自身のツールとサインイン情報で応答します。",
       "Change what {name} runs on?": "{name} の実行環境を変更しますか？",
       "Its own chat starts a new part with a handoff before the next turn.": "次のターンの前に、個別チャットは引き継ぎを行って新しいパートを開始します。",
@@ -5069,7 +5069,7 @@ var init_ja = __esm({
       "Agent": "エージェント",
       "This page could not be shown.": "このページを表示できませんでした。",
       "This view closed because of an error.": "エラーが発生したため、この画面を閉じました。",
-      "This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.": "このキーは環境変数など DS Bot の外部で設定されているため、ここでは変更できません。",
+      "This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.": "このキーは環境変数など AOS 公司 の外部で設定されているため、ここでは変更できません。",
       "and {count} more": "他 {count} 件",
       "Remove {name}? Bots on its models need another model.": "{name} を削除しますか？このモデルを使用している Bot には別のモデルを設定する必要があります。",
       "Remove provider": "プロバイダーを削除",
@@ -5174,7 +5174,7 @@ var init_ja = __esm({
       "HTTP status": "HTTP ステータス",
       "Request ID": "リクエスト ID",
       "Provider message": "プロバイダーのメッセージ",
-      "DS Bot": "DS Bot",
+      "AOS 公司": "AOS 公司",
       "Message {name}": "{name} にメッセージを送信",
       "Message": "メッセージ",
       "Press Enter to steer queued messages": "Enter キーで待機中のメッセージを割り込み送信",
@@ -5218,7 +5218,7 @@ var init_ja = __esm({
       "Browser access": "ブラウザの権限",
       "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Bot は開いているページのタイトル、アドレス、表示テキストを読めます。既定ではクリック、入力、スクロール、ページを開くことはできません。",
       "How to enable interactive browsing": "インタラクティブ閲覧を有効にする方法",
-      "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "この DSH プロファイルで browserPlugin を refs、script、task のいずれかに設定し、DS Bot を再起動してください。",
+      "In this DSH profile, set browserPlugin to refs, script or task, then restart AOS 公司.": "この DSH プロファイルで browserPlugin を refs、script、task のいずれかに設定し、AOS 公司 を再起動してください。",
       "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "インタラクティブプラグインを有効にすると、Bot は閲覧、クリック、フォーム入力ができます。投稿、アップロード、ダウンロード、削除は、ここで許可しない限り事前に確認を求めます。決済は常にあなた自身が行うため、Bot がページを引き継ぎます。",
       "These grants apply only after an interactive browser plugin is enabled.": "これらの許可は、インタラクティブブラウザープラグインを有効にした場合にのみ適用されます。",
       "Allowed actions": "許可済みの操作",
@@ -5277,7 +5277,7 @@ var init_ja = __esm({
       "Name after members": "メンバー名を使用",
       "Rename {name}": "{name} の名前を変更",
       "Rename": "名前を変更",
-      "The browser is in DSH Desktop and the DS Bot app.": "ブラウザは DSH デスクトップ版および DS Bot アプリで利用できます。",
+      "The browser is in DSH Desktop and the AOS 公司 app.": "ブラウザは DSH デスクトップ版および AOS 公司 アプリで利用できます。",
       "New tab": "新しいタブ",
       "Close tab": "タブを閉じる",
       "Open {title}": "{title} を開く",
@@ -5357,9 +5357,9 @@ var init_ja = __esm({
       "Permission needed": "権限が必要",
       "Safari cookies could not be read. Try again or import from a file.": "Safari の Cookie を読み込めませんでした。再試行するか、ファイルからインポートしてください。",
       "Allow Safari access": "Safari へのアクセスを許可",
-      "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS はフルディスクアクセスで Safari の Cookie を保護しています。システム設定で DS Bot を一度有効にすると Safari からインポートできます。",
-      "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. システム設定で「フルディスクアクセス」を開き、DS Bot をオンにします。",
-      "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. macOS が DS Bot の終了と再起動を求めたら、確認してもう一度お試しください。",
+      "macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.": "macOS はフルディスクアクセスで Safari の Cookie を保護しています。システム設定で AOS 公司 を一度有効にすると Safari からインポートできます。",
+      "1. Open Full Disk Access in System Settings and turn on AOS 公司.": "1. システム設定で「フルディスクアクセス」を開き、AOS 公司 をオンにします。",
+      "2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again.": "2. macOS が AOS 公司 の終了と再起動を求めたら、確認してもう一度お試しください。",
       "Full Disk Access granted — ready to import.": "フルディスクアクセスが許可されました。インポートできます。",
       "Open System Settings": "システム設定を開く",
       "This browser’s cookie database is busy. Quit the browser and try again.": "このブラウザの Cookie データベースが使用中です。ブラウザを終了してから再試行してください。",
@@ -5548,7 +5548,7 @@ var init_ja = __esm({
       "No group chats yet.": "グループチャットはまだありません。",
       "A group chat lets several Bots work on one thing with you.": "グループチャットでは、複数の Bot と一緒に 1 つのテーマに取り組めます。",
       "Back to group chats": "グループチャット一覧に戻る",
-      "DS Bot settings": "DS Bot 設定",
+      "AOS 公司 settings": "AOS 公司 設定",
       "Settings pages": "設定ページ",
       "Advanced settings": "詳細設定",
       "Back to models": "モデルに戻る",
@@ -5597,7 +5597,7 @@ var init_ja = __esm({
       "Unmute notifications": "通知のミュートを解除",
       "Notifications": "通知",
       "Tell me when a Bot answers while I am looking elsewhere.": "別の場所を見ている間に Bot が返信したら知らせる。",
-      "System notifications are turned off for DS Bot. Unread marks still show them.": "DS Bot のシステム通知はオフになっています。未読の印は表示されます。",
+      "System notifications are turned off for AOS 公司. Unread marks still show them.": "AOS 公司 のシステム通知はオフになっています。未読の印は表示されます。",
       "Rename Bot": "Bot の名前を変更",
       "Group settings": "グループ設定",
       "Shared to-do": "共有 ToDo",
@@ -5619,14 +5619,14 @@ var init_ja = __esm({
       "{n} min": "{n} 分",
       "{n} h": "{n} 時間",
       "{n} d": "{n} 日",
-      "DS Bot {version} is available": "DS Bot {version} が利用可能です",
-      "Updating DS Bot…": "DS Bot を更新中…",
-      "DS Bot {version} is installed. Restart DSH to use it.": "DS Bot {version} をインストールしました。DSH を再起動すると反映されます。",
-      "DS Bot {version} is installed.": "DS Bot {version} がインストールされています。",
-      "DS Bot update": "DS Bot のアップデート",
-      "DS Bot {version}": "DS Bot {version}",
+      "AOS 公司 {version} is available": "AOS 公司 {version} が利用可能です",
+      "Updating AOS 公司…": "AOS 公司 を更新中…",
+      "AOS 公司 {version} is installed. Restart DSH to use it.": "AOS 公司 {version} をインストールしました。DSH を再起動すると反映されます。",
+      "AOS 公司 {version} is installed.": "AOS 公司 {version} がインストールされています。",
+      "AOS 公司 update": "AOS 公司 のアップデート",
+      "AOS 公司 {version}": "AOS 公司 {version}",
       "Update installed": "アップデート完了",
-      "Restart DSH to start using DS Bot {version}.": "DSH を再起動して DS Bot {version} の使用を開始してください。",
+      "Restart DSH to start using AOS 公司 {version}.": "DSH を再起動して AOS 公司 {version} の使用を開始してください。",
       "You have {version}.": "現在のバージョンは {version} です。",
       "The update did not finish: {reason}": "アップデートが完了しませんでした: {reason}",
       "What's new": "新機能・更新内容",
@@ -5636,7 +5636,7 @@ var init_ja = __esm({
       "DSH update": "DSH のアップデート",
       "DSH {version}": "DSH {version}",
       "Restart DSH to start using DSH {version}.": "DSH を再起動して DSH {version} の使用を開始してください。",
-      "Update DS Bot {version} first.": "先に DS Bot {version} を更新してください。",
+      "Update AOS 公司 {version} first.": "先に AOS 公司 {version} を更新してください。",
       "Open updates": "アップデートを開く",
       "Messages": "メッセージ",
       "Commands": "コマンド",
@@ -5703,7 +5703,7 @@ var init_ja = __esm({
       "Yesterday {time}": "昨日 {time}",
       "Ran for {duration}": "実行時間 {duration}",
       "No background work detected": "バックグラウンドの作業を検出できませんでした",
-      "DS Bot has no recorded tool call or active background task for this reply.": "DS Bot には、この返信のツール呼び出しや実行中のバックグラウンドタスクの記録がありません。",
+      "AOS 公司 has no recorded tool call or active background task for this reply.": "AOS 公司 には、この返信のツール呼び出しや実行中のバックグラウンドタスクの記録がありません。",
       "File not found: {path}": "ファイルが見つかりません：{path}",
       "{tokens} tok · Cache hit {hit}%": "{tokens} tok · キャッシュヒット {hit}%",
       "1 turn": "1 ターン",
@@ -5952,7 +5952,7 @@ var init_ja = __esm({
       "Repeat the passphrase": "パスフレーズをもう一度",
       "The passphrases do not match.": "パスフレーズが一致しません。",
       "Turn on encryption": "暗号化をオンにする",
-      "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "キーは暗号化して保存されます。DS Bot の実行中だけメモリ上で復号されます。",
+      "Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.": "キーは暗号化して保存されます。AOS 公司 の実行中だけメモリ上で復号されます。",
       "Turn off encryption": "暗号化をオフにする",
       "Secrets are locked": "シークレットはロックされています",
       "Passphrase": "パスフレーズ",
@@ -6176,11 +6176,11 @@ var init_ja = __esm({
       "Compared with the day before": "前日と比較",
       "Compared with the {count} days before": "その前の {count} 日間と比較",
       "{share}% of all usage from {span}": "{span} の全使用量の {share}%",
-      "About DS Bot": "DS Bot について",
+      "About AOS 公司": "AOS 公司 について",
       "Version {version}": "バージョン {version}",
-      "Star DS Bot on GitHub": "GitHub で DS Bot に Star を付ける",
+      "Star AOS 公司 on GitHub": "GitHub で AOS 公司 に Star を付ける",
       "{count} stars": "{count} Star",
-      "If DS Bot helps you, a star on GitHub helps more people find it.": "DS Bot が役に立ったら、ぜひ GitHub で Star を付けてより多くの人に広めてください。",
+      "If AOS 公司 helps you, a star on GitHub helps more people find it.": "AOS 公司 が役に立ったら、ぜひ GitHub で Star を付けてより多くの人に広めてください。",
       "Updates": "アップデート",
       "Check for updates": "アップデートを確認",
       "Checking…": "確認中…",
@@ -6201,7 +6201,7 @@ var init_ja = __esm({
       "{version} is available": "{version} が利用可能です",
       "Installed from a local folder; update it there.": "ローカルフォルダからインストールされています。そのフォルダで更新してください。",
       "Updates are not offered for this install.": "このインストール方式ではアップデートは提供されません。",
-      "Updates come with the DS Bot app.": "DS Bot アプリのアップデートに含まれます。",
+      "Updates come with the AOS 公司 app.": "AOS 公司 アプリのアップデートに含まれます。",
       "Links": "リンク",
       "Source code": "ソースコード",
       "Release notes": "リリースノート",
@@ -6216,7 +6216,7 @@ var init_ja = __esm({
       "Show": "表示",
       "Hide": "隠す",
       "GitHub issue": "GitHub Issue",
-      "Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.": "これらの内容が入力された状態で DS Bot リポジトリの新規 Issue 作成ページを開きます。GitHub 上で送信するまで何も送信されません。",
+      "Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.": "これらの内容が入力された状態で AOS 公司 リポジトリの新規 Issue 作成ページを開きます。GitHub 上で送信するまで何も送信されません。",
       "Report on GitHub": "GitHub で報告",
       "Copied the diagnostics.": "診断情報をコピーしました。",
       "Could not copy. Select the text below and copy it.": "コピーできませんでした。下のテキストを選択してコピーしてください。",
@@ -6224,11 +6224,11 @@ var init_ja = __esm({
       "Opened a new GitHub issue. The diagnostics are long, so they are on the clipboard: paste them into the issue.": "GitHub Issue を開きました。診断情報が長いためクリップボードにコピーしました。Issue に貼り付けてください。",
       "Opened a new GitHub issue. Copy the diagnostics below into it.": "GitHub Issue を開きました。下の診断情報をコピーして貼り付けてください。",
       "Downloaded the log. Keys, tokens, and your home folder are hidden in it.": "ログをダウンロードしました。シークレット、トークン、ホームフォルダのパスは伏せられています。",
-      "DS Bot data": "DS Bot データ",
+      "AOS 公司 data": "AOS 公司 データ",
       "Anonymous usage statistics": "匿名の利用統計",
       "Daily active count, versions, OS, built-in features, and rough token totals.": "日次アクティブ数、バージョン、OS、組み込み機能、概算トークン量。",
       "Anonymous error reports": "匿名のエラーレポート",
-      "Error codes and DS Bot source frames only. No messages, file paths, or chats.": "エラーコードと DS Bot のソース行情報のみ。メッセージ、ファイルパス、チャットは含みません。",
+      "Error codes and AOS 公司 source frames only. No messages, file paths, or chats.": "エラーコードと AOS 公司 のソース行情報のみ。メッセージ、ファイルパス、チャットは含みません。",
       "Anonymous ID": "匿名 ID",
       "Rotates monthly on {month}": "毎月自動更新、現在 {month}",
       "Recently sent data": "最近送信されたデータ",
@@ -6243,17 +6243,17 @@ var init_ja = __esm({
       "Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.": "クラシックモードでフィードバックを送信した場合のみ使用されます。プライベート Bot とシークレットは除外されます。完全適用には再起動が必要です。",
       "Anonymous ID rotated.": "匿名 ID を更新しました。",
       "Cleared sent telemetry history.": "送信履歴を消去しました。",
-      "Help improve DS Bot": "DS Bot の改善にご協力ください",
+      "Help improve AOS 公司": "AOS 公司 の改善にご協力ください",
       "Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.": "チャット、メモリ、シークレット、ファイルパス、Bot 名、プライベート Bot、IP アドレスは一切送信されません。",
-      "Change anytime in Settings → About DS Bot → Privacy.": "設定 → DS Bot について → プライバシー でいつでも変更できます。",
+      "Change anytime in Settings → About AOS 公司 → Privacy.": "設定 → AOS 公司 について → プライバシー でいつでも変更できます。",
       "Turn all off": "すべてオフ",
       "Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly.": "日次アクティブ数、バージョン、OS、組み込み機能、概算トークン量。ランダム ID は毎月更新されます。",
-      "Error codes and DS Bot source line frames only — no messages, paths, or chats.": "エラーコードと DS Bot ソース行のみ。メッセージ・パス・チャットは送信しません。",
+      "Error codes and AOS 公司 source line frames only — no messages, paths, or chats.": "エラーコードと AOS 公司 ソース行のみ。メッセージ・パス・チャットは送信しません。",
       "Cleared the error log.": "エラーログを消去しました。",
       "Recent errors": "最近のエラー",
       "Recent errors · {count}": "最近のエラー · {count}",
       "No errors recorded.": "記録されたエラーはありません。",
-      "Failed model calls and DS Bot problems show here, newest first.": "失敗したモデル呼び出しや DS Bot の問題が新しい順に表示されます。",
+      "Failed model calls and AOS 公司 problems show here, newest first.": "失敗したモデル呼び出しや AOS 公司 の問題が新しい順に表示されます。",
       "Model call": "モデル呼び出し",
       "This window": "このウィンドウ",
       "Error log": "エラーログ",
@@ -6332,7 +6332,7 @@ var init_ja = __esm({
       "The model returned an unreadable reply": "モデルの応答を解析できませんでした",
       "The conversation history could not be replayed": "会話履歴を再生できませんでした",
       "The model configuration is invalid": "モデル設定が無効です",
-      "DS Bot needs to be updated to use this model service": "このモデルサービスを使うには DS Bot の更新が必要です",
+      "AOS 公司 needs to be updated to use this model service": "このモデルサービスを使うには AOS 公司 の更新が必要です",
       "DeepSeek Harness stopped before this turn finished": "このターンが完了する前に DeepSeek Harness が停止しました",
       "The team coordination service hit an error": "チーム連携サービスでエラーが発生しました",
       "{name} stopped: {reason}. {hint}": "{name} が停止しました: {reason}。{hint}",
@@ -6348,7 +6348,7 @@ var init_ja = __esm({
       "Wait a moment, then ask it to go on.": "しばらく待ってから続行するよう伝えてください。",
       "Ask it to go on, or switch its model.": "続行するよう伝えるか、モデルを切り替えてください。",
       "Check its local agent settings or switch its model.": "ローカルエージェントの設定を確認するか、モデルを切り替えてください。",
-      "Update DS Bot to use this model service.": "このモデルサービスを使うには DS Bot を更新してください。",
+      "Update AOS 公司 to use this model service.": "このモデルサービスを使うには AOS 公司 を更新してください。",
       "Switch its model or ask it to go on.": "モデルを切り替えるか、続行するよう伝えてください。",
       "Too many requests ({status}). Wait a moment, then try again.": "リクエストが多すぎます（{status}）。しばらく待ってから再試行してください。",
       "{provider} failed ({status}).": "{provider} でエラーが発生しました（{status}）。",
@@ -6367,7 +6367,7 @@ var init_ja = __esm({
       "The connection closed before the model finished. Try again.": "モデルの応答が完了する前に接続が切断されました。もう一度試してください。",
       "The model returned an unreadable reply. Try again.": "モデルの応答を解析できませんでした。もう一度試してください。",
       "The model configuration is invalid. Check model settings or pick another model.": "モデル設定が無効です。モデル設定を確認するか、別のモデルを選んでください。",
-      "DS Bot needs to be updated to use this model service.": "このモデルサービスを使うには DS Bot の更新が必要です。",
+      "AOS 公司 needs to be updated to use this model service.": "このモデルサービスを使うには AOS 公司 の更新が必要です。",
       "The local agent is not available. Check its installation or pick another model.": "ローカルエージェントが利用できません。インストール状態を確認するか、別のモデルを選んでください。",
       "The local agent needs a sign-in before it can run.": "実行する前にローカルエージェントへサインインしてください。",
       "The local agent is out of quota.": "ローカルエージェントの利用枠が不足しています。",
@@ -6446,9 +6446,9 @@ var init_ja = __esm({
       "Turn on scheduled tasks to run prompts automatically on a schedule.": "定期タスクをオンにすると、設定したスケジュールで自動的に実行されます。",
       "Turn on scheduled tasks": "定期タスクをオンにする",
       "Turning on…": "有効化中…",
-      "Restart DS Bot for scheduled tasks to take effect.": "定期タスクを有効にするには DS Bot を再起動してください。",
+      "Restart AOS 公司 for scheduled tasks to take effect.": "定期タスクを有効にするには AOS 公司 を再起動してください。",
       "Scheduled tasks failed to start": "定期タスクの起動に失敗しました",
-      "Restart DS Bot, or refresh status after fixing the issue.": "DS Bot を再起動するか、問題解決後に状態を更新してください。",
+      "Restart AOS 公司, or refresh status after fixing the issue.": "AOS 公司 を再起動するか、問題解決後に状態を更新してください。",
       "Refresh status": "状態を更新",
       "Starting scheduled tasks…": "定期タスクを起動しています…",
       "Scheduled tasks cannot be turned on from here.": "ここでは定期タスクをオンにできません。",
@@ -6760,14 +6760,14 @@ var init_ja = __esm({
       "This side chat is no longer here.": "このサイドチャットはすでに存在しません。",
       "This side question is no longer here.": "このサイド質問はすでに存在しません。",
       "This Bot has not called a model yet. Send a normal message first.": "この Bot はまだモデルを呼び出していません。先に通常のメッセージを送信してください。",
-      "DS Bot restarted before this answer finished.": "回答が完了する前に DS Bot が再起動しました。",
+      "AOS 公司 restarted before this answer finished.": "回答が完了する前に AOS 公司 が再起動しました。",
       "The model called a tool again after being told not to, so this aside was not answered.": "ツールを呼び出さないよう指示された後もモデルがツールを呼び出したため、このサイド質問には回答できませんでした。",
       "The model wrote nothing.": "モデルからの出力がありませんでした。",
       "Nothing to ask": "質問する内容がありません",
       "Nothing to open": "開く対象がありません",
       "Nothing to cancel": "キャンセルする対象がありません",
       "Nothing to close": "閉じる対象がありません",
-      "DS Bot is still loading this chat.": "DS Bot はまだこのチャットを読み込み中です。",
+      "AOS 公司 is still loading this chat.": "AOS 公司 はまだこのチャットを読み込み中です。",
       "This message is no longer kept": "このメッセージはすでに保持されていません",
       "No file named": "ファイルが指定されていません",
       "This file cannot be read here": "このファイルはここでは読み取れません",
@@ -6775,10 +6775,10 @@ var init_ja = __esm({
       "Nothing to send": "送信する内容がありません",
       "This question is no longer open": "この質問はすでに閉じられています",
       "This view is no longer open": "このビューはすでに閉じられています",
-      "This is not a photo DS Bot can send": "これは DS Bot が送信できる画像ではありません",
+      "This is not a photo AOS 公司 can send": "これは AOS 公司 が送信できる画像ではありません",
       "A photo did not arrive. Send it again.": "画像が届きませんでした。もう一度送信してください。",
       "File uploads are not available on this host": "このホストではファイルをアップロードできません",
-      "This is not a file DS Bot can send": "これは DS Bot が送信できるファイルではありません",
+      "This is not a file AOS 公司 can send": "これは AOS 公司 が送信できるファイルではありません",
       "This file is too large to send (max 16 MB)": "ファイルが大きすぎて送信できません（最大 16 MB）",
       "A file did not arrive. Send it again.": "ファイルが届きませんでした。もう一度送信してください。",
       "Nothing to delete": "削除する対象がありません",
@@ -6862,7 +6862,7 @@ var init_ja = __esm({
       "The Bot that learned this skill is gone": "このスキルを学習した Bot はすでに存在しません",
       "System permissions are not available here": "ここではシステム権限を設定できません",
       "This host keeps no Bot data folder, so it has no avatar library.": "このホストには Bot データフォルダがないため、アバターライブラリはありません。",
-      "DS Bot is shutting down": "DS Bot を終了しています",
+      "AOS 公司 is shutting down": "AOS 公司 を終了しています",
       "Computer use": "コンピュータ操作",
       "Computer": "コンピュータ",
       "Control": "操作",
@@ -6977,7 +6977,7 @@ var init_ja = __esm({
       "Select Bots below and pick a model here to switch them together.": "下で Bot を選び、ここでモデルを選ぶとまとめて切り替えられます。",
       'Click "+ New Bot" to add a member, or click any Bot row to edit it.': "「+ 新しい Bot」でメンバーを追加し、下の行から個別設定できます。",
       "Use the tabs above for connectors or IM, or click here to pair your phone.": "上のタブでコネクターや IM に切り替え、ここでスマホをペアリングできます。",
-      "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot.": "ここでテーマや配色・レイアウトを変更できます。このガイドは「DS Bot について」からいつでも再開できます。",
+      "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司.": "ここでテーマや配色・レイアウトを変更できます。このガイドは「AOS 公司 について」からいつでも再開できます。",
       "DeepSeek API": "DeepSeek API",
       "DeepSeek Web Search API": "DeepSeek ウェブ検索 API",
       "Find it in Plugins → Web search.": "プラグイン → ウェブ検索 にあります。",
@@ -7054,7 +7054,7 @@ var init_ja = __esm({
       "Approve & install": "承認してインストール",
       "Build scripts require approval for: {packages}": "ビルドスクリプトの承認が必要です: {packages}",
       "Catalog sync failed: {details}": "カタログの同期に失敗しました: {details}",
-      "Restart DS Bot to finish applying plugin changes.": "プラグインの変更を反映するには DS Bot を再起動してください。",
+      "Restart AOS 公司 to finish applying plugin changes.": "プラグインの変更を反映するには AOS 公司 を再起動してください。",
       "Repository": "リポジトリ",
       "Engine plugins": "エンジンプラグイン",
       "Back to Plugins": "プラグインに戻る",
@@ -7117,7 +7117,7 @@ var init_ja = __esm({
       "Search plugins": "プラグインを検索",
       "Categories": "カテゴリ",
       "Active browser plugin failed to load.": "選択中のブラウザー プラグインを読み込めませんでした。",
-      "Restart DS Bot to finish loading the selected browser plugin.": "選択したブラウザー プラグインの読み込みを完了するには DS Bot を再起動してください。",
+      "Restart AOS 公司 to finish loading the selected browser plugin.": "選択したブラウザー プラグインの読み込みを完了するには AOS 公司 を再起動してください。",
       "Browser plugins": "ブラウザー プラグイン",
       "Available plugins": "利用可能なプラグイン",
       "Installed plugins": "インストール済みプラグイン",
@@ -7714,7 +7714,7 @@ var init_ja = __esm({
       "Background jobs are unavailable": "バックグラウンドジョブを利用できません",
       "Job not found": "ジョブが見つかりません",
       "A job id is needed": "ジョブ ID が必要です",
-      "This window is read-only. Close the other DS Bot window to make changes here.": "このウィンドウは読み取り専用です。変更するには他の DS Bot ウィンドウを閉じてください。",
+      "This window is read-only. Close the other AOS 公司 window to make changes here.": "このウィンドウは読み取り専用です。変更するには他の AOS 公司 ウィンドウを閉じてください。",
       "This window now saves changes to the team.": "今後はこのウィンドウでチームの変更を保存します。",
       "Contact sheet": "コンタクトシート",
       "Allow agents to choose models for subagents": "エージェントがサブエージェントのモデルを選択することを許可",
@@ -7864,7 +7864,7 @@ var init_ja = __esm({
       "Replaces the saved key when you save": "保存すると保存済みのキーを置き換えます",
       "Search providers": "プロバイダーを検索",
       "Set by {names} in the environment": "環境変数 {names} で設定されています",
-      "Set outside DS Bot": "DS Bot の外で設定済み",
+      "Set outside AOS 公司": "AOS 公司 の外で設定済み",
       "Show key": "キーを表示",
       "This protocol needs an API key": "このプロトコルには API キーが必要です",
       "Unsaved changes": "未保存の変更があります",
@@ -7947,8 +7947,8 @@ var init_ja = __esm({
       "New folder": "新しいフォルダー",
       "Path": "パス",
       "New folder name": "新しいフォルダー名",
-      "Sign in to DS Bot": "DS Bot にサインイン",
-      "Sign out of your DS Bot account?": "DS Bot アカウントからサインアウトしますか？",
+      "Sign in to AOS 公司": "AOS 公司 にサインイン",
+      "Sign out of your AOS 公司 account?": "AOS 公司 アカウントからサインアウトしますか？",
       "Zhihu": "Zhihu（知乎）",
       "Signing in with {provider}": "{provider} でサインイン中",
       "Copy link": "リンクをコピー",
@@ -7986,7 +7986,7 @@ var init_ja = __esm({
       "OpenSSH not found": "OpenSSH が見つかりません",
       "Exposes port on all interfaces; use a wss:// proxy": "すべてのインターフェースにポートを公開します。wss:// プロキシと併用してください",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "公式リレー、カスタムリレーサーバー、Tailscale、または SSH トンネルを選択します。",
-      "Your DS Bot session expired. Sign in again.": "DS Bot のセッションが切れました。再度サインインしてください。",
+      "Your AOS 公司 session expired. Sign in again.": "AOS 公司 のセッションが切れました。再度サインインしてください。",
       "Sign-in was cancelled.": "サインインがキャンセルされました。",
       "Sign-in failed. Please try again.": "サインインに失敗しました。もう一度お試しください。",
       "Sign-in timed out. Try again.": "サインインがタイムアウトしました。もう一度お試しください。",
@@ -8000,7 +8000,7 @@ var init_ja = __esm({
       "Could not start remote sign-in. Try again.": "リモートサインインを開始できませんでした。もう一度お試しください。",
       "Authentication server returned an invalid sign-in response.": "認証サーバーから無効なサインイン応答が返されました。",
       "No browser callback sign-in is currently pending.": "コールバック待機中のサインインはありません。",
-      "DS Bot account is managed on the computer": "DS Bot アカウントはコンピューターで管理されます",
+      "AOS 公司 account is managed on the computer": "AOS 公司 アカウントはコンピューターで管理されます",
       "Network": "ネットワーク",
       "Proxy": "プロキシ",
       "No proxy": "直接接続",
@@ -8278,7 +8278,7 @@ var init_ja = __esm({
       [/^Plugin files exceed the content hash limit \((.+)\)\. Its files were not hashed; approve it in Settings → Plugins to run anyway, or remove and reinstall the plugin\.$/, "プラグインファイルがコンテンツハッシュの上限を超えています（$1）。ファイルはハッシュ化されていません。このまま実行するには「設定 → プラグイン」で承認するか、プラグインを削除して再インストールしてください。"],
       [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "メールサーバー $1 に接続できませんでした。サーバーアドレスを確認してください。"],
       [/^Model (.+) is not available\. Available: (.*)$/, "モデル $1 は利用できません。利用可能: $2"],
-      [/^The API key for (.+) is set outside DS Bot and cannot be changed here$/, "$1 の API キーは DS Bot の外部で設定されているため、ここでは変更できません"],
+      [/^The API key for (.+) is set outside AOS 公司 and cannot be changed here$/, "$1 の API キーは AOS 公司 の外部で設定されているため、ここでは変更できません"],
       [/^(.+) takes no API key here$/, "$1 にはここで API キーを設定できません"],
       [/^(.+) is already set up$/, "$1 はすでに設定されています"],
       [/^DSH offers no provider (.+)$/, "DSH にはプロバイダー $1 がありません"],
@@ -8353,7 +8353,7 @@ var init_ja = __esm({
       // Appearance (appearance.js on the host)
       [/^The picture is too large: the limit is (\d+) MB$/, "画像が大きすぎます：上限は $1 MB です"],
       [/^Pick a PNG, JPEG, WebP or GIF picture$/, "PNG、JPEG、WebP、GIF の画像を選んでください"],
-      [/^This file is not a DS Bot theme$/, "このファイルは DS Bot のテーマではありません"],
+      [/^This file is not a AOS 公司 theme$/, "このファイルは AOS 公司 のテーマではありません"],
       [/^A theme needs a name and its light and dark colors$/, "テーマには名前とライト・ダークの色が必要です"],
       [/^A theme needs a name$/, "テーマには名前が必要です"],
       [/^Theme (light|dark)\.(\w+) must be a #rrggbb color$/, "テーマ $1.$2 は #rrggbb 形式の色にしてください"],
@@ -9174,10 +9174,10 @@ var init_ko = __esm({
       "Message is further back; scroll up to load more": "더 이전 기록에 있는 메시지입니다. 위로 스크롤해 더 불러오세요",
       "Message not found in history": "기록에서 메시지를 찾을 수 없습니다",
       "Recent Bots": "최근 Bot",
-      "Open DS Bot": "DS Bot 열기",
+      "Open AOS 公司": "AOS 公司 열기",
       "Reload team view": "팀 화면 다시 불러오기",
       "Settings…": "설정…",
-      "Quit DS Bot": "DS Bot 종료",
+      "Quit AOS 公司": "AOS 公司 종료",
       "Session views": "세션 보기",
       "Prompt trace": "프롬프트 추적",
       "Inactive": "비활성",
@@ -9281,7 +9281,7 @@ var init_ko = __esm({
       "Agent preset": "Agent 프리셋",
       "Agent preset: {preset}": "Agent 프리셋: {preset}",
       "DSH default": "DSH 기본값",
-      "DS Bot default ({name})": "DS Bot 기본값 ({name})",
+      "AOS 公司 default ({name})": "AOS 公司 기본값 ({name})",
       "The standard agent preset": "표준 Agent 프리셋",
       "The default for new tasks in DeepSeek Harness.": "DeepSeek Harness의 새 작업에 사용하는 기본 프리셋입니다.",
       "Using {name} because Standard is unavailable.": "표준을 사용할 수 없어 {name}을(를) 사용합니다.",
@@ -9297,8 +9297,8 @@ var init_ko = __esm({
       "This preset cannot start ({reason}). Pick another one.": "이 프리셋을 시작할 수 없습니다 ({reason}). 다른 프리셋을 선택하세요.",
       "This preset is not in the profile anymore. Pick another one.": "이 프리셋은 현재 프로필에 없습니다. 다른 프리셋을 선택하세요.",
       "The preset list could not be loaded.": "프리셋 목록을 불러올 수 없습니다.",
-      "DS Bot needs the Bot's own prompt, which this preset replaces": "이 프리셋은 DS Bot에 필요한 Bot 고유의 프롬프트를 대체합니다.",
-      "DS Bot could not verify that it keeps the Bot's own prompt": "Bot 고유의 프롬프트가 유지되는지 확인할 수 없습니다.",
+      "AOS 公司 needs the Bot's own prompt, which this preset replaces": "이 프리셋은 AOS 公司에 필요한 Bot 고유의 프롬프트를 대체합니다.",
+      "AOS 公司 could not verify that it keeps the Bot's own prompt": "Bot 고유의 프롬프트가 유지되는지 확인할 수 없습니다.",
       "Applies from the next conversation segment.": "다음 대화 구간부터 적용됩니다.",
       "The Bot runs on the default agent preset.": "Bot은 기본 Agent 프리셋으로 실행됩니다.",
       "The Bot runs on the {name} agent preset.": "Bot은 {name} Agent 프리셋으로 실행됩니다.",
@@ -9348,7 +9348,7 @@ var init_ko = __esm({
       "Reviewing this action…": "이 작업을 검토 중…",
       "ChatGPT plan": "ChatGPT 요금제",
       "Sign in with ChatGPT": "ChatGPT로 로그인",
-      "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "ChatGPT 로그인에는 DS Bot 데스크톱 앱과 OS 보안 저장소가 필요합니다.",
+      "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.": "ChatGPT 로그인에는 AOS 公司 데스크톱 앱과 OS 보안 저장소가 필요합니다.",
       "Sign in to use your ChatGPT plan": "ChatGPT 요금제를 사용하려면 로그인하세요",
       "Complete sign-in in your browser": "브라우저에서 로그인을 완료하세요",
       "Enable plan usage to load your ChatGPT models": "ChatGPT 모델을 불러오려면 요금제 사용을 활성화하세요",
@@ -9392,7 +9392,7 @@ var init_ko = __esm({
       "via API · {name}": "API 경유 · {name}",
       "Read-only window: API is served by the primary window.": "읽기 전용 창입니다. API는 기본 창에서 제공됩니다.",
       "Running at {url}": "{url}에서 실행 중",
-      "Off. External apps cannot reach DS Bot.": "꺼짐. 외부 앱에서 DS Bot에 접근할 수 없습니다.",
+      "Off. External apps cannot reach AOS 公司.": "꺼짐. 외부 앱에서 AOS 公司에 접근할 수 없습니다.",
       "All public": "전체 공개",
       "{count} Bots": "Bot {count}개",
       "{count} groups": "그룹 {count}개",
@@ -9433,14 +9433,14 @@ var init_ko = __esm({
       "No API requests recorded yet": "기록된 API 요청이 없습니다",
       "Unauthenticated": "인증되지 않음",
       "Off. Phones cannot reach this computer.": "꺼짐. 휴대폰에서 이 컴퓨터에 연결할 수 없습니다.",
-      "On. Paired phones can use DS Bot here.": "켜짐. 페어링된 휴대폰에서 여기의 DS Bot을 사용할 수 있습니다.",
+      "On. Paired phones can use AOS 公司 here.": "켜짐. 페어링된 휴대폰에서 여기의 AOS 公司을 사용할 수 있습니다.",
       "Pair a phone": "휴대폰 페어링",
       "Paired on {date}": "{date}에 페어링됨",
       "Phone": "휴대폰",
       "Phone access": "휴대폰 접근",
       "MCP access": "MCP 접근",
-      "Off. Other agents cannot reach DS Bot.": "꺼짐. 다른 에이전트는 DS Bot에 접근할 수 없습니다.",
-      "On. Agents with a token can reach DS Bot at {url}": "켜짐. 토큰이 있는 에이전트는 {url}에서 DS Bot에 접근할 수 있습니다",
+      "Off. Other agents cannot reach AOS 公司.": "꺼짐. 다른 에이전트는 AOS 公司에 접근할 수 없습니다.",
+      "On. Agents with a token can reach AOS 公司 at {url}": "켜짐. 토큰이 있는 에이전트는 {url}에서 AOS 公司에 접근할 수 있습니다",
       "Port": "포트",
       "Only programs on this computer can connect.": "이 컴퓨터의 프로그램만 연결할 수 있습니다.",
       "Add a client": "클라이언트 추가",
@@ -9455,7 +9455,7 @@ var init_ko = __esm({
       "nothing yet": "아직 없음",
       "Phone app": "휴대폰 앱",
       "Phones": "휴대폰",
-      "Scan this code with the DS Bot app on your phone.": "휴대폰의 DS Bot 앱으로 이 코드를 스캔하세요.",
+      "Scan this code with the AOS 公司 app on your phone.": "휴대폰의 AOS 公司 앱으로 이 코드를 스캔하세요.",
       "Server": "서버",
       "Show a QR code": "QR 코드 표시",
       "Open in a browser": "브라우저에서 열기",
@@ -9691,7 +9691,7 @@ var init_ko = __esm({
       "Switch to classic Agent mode": "클래식 Agent 모드로 전환",
       "Bot mode": "Bot 모드",
       "Switch": "전환",
-      "Back to DS Bot": "DS Bot로 돌아가기",
+      "Back to AOS 公司": "AOS 公司로 돌아가기",
       "{model} is not available anymore. Pick another model for me.": "{model} 모델을 더 이상 사용할 수 없습니다. 다른 모델을 선택해 주세요.",
       "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": "안녕하세요, {name}입니다. 아직 사용할 모델이 없습니다. 어떻게 설정할까요?",
       "Hi, I'm {name}. Pick a model for me first. You can change it later in my details.": "안녕하세요, {name}입니다. 먼저 사용할 모델을 선택해 주세요. 나중에 상세 정보에서 변경할 수 있습니다.",
@@ -9709,7 +9709,7 @@ var init_ko = __esm({
       "Add a provider": "제공자 추가",
       "Needs an API key": "API 키 필요",
       "Key set": "키 설정됨",
-      "Key set outside DS Bot": "DS Bot 외부에서 키 설정됨",
+      "Key set outside AOS 公司": "AOS 公司 외부에서 키 설정됨",
       "No models": "모델 없음",
       "{count} models": "모델 {count}개",
       "Refresh models": "모델 새로고침",
@@ -9726,7 +9726,7 @@ var init_ko = __esm({
       "Local agent, not affected: {names}": "로컬 에이전트, 영향 없음: {names}",
       // What a Bot runs on
       "Runs on": "실행 방식",
-      "DS Bot model": "DS Bot 모델",
+      "AOS 公司 model": "AOS 公司 모델",
       "Local agent": "로컬 Agent",
       "Herdr agent": "Herdr Agent",
       "Herdr agents": "Herdr Agent",
@@ -9744,7 +9744,7 @@ var init_ko = __esm({
       "Sign-in unknown": "로그인 상태 알 수 없음",
       "Looking for agent CLIs…": "Agent CLI 찾는 중…",
       "Reading models…": "모델 읽는 중…",
-      "Answers with a model served by DS Bot, with DS Bot's tools.": "DS Bot에서 제공하는 모델과 DS Bot의 도구로 응답합니다.",
+      "Answers with a model served by AOS 公司, with AOS 公司's tools.": "AOS 公司에서 제공하는 모델과 AOS 公司의 도구로 응답합니다.",
       "Answers through this CLI on your computer, with its own tools and sign-in.": "컴퓨터의 이 CLI를 통해 자체 도구와 로그인 계정으로 응답합니다.",
       "Change what {name} runs on?": "{name}의 실행 방식을 변경하시겠습니까?",
       "Its own chat starts a new part with a handoff before the next turn.": "다음 차례 전에 개인 대화가 인수인계와 함께 새 구간으로 시작됩니다.",
@@ -9809,7 +9809,7 @@ var init_ko = __esm({
       Agent: "Agent",
       "This page could not be shown.": "이 페이지를 표시할 수 없습니다.",
       "This view closed because of an error.": "오류가 발생하여 이 화면을 닫았습니다.",
-      "This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.": "이 키는 환경 변수 등 DS Bot 외부에서 설정되었으므로 여기서 변경할 수 없습니다.",
+      "This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.": "이 키는 환경 변수 등 AOS 公司 외부에서 설정되었으므로 여기서 변경할 수 없습니다.",
       "and {count} more": "외 {count}개",
       "Remove {name}? Bots on its models need another model.": "{name} 제공자를 삭제하시겠습니까? 해당 모델을 사용하는 Bot은 다른 모델을 선택해야 합니다.",
       "Remove provider": "제공자 삭제",
@@ -9915,7 +9915,7 @@ var init_ko = __esm({
       "HTTP status": "HTTP 상태 코드",
       "Request ID": "요청 ID",
       "Provider message": "원본 메시지",
-      "DS Bot": "DS Bot",
+      "AOS 公司": "AOS 公司",
       // Header
       "Message {name}": "{name}에게 메시지 보내기",
       Message: "메시지 보내기",
@@ -9962,7 +9962,7 @@ var init_ko = __esm({
       "Browser access": "브라우저 권한",
       "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Bot은 열려 있는 페이지의 제목, 주소, 표시되는 텍스트를 읽을 수 있습니다. 기본적으로 클릭, 입력, 스크롤, 페이지 열기는 할 수 없습니다.",
       "How to enable interactive browsing": "대화형 브라우징을 켜는 방법",
-      "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "이 DSH 프로필에서 browserPlugin을 refs, script, task 중 하나로 설정한 뒤 DS Bot을 다시 시작하세요.",
+      "In this DSH profile, set browserPlugin to refs, script or task, then restart AOS 公司.": "이 DSH 프로필에서 browserPlugin을 refs, script, task 중 하나로 설정한 뒤 AOS 公司을 다시 시작하세요.",
       "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "대화형 플러그인을 켜면 Bot이 웹을 탐색하고 클릭하며 양식을 작성할 수 있습니다. 게시, 업로드, 다운로드, 삭제는 여기서 미리 허용하지 않는 한 먼저 확인을 요청합니다. 결제는 항상 사용자가 직접 진행하도록 Bot이 페이지를 넘겨줍니다.",
       "These grants apply only after an interactive browser plugin is enabled.": "이 권한은 대화형 브라우저 플러그인을 켠 뒤에만 적용됩니다.",
       "Allowed actions": "허용된 작업",
@@ -10021,7 +10021,7 @@ var init_ko = __esm({
       "Name after members": "멤버 이름으로 자동 지정",
       "Rename {name}": "{name} 이름 변경",
       Rename: "이름 변경",
-      "The browser is in DSH Desktop and the DS Bot app.": "브라우저는 DSH 데스크톱 및 DS Bot 앱에서 사용할 수 있습니다.",
+      "The browser is in DSH Desktop and the AOS 公司 app.": "브라우저는 DSH 데스크톱 및 AOS 公司 앱에서 사용할 수 있습니다.",
       "New tab": "새 탭",
       "Close tab": "탭 닫기",
       "Open {title}": "{title} 열기",
@@ -10102,9 +10102,9 @@ var init_ko = __esm({
       "Permission needed": "권한 필요",
       "Safari cookies could not be read. Try again or import from a file.": "Safari 쿠키를 읽을 수 없습니다. 다시 시도하거나 파일에서 가져오세요.",
       "Allow Safari access": "Safari 접근 허용",
-      "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS는 전체 디스크 접근 권한으로 Safari 쿠키를 보호합니다. 시스템 설정에서 DS Bot을 한 번 켜면 Safari에서 가져올 수 있습니다.",
-      "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. 시스템 설정에서 전체 디스크 접근 권한을 열고 DS Bot을 켜세요.",
-      "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. macOS에서 DS Bot을 종료하고 다시 열지 물으면 확인한 뒤 다시 시도하세요.",
+      "macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.": "macOS는 전체 디스크 접근 권한으로 Safari 쿠키를 보호합니다. 시스템 설정에서 AOS 公司을 한 번 켜면 Safari에서 가져올 수 있습니다.",
+      "1. Open Full Disk Access in System Settings and turn on AOS 公司.": "1. 시스템 설정에서 전체 디스크 접근 권한을 열고 AOS 公司을 켜세요.",
+      "2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again.": "2. macOS에서 AOS 公司을 종료하고 다시 열지 물으면 확인한 뒤 다시 시도하세요.",
       "Full Disk Access granted — ready to import.": "전체 디스크 접근 권한이 허용되었습니다. 가져올 준비가 되었습니다.",
       "Open System Settings": "시스템 설정 열기",
       "This browser’s cookie database is busy. Quit the browser and try again.": "이 브라우저의 쿠키 데이터베이스가 사용 중입니다. 브라우저를 종료한 뒤 다시 시도하세요.",
@@ -10302,7 +10302,7 @@ var init_ko = __esm({
       "No group chats yet.": "아직 그룹 채팅이 없습니다.",
       "A group chat lets several Bots work on one thing with you.": "그룹 채팅에서는 여러 Bot이 사용자와 함께 하나의 작업을 수행합니다.",
       "Back to group chats": "그룹 채팅 목록으로 돌아가기",
-      "DS Bot settings": "DS Bot 설정",
+      "AOS 公司 settings": "AOS 公司 설정",
       "Settings pages": "설정 페이지",
       "Advanced settings": "고급 설정",
       "Back to models": "모델로 돌아가기",
@@ -10354,7 +10354,7 @@ var init_ko = __esm({
       "Unmute notifications": "알림 켜기",
       Notifications: "알림",
       "Tell me when a Bot answers while I am looking elsewhere.": "다른 곳을 보고 있을 때 Bot이 답하면 알려 주세요.",
-      "System notifications are turned off for DS Bot. Unread marks still show them.": "DS Bot의 시스템 알림이 꺼져 있습니다. 읽지 않음 표시는 계속 보입니다.",
+      "System notifications are turned off for AOS 公司. Unread marks still show them.": "AOS 公司의 시스템 알림이 꺼져 있습니다. 읽지 않음 표시는 계속 보입니다.",
       "Rename Bot": "Bot 이름 변경",
       "Group settings": "그룹 설정",
       "Shared to-do": "공유 할 일",
@@ -10379,14 +10379,14 @@ var init_ko = __esm({
       "{n} h": "{n}시간",
       "{n} d": "{n}일",
       // Plugin updates
-      "DS Bot {version} is available": "DS Bot {version} 업데이트 가능",
-      "Updating DS Bot…": "DS Bot 업데이트 중…",
-      "DS Bot {version} is installed. Restart DSH to use it.": "DS Bot {version}이(가) 설치되었습니다. 적용하려면 DSH를 재시작하세요.",
-      "DS Bot {version} is installed.": "DS Bot {version}이(가) 설치되었습니다.",
-      "DS Bot update": "DS Bot 업데이트",
-      "DS Bot {version}": "DS Bot {version}",
+      "AOS 公司 {version} is available": "AOS 公司 {version} 업데이트 가능",
+      "Updating AOS 公司…": "AOS 公司 업데이트 중…",
+      "AOS 公司 {version} is installed. Restart DSH to use it.": "AOS 公司 {version}이(가) 설치되었습니다. 적용하려면 DSH를 재시작하세요.",
+      "AOS 公司 {version} is installed.": "AOS 公司 {version}이(가) 설치되었습니다.",
+      "AOS 公司 update": "AOS 公司 업데이트",
+      "AOS 公司 {version}": "AOS 公司 {version}",
       "Update installed": "업데이트 설치됨",
-      "Restart DSH to start using DS Bot {version}.": "DS Bot {version} 사용을 시작하려면 DSH를 재시작하세요.",
+      "Restart DSH to start using AOS 公司 {version}.": "AOS 公司 {version} 사용을 시작하려면 DSH를 재시작하세요.",
       "You have {version}.": "현재 버전: {version}",
       "The update did not finish: {reason}": "업데이트를 완료하지 못했습니다: {reason}",
       "What's new": "새로운 기능",
@@ -10396,7 +10396,7 @@ var init_ko = __esm({
       "DSH update": "DSH 업데이트",
       "DSH {version}": "DSH {version}",
       "Restart DSH to start using DSH {version}.": "DSH {version} 사용을 시작하려면 DSH를 재시작하세요.",
-      "Update DS Bot {version} first.": "먼저 DS Bot {version}을(를) 업데이트하세요.",
+      "Update AOS 公司 {version} first.": "먼저 AOS 公司 {version}을(를) 업데이트하세요.",
       "Open updates": "업데이트 열기",
       // Command palette
       Messages: "메시지",
@@ -10466,7 +10466,7 @@ var init_ko = __esm({
       "Yesterday {time}": "어제 {time}",
       "Ran for {duration}": "{duration} 동안 실행됨",
       "No background work detected": "백그라운드 작업이 감지되지 않음",
-      "DS Bot has no recorded tool call or active background task for this reply.": "DS Bot에 이 답변의 도구 호출이나 실행 중인 백그라운드 작업이 기록되어 있지 않습니다.",
+      "AOS 公司 has no recorded tool call or active background task for this reply.": "AOS 公司에 이 답변의 도구 호출이나 실행 중인 백그라운드 작업이 기록되어 있지 않습니다.",
       "File not found: {path}": "파일을 찾을 수 없음: {path}",
       "{tokens} tok · Cache hit {hit}%": "{tokens} tok · 캐시 적중 {hit}%",
       "1 turn": "1턴",
@@ -10720,7 +10720,7 @@ var init_ko = __esm({
       "Repeat the passphrase": "암호 문구 다시 입력",
       "The passphrases do not match.": "암호 문구가 일치하지 않습니다.",
       "Turn on encryption": "암호화 켜기",
-      "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "키는 암호화되어 저장됩니다. DS Bot이 실행되는 동안에만 메모리에서 복호화됩니다.",
+      "Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.": "키는 암호화되어 저장됩니다. AOS 公司이 실행되는 동안에만 메모리에서 복호화됩니다.",
       "Turn off encryption": "암호화 끄기",
       "Secrets are locked": "키가 잠겨 있습니다",
       "Passphrase": "암호 문구",
@@ -10949,11 +10949,11 @@ var init_ko = __esm({
       "Compared with the {count} days before": "이전 {count}일 대비",
       "{share}% of all usage from {span}": "{span} 전체 사용량의 {share}%",
       // About
-      "About DS Bot": "DS Bot 정보",
+      "About AOS 公司": "AOS 公司 정보",
       "Version {version}": "버전 {version}",
-      "Star DS Bot on GitHub": "GitHub에서 DS Bot에 Star 누르기",
+      "Star AOS 公司 on GitHub": "GitHub에서 AOS 公司에 Star 누르기",
       "{count} stars": "Star {count}개",
-      "If DS Bot helps you, a star on GitHub helps more people find it.": "DS Bot이 도움이 되었다면 더 많은 사람이 찾을 수 있도록 GitHub에서 Star를 눌러 주세요.",
+      "If AOS 公司 helps you, a star on GitHub helps more people find it.": "AOS 公司이 도움이 되었다면 더 많은 사람이 찾을 수 있도록 GitHub에서 Star를 눌러 주세요.",
       Updates: "업데이트",
       "Check for updates": "업데이트 확인",
       "Checking…": "확인 중…",
@@ -10974,7 +10974,7 @@ var init_ko = __esm({
       "{version} is available": "{version} 출시됨",
       "Installed from a local folder; update it there.": "로컬 폴더에서 설치되었습니다. 해당 폴더에서 업데이트하세요.",
       "Updates are not offered for this install.": "이 설치 방식에서는 자동 업데이트를 제공하지 않습니다.",
-      "Updates come with the DS Bot app.": "DS Bot 앱과 함께 업데이트됩니다.",
+      "Updates come with the AOS 公司 app.": "AOS 公司 앱과 함께 업데이트됩니다.",
       Links: "링크",
       "Source code": "소스 코드",
       "Release notes": "릴리스 노트",
@@ -10990,7 +10990,7 @@ var init_ko = __esm({
       Show: "보기",
       Hide: "숨기기",
       "GitHub issue": "GitHub 이슈",
-      "Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.": "위 내용이 채워진 상태로 DS Bot 저장소의 새 이슈 페이지를 엽니다. GitHub에서 직접 제출하기 전에는 아무것도 전송되지 않습니다.",
+      "Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.": "위 내용이 채워진 상태로 AOS 公司 저장소의 새 이슈 페이지를 엽니다. GitHub에서 직접 제출하기 전에는 아무것도 전송되지 않습니다.",
       "Report on GitHub": "GitHub에 신고",
       "Copied the diagnostics.": "진단 정보를 복사했습니다.",
       "Could not copy. Select the text below and copy it.": "복사하지 못했습니다. 아래 텍스트를 선택해 직접 복사하세요.",
@@ -10998,11 +10998,11 @@ var init_ko = __esm({
       "Opened a new GitHub issue. The diagnostics are long, so they are on the clipboard: paste them into the issue.": "새 GitHub 이슈를 열었습니다. 진단 정보가 길어 클립보드에 복사했으니 이슈에 붙여넣으세요.",
       "Opened a new GitHub issue. Copy the diagnostics below into it.": "새 GitHub 이슈를 열었습니다. 아래 진단 정보를 복사해 붙여넣으세요.",
       "Downloaded the log. Keys, tokens, and your home folder are hidden in it.": "로그를 다운로드했습니다. 키, 토큰, 홈 폴더 경로는 가려져 있습니다.",
-      "DS Bot data": "DS Bot 데이터",
+      "AOS 公司 data": "AOS 公司 데이터",
       "Anonymous usage statistics": "익명 사용 통계",
       "Daily active count, versions, OS, built-in features, and rough token totals.": "일간 활성 수, 버전, OS, 기본 기능 및 대략적인 토큰 사용량입니다.",
       "Anonymous error reports": "익명 오류 보고서",
-      "Error codes and DS Bot source frames only. No messages, file paths, or chats.": "오류 코드와 DS Bot 소스 프레임만 포함됩니다. 메시지, 파일 경로, 채팅은 포함되지 않습니다.",
+      "Error codes and AOS 公司 source frames only. No messages, file paths, or chats.": "오류 코드와 AOS 公司 소스 프레임만 포함됩니다. 메시지, 파일 경로, 채팅은 포함되지 않습니다.",
       "Anonymous ID": "익명 ID",
       "Rotates monthly on {month}": "매월 자동 교체, 현재 {month}",
       "Recently sent data": "최근 전송된 데이터",
@@ -11017,17 +11017,17 @@ var init_ko = __esm({
       "Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.": "클래식 에이전트 모드에서 피드백을 제출할 때만 사용됩니다. 비공개 Bot과 시크릿은 제외되며 재시작 후 완전히 적용됩니다.",
       "Anonymous ID rotated.": "익명 ID가 재설정되었습니다.",
       "Cleared sent telemetry history.": "전송 기록을 지웠습니다.",
-      "Help improve DS Bot": "DS Bot 개선에 참여하기",
+      "Help improve AOS 公司": "AOS 公司 개선에 참여하기",
       "Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.": "채팅, 메모리, 시크릿, 파일 경로, Bot 이름, 비공개 Bot 및 IP 주소는 절대 전송되지 않습니다.",
-      "Change anytime in Settings → About DS Bot → Privacy.": "설정 → DS Bot 정보 → 개인정보 보호에서 언제든 변경할 수 있습니다.",
+      "Change anytime in Settings → About AOS 公司 → Privacy.": "설정 → AOS 公司 정보 → 개인정보 보호에서 언제든 변경할 수 있습니다.",
       "Turn all off": "모두 끄기",
       "Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly.": "일간 활성 수, 버전, OS, 기본 기능 및 대략적인 토큰 사용량입니다. 무작위 ID는 매월 교체됩니다.",
-      "Error codes and DS Bot source line frames only — no messages, paths, or chats.": "오류 코드와 DS Bot 소스 줄 정보만 전송하며 메시지, 경로, 채팅은 포함하지 않습니다.",
+      "Error codes and AOS 公司 source line frames only — no messages, paths, or chats.": "오류 코드와 AOS 公司 소스 줄 정보만 전송하며 메시지, 경로, 채팅은 포함하지 않습니다.",
       "Cleared the error log.": "오류 로그를 비웠습니다.",
       "Recent errors": "최근 오류",
       "Recent errors · {count}": "최근 오류 · {count}",
       "No errors recorded.": "기록된 오류가 없습니다.",
-      "Failed model calls and DS Bot problems show here, newest first.": "모델 호출 실패와 DS Bot 문제가 최신순으로 여기에 표시됩니다.",
+      "Failed model calls and AOS 公司 problems show here, newest first.": "모델 호출 실패와 AOS 公司 문제가 최신순으로 여기에 표시됩니다.",
       "Model call": "모델 호출",
       "This window": "이 창",
       "Error log": "오류 로그",
@@ -11106,7 +11106,7 @@ var init_ko = __esm({
       "The model returned an unreadable reply": "모델 응답을 해석할 수 없습니다",
       "The conversation history could not be replayed": "대화 기록을 재생할 수 없습니다",
       "The model configuration is invalid": "모델 설정이 올바르지 않습니다",
-      "DS Bot needs to be updated to use this model service": "이 모델 서비스를 사용하려면 DS Bot 업데이트가 필요합니다",
+      "AOS 公司 needs to be updated to use this model service": "이 모델 서비스를 사용하려면 AOS 公司 업데이트가 필요합니다",
       "DeepSeek Harness stopped before this turn finished": "이 턴이 끝나기 전에 DeepSeek Harness가 중지되었습니다",
       "The team coordination service hit an error": "팀 조정 서비스에 오류가 발생했습니다",
       "{name} stopped: {reason}. {hint}": "{name} 중지됨: {reason}. {hint}",
@@ -11122,7 +11122,7 @@ var init_ko = __esm({
       "Wait a moment, then ask it to go on.": "잠시 기다린 뒤 계속 진행하도록 요청하세요.",
       "Ask it to go on, or switch its model.": "계속 진행하도록 요청하거나 모델을 변경하세요.",
       "Check its local agent settings or switch its model.": "로컬 에이전트 설정을 확인하거나 모델을 변경하세요.",
-      "Update DS Bot to use this model service.": "이 모델 서비스를 사용하려면 DS Bot을 업데이트하세요.",
+      "Update AOS 公司 to use this model service.": "이 모델 서비스를 사용하려면 AOS 公司을 업데이트하세요.",
       "Switch its model or ask it to go on.": "모델을 변경하거나 계속 진행하도록 요청하세요.",
       "Too many requests ({status}). Wait a moment, then try again.": "요청이 너무 많습니다({status}). 잠시 후 다시 시도하세요.",
       "{provider} failed ({status}).": "{provider} 오류가 발생했습니다({status}).",
@@ -11141,7 +11141,7 @@ var init_ko = __esm({
       "The connection closed before the model finished. Try again.": "모델 응답이 끝나기 전에 연결이 끊어졌습니다. 다시 시도하세요.",
       "The model returned an unreadable reply. Try again.": "모델 응답을 해석할 수 없습니다. 다시 시도하세요.",
       "The model configuration is invalid. Check model settings or pick another model.": "모델 설정이 올바르지 않습니다. 모델 설정을 확인하거나 다른 모델을 선택하세요.",
-      "DS Bot needs to be updated to use this model service.": "이 모델 서비스를 사용하려면 DS Bot을 업데이트해야 합니다.",
+      "AOS 公司 needs to be updated to use this model service.": "이 모델 서비스를 사용하려면 AOS 公司을 업데이트해야 합니다.",
       "The local agent is not available. Check its installation or pick another model.": "로컬 에이전트를 사용할 수 없습니다. 설치 상태를 확인하거나 다른 모델을 선택하세요.",
       "The local agent needs a sign-in before it can run.": "실행하려면 먼저 로컬 에이전트에 로그인해야 합니다.",
       "The local agent is out of quota.": "로컬 에이전트 할당량이 부족합니다.",
@@ -11223,9 +11223,9 @@ var init_ko = __esm({
       "Turn on scheduled tasks to run prompts automatically on a schedule.": "예약 작업을 켜면 정해진 일정에 따라 자동으로 작업을 실행합니다.",
       "Turn on scheduled tasks": "예약 작업 켜기",
       "Turning on…": "켜는 중…",
-      "Restart DS Bot for scheduled tasks to take effect.": "예약 작업을 적용하려면 DS Bot을 다시 시작하세요.",
+      "Restart AOS 公司 for scheduled tasks to take effect.": "예약 작업을 적용하려면 AOS 公司을 다시 시작하세요.",
       "Scheduled tasks failed to start": "예약 작업을 시작하지 못했습니다",
-      "Restart DS Bot, or refresh status after fixing the issue.": "DS Bot을 다시 시작하거나 문제를 해결한 뒤 상태를 새로 고치세요.",
+      "Restart AOS 公司, or refresh status after fixing the issue.": "AOS 公司을 다시 시작하거나 문제를 해결한 뒤 상태를 새로 고치세요.",
       "Refresh status": "상태 새로 고침",
       "Starting scheduled tasks…": "예약 작업을 시작하는 중…",
       "Scheduled tasks cannot be turned on from here.": "여기에서는 예약 작업을 켤 수 없습니다.",
@@ -11538,14 +11538,14 @@ var init_ko = __esm({
       "This side chat is no longer here.": "이 사이드 채팅은 더 이상 존재하지 않습니다.",
       "This side question is no longer here.": "이 사이드 질문은 더 이상 존재하지 않습니다.",
       "This Bot has not called a model yet. Send a normal message first.": "이 Bot은 아직 모델을 호출한 적이 없습니다. 먼저 일반 메시지를 보내세요.",
-      "DS Bot restarted before this answer finished.": "답변이 완료되기 전에 DS Bot이 재시작되었습니다.",
+      "AOS 公司 restarted before this answer finished.": "답변이 완료되기 전에 AOS 公司이 재시작되었습니다.",
       "The model called a tool again after being told not to, so this aside was not answered.": "도구를 호출하지 않도록 요청받은 후에도 모델이 다시 도구를 호출하여 이번 사이드 질문에 답변하지 못했습니다.",
       "The model wrote nothing.": "모델이 아무 내용도 작성하지 않았습니다.",
       "Nothing to ask": "질문할 내용이 없습니다",
       "Nothing to open": "열 내용이 없습니다",
       "Nothing to cancel": "취소할 내용이 없습니다",
       "Nothing to close": "닫을 내용이 없습니다",
-      "DS Bot is still loading this chat.": "DS Bot이 아직 이 대화를 불러오는 중입니다.",
+      "AOS 公司 is still loading this chat.": "AOS 公司이 아직 이 대화를 불러오는 중입니다.",
       "This message is no longer kept": "이 메시지는 더 이상 보관되지 않습니다",
       "No file named": "파일이 지정되지 않았습니다",
       "This file cannot be read here": "이 파일은 여기에서 읽을 수 없습니다",
@@ -11553,10 +11553,10 @@ var init_ko = __esm({
       "Nothing to send": "보낼 내용이 없습니다",
       "This question is no longer open": "이 질문은 이미 닫혔습니다",
       "This view is no longer open": "이 보기는 이미 닫혔습니다",
-      "This is not a photo DS Bot can send": "DS Bot이 보낼 수 있는 사진이 아닙니다",
+      "This is not a photo AOS 公司 can send": "AOS 公司이 보낼 수 있는 사진이 아닙니다",
       "A photo did not arrive. Send it again.": "사진이 도착하지 않았습니다. 다시 보내 주세요.",
       "File uploads are not available on this host": "이 호스트에서는 파일을 업로드할 수 없습니다",
-      "This is not a file DS Bot can send": "DS Bot이 보낼 수 있는 파일이 아닙니다",
+      "This is not a file AOS 公司 can send": "AOS 公司이 보낼 수 있는 파일이 아닙니다",
       "This file is too large to send (max 16 MB)": "파일이 너무 커서 보낼 수 없습니다 (최대 16 MB)",
       "A file did not arrive. Send it again.": "파일이 도착하지 않았습니다. 다시 보내 주세요.",
       "Nothing to delete": "삭제할 내용이 없습니다",
@@ -11640,7 +11640,7 @@ var init_ko = __esm({
       "The Bot that learned this skill is gone": "이 스킬을 학습한 Bot이 더 이상 존재하지 않습니다",
       "System permissions are not available here": "여기에서는 시스템 권한을 설정할 수 없습니다",
       "This host keeps no Bot data folder, so it has no avatar library.": "이 호스트에는 Bot 데이터 폴더가 없어 아바타 라이브러리가 없습니다.",
-      "DS Bot is shutting down": "DS Bot을 종료하는 중입니다",
+      "AOS 公司 is shutting down": "AOS 公司을 종료하는 중입니다",
       // Computer use
       "Computer use": "컴퓨터 제어",
       "Computer": "컴퓨터",
@@ -11756,7 +11756,7 @@ var init_ko = __esm({
       "Select Bots below and pick a model here to switch them together.": "아래에서 Bot을 고르고 여기서 모델을 선택해 한 번에 전환하세요.",
       'Click "+ New Bot" to add a member, or click any Bot row to edit it.': '"+ 새 Bot"으로 멤버를 추가하거나 아래 행을 눌러 개별 편집하세요.',
       "Use the tabs above for connectors or IM, or click here to pair your phone.": "위 탭에서 커넥터나 IM을 전환하고, 여기서 휴대폰을 페어링하세요.",
-      "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot.": '여기서 테마, 강조색, 레이아웃을 바꿀 수 있습니다. "DS Bot 정보"에서 언제든 다시 볼 수 있습니다.',
+      "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司.": '여기서 테마, 강조색, 레이아웃을 바꿀 수 있습니다. "AOS 公司 정보"에서 언제든 다시 볼 수 있습니다.',
       "DeepSeek API": "DeepSeek API",
       "DeepSeek Web Search API": "DeepSeek 웹 검색 API",
       "Find it in Plugins → Web search.": "플러그인 → 웹 검색에서 찾을 수 있습니다.",
@@ -11833,7 +11833,7 @@ var init_ko = __esm({
       "Approve & install": "승인 후 설치",
       "Build scripts require approval for: {packages}": "빌드 스크립트 승인이 필요합니다: {packages}",
       "Catalog sync failed: {details}": "카탈로그 동기화 실패: {details}",
-      "Restart DS Bot to finish applying plugin changes.": "플러그인 변경 사항을 적용하려면 DS Bot을 다시 시작하세요.",
+      "Restart AOS 公司 to finish applying plugin changes.": "플러그인 변경 사항을 적용하려면 AOS 公司을 다시 시작하세요.",
       "Repository": "저장소",
       "Engine plugins": "엔진 플러그인",
       "Back to Plugins": "플러그인으로 돌아가기",
@@ -11896,7 +11896,7 @@ var init_ko = __esm({
       "Search plugins": "플러그인 검색",
       "Categories": "카테고리",
       "Active browser plugin failed to load.": "활성 브라우저 플러그인을 불러오지 못했습니다.",
-      "Restart DS Bot to finish loading the selected browser plugin.": "선택한 브라우저 플러그인을 불러오려면 DS Bot을 재시작하세요.",
+      "Restart AOS 公司 to finish loading the selected browser plugin.": "선택한 브라우저 플러그인을 불러오려면 AOS 公司을 재시작하세요.",
       "Browser plugins": "브라우저 플러그인",
       "Available plugins": "사용 가능한 플러그인",
       "Installed plugins": "설치된 플러그인",
@@ -12493,7 +12493,7 @@ var init_ko = __esm({
       "Background jobs are unavailable": "백그라운드 작업을 사용할 수 없습니다",
       "Job not found": "작업을 찾을 수 없습니다",
       "A job id is needed": "작업 ID가 필요합니다",
-      "This window is read-only. Close the other DS Bot window to make changes here.": "이 창은 읽기 전용입니다. 여기에서 변경하려면 다른 DS Bot 창을 닫으세요.",
+      "This window is read-only. Close the other AOS 公司 window to make changes here.": "이 창은 읽기 전용입니다. 여기에서 변경하려면 다른 AOS 公司 창을 닫으세요.",
       "This window now saves changes to the team.": "이제 이 창에서 팀의 변경 사항을 저장합니다.",
       "Contact sheet": "미리보기 시트",
       "Allow agents to choose models for subagents": "에이전트가 서브에이전트 모델을 선택하도록 허용",
@@ -12643,7 +12643,7 @@ var init_ko = __esm({
       "Replaces the saved key when you save": "저장하면 저장된 키를 대체합니다",
       "Search providers": "제공자 검색",
       "Set by {names} in the environment": "환경 변수 {names}(으)로 설정됨",
-      "Set outside DS Bot": "DS Bot 외부에서 설정됨",
+      "Set outside AOS 公司": "AOS 公司 외부에서 설정됨",
       "Show key": "키 표시",
       "This protocol needs an API key": "이 프로토콜에는 API 키가 필요합니다",
       "Unsaved changes": "저장하지 않은 변경 사항",
@@ -12726,8 +12726,8 @@ var init_ko = __esm({
       "New folder": "새 폴더",
       "Path": "경로",
       "New folder name": "새 폴더 이름",
-      "Sign in to DS Bot": "DS Bot에 로그인",
-      "Sign out of your DS Bot account?": "DS Bot 계정에서 로그아웃할까요?",
+      "Sign in to AOS 公司": "AOS 公司에 로그인",
+      "Sign out of your AOS 公司 account?": "AOS 公司 계정에서 로그아웃할까요?",
       "Zhihu": "즈후(Zhihu)",
       "Signing in with {provider}": "{provider}(으)로 로그인 중",
       "Copy link": "링크 복사",
@@ -12765,7 +12765,7 @@ var init_ko = __esm({
       "OpenSSH not found": "OpenSSH를 찾을 수 없습니다",
       "Exposes port on all interfaces; use a wss:// proxy": "모든 인터페이스에 포트가 노출됩니다. wss:// 프록시와 함께 사용하세요",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "공식 릴레이, 사용자 지정 릴레이 서버, Tailscale 또는 SSH 터널을 선택하세요.",
-      "Your DS Bot session expired. Sign in again.": "DS Bot 세션이 만료되었습니다. 다시 로그인하세요.",
+      "Your AOS 公司 session expired. Sign in again.": "AOS 公司 세션이 만료되었습니다. 다시 로그인하세요.",
       "Sign-in was cancelled.": "로그인이 취소되었습니다.",
       "Sign-in failed. Please try again.": "로그인에 실패했습니다. 다시 시도하세요.",
       "Sign-in timed out. Try again.": "로그인 시간이 초과되었습니다. 다시 시도하세요.",
@@ -12779,7 +12779,7 @@ var init_ko = __esm({
       "Could not start remote sign-in. Try again.": "원격 로그인을 시작할 수 없습니다. 다시 시도하세요.",
       "Authentication server returned an invalid sign-in response.": "인증 서버가 잘못된 로그인 응답을 반환했습니다.",
       "No browser callback sign-in is currently pending.": "대기 중인 브라우저 콜백 로그인이 없습니다.",
-      "DS Bot account is managed on the computer": "DS Bot 계정은 컴퓨터에서 관리됩니다",
+      "AOS 公司 account is managed on the computer": "AOS 公司 계정은 컴퓨터에서 관리됩니다",
       "Network": "네트워크",
       "Proxy": "프록시",
       "No proxy": "직접 연결",
@@ -13057,7 +13057,7 @@ var init_ko = __esm({
       [/^Plugin files exceed the content hash limit \((.+)\)\. Its files were not hashed; approve it in Settings → Plugins to run anyway, or remove and reinstall the plugin\.$/, "플러그인 파일이 콘텐츠 해시 한도를 초과했습니다($1). 파일 해시가 계산되지 않았습니다. 그대로 실행하려면 설정 → 플러그인에서 승인하거나 플러그인을 제거 후 다시 설치하세요."],
       [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "메일 서버 $1에 연결할 수 없습니다. 서버 주소를 확인하세요."],
       [/^Model (.+) is not available\. Available: (.*)$/, "모델 $1을(를) 사용할 수 없습니다. 사용 가능: $2"],
-      [/^The API key for (.+) is set outside DS Bot and cannot be changed here$/, "$1의 API 키는 DS Bot 외부에서 설정되어 여기서 변경할 수 없습니다"],
+      [/^The API key for (.+) is set outside AOS 公司 and cannot be changed here$/, "$1의 API 키는 AOS 公司 외부에서 설정되어 여기서 변경할 수 없습니다"],
       [/^(.+) takes no API key here$/, "$1에는 여기서 API 키를 입력할 수 없습니다"],
       [/^(.+) is already set up$/, "$1은(는) 이미 설정되어 있습니다"],
       [/^DSH offers no provider (.+)$/, "DSH에 $1 제공자가 없습니다"],
@@ -13133,7 +13133,7 @@ var init_ko = __esm({
       // Appearance (appearance.js on the host)
       [/^The picture is too large: the limit is (\d+) MB$/, "사진이 너무 큽니다: 최대 $1 MB"],
       [/^Pick a PNG, JPEG, WebP or GIF picture$/, "PNG, JPEG, WebP, GIF 사진을 고르세요"],
-      [/^This file is not a DS Bot theme$/, "이 파일은 DS Bot 테마가 아닙니다"],
+      [/^This file is not a AOS 公司 theme$/, "이 파일은 AOS 公司 테마가 아닙니다"],
       [/^A theme needs a name and its light and dark colors$/, "테마에는 이름과 라이트·다크 색상이 필요합니다"],
       [/^A theme needs a name$/, "테마에는 이름이 필요합니다"],
       [/^Theme (light|dark)\.(\w+) must be a #rrggbb color$/, "테마 $1.$2 은(는) #rrggbb 색상이어야 합니다"],
@@ -13954,10 +13954,10 @@ var init_es = __esm({
       "Message is further back; scroll up to load more": "El mensaje está más atrás; desplázate hacia arriba para cargar más",
       "Message not found in history": "No se encontró el mensaje en el historial",
       "Recent Bots": "Bots recientes",
-      "Open DS Bot": "Abrir DS Bot",
+      "Open AOS 公司": "Abrir AOS 公司",
       "Reload team view": "Recargar la vista del equipo",
       "Settings…": "Ajustes…",
-      "Quit DS Bot": "Salir de DS Bot",
+      "Quit AOS 公司": "Salir de AOS 公司",
       "Session views": "Vistas de sesión",
       "Prompt trace": "Traza del prompt",
       "Inactive": "Inactivo",
@@ -14061,7 +14061,7 @@ var init_es = __esm({
       "Agent preset": "Preajuste de Agent",
       "Agent preset: {preset}": "Preajuste de Agent: {preset}",
       "DSH default": "Predeterminado de DSH",
-      "DS Bot default ({name})": "Predeterminado de DS Bot ({name})",
+      "AOS 公司 default ({name})": "Predeterminado de AOS 公司 ({name})",
       "The standard agent preset": "El preajuste estándar de Agent",
       "The default for new tasks in DeepSeek Harness.": "El preajuste predeterminado para nuevas tareas en DeepSeek Harness.",
       "Using {name} because Standard is unavailable.": "Usando {name} porque Estándar no está disponible.",
@@ -14077,8 +14077,8 @@ var init_es = __esm({
       "This preset cannot start ({reason}). Pick another one.": "Este preajuste no puede iniciarse ({reason}). Elige otro.",
       "This preset is not in the profile anymore. Pick another one.": "Este preajuste ya no está en el perfil. Elige otro.",
       "The preset list could not be loaded.": "No se pudo cargar la lista de preajustes.",
-      "DS Bot needs the Bot's own prompt, which this preset replaces": "Este preajuste sustituye el prompt propio del Bot que DS Bot necesita.",
-      "DS Bot could not verify that it keeps the Bot's own prompt": "DS Bot no pudo verificar que se conserve el prompt propio del Bot.",
+      "AOS 公司 needs the Bot's own prompt, which this preset replaces": "Este preajuste sustituye el prompt propio del Bot que AOS 公司 necesita.",
+      "AOS 公司 could not verify that it keeps the Bot's own prompt": "AOS 公司 no pudo verificar que se conserve el prompt propio del Bot.",
       "Applies from the next conversation segment.": "Se aplica a partir del siguiente segmento de conversación.",
       "The Bot runs on the default agent preset.": "El Bot usa el preajuste predeterminado de Agent.",
       "The Bot runs on the {name} agent preset.": "El Bot usa el preajuste de Agent {name}.",
@@ -14128,7 +14128,7 @@ var init_es = __esm({
       "Reviewing this action…": "Revisando esta acción…",
       "ChatGPT plan": "Plan de ChatGPT",
       "Sign in with ChatGPT": "Iniciar sesión con ChatGPT",
-      "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "El inicio de sesión con ChatGPT requiere la aplicación de escritorio DS Bot y el almacenamiento seguro del sistema operativo.",
+      "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.": "El inicio de sesión con ChatGPT requiere la aplicación de escritorio AOS 公司 y el almacenamiento seguro del sistema operativo.",
       "Sign in to use your ChatGPT plan": "Inicia sesión para usar tu plan de ChatGPT",
       "Complete sign-in in your browser": "Completa el inicio de sesión en tu navegador",
       "Enable plan usage to load your ChatGPT models": "Activa el uso del plan para cargar tus modelos de ChatGPT",
@@ -14172,7 +14172,7 @@ var init_es = __esm({
       "via API · {name}": "vía API · {name}",
       "Read-only window: API is served by the primary window.": "Ventana de solo lectura: la API la sirve la ventana principal.",
       "Running at {url}": "En ejecución en {url}",
-      "Off. External apps cannot reach DS Bot.": "Desactivado. Las aplicaciones externas no pueden acceder a DS Bot.",
+      "Off. External apps cannot reach AOS 公司.": "Desactivado. Las aplicaciones externas no pueden acceder a AOS 公司.",
       "All public": "Todos los públicos",
       "{count} Bots": "{count} Bots",
       "{count} groups": "{count} grupos",
@@ -14213,14 +14213,14 @@ var init_es = __esm({
       "No API requests recorded yet": "Aún no se han registrado solicitudes a la API",
       "Unauthenticated": "No autenticado",
       "Off. Phones cannot reach this computer.": "Desactivado. Los teléfonos no pueden conectarse a este ordenador.",
-      "On. Paired phones can use DS Bot here.": "Activado. Los teléfonos vinculados pueden usar DS Bot aquí.",
+      "On. Paired phones can use AOS 公司 here.": "Activado. Los teléfonos vinculados pueden usar AOS 公司 aquí.",
       "Pair a phone": "Vincular un teléfono",
       "Paired on {date}": "Vinculado el {date}",
       "Phone": "Teléfono",
       "Phone access": "Acceso desde el teléfono",
       "MCP access": "Acceso MCP",
-      "Off. Other agents cannot reach DS Bot.": "Desactivado. Otros agentes no pueden acceder a DS Bot.",
-      "On. Agents with a token can reach DS Bot at {url}": "Activado. Los agentes con un token pueden acceder a DS Bot en {url}",
+      "Off. Other agents cannot reach AOS 公司.": "Desactivado. Otros agentes no pueden acceder a AOS 公司.",
+      "On. Agents with a token can reach AOS 公司 at {url}": "Activado. Los agentes con un token pueden acceder a AOS 公司 en {url}",
       "Port": "Puerto",
       "Only programs on this computer can connect.": "Solo los programas de este equipo pueden conectarse.",
       "Add a client": "Añadir un cliente",
@@ -14235,7 +14235,7 @@ var init_es = __esm({
       "nothing yet": "nada aún",
       "Phone app": "App para el teléfono",
       "Phones": "Teléfonos",
-      "Scan this code with the DS Bot app on your phone.": "Escanea este código con la app DS Bot de tu teléfono.",
+      "Scan this code with the AOS 公司 app on your phone.": "Escanea este código con la app AOS 公司 de tu teléfono.",
       "Server": "Servidor",
       "Show a QR code": "Mostrar un código QR",
       "Open in a browser": "Abrir en un navegador",
@@ -14471,7 +14471,7 @@ var init_es = __esm({
       "Switch to classic Agent mode": "Cambiar al modo Agente clásico",
       "Bot mode": "Modo Bot",
       "Switch": "Cambiar",
-      "Back to DS Bot": "Volver a DS Bot",
+      "Back to AOS 公司": "Volver a AOS 公司",
       "{model} is not available anymore. Pick another model for me.": "{model} ya no está disponible. Elige otro modelo para mí.",
       "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": "Hola, soy {name}. Aún no tengo un modelo. ¿Cómo quieres configurarlo?",
       "Hi, I'm {name}. Pick a model for me first. You can change it later in my details.": "Hola, soy {name}. Elige primero un modelo para mí. Podrás cambiarlo después en mis detalles.",
@@ -14489,7 +14489,7 @@ var init_es = __esm({
       "Add a provider": "Añadir proveedor",
       "Needs an API key": "Requiere clave API",
       "Key set": "Clave configurada",
-      "Key set outside DS Bot": "Clave configurada fuera de DS Bot",
+      "Key set outside AOS 公司": "Clave configurada fuera de AOS 公司",
       "No models": "Sin modelos",
       "{count} models": "{count} modelos",
       "Refresh models": "Actualizar modelos",
@@ -14506,7 +14506,7 @@ var init_es = __esm({
       "Local agent, not affected: {names}": "Agente local, sin efecto: {names}",
       // What a Bot runs on
       "Runs on": "Se ejecuta en",
-      "DS Bot model": "Modelo de DS Bot",
+      "AOS 公司 model": "Modelo de AOS 公司",
       "Local agent": "Agente local",
       "Herdr agent": "Agente Herdr",
       "Herdr agents": "Agentes Herdr",
@@ -14524,7 +14524,7 @@ var init_es = __esm({
       "Sign-in unknown": "Estado de sesión desconocido",
       "Looking for agent CLIs…": "Buscando CLIs de agentes…",
       "Reading models…": "Leyendo modelos…",
-      "Answers with a model served by DS Bot, with DS Bot's tools.": "Responde con un modelo servido por DS Bot, usando las herramientas de DS Bot.",
+      "Answers with a model served by AOS 公司, with AOS 公司's tools.": "Responde con un modelo servido por AOS 公司, usando las herramientas de AOS 公司.",
       "Answers through this CLI on your computer, with its own tools and sign-in.": "Responde mediante este CLI en tu ordenador, con sus propias herramientas e inicio de sesión.",
       "Change what {name} runs on?": "¿Cambiar en qué se ejecuta {name}?",
       "Its own chat starts a new part with a handoff before the next turn.": "Su propio chat iniciará una nueva sección con traspaso antes del siguiente turno.",
@@ -14589,7 +14589,7 @@ var init_es = __esm({
       Agent: "Agente",
       "This page could not be shown.": "No se pudo mostrar esta página.",
       "This view closed because of an error.": "Esta vista se cerró debido a un error.",
-      "This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.": "Esta clave proviene de fuera de DS Bot, como una variable de entorno, y no se puede cambiar aquí.",
+      "This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.": "Esta clave proviene de fuera de AOS 公司, como una variable de entorno, y no se puede cambiar aquí.",
       "and {count} more": "y {count} más",
       "Remove {name}? Bots on its models need another model.": "¿Quitar {name}? Los Bots que usen sus modelos necesitarán otro modelo.",
       "Remove provider": "Quitar proveedor",
@@ -14695,7 +14695,7 @@ var init_es = __esm({
       "HTTP status": "Estado HTTP",
       "Request ID": "ID de solicitud",
       "Provider message": "Mensaje del proveedor",
-      "DS Bot": "DS Bot",
+      "AOS 公司": "AOS 公司",
       // Header
       "Message {name}": "Enviar mensaje a {name}",
       Message: "Mensaje",
@@ -14742,7 +14742,7 @@ var init_es = __esm({
       "Browser access": "Acceso al navegador",
       "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "El Bot puede leer la página que tienes abierta: su título, dirección y texto visible. Por defecto no puede hacer clic, escribir, desplazarse ni abrir páginas.",
       "How to enable interactive browsing": "Cómo activar la navegación interactiva",
-      "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "En este perfil de DSH, pon browserPlugin en refs, script o task y reinicia DS Bot.",
+      "In this DSH profile, set browserPlugin to refs, script or task, then restart AOS 公司.": "En este perfil de DSH, pon browserPlugin en refs, script o task y reinicia AOS 公司.",
       "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "Con un plugin interactivo, los Bots navegan, hacen clic y rellenan formularios. Publicar, subir, descargar y eliminar te pedirán confirmación a menos que lo permitas aquí. Los pagos siempre son cosa tuya: el Bot te cede la página.",
       "These grants apply only after an interactive browser plugin is enabled.": "Estos permisos solo se aplican después de activar un plugin de navegador interactivo.",
       "Allowed actions": "Acciones permitidas",
@@ -14801,7 +14801,7 @@ var init_es = __esm({
       "Name after members": "Nombrar según los miembros",
       "Rename {name}": "Renombrar {name}",
       Rename: "Renombrar",
-      "The browser is in DSH Desktop and the DS Bot app.": "El navegador está disponible en DSH Desktop y en la aplicación DS Bot.",
+      "The browser is in DSH Desktop and the AOS 公司 app.": "El navegador está disponible en DSH Desktop y en la aplicación AOS 公司.",
       "New tab": "Nueva pestaña",
       "Close tab": "Cerrar pestaña",
       "Open {title}": "Abrir {title}",
@@ -14882,9 +14882,9 @@ var init_es = __esm({
       "Permission needed": "Permiso necesario",
       "Safari cookies could not be read. Try again or import from a file.": "No se pudieron leer las cookies de Safari. Inténtalo de nuevo o importa desde un archivo.",
       "Allow Safari access": "Permitir acceso a Safari",
-      "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS protege las cookies de Safari con Acceso total al disco. Activa DS Bot una vez en Ajustes del Sistema para importar desde Safari.",
-      "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. Abre Acceso total al disco en Ajustes del Sistema y activa DS Bot.",
-      "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. Si macOS pide cerrar y volver a abrir DS Bot, acepta y vuelve a intentarlo.",
+      "macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.": "macOS protege las cookies de Safari con Acceso total al disco. Activa AOS 公司 una vez en Ajustes del Sistema para importar desde Safari.",
+      "1. Open Full Disk Access in System Settings and turn on AOS 公司.": "1. Abre Acceso total al disco en Ajustes del Sistema y activa AOS 公司.",
+      "2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again.": "2. Si macOS pide cerrar y volver a abrir AOS 公司, acepta y vuelve a intentarlo.",
       "Full Disk Access granted — ready to import.": "Acceso total al disco concedido: listo para importar.",
       "Open System Settings": "Abrir Ajustes del Sistema",
       "This browser’s cookie database is busy. Quit the browser and try again.": "La base de datos de cookies de este navegador está ocupada. Cierra el navegador e inténtalo de nuevo.",
@@ -15082,7 +15082,7 @@ var init_es = __esm({
       "No group chats yet.": "Aún no hay chats grupales.",
       "A group chat lets several Bots work on one thing with you.": "Un chat grupal permite que varios Bots trabajen contigo en un mismo asunto.",
       "Back to group chats": "Volver a chats grupales",
-      "DS Bot settings": "Ajustes de DS Bot",
+      "AOS 公司 settings": "Ajustes de AOS 公司",
       "Settings pages": "Páginas de ajustes",
       "Advanced settings": "Ajustes avanzados",
       "Back to models": "Volver a modelos",
@@ -15134,7 +15134,7 @@ var init_es = __esm({
       "Unmute notifications": "Reactivar notificaciones",
       Notifications: "Notificaciones",
       "Tell me when a Bot answers while I am looking elsewhere.": "Avísame cuando un Bot responda mientras miro otra cosa.",
-      "System notifications are turned off for DS Bot. Unread marks still show them.": "Las notificaciones del sistema están desactivadas para DS Bot. Las marcas de no leído siguen apareciendo.",
+      "System notifications are turned off for AOS 公司. Unread marks still show them.": "Las notificaciones del sistema están desactivadas para AOS 公司. Las marcas de no leído siguen apareciendo.",
       "Rename Bot": "Renombrar Bot",
       "Group settings": "Ajustes del grupo",
       "Shared to-do": "Tareas compartidas",
@@ -15159,14 +15159,14 @@ var init_es = __esm({
       "{n} h": "{n} h",
       "{n} d": "{n} d",
       // Plugin updates
-      "DS Bot {version} is available": "DS Bot {version} está disponible",
-      "Updating DS Bot…": "Actualizando DS Bot…",
-      "DS Bot {version} is installed. Restart DSH to use it.": "DS Bot {version} está instalado. Reinicia DSH para usarlo.",
-      "DS Bot {version} is installed.": "DS Bot {version} está instalado.",
-      "DS Bot update": "Actualización de DS Bot",
-      "DS Bot {version}": "DS Bot {version}",
+      "AOS 公司 {version} is available": "AOS 公司 {version} está disponible",
+      "Updating AOS 公司…": "Actualizando AOS 公司…",
+      "AOS 公司 {version} is installed. Restart DSH to use it.": "AOS 公司 {version} está instalado. Reinicia DSH para usarlo.",
+      "AOS 公司 {version} is installed.": "AOS 公司 {version} está instalado.",
+      "AOS 公司 update": "Actualización de AOS 公司",
+      "AOS 公司 {version}": "AOS 公司 {version}",
       "Update installed": "Actualización instalada",
-      "Restart DSH to start using DS Bot {version}.": "Reinicia DSH para empezar a usar DS Bot {version}.",
+      "Restart DSH to start using AOS 公司 {version}.": "Reinicia DSH para empezar a usar AOS 公司 {version}.",
       "You have {version}.": "Tienes la versión {version}.",
       "The update did not finish: {reason}": "La actualización no terminó: {reason}",
       "What's new": "Novedades",
@@ -15176,7 +15176,7 @@ var init_es = __esm({
       "DSH update": "Actualización de DSH",
       "DSH {version}": "DSH {version}",
       "Restart DSH to start using DSH {version}.": "Reinicia DSH para empezar a usar DSH {version}.",
-      "Update DS Bot {version} first.": "Actualiza primero DS Bot {version}.",
+      "Update AOS 公司 {version} first.": "Actualiza primero AOS 公司 {version}.",
       "Open updates": "Abrir actualizaciones",
       // Command palette
       Messages: "Mensajes",
@@ -15246,7 +15246,7 @@ var init_es = __esm({
       "Yesterday {time}": "Ayer {time}",
       "Ran for {duration}": "Duración: {duration}",
       "No background work detected": "No se detectó trabajo en segundo plano",
-      "DS Bot has no recorded tool call or active background task for this reply.": "DS Bot no ha registrado llamadas a herramientas ni tareas activas en segundo plano para esta respuesta.",
+      "AOS 公司 has no recorded tool call or active background task for this reply.": "AOS 公司 no ha registrado llamadas a herramientas ni tareas activas en segundo plano para esta respuesta.",
       "File not found: {path}": "No se encuentra el archivo: {path}",
       "{tokens} tok · Cache hit {hit}%": "{tokens} tok · Acierto de caché {hit}%",
       "1 turn": "1 turno",
@@ -15500,7 +15500,7 @@ var init_es = __esm({
       "Repeat the passphrase": "Repite la frase de contraseña",
       "The passphrases do not match.": "Las frases de contraseña no coinciden.",
       "Turn on encryption": "Activar el cifrado",
-      "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "Las claves se guardan cifradas. Solo se descifran en memoria mientras DS Bot se ejecuta.",
+      "Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.": "Las claves se guardan cifradas. Solo se descifran en memoria mientras AOS 公司 se ejecuta.",
       "Turn off encryption": "Desactivar el cifrado",
       "Secrets are locked": "Los secretos están bloqueados",
       "Passphrase": "Frase de contraseña",
@@ -15729,11 +15729,11 @@ var init_es = __esm({
       "Compared with the {count} days before": "En comparación con los {count} días anteriores",
       "{share}% of all usage from {span}": "{share}% de todo el uso de {span}",
       // About
-      "About DS Bot": "Acerca de DS Bot",
+      "About AOS 公司": "Acerca de AOS 公司",
       "Version {version}": "Versión {version}",
-      "Star DS Bot on GitHub": "Dar una estrella a DS Bot en GitHub",
+      "Star AOS 公司 on GitHub": "Dar una estrella a AOS 公司 en GitHub",
       "{count} stars": "{count} estrellas",
-      "If DS Bot helps you, a star on GitHub helps more people find it.": "Si DS Bot te resulta útil, una estrella en GitHub ayuda a que más personas lo descubran.",
+      "If AOS 公司 helps you, a star on GitHub helps more people find it.": "Si AOS 公司 te resulta útil, una estrella en GitHub ayuda a que más personas lo descubran.",
       Updates: "Actualizaciones",
       "Check for updates": "Buscar actualizaciones",
       "Checking…": "Comprobando…",
@@ -15754,7 +15754,7 @@ var init_es = __esm({
       "{version} is available": "{version} está disponible",
       "Installed from a local folder; update it there.": "Instalado desde una carpeta local; actualízalo allí.",
       "Updates are not offered for this install.": "No se ofrecen actualizaciones para esta instalación.",
-      "Updates come with the DS Bot app.": "Las actualizaciones llegan con la aplicación DS Bot.",
+      "Updates come with the AOS 公司 app.": "Las actualizaciones llegan con la aplicación AOS 公司.",
       Links: "Enlaces",
       "Source code": "Código fuente",
       "Release notes": "Notas de la versión",
@@ -15770,7 +15770,7 @@ var init_es = __esm({
       Show: "Mostrar",
       Hide: "Ocultar",
       "GitHub issue": "Issue de GitHub",
-      "Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.": "Abre un nuevo issue en el repositorio de DS Bot con todo esto rellenado. No se envía nada hasta que lo publiques allí.",
+      "Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.": "Abre un nuevo issue en el repositorio de AOS 公司 con todo esto rellenado. No se envía nada hasta que lo publiques allí.",
       "Report on GitHub": "Informar en GitHub",
       "Copied the diagnostics.": "Diagnóstico copiado.",
       "Could not copy. Select the text below and copy it.": "No se pudo copiar. Selecciona el texto de abajo y cópialo.",
@@ -15778,11 +15778,11 @@ var init_es = __esm({
       "Opened a new GitHub issue. The diagnostics are long, so they are on the clipboard: paste them into the issue.": "Se abrió un nuevo issue en GitHub. El diagnóstico es largo, por lo que está en el portapapeles: pégalo en el issue.",
       "Opened a new GitHub issue. Copy the diagnostics below into it.": "Se abrió un nuevo issue en GitHub. Copia en él el diagnóstico de abajo.",
       "Downloaded the log. Keys, tokens, and your home folder are hidden in it.": "Registro descargado. Las claves, tokens y tu carpeta personal están ocultos en él.",
-      "DS Bot data": "Datos de DS Bot",
+      "AOS 公司 data": "Datos de AOS 公司",
       "Anonymous usage statistics": "Estadísticas de uso anónimas",
       "Daily active count, versions, OS, built-in features, and rough token totals.": "Actividad diaria, versiones, SO, funciones integradas y uso aproximado de tokens.",
       "Anonymous error reports": "Informes de errores anónimos",
-      "Error codes and DS Bot source frames only. No messages, file paths, or chats.": "Solo códigos de error y marcos de origen de DS Bot. Sin mensajes, rutas de archivos ni chats.",
+      "Error codes and AOS 公司 source frames only. No messages, file paths, or chats.": "Solo códigos de error y marcos de origen de AOS 公司. Sin mensajes, rutas de archivos ni chats.",
       "Anonymous ID": "ID anónimo",
       "Rotates monthly on {month}": "Se renueva mensualmente en {month}",
       "Recently sent data": "Datos enviados recientemente",
@@ -15797,17 +15797,17 @@ var init_es = __esm({
       "Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.": "Solo se usa al enviar comentarios en modo clásico. Los Bots privados y secretos están excluidos. Reinicia para aplicar por completo.",
       "Anonymous ID rotated.": "ID anónimo renovado.",
       "Cleared sent telemetry history.": "Historial de telemetría borrado.",
-      "Help improve DS Bot": "Ayuda a mejorar DS Bot",
+      "Help improve AOS 公司": "Ayuda a mejorar AOS 公司",
       "Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.": "Nunca se envían chats, memorias, secretos, rutas de archivos, nombres de Bots, Bots privados ni direcciones IP.",
-      "Change anytime in Settings → About DS Bot → Privacy.": "Cámbialo cuando quieras en Ajustes → Acerca de DS Bot → Privacidad.",
+      "Change anytime in Settings → About AOS 公司 → Privacy.": "Cámbialo cuando quieras en Ajustes → Acerca de AOS 公司 → Privacidad.",
       "Turn all off": "Desactivar todo",
       "Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly.": "Actividad diaria, versiones, SO, funciones integradas y uso aproximado de tokens. El ID aleatorio rota cada mes.",
-      "Error codes and DS Bot source line frames only — no messages, paths, or chats.": "Solo códigos de error y líneas de origen de DS Bot — sin mensajes, rutas ni chats.",
+      "Error codes and AOS 公司 source line frames only — no messages, paths, or chats.": "Solo códigos de error y líneas de origen de AOS 公司 — sin mensajes, rutas ni chats.",
       "Cleared the error log.": "Registro de errores borrado.",
       "Recent errors": "Errores recientes",
       "Recent errors · {count}": "Errores recientes · {count}",
       "No errors recorded.": "No hay errores registrados.",
-      "Failed model calls and DS Bot problems show here, newest first.": "Las llamadas a modelos fallidas y los problemas de DS Bot se muestran aquí, los más recientes primero.",
+      "Failed model calls and AOS 公司 problems show here, newest first.": "Las llamadas a modelos fallidas y los problemas de AOS 公司 se muestran aquí, los más recientes primero.",
       "Model call": "Llamada al modelo",
       "This window": "Esta ventana",
       "Error log": "Registro de errores",
@@ -15886,7 +15886,7 @@ var init_es = __esm({
       "The model returned an unreadable reply": "El modelo devolvió una respuesta ilegible",
       "The conversation history could not be replayed": "No se pudo reproducir el historial de la conversación",
       "The model configuration is invalid": "La configuración del modelo no es válida",
-      "DS Bot needs to be updated to use this model service": "DS Bot debe actualizarse para usar este servicio de modelos",
+      "AOS 公司 needs to be updated to use this model service": "AOS 公司 debe actualizarse para usar este servicio de modelos",
       "DeepSeek Harness stopped before this turn finished": "DeepSeek Harness se detuvo antes de terminar este turno",
       "The team coordination service hit an error": "El servicio de coordinación del equipo encontró un error",
       "{name} stopped: {reason}. {hint}": "{name} se detuvo: {reason}. {hint}",
@@ -15902,7 +15902,7 @@ var init_es = __esm({
       "Wait a moment, then ask it to go on.": "Espera un momento y pídele que continúe.",
       "Ask it to go on, or switch its model.": "Pídele que continúe o cambia su modelo.",
       "Check its local agent settings or switch its model.": "Revisa los ajustes del agente local o cambia su modelo.",
-      "Update DS Bot to use this model service.": "Actualiza DS Bot para usar este servicio de modelos.",
+      "Update AOS 公司 to use this model service.": "Actualiza AOS 公司 para usar este servicio de modelos.",
       "Switch its model or ask it to go on.": "Cambia su modelo o pídele que continúe.",
       "Too many requests ({status}). Wait a moment, then try again.": "Demasiadas solicitudes ({status}). Espera un momento y vuelve a intentarlo.",
       "{provider} failed ({status}).": "{provider} falló ({status}).",
@@ -15921,7 +15921,7 @@ var init_es = __esm({
       "The connection closed before the model finished. Try again.": "La conexión se cerró antes de que el modelo terminara. Inténtalo de nuevo.",
       "The model returned an unreadable reply. Try again.": "El modelo devolvió una respuesta ilegible. Inténtalo de nuevo.",
       "The model configuration is invalid. Check model settings or pick another model.": "La configuración del modelo no es válida. Revisa los ajustes del modelo o elige otro modelo.",
-      "DS Bot needs to be updated to use this model service.": "DS Bot debe actualizarse para usar este servicio de modelos.",
+      "AOS 公司 needs to be updated to use this model service.": "AOS 公司 debe actualizarse para usar este servicio de modelos.",
       "The local agent is not available. Check its installation or pick another model.": "El agente local no está disponible. Comprueba su instalación o elige otro modelo.",
       "The local agent needs a sign-in before it can run.": "El agente local necesita iniciar sesión antes de ejecutarse.",
       "The local agent is out of quota.": "El agente local se quedó sin cuota.",
@@ -16003,9 +16003,9 @@ var init_es = __esm({
       "Turn on scheduled tasks to run prompts automatically on a schedule.": "Activa las tareas programadas para ejecutar instrucciones automáticamente según un horario.",
       "Turn on scheduled tasks": "Activar tareas programadas",
       "Turning on…": "Activando…",
-      "Restart DS Bot for scheduled tasks to take effect.": "Reinicia DS Bot para que las tareas programadas surtan efecto.",
+      "Restart AOS 公司 for scheduled tasks to take effect.": "Reinicia AOS 公司 para que las tareas programadas surtan efecto.",
       "Scheduled tasks failed to start": "No se pudieron iniciar las tareas programadas",
-      "Restart DS Bot, or refresh status after fixing the issue.": "Reinicia DS Bot o actualiza el estado después de corregir el problema.",
+      "Restart AOS 公司, or refresh status after fixing the issue.": "Reinicia AOS 公司 o actualiza el estado después de corregir el problema.",
       "Refresh status": "Actualizar estado",
       "Starting scheduled tasks…": "Iniciando tareas programadas…",
       "Scheduled tasks cannot be turned on from here.": "No se pueden activar las tareas programadas desde aquí.",
@@ -16318,14 +16318,14 @@ var init_es = __esm({
       "This side chat is no longer here.": "Este chat lateral ya no está aquí.",
       "This side question is no longer here.": "Esta pregunta lateral ya no está aquí.",
       "This Bot has not called a model yet. Send a normal message first.": "Este Bot aún no ha llamado a ningún modelo. Envía primero un mensaje normal.",
-      "DS Bot restarted before this answer finished.": "DS Bot se reinició antes de que terminara esta respuesta.",
+      "AOS 公司 restarted before this answer finished.": "AOS 公司 se reinició antes de que terminara esta respuesta.",
       "The model called a tool again after being told not to, so this aside was not answered.": "El modelo volvió a llamar a una herramienta después de indicarle que no lo hiciera, por lo que esta consulta lateral no recibió respuesta.",
       "The model wrote nothing.": "El modelo no escribió nada.",
       "Nothing to ask": "Nada que preguntar",
       "Nothing to open": "Nada que abrir",
       "Nothing to cancel": "Nada que cancelar",
       "Nothing to close": "Nada que cerrar",
-      "DS Bot is still loading this chat.": "DS Bot aún está cargando este chat.",
+      "AOS 公司 is still loading this chat.": "AOS 公司 aún está cargando este chat.",
       "This message is no longer kept": "Este mensaje ya no se conserva",
       "No file named": "No se indicó ningún archivo",
       "This file cannot be read here": "Este archivo no se puede leer aquí",
@@ -16333,10 +16333,10 @@ var init_es = __esm({
       "Nothing to send": "Nada que enviar",
       "This question is no longer open": "Esta pregunta ya no está abierta",
       "This view is no longer open": "Esta vista ya no está abierta",
-      "This is not a photo DS Bot can send": "Esta no es una foto que DS Bot pueda enviar",
+      "This is not a photo AOS 公司 can send": "Esta no es una foto que AOS 公司 pueda enviar",
       "A photo did not arrive. Send it again.": "No llegó una foto. Envíala de nuevo.",
       "File uploads are not available on this host": "La subida de archivos no está disponible en este host",
-      "This is not a file DS Bot can send": "Este no es un archivo que DS Bot pueda enviar",
+      "This is not a file AOS 公司 can send": "Este no es un archivo que AOS 公司 pueda enviar",
       "This file is too large to send (max 16 MB)": "Este archivo es demasiado grande para enviarlo (máx. 16 MB)",
       "A file did not arrive. Send it again.": "No llegó un archivo. Envíalo de nuevo.",
       "Nothing to delete": "Nada que eliminar",
@@ -16420,7 +16420,7 @@ var init_es = __esm({
       "The Bot that learned this skill is gone": "El Bot que aprendió esta habilidad ya no existe",
       "System permissions are not available here": "Los permisos del sistema no están disponibles aquí",
       "This host keeps no Bot data folder, so it has no avatar library.": "Este host no guarda ninguna carpeta de datos de Bots, por lo que no tiene biblioteca de avatares.",
-      "DS Bot is shutting down": "DS Bot se está cerrando",
+      "AOS 公司 is shutting down": "AOS 公司 se está cerrando",
       // Computer use
       "Computer use": "Uso del ordenador",
       "Computer": "Ordenador",
@@ -16536,7 +16536,7 @@ var init_es = __esm({
       "Select Bots below and pick a model here to switch them together.": "Marca Bots abajo y elige un modelo aquí para cambiarlos a la vez.",
       'Click "+ New Bot" to add a member, or click any Bot row to edit it.': 'Pulsa "+ Nuevo Bot" para añadir un miembro o haz clic en una fila para editarlo.',
       "Use the tabs above for connectors or IM, or click here to pair your phone.": "Usa las pestañas de arriba para conectores o IM, o pulsa aquí para vincular tu teléfono.",
-      "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot.": "Elige aquí tema, color de acento y diseño. Puedes repetir esta guía en Acerca de DS Bot.",
+      "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司.": "Elige aquí tema, color de acento y diseño. Puedes repetir esta guía en Acerca de AOS 公司.",
       "DeepSeek API": "API de DeepSeek",
       "DeepSeek Web Search API": "API de búsqueda web de DeepSeek",
       "Find it in Plugins → Web search.": "Está en Plugins → Búsqueda web.",
@@ -16613,7 +16613,7 @@ var init_es = __esm({
       "Approve & install": "Aprobar e instalar",
       "Build scripts require approval for: {packages}": "Los scripts de compilación requieren aprobación para: {packages}",
       "Catalog sync failed: {details}": "Error al sincronizar el catálogo: {details}",
-      "Restart DS Bot to finish applying plugin changes.": "Reinicia DS Bot para terminar de aplicar los cambios de plugins.",
+      "Restart AOS 公司 to finish applying plugin changes.": "Reinicia AOS 公司 para terminar de aplicar los cambios de plugins.",
       "Repository": "Repositorio",
       "Engine plugins": "Plugins del motor",
       "Back to Plugins": "Volver a Plugins",
@@ -16676,7 +16676,7 @@ var init_es = __esm({
       "Search plugins": "Buscar plugins",
       "Categories": "Categorías",
       "Active browser plugin failed to load.": "No se pudo cargar el plugin de navegador activo.",
-      "Restart DS Bot to finish loading the selected browser plugin.": "Reinicia DS Bot para terminar de cargar el plugin de navegador seleccionado.",
+      "Restart AOS 公司 to finish loading the selected browser plugin.": "Reinicia AOS 公司 para terminar de cargar el plugin de navegador seleccionado.",
       "Browser plugins": "Plugins de navegador",
       "Available plugins": "Plugins disponibles",
       "Installed plugins": "Plugins instalados",
@@ -17273,7 +17273,7 @@ var init_es = __esm({
       "Background jobs are unavailable": "Las tareas en segundo plano no están disponibles",
       "Job not found": "Tarea no encontrada",
       "A job id is needed": "Se necesita un ID de tarea",
-      "This window is read-only. Close the other DS Bot window to make changes here.": "Esta ventana es de solo lectura. Cierra la otra ventana de DS Bot para hacer cambios aquí.",
+      "This window is read-only. Close the other AOS 公司 window to make changes here.": "Esta ventana es de solo lectura. Cierra la otra ventana de AOS 公司 para hacer cambios aquí.",
       "This window now saves changes to the team.": "Esta ventana ahora guarda los cambios del equipo.",
       "Contact sheet": "Hoja de contactos",
       "Allow agents to choose models for subagents": "Permitir que los agentes elijan modelos para subagentes",
@@ -17423,7 +17423,7 @@ var init_es = __esm({
       "Replaces the saved key when you save": "Sustituye la clave guardada al guardar",
       "Search providers": "Buscar proveedores",
       "Set by {names} in the environment": "Lo define {names} en el entorno",
-      "Set outside DS Bot": "Definida fuera de DS Bot",
+      "Set outside AOS 公司": "Definida fuera de AOS 公司",
       "Show key": "Mostrar clave",
       "This protocol needs an API key": "Este protocolo necesita una clave de API",
       "Unsaved changes": "Cambios sin guardar",
@@ -17506,8 +17506,8 @@ var init_es = __esm({
       "New folder": "Nueva carpeta",
       "Path": "Ruta",
       "New folder name": "Nombre de la nueva carpeta",
-      "Sign in to DS Bot": "Iniciar sesión en DS Bot",
-      "Sign out of your DS Bot account?": "¿Cerrar sesión en tu cuenta de DS Bot?",
+      "Sign in to AOS 公司": "Iniciar sesión en AOS 公司",
+      "Sign out of your AOS 公司 account?": "¿Cerrar sesión en tu cuenta de AOS 公司?",
       "Zhihu": "Zhihu",
       "Signing in with {provider}": "Iniciando sesión con {provider}",
       "Copy link": "Copiar enlace",
@@ -17545,7 +17545,7 @@ var init_es = __esm({
       "OpenSSH not found": "No se encontró OpenSSH",
       "Exposes port on all interfaces; use a wss:// proxy": "Expone el puerto en todas las interfaces; usa un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Elige el relé oficial, un servidor de relé personalizado, Tailscale o un túnel SSH.",
-      "Your DS Bot session expired. Sign in again.": "Tu sesión de DS Bot caducó. Vuelve a iniciar sesión.",
+      "Your AOS 公司 session expired. Sign in again.": "Tu sesión de AOS 公司 caducó. Vuelve a iniciar sesión.",
       "Sign-in was cancelled.": "Se canceló el inicio de sesión.",
       "Sign-in failed. Please try again.": "No se pudo iniciar sesión. Inténtalo de nuevo.",
       "Sign-in timed out. Try again.": "Se agotó el tiempo de inicio de sesión. Inténtalo de nuevo.",
@@ -17559,7 +17559,7 @@ var init_es = __esm({
       "Could not start remote sign-in. Try again.": "No se pudo iniciar la sesión remota. Inténtalo de nuevo.",
       "Authentication server returned an invalid sign-in response.": "El servidor de autenticación devolvió una respuesta no válida.",
       "No browser callback sign-in is currently pending.": "No hay ningún inicio de sesión pendiente de callback.",
-      "DS Bot account is managed on the computer": "La cuenta de DS Bot se administra en la computadora",
+      "AOS 公司 account is managed on the computer": "La cuenta de AOS 公司 se administra en la computadora",
       "Network": "Red",
       "Proxy": "Proxy",
       "No proxy": "Sin proxy",
@@ -17837,7 +17837,7 @@ var init_es = __esm({
       [/^Plugin files exceed the content hash limit \((.+)\)\. Its files were not hashed; approve it in Settings → Plugins to run anyway, or remove and reinstall the plugin\.$/, "Los archivos del plugin superan el límite de hash de contenido ($1). No se calculó el hash de sus archivos; apruébalo en Configuración → Plugins para ejecutarlo de todos modos, o elimínalo y vuelve a instalarlo."],
       [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "No se pudo conectar con el servidor de correo en $1. Comprueba la dirección del servidor."],
       [/^Model (.+) is not available\. Available: (.*)$/, "El modelo $1 no está disponible. Disponibles: $2"],
-      [/^The API key for (.+) is set outside DS Bot and cannot be changed here$/, "La clave API de $1 está configurada fuera de DS Bot y no se puede cambiar aquí"],
+      [/^The API key for (.+) is set outside AOS 公司 and cannot be changed here$/, "La clave API de $1 está configurada fuera de AOS 公司 y no se puede cambiar aquí"],
       [/^(.+) takes no API key here$/, "$1 no admite clave API aquí"],
       [/^(.+) is already set up$/, "$1 ya está configurado"],
       [/^DSH offers no provider (.+)$/, "DSH no ofrece el proveedor $1"],
@@ -17913,7 +17913,7 @@ var init_es = __esm({
       // Appearance (appearance.js on the host)
       [/^The picture is too large: the limit is (\d+) MB$/, "La imagen es demasiado grande: el límite es $1 MB"],
       [/^Pick a PNG, JPEG, WebP or GIF picture$/, "Elige una imagen PNG, JPEG, WebP o GIF"],
-      [/^This file is not a DS Bot theme$/, "Este archivo no es un tema de DS Bot"],
+      [/^This file is not a AOS 公司 theme$/, "Este archivo no es un tema de AOS 公司"],
       [/^A theme needs a name and its light and dark colors$/, "Un tema necesita un nombre y sus colores claros y oscuros"],
       [/^A theme needs a name$/, "Un tema necesita un nombre"],
       [/^Theme (light|dark)\.(\w+) must be a #rrggbb color$/, "El color $1.$2 del tema debe ser #rrggbb"],
@@ -18734,10 +18734,10 @@ var init_fr = __esm({
       "Message is further back; scroll up to load more": "Le message est plus ancien ; faites défiler vers le haut pour en charger plus",
       "Message not found in history": "Message introuvable dans l’historique",
       "Recent Bots": "Bots récents",
-      "Open DS Bot": "Ouvrir DS Bot",
+      "Open AOS 公司": "Ouvrir AOS 公司",
       "Reload team view": "Recharger la vue d’équipe",
       "Settings…": "Réglages…",
-      "Quit DS Bot": "Quitter DS Bot",
+      "Quit AOS 公司": "Quitter AOS 公司",
       "Session views": "Vues de la session",
       "Prompt trace": "Trace du prompt",
       "Inactive": "Inactif",
@@ -18841,7 +18841,7 @@ var init_fr = __esm({
       "Agent preset": "Préréglage Agent",
       "Agent preset: {preset}": "Préréglage Agent : {preset}",
       "DSH default": "Par défaut DSH",
-      "DS Bot default ({name})": "Par défaut DS Bot ({name})",
+      "AOS 公司 default ({name})": "Par défaut AOS 公司 ({name})",
       "The standard agent preset": "Le préréglage Agent standard",
       "The default for new tasks in DeepSeek Harness.": "Le préréglage par défaut des nouvelles tâches dans DeepSeek Harness.",
       "Using {name} because Standard is unavailable.": "Utilisation de {name} car Standard n’est pas disponible.",
@@ -18857,8 +18857,8 @@ var init_fr = __esm({
       "This preset cannot start ({reason}). Pick another one.": "Ce préréglage ne peut pas démarrer ({reason}). Choisissez-en un autre.",
       "This preset is not in the profile anymore. Pick another one.": "Ce préréglage ne figure plus dans le profil. Choisissez-en un autre.",
       "The preset list could not be loaded.": "Impossible de charger la liste des préréglages.",
-      "DS Bot needs the Bot's own prompt, which this preset replaces": "Ce préréglage remplace le prompt propre au Bot dont DS Bot a besoin.",
-      "DS Bot could not verify that it keeps the Bot's own prompt": "DS Bot n’a pas pu vérifier que le prompt propre au Bot est conservé.",
+      "AOS 公司 needs the Bot's own prompt, which this preset replaces": "Ce préréglage remplace le prompt propre au Bot dont AOS 公司 a besoin.",
+      "AOS 公司 could not verify that it keeps the Bot's own prompt": "AOS 公司 n’a pas pu vérifier que le prompt propre au Bot est conservé.",
       "Applies from the next conversation segment.": "S’applique à partir du prochain segment de conversation.",
       "The Bot runs on the default agent preset.": "Le Bot utilise le préréglage Agent par défaut.",
       "The Bot runs on the {name} agent preset.": "Le Bot utilise le préréglage Agent {name}.",
@@ -18908,7 +18908,7 @@ var init_fr = __esm({
       "Reviewing this action…": "Examen de cette action…",
       "ChatGPT plan": "Forfait ChatGPT",
       "Sign in with ChatGPT": "Se connecter avec ChatGPT",
-      "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "La connexion à ChatGPT nécessite l’application de bureau DS Bot et le stockage sécurisé du système d’exploitation.",
+      "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.": "La connexion à ChatGPT nécessite l’application de bureau AOS 公司 et le stockage sécurisé du système d’exploitation.",
       "Sign in to use your ChatGPT plan": "Connectez-vous pour utiliser votre forfait ChatGPT",
       "Complete sign-in in your browser": "Terminez la connexion dans votre navigateur",
       "Enable plan usage to load your ChatGPT models": "Activez l’utilisation du forfait pour charger vos modèles ChatGPT",
@@ -18952,7 +18952,7 @@ var init_fr = __esm({
       "via API · {name}": "via API · {name}",
       "Read-only window: API is served by the primary window.": "Fenêtre en lecture seule : l’API est servie par la fenêtre principale.",
       "Running at {url}": "En cours sur {url}",
-      "Off. External apps cannot reach DS Bot.": "Désactivé. Les applications externes ne peuvent pas accéder à DS Bot.",
+      "Off. External apps cannot reach AOS 公司.": "Désactivé. Les applications externes ne peuvent pas accéder à AOS 公司.",
       "All public": "Tous les publics",
       "{count} Bots": "{count} Bots",
       "{count} groups": "{count} groupes",
@@ -18993,14 +18993,14 @@ var init_fr = __esm({
       "No API requests recorded yet": "Aucune requête API enregistrée",
       "Unauthenticated": "Non authentifié",
       "Off. Phones cannot reach this computer.": "Désactivé. Les téléphones ne peuvent pas joindre cet ordinateur.",
-      "On. Paired phones can use DS Bot here.": "Activé. Les téléphones associés peuvent utiliser DS Bot ici.",
+      "On. Paired phones can use AOS 公司 here.": "Activé. Les téléphones associés peuvent utiliser AOS 公司 ici.",
       "Pair a phone": "Associer un téléphone",
       "Paired on {date}": "Associé le {date}",
       "Phone": "Téléphone",
       "Phone access": "Accès depuis le téléphone",
       "MCP access": "Accès MCP",
-      "Off. Other agents cannot reach DS Bot.": "Désactivé. Les autres agents ne peuvent pas accéder à DS Bot.",
-      "On. Agents with a token can reach DS Bot at {url}": "Activé. Les agents munis d’un jeton peuvent accéder à DS Bot sur {url}",
+      "Off. Other agents cannot reach AOS 公司.": "Désactivé. Les autres agents ne peuvent pas accéder à AOS 公司.",
+      "On. Agents with a token can reach AOS 公司 at {url}": "Activé. Les agents munis d’un jeton peuvent accéder à AOS 公司 sur {url}",
       "Port": "Port",
       "Only programs on this computer can connect.": "Seuls les programmes de cet ordinateur peuvent se connecter.",
       "Add a client": "Ajouter un client",
@@ -19015,7 +19015,7 @@ var init_fr = __esm({
       "nothing yet": "rien pour l’instant",
       "Phone app": "App mobile",
       "Phones": "Téléphones",
-      "Scan this code with the DS Bot app on your phone.": "Scannez ce code avec l’app DS Bot sur votre téléphone.",
+      "Scan this code with the AOS 公司 app on your phone.": "Scannez ce code avec l’app AOS 公司 sur votre téléphone.",
       "Server": "Serveur",
       "Show a QR code": "Afficher un code QR",
       "Open in a browser": "Ouvrir dans un navigateur",
@@ -19249,7 +19249,7 @@ var init_fr = __esm({
       "Switch to classic Agent mode": "Passer au mode Agent classique",
       "Bot mode": "Mode Bot",
       "Switch": "Basculer",
-      "Back to DS Bot": "Retour à DS Bot",
+      "Back to AOS 公司": "Retour à AOS 公司",
       "{model} is not available anymore. Pick another model for me.": "{model} n’est plus disponible. Choisissez-moi un autre modèle.",
       "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": "Bonjour, je suis {name}. Je n’ai pas encore de modèle. Comment souhaitez-vous en configurer un ?",
       "Hi, I'm {name}. Pick a model for me first. You can change it later in my details.": "Bonjour, je suis {name}. Choisissez-moi d’abord un modèle. Vous pourrez le modifier plus tard dans mes détails.",
@@ -19266,7 +19266,7 @@ var init_fr = __esm({
       "Add a provider": "Ajouter un fournisseur",
       "Needs an API key": "Clé API requise",
       "Key set": "Clé configurée",
-      "Key set outside DS Bot": "Clé configurée hors de DS Bot",
+      "Key set outside AOS 公司": "Clé configurée hors de AOS 公司",
       "No models": "Aucun modèle",
       "{count} models": "{count} modèles",
       "Refresh models": "Actualiser les modèles",
@@ -19282,7 +19282,7 @@ var init_fr = __esm({
       "{name} has no model to fall back to; its next turn will fail.": "{name} n’a aucun modèle de repli ; son prochain tour échouera.",
       "Local agent, not affected: {names}": "Agent local, non concerné : {names}",
       "Runs on": "Fonctionne sur",
-      "DS Bot model": "Modèle DS Bot",
+      "AOS 公司 model": "Modèle AOS 公司",
       "Local agent": "Agent local",
       "Herdr agent": "Agent Herdr",
       "Herdr agents": "Agents Herdr",
@@ -19300,7 +19300,7 @@ var init_fr = __esm({
       "Sign-in unknown": "État de connexion inconnu",
       "Looking for agent CLIs…": "Recherche de CLI d’agent…",
       "Reading models…": "Lecture des modèles…",
-      "Answers with a model served by DS Bot, with DS Bot's tools.": "Répond avec un modèle fourni par DS Bot et les outils de DS Bot.",
+      "Answers with a model served by AOS 公司, with AOS 公司's tools.": "Répond avec un modèle fourni par AOS 公司 et les outils de AOS 公司.",
       "Answers through this CLI on your computer, with its own tools and sign-in.": "Répond via ce CLI sur votre ordinateur, avec ses propres outils et identifiants.",
       "Change what {name} runs on?": "Modifier le mode d’exécution de {name} ?",
       "Its own chat starts a new part with a handoff before the next turn.": "Sa discussion privée ouvrira une nouvelle partie avec passation avant le prochain tour.",
@@ -19364,7 +19364,7 @@ var init_fr = __esm({
       "Agent": "Agent",
       "This page could not be shown.": "Cette page n’a pas pu être affichée.",
       "This view closed because of an error.": "Cette vue a été fermée en raison d’une erreur.",
-      "This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.": "Cette clé provient de l’extérieur de DS Bot (comme une variable d’environnement) et ne peut pas être modifiée ici.",
+      "This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.": "Cette clé provient de l’extérieur de AOS 公司 (comme une variable d’environnement) et ne peut pas être modifiée ici.",
       "and {count} more": "et {count} de plus",
       "Remove {name}? Bots on its models need another model.": "Supprimer {name} ? Les Bots qui utilisent ses modèles devront en choisir un autre.",
       "Remove provider": "Supprimer le fournisseur",
@@ -19469,7 +19469,7 @@ var init_fr = __esm({
       "HTTP status": "Statut HTTP",
       "Request ID": "ID de requête",
       "Provider message": "Message du fournisseur",
-      "DS Bot": "DS Bot",
+      "AOS 公司": "AOS 公司",
       "Message {name}": "Message à {name}",
       "Message": "Message",
       "Press Enter to steer queued messages": "Appuyez sur Entrée pour envoyer immédiatement les messages en file d’attente",
@@ -19513,7 +19513,7 @@ var init_fr = __esm({
       "Browser access": "Accès au navigateur",
       "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Le Bot peut lire la page que vous avez ouverte : son titre, son adresse et le texte visible. Par défaut, il ne peut ni cliquer, ni saisir, ni faire défiler, ni ouvrir des pages.",
       "How to enable interactive browsing": "Comment activer la navigation interactive",
-      "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "Dans ce profil DSH, réglez browserPlugin sur refs, script ou task, puis redémarrez DS Bot.",
+      "In this DSH profile, set browserPlugin to refs, script or task, then restart AOS 公司.": "Dans ce profil DSH, réglez browserPlugin sur refs, script ou task, puis redémarrez AOS 公司.",
       "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "Avec un plugin interactif, les Bots naviguent, cliquent et remplissent les formulaires. La publication, le téléversement, le téléchargement et la suppression vous demandent d’abord confirmation, sauf si vous les autorisez ici. Les paiements restent toujours sous votre contrôle : le Bot vous passe la main sur la page.",
       "These grants apply only after an interactive browser plugin is enabled.": "Ces autorisations ne s’appliquent qu’après l’activation d’un plugin de navigateur interactif.",
       "Allowed actions": "Actions autorisées",
@@ -19572,7 +19572,7 @@ var init_fr = __esm({
       "Name after members": "Nommer d’après les membres",
       "Rename {name}": "Renommer {name}",
       "Rename": "Renommer",
-      "The browser is in DSH Desktop and the DS Bot app.": "Le navigateur est disponible dans DSH Desktop et l’application DS Bot.",
+      "The browser is in DSH Desktop and the AOS 公司 app.": "Le navigateur est disponible dans DSH Desktop et l’application AOS 公司.",
       "New tab": "Nouvel onglet",
       "Close tab": "Fermer l’onglet",
       "Open {title}": "Ouvrir {title}",
@@ -19652,9 +19652,9 @@ var init_fr = __esm({
       "Permission needed": "Autorisation requise",
       "Safari cookies could not be read. Try again or import from a file.": "Impossible de lire les cookies Safari. Réessayez ou importez depuis un fichier.",
       "Allow Safari access": "Autoriser l’accès à Safari",
-      "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS protège les cookies Safari avec l’Accès complet au disque. Activez DS Bot une fois dans Réglages Système pour importer depuis Safari.",
-      "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. Ouvrez Accès complet au disque dans Réglages Système et activez DS Bot.",
-      "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. Si macOS demande de quitter et rouvrir DS Bot, confirmez puis réessayez.",
+      "macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.": "macOS protège les cookies Safari avec l’Accès complet au disque. Activez AOS 公司 une fois dans Réglages Système pour importer depuis Safari.",
+      "1. Open Full Disk Access in System Settings and turn on AOS 公司.": "1. Ouvrez Accès complet au disque dans Réglages Système et activez AOS 公司.",
+      "2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again.": "2. Si macOS demande de quitter et rouvrir AOS 公司, confirmez puis réessayez.",
       "Full Disk Access granted — ready to import.": "Accès complet au disque accordé — prêt à importer.",
       "Open System Settings": "Ouvrir Réglages Système",
       "This browser’s cookie database is busy. Quit the browser and try again.": "La base de cookies de ce navigateur est occupée. Quittez le navigateur puis réessayez.",
@@ -19843,7 +19843,7 @@ var init_fr = __esm({
       "No group chats yet.": "Aucune discussion de groupe pour le moment.",
       "A group chat lets several Bots work on one thing with you.": "Une discussion de groupe permet à plusieurs Bots de travailler ensemble avec vous sur un même sujet.",
       "Back to group chats": "Retour aux discussions de groupe",
-      "DS Bot settings": "Paramètres DS Bot",
+      "AOS 公司 settings": "Paramètres AOS 公司",
       "Settings pages": "Pages de paramètres",
       "Advanced settings": "Paramètres avancés",
       "Back to models": "Retour aux modèles",
@@ -19892,7 +19892,7 @@ var init_fr = __esm({
       "Unmute notifications": "Réactiver les notifications",
       "Notifications": "Notifications",
       "Tell me when a Bot answers while I am looking elsewhere.": "Prévenez-moi quand un Bot répond pendant que je regarde ailleurs.",
-      "System notifications are turned off for DS Bot. Unread marks still show them.": "Les notifications système sont désactivées pour DS Bot. Les marques de non-lu restent visibles.",
+      "System notifications are turned off for AOS 公司. Unread marks still show them.": "Les notifications système sont désactivées pour AOS 公司. Les marques de non-lu restent visibles.",
       "Rename Bot": "Renommer le Bot",
       "Group settings": "Paramètres du groupe",
       "Shared to-do": "Tâches partagées",
@@ -19914,14 +19914,14 @@ var init_fr = __esm({
       "{n} min": "{n} min",
       "{n} h": "{n} h",
       "{n} d": "{n} j",
-      "DS Bot {version} is available": "DS Bot {version} est disponible",
-      "Updating DS Bot…": "Mise à jour de DS Bot…",
-      "DS Bot {version} is installed. Restart DSH to use it.": "DS Bot {version} est installé. Redémarrez DSH pour l’utiliser.",
-      "DS Bot {version} is installed.": "DS Bot {version} est installé.",
-      "DS Bot update": "Mise à jour de DS Bot",
-      "DS Bot {version}": "DS Bot {version}",
+      "AOS 公司 {version} is available": "AOS 公司 {version} est disponible",
+      "Updating AOS 公司…": "Mise à jour de AOS 公司…",
+      "AOS 公司 {version} is installed. Restart DSH to use it.": "AOS 公司 {version} est installé. Redémarrez DSH pour l’utiliser.",
+      "AOS 公司 {version} is installed.": "AOS 公司 {version} est installé.",
+      "AOS 公司 update": "Mise à jour de AOS 公司",
+      "AOS 公司 {version}": "AOS 公司 {version}",
       "Update installed": "Mise à jour installée",
-      "Restart DSH to start using DS Bot {version}.": "Redémarrez DSH pour commencer à utiliser DS Bot {version}.",
+      "Restart DSH to start using AOS 公司 {version}.": "Redémarrez DSH pour commencer à utiliser AOS 公司 {version}.",
       "You have {version}.": "Version actuelle : {version}.",
       "The update did not finish: {reason}": "La mise à jour n’a pas abouti : {reason}",
       "What's new": "Nouveautés",
@@ -19931,7 +19931,7 @@ var init_fr = __esm({
       "DSH update": "Mise à jour de DSH",
       "DSH {version}": "DSH {version}",
       "Restart DSH to start using DSH {version}.": "Redémarrez DSH pour commencer à utiliser DSH {version}.",
-      "Update DS Bot {version} first.": "Mettez d’abord à jour DS Bot {version}.",
+      "Update AOS 公司 {version} first.": "Mettez d’abord à jour AOS 公司 {version}.",
       "Open updates": "Ouvrir les mises à jour",
       "Messages": "Messages",
       "Commands": "Commandes",
@@ -19998,7 +19998,7 @@ var init_fr = __esm({
       "Yesterday {time}": "Hier {time}",
       "Ran for {duration}": "Exécuté pendant {duration}",
       "No background work detected": "Aucune tâche en arrière-plan détectée",
-      "DS Bot has no recorded tool call or active background task for this reply.": "DS Bot n’a enregistré aucun appel d’outil ni aucune tâche active en arrière-plan pour cette réponse.",
+      "AOS 公司 has no recorded tool call or active background task for this reply.": "AOS 公司 n’a enregistré aucun appel d’outil ni aucune tâche active en arrière-plan pour cette réponse.",
       "File not found: {path}": "Fichier introuvable : {path}",
       "{tokens} tok · Cache hit {hit}%": "{tokens} tok · Cache {hit} %",
       "1 turn": "1 tour",
@@ -20247,7 +20247,7 @@ var init_fr = __esm({
       "Repeat the passphrase": "Répétez la phrase secrète",
       "The passphrases do not match.": "Les phrases secrètes ne correspondent pas.",
       "Turn on encryption": "Activer le chiffrement",
-      "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "Les clés sont stockées chiffrées. Elles ne sont déchiffrées en mémoire que pendant l’exécution de DS Bot.",
+      "Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.": "Les clés sont stockées chiffrées. Elles ne sont déchiffrées en mémoire que pendant l’exécution de AOS 公司.",
       "Turn off encryption": "Désactiver le chiffrement",
       "Secrets are locked": "Les secrets sont verrouillés",
       "Passphrase": "Phrase secrète",
@@ -20471,11 +20471,11 @@ var init_fr = __esm({
       "Compared with the day before": "Par rapport à la veille",
       "Compared with the {count} days before": "Par rapport aux {count} jours précédents",
       "{share}% of all usage from {span}": "{share} % de l’utilisation totale sur {span}",
-      "About DS Bot": "À propos de DS Bot",
+      "About AOS 公司": "À propos de AOS 公司",
       "Version {version}": "Version {version}",
-      "Star DS Bot on GitHub": "Mettre une étoile à DS Bot sur GitHub",
+      "Star AOS 公司 on GitHub": "Mettre une étoile à AOS 公司 sur GitHub",
       "{count} stars": "{count} étoiles",
-      "If DS Bot helps you, a star on GitHub helps more people find it.": "Si DS Bot vous est utile, une étoile sur GitHub aide davantage de personnes à le découvrir.",
+      "If AOS 公司 helps you, a star on GitHub helps more people find it.": "Si AOS 公司 vous est utile, une étoile sur GitHub aide davantage de personnes à le découvrir.",
       "Updates": "Mises à jour",
       "Check for updates": "Vérifier les mises à jour",
       "Checking…": "Vérification…",
@@ -20496,7 +20496,7 @@ var init_fr = __esm({
       "{version} is available": "{version} est disponible",
       "Installed from a local folder; update it there.": "Installé depuis un dossier local ; mettez-le à jour à cet emplacement.",
       "Updates are not offered for this install.": "Les mises à jour ne sont pas proposées pour cette installation.",
-      "Updates come with the DS Bot app.": "Les mises à jour sont incluses avec l’application DS Bot.",
+      "Updates come with the AOS 公司 app.": "Les mises à jour sont incluses avec l’application AOS 公司.",
       "Links": "Liens",
       "Source code": "Code source",
       "Release notes": "Notes de version",
@@ -20511,7 +20511,7 @@ var init_fr = __esm({
       "Show": "Afficher",
       "Hide": "Masquer",
       "GitHub issue": "Ticket GitHub",
-      "Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.": "Ouvre un nouveau ticket dans le dépôt DS Bot avec ces informations préremplies. Rien n’est envoyé tant que vous ne le soumettez pas sur GitHub.",
+      "Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.": "Ouvre un nouveau ticket dans le dépôt AOS 公司 avec ces informations préremplies. Rien n’est envoyé tant que vous ne le soumettez pas sur GitHub.",
       "Report on GitHub": "Signaler sur GitHub",
       "Copied the diagnostics.": "Diagnostics copiés.",
       "Could not copy. Select the text below and copy it.": "Impossible de copier. Sélectionnez le texte ci-dessous et copiez-le.",
@@ -20519,11 +20519,11 @@ var init_fr = __esm({
       "Opened a new GitHub issue. The diagnostics are long, so they are on the clipboard: paste them into the issue.": "Un nouveau ticket GitHub a été ouvert. Les diagnostics étant longs, ils ont été copiés dans le presse-papiers : collez-les dans le ticket.",
       "Opened a new GitHub issue. Copy the diagnostics below into it.": "Un nouveau ticket GitHub a été ouvert. Copiez-y les diagnostics ci-dessous.",
       "Downloaded the log. Keys, tokens, and your home folder are hidden in it.": "Journal téléchargé. Les clés, jetons et votre dossier personnel y sont masqués.",
-      "DS Bot data": "Données DS Bot",
+      "AOS 公司 data": "Données AOS 公司",
       "Anonymous usage statistics": "Statistiques d’utilisation anonymes",
       "Daily active count, versions, OS, built-in features, and rough token totals.": "Activité quotidienne, versions, OS, fonctions intégrées et volume approximatif de jetons.",
       "Anonymous error reports": "Rapports d’erreurs anonymes",
-      "Error codes and DS Bot source frames only. No messages, file paths, or chats.": "Codes d’erreur et pile de code DS Bot uniquement. Aucun message, chemin de fichier ou discussion.",
+      "Error codes and AOS 公司 source frames only. No messages, file paths, or chats.": "Codes d’erreur et pile de code AOS 公司 uniquement. Aucun message, chemin de fichier ou discussion.",
       "Anonymous ID": "ID anonyme",
       "Rotates monthly on {month}": "Renouvelé chaque mois en {month}",
       "Recently sent data": "Données récemment envoyées",
@@ -20538,17 +20538,17 @@ var init_fr = __esm({
       "Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.": "Utilisé uniquement lors d’un retour en mode classique. Les Bots privés et secrets sont exclus. Redémarrez pour appliquer entièrement.",
       "Anonymous ID rotated.": "ID anonyme renouvelé.",
       "Cleared sent telemetry history.": "Historique d’envoi effacé.",
-      "Help improve DS Bot": "Aider à améliorer DS Bot",
+      "Help improve AOS 公司": "Aider à améliorer AOS 公司",
       "Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.": "Les discussions, mémoires, secrets, chemins de fichiers, noms de Bots, Bots privés et adresses IP ne sont jamais envoyés.",
-      "Change anytime in Settings → About DS Bot → Privacy.": "Modifiable à tout moment dans Paramètres → À propos de DS Bot → Confidentialité.",
+      "Change anytime in Settings → About AOS 公司 → Privacy.": "Modifiable à tout moment dans Paramètres → À propos de AOS 公司 → Confidentialité.",
       "Turn all off": "Tout désactiver",
       "Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly.": "Activité quotidienne, versions, OS, fonctions intégrées et volume approximatif de jetons. L’ID aléatoire change chaque mois.",
-      "Error codes and DS Bot source line frames only — no messages, paths, or chats.": "Codes d’erreur et lignes de code DS Bot uniquement — aucun message, chemin ou discussion.",
+      "Error codes and AOS 公司 source line frames only — no messages, paths, or chats.": "Codes d’erreur et lignes de code AOS 公司 uniquement — aucun message, chemin ou discussion.",
       "Cleared the error log.": "Journal d’erreurs effacé.",
       "Recent errors": "Erreurs récentes",
       "Recent errors · {count}": "Erreurs récentes · {count}",
       "No errors recorded.": "Aucune erreur enregistrée.",
-      "Failed model calls and DS Bot problems show here, newest first.": "Les appels de modèle échoués et les problèmes de DS Bot s’affichent ici, du plus récent au plus ancien.",
+      "Failed model calls and AOS 公司 problems show here, newest first.": "Les appels de modèle échoués et les problèmes de AOS 公司 s’affichent ici, du plus récent au plus ancien.",
       "Model call": "Appel de modèle",
       "This window": "Cette fenêtre",
       "Error log": "Journal d’erreurs",
@@ -20627,7 +20627,7 @@ var init_fr = __esm({
       "The model returned an unreadable reply": "Le modèle a renvoyé une réponse illisible",
       "The conversation history could not be replayed": "L’historique de conversation n’a pas pu être rejoué",
       "The model configuration is invalid": "La configuration du modèle est invalide",
-      "DS Bot needs to be updated to use this model service": "DS Bot doit être mis à jour pour utiliser ce service de modèles",
+      "AOS 公司 needs to be updated to use this model service": "AOS 公司 doit être mis à jour pour utiliser ce service de modèles",
       "DeepSeek Harness stopped before this turn finished": "DeepSeek Harness s’est arrêté avant la fin de ce tour",
       "The team coordination service hit an error": "Le service de coordination de l’équipe a rencontré une erreur",
       "{name} stopped: {reason}. {hint}": "{name} s’est arrêté : {reason}. {hint}",
@@ -20643,7 +20643,7 @@ var init_fr = __esm({
       "Wait a moment, then ask it to go on.": "Attendez un instant, puis demandez-lui de continuer.",
       "Ask it to go on, or switch its model.": "Demandez-lui de continuer ou changez son modèle.",
       "Check its local agent settings or switch its model.": "Vérifiez les paramètres de l’agent local ou changez son modèle.",
-      "Update DS Bot to use this model service.": "Mettez à jour DS Bot pour utiliser ce service de modèles.",
+      "Update AOS 公司 to use this model service.": "Mettez à jour AOS 公司 pour utiliser ce service de modèles.",
       "Switch its model or ask it to go on.": "Changez son modèle ou demandez-lui de continuer.",
       "Too many requests ({status}). Wait a moment, then try again.": "Trop de requêtes ({status}). Attendez un instant, puis réessayez.",
       "{provider} failed ({status}).": "{provider} a échoué ({status}).",
@@ -20662,7 +20662,7 @@ var init_fr = __esm({
       "The connection closed before the model finished. Try again.": "La connexion s’est fermée avant la fin de la réponse du modèle. Réessayez.",
       "The model returned an unreadable reply. Try again.": "Le modèle a renvoyé une réponse illisible. Réessayez.",
       "The model configuration is invalid. Check model settings or pick another model.": "La configuration du modèle est invalide. Vérifiez les paramètres du modèle ou choisissez un autre modèle.",
-      "DS Bot needs to be updated to use this model service.": "DS Bot doit être mis à jour pour utiliser ce service de modèles.",
+      "AOS 公司 needs to be updated to use this model service.": "AOS 公司 doit être mis à jour pour utiliser ce service de modèles.",
       "The local agent is not available. Check its installation or pick another model.": "L’agent local n’est pas disponible. Vérifiez son installation ou choisissez un autre modèle.",
       "The local agent needs a sign-in before it can run.": "L’agent local nécessite une connexion avant de pouvoir s’exécuter.",
       "The local agent is out of quota.": "L’agent local n’a plus de quota.",
@@ -20741,9 +20741,9 @@ var init_fr = __esm({
       "Turn on scheduled tasks to run prompts automatically on a schedule.": "Activez les tâches planifiées pour exécuter automatiquement des consignes selon un calendrier.",
       "Turn on scheduled tasks": "Activer les tâches planifiées",
       "Turning on…": "Activation…",
-      "Restart DS Bot for scheduled tasks to take effect.": "Redémarrez DS Bot pour que les tâches planifiées prennent effet.",
+      "Restart AOS 公司 for scheduled tasks to take effect.": "Redémarrez AOS 公司 pour que les tâches planifiées prennent effet.",
       "Scheduled tasks failed to start": "Échec du démarrage des tâches planifiées",
-      "Restart DS Bot, or refresh status after fixing the issue.": "Redémarrez DS Bot ou actualisez l’état après avoir corrigé le problème.",
+      "Restart AOS 公司, or refresh status after fixing the issue.": "Redémarrez AOS 公司 ou actualisez l’état après avoir corrigé le problème.",
       "Refresh status": "Actualiser l’état",
       "Starting scheduled tasks…": "Démarrage des tâches planifiées…",
       "Scheduled tasks cannot be turned on from here.": "Impossible d’activer les tâches planifiées depuis ici.",
@@ -21055,14 +21055,14 @@ var init_fr = __esm({
       "This side chat is no longer here.": "Cette discussion parallèle n’existe plus.",
       "This side question is no longer here.": "Cette question parallèle n’existe plus.",
       "This Bot has not called a model yet. Send a normal message first.": "Ce Bot n’a pas encore appelé de modèle. Envoyez d’abord un message normal.",
-      "DS Bot restarted before this answer finished.": "DS Bot a redémarré avant la fin de cette réponse.",
+      "AOS 公司 restarted before this answer finished.": "AOS 公司 a redémarré avant la fin de cette réponse.",
       "The model called a tool again after being told not to, so this aside was not answered.": "Le modèle a de nouveau appelé un outil alors qu’il lui était demandé de ne pas le faire ; cette question parallèle n’a donc pas reçu de réponse.",
       "The model wrote nothing.": "Le modèle n’a rien écrit.",
       "Nothing to ask": "Rien à demander",
       "Nothing to open": "Rien à ouvrir",
       "Nothing to cancel": "Rien à annuler",
       "Nothing to close": "Rien à fermer",
-      "DS Bot is still loading this chat.": "DS Bot charge encore cette discussion.",
+      "AOS 公司 is still loading this chat.": "AOS 公司 charge encore cette discussion.",
       "This message is no longer kept": "Ce message n’est plus conservé",
       "No file named": "Aucun fichier indiqué",
       "This file cannot be read here": "Ce fichier ne peut pas être lu ici",
@@ -21070,10 +21070,10 @@ var init_fr = __esm({
       "Nothing to send": "Rien à envoyer",
       "This question is no longer open": "Cette question n’est plus ouverte",
       "This view is no longer open": "Cette vue n’est plus ouverte",
-      "This is not a photo DS Bot can send": "Ce n’est pas une photo que DS Bot peut envoyer",
+      "This is not a photo AOS 公司 can send": "Ce n’est pas une photo que AOS 公司 peut envoyer",
       "A photo did not arrive. Send it again.": "Une photo n’est pas arrivée. Envoyez-la de nouveau.",
       "File uploads are not available on this host": "L’envoi de fichiers n’est pas disponible sur cet hôte",
-      "This is not a file DS Bot can send": "Ce n’est pas un fichier que DS Bot peut envoyer",
+      "This is not a file AOS 公司 can send": "Ce n’est pas un fichier que AOS 公司 peut envoyer",
       "This file is too large to send (max 16 MB)": "Ce fichier est trop volumineux pour être envoyé (max. 16 Mo)",
       "A file did not arrive. Send it again.": "Un fichier n’est pas arrivé. Envoyez-le de nouveau.",
       "Nothing to delete": "Rien à supprimer",
@@ -21157,7 +21157,7 @@ var init_fr = __esm({
       "The Bot that learned this skill is gone": "Le Bot qui a appris cette compétence n’existe plus",
       "System permissions are not available here": "Les autorisations système ne sont pas disponibles ici",
       "This host keeps no Bot data folder, so it has no avatar library.": "Cet hôte ne conserve aucun dossier de données Bot et n’a donc pas de bibliothèque d’avatars.",
-      "DS Bot is shutting down": "DS Bot est en train de s’arrêter",
+      "AOS 公司 is shutting down": "AOS 公司 est en train de s’arrêter",
       "Computer use": "Contrôle de l’ordinateur",
       "Computer": "Ordinateur",
       "Control": "Contrôle",
@@ -21272,7 +21272,7 @@ var init_fr = __esm({
       "Select Bots below and pick a model here to switch them together.": "Sélectionnez des Bots ci-dessous puis choisissez un modèle ici pour les basculer ensemble.",
       'Click "+ New Bot" to add a member, or click any Bot row to edit it.': "Cliquez sur « + Nouveau Bot » pour ajouter un membre ou sur une ligne pour le modifier.",
       "Use the tabs above for connectors or IM, or click here to pair your phone.": "Utilisez les onglets ci-dessus pour les connecteurs ou la messagerie, ou cliquez ici pour associer votre téléphone.",
-      "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot.": "Choisissez ici thème, couleur et disposition. Relancez ce guide dans À propos de DS Bot.",
+      "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司.": "Choisissez ici thème, couleur et disposition. Relancez ce guide dans À propos de AOS 公司.",
       "DeepSeek API": "API DeepSeek",
       "DeepSeek Web Search API": "API de recherche web DeepSeek",
       "Find it in Plugins → Web search.": "Dans Plugins → Recherche web.",
@@ -21349,7 +21349,7 @@ var init_fr = __esm({
       "Approve & install": "Approuver et installer",
       "Build scripts require approval for: {packages}": "Les scripts de build nécessitent une approbation pour : {packages}",
       "Catalog sync failed: {details}": "Échec de la synchronisation du catalogue : {details}",
-      "Restart DS Bot to finish applying plugin changes.": "Redémarrez DS Bot pour terminer d’appliquer les changements d’extensions.",
+      "Restart AOS 公司 to finish applying plugin changes.": "Redémarrez AOS 公司 pour terminer d’appliquer les changements d’extensions.",
       "Repository": "Dépôt",
       "Engine plugins": "Extensions du moteur",
       "Back to Plugins": "Retour aux extensions",
@@ -21412,7 +21412,7 @@ var init_fr = __esm({
       "Search plugins": "Rechercher des extensions",
       "Categories": "Catégories",
       "Active browser plugin failed to load.": "Impossible de charger l’extension de navigateur active.",
-      "Restart DS Bot to finish loading the selected browser plugin.": "Redémarrez DS Bot pour terminer le chargement de l’extension de navigateur sélectionnée.",
+      "Restart AOS 公司 to finish loading the selected browser plugin.": "Redémarrez AOS 公司 pour terminer le chargement de l’extension de navigateur sélectionnée.",
       "Browser plugins": "Extensions de navigateur",
       "Available plugins": "Extensions disponibles",
       "Installed plugins": "Extensions installées",
@@ -22009,7 +22009,7 @@ var init_fr = __esm({
       "Background jobs are unavailable": "Les tâches en arrière-plan sont indisponibles",
       "Job not found": "Tâche introuvable",
       "A job id is needed": "Un identifiant de tâche est requis",
-      "This window is read-only. Close the other DS Bot window to make changes here.": "Cette fenêtre est en lecture seule. Fermez l’autre fenêtre DS Bot pour effectuer des modifications ici.",
+      "This window is read-only. Close the other AOS 公司 window to make changes here.": "Cette fenêtre est en lecture seule. Fermez l’autre fenêtre AOS 公司 pour effectuer des modifications ici.",
       "This window now saves changes to the team.": "Cette fenêtre enregistre désormais les modifications de l’équipe.",
       "Contact sheet": "Planche-contact",
       "Allow agents to choose models for subagents": "Autoriser les agents à choisir des modèles pour les sous-agents",
@@ -22159,7 +22159,7 @@ var init_fr = __esm({
       "Replaces the saved key when you save": "Remplace la clé enregistrée à l’enregistrement",
       "Search providers": "Rechercher des fournisseurs",
       "Set by {names} in the environment": "Défini par {names} dans l’environnement",
-      "Set outside DS Bot": "Définie hors de DS Bot",
+      "Set outside AOS 公司": "Définie hors de AOS 公司",
       "Show key": "Afficher la clé",
       "This protocol needs an API key": "Ce protocole nécessite une clé API",
       "Unsaved changes": "Modifications non enregistrées",
@@ -22242,8 +22242,8 @@ var init_fr = __esm({
       "New folder": "Nouveau dossier",
       "Path": "Chemin",
       "New folder name": "Nom du nouveau dossier",
-      "Sign in to DS Bot": "Se connecter à DS Bot",
-      "Sign out of your DS Bot account?": "Se déconnecter de votre compte DS Bot ?",
+      "Sign in to AOS 公司": "Se connecter à AOS 公司",
+      "Sign out of your AOS 公司 account?": "Se déconnecter de votre compte AOS 公司 ?",
       "Zhihu": "Zhihu",
       "Signing in with {provider}": "Connexion avec {provider}",
       "Copy link": "Copier le lien",
@@ -22281,7 +22281,7 @@ var init_fr = __esm({
       "OpenSSH not found": "OpenSSH introuvable",
       "Exposes port on all interfaces; use a wss:// proxy": "Expose le port sur toutes les interfaces ; utilisez un proxy wss://",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Choisissez le relais officiel, un serveur relais personnalisé, Tailscale ou un tunnel SSH.",
-      "Your DS Bot session expired. Sign in again.": "Votre session DS Bot a expiré. Veuillez vous reconnecter.",
+      "Your AOS 公司 session expired. Sign in again.": "Votre session AOS 公司 a expiré. Veuillez vous reconnecter.",
       "Sign-in was cancelled.": "La connexion a été annulée.",
       "Sign-in failed. Please try again.": "Échec de la connexion. Veuillez réessayer.",
       "Sign-in timed out. Try again.": "Délai de connexion dépassé. Réessayez.",
@@ -22295,7 +22295,7 @@ var init_fr = __esm({
       "Could not start remote sign-in. Try again.": "Impossible de démarrer la connexion à distance. Réessayez.",
       "Authentication server returned an invalid sign-in response.": "Le serveur d’authentification a renvoyé une réponse invalide.",
       "No browser callback sign-in is currently pending.": "Aucune connexion par redirection de navigateur n’est en attente.",
-      "DS Bot account is managed on the computer": "Le compte DS Bot est géré sur l’ordinateur",
+      "AOS 公司 account is managed on the computer": "Le compte AOS 公司 est géré sur l’ordinateur",
       "Network": "Réseau",
       "Proxy": "Proxy",
       "No proxy": "Sans proxy",
@@ -22573,7 +22573,7 @@ var init_fr = __esm({
       [/^Plugin files exceed the content hash limit \((.+)\)\. Its files were not hashed; approve it in Settings → Plugins to run anyway, or remove and reinstall the plugin\.$/, "Les fichiers du plugin dépassent la limite de hachage de contenu ($1). Ses fichiers n’ont pas été hachés ; approuvez-le dans Paramètres → Plugins pour l’exécuter malgré tout, ou supprimez-le puis réinstallez-le."],
       [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Impossible de joindre le serveur de messagerie à l’adresse $1. Vérifiez l’adresse du serveur."],
       [/^Model (.+) is not available\. Available: (.*)$/, "Le modèle $1 n’est pas disponible. Disponibles : $2"],
-      [/^The API key for (.+) is set outside DS Bot and cannot be changed here$/, "La clé API de $1 est définie hors de DS Bot et ne peut pas être modifiée ici"],
+      [/^The API key for (.+) is set outside AOS 公司 and cannot be changed here$/, "La clé API de $1 est définie hors de AOS 公司 et ne peut pas être modifiée ici"],
       [/^(.+) takes no API key here$/, "$1 n’utilise pas de clé API ici"],
       [/^(.+) is already set up$/, "$1 est déjà configuré"],
       [/^DSH offers no provider (.+)$/, "DSH ne propose pas le fournisseur $1"],
@@ -22648,7 +22648,7 @@ var init_fr = __esm({
       // Appearance (appearance.js on the host)
       [/^The picture is too large: the limit is (\d+) MB$/, "L'image est trop grande : la limite est de $1 Mo"],
       [/^Pick a PNG, JPEG, WebP or GIF picture$/, "Choisissez une image PNG, JPEG, WebP ou GIF"],
-      [/^This file is not a DS Bot theme$/, "Ce fichier n'est pas un thème DS Bot"],
+      [/^This file is not a AOS 公司 theme$/, "Ce fichier n'est pas un thème AOS 公司"],
       [/^A theme needs a name and its light and dark colors$/, "Un thème a besoin d'un nom et de ses couleurs claires et sombres"],
       [/^A theme needs a name$/, "Un thème a besoin d'un nom"],
       [/^Theme (light|dark)\.(\w+) must be a #rrggbb color$/, "La couleur $1.$2 du thème doit être au format #rrggbb"],
@@ -23469,10 +23469,10 @@ var init_de = __esm({
       "Message is further back; scroll up to load more": "Die Nachricht liegt weiter zurück; scrolle nach oben, um mehr zu laden",
       "Message not found in history": "Nachricht im Verlauf nicht gefunden",
       "Recent Bots": "Letzte Bots",
-      "Open DS Bot": "DS Bot öffnen",
+      "Open AOS 公司": "AOS 公司 öffnen",
       "Reload team view": "Teamansicht neu laden",
       "Settings…": "Einstellungen…",
-      "Quit DS Bot": "DS Bot beenden",
+      "Quit AOS 公司": "AOS 公司 beenden",
       "Session views": "Sitzungsansichten",
       "Prompt trace": "Prompt-Verlauf",
       "Inactive": "Inaktiv",
@@ -23576,7 +23576,7 @@ var init_de = __esm({
       "Agent preset": "Agent-Voreinstellung",
       "Agent preset: {preset}": "Agent-Voreinstellung: {preset}",
       "DSH default": "DSH-Standard",
-      "DS Bot default ({name})": "DS-Bot-Standard ({name})",
+      "AOS 公司 default ({name})": "AOS 公司-Standard ({name})",
       "The standard agent preset": "Die Standardvoreinstellung für Agents",
       "The default for new tasks in DeepSeek Harness.": "Die Voreinstellung für neue Aufgaben in DeepSeek Harness.",
       "Using {name} because Standard is unavailable.": "Verwendet {name}, weil Standard nicht verfügbar ist.",
@@ -23592,8 +23592,8 @@ var init_de = __esm({
       "This preset cannot start ({reason}). Pick another one.": "Diese Voreinstellung kann nicht starten ({reason}). Wähle eine andere.",
       "This preset is not in the profile anymore. Pick another one.": "Diese Voreinstellung ist nicht mehr im Profil. Wähle eine andere.",
       "The preset list could not be loaded.": "Die Liste der Voreinstellungen konnte nicht geladen werden.",
-      "DS Bot needs the Bot's own prompt, which this preset replaces": "Diese Voreinstellung ersetzt den eigenen Prompt des Bots, den DS Bot benötigt.",
-      "DS Bot could not verify that it keeps the Bot's own prompt": "DS Bot konnte nicht prüfen, ob der eigene Prompt des Bots erhalten bleibt.",
+      "AOS 公司 needs the Bot's own prompt, which this preset replaces": "Diese Voreinstellung ersetzt den eigenen Prompt des Bots, den AOS 公司 benötigt.",
+      "AOS 公司 could not verify that it keeps the Bot's own prompt": "AOS 公司 konnte nicht prüfen, ob der eigene Prompt des Bots erhalten bleibt.",
       "Applies from the next conversation segment.": "Gilt ab dem nächsten Gesprächsabschnitt.",
       "The Bot runs on the default agent preset.": "Der Bot verwendet die Standardvoreinstellung für Agents.",
       "The Bot runs on the {name} agent preset.": "Der Bot verwendet die Agent-Voreinstellung {name}.",
@@ -23643,7 +23643,7 @@ var init_de = __esm({
       "Reviewing this action…": "Diese Aktion wird geprüft…",
       "ChatGPT plan": "ChatGPT-Abo",
       "Sign in with ChatGPT": "Mit ChatGPT anmelden",
-      "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.": "Die Anmeldung bei ChatGPT erfordert die DS Bot Desktop-App und einen sicheren Betriebssystem-Speicher.",
+      "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.": "Die Anmeldung bei ChatGPT erfordert die AOS 公司 Desktop-App und einen sicheren Betriebssystem-Speicher.",
       "Sign in to use your ChatGPT plan": "Melde dich an, um dein ChatGPT-Abo zu nutzen",
       "Complete sign-in in your browser": "Schließe die Anmeldung im Browser ab",
       "Enable plan usage to load your ChatGPT models": "Aktiviere die Abo-Nutzung, um deine ChatGPT-Modelle zu laden",
@@ -23687,7 +23687,7 @@ var init_de = __esm({
       "via API · {name}": "über API · {name}",
       "Read-only window: API is served by the primary window.": "Schreibgeschütztes Fenster: Die API wird vom Hauptfenster bereitgestellt.",
       "Running at {url}": "Läuft unter {url}",
-      "Off. External apps cannot reach DS Bot.": "Aus. Externe Apps können DS Bot nicht erreichen.",
+      "Off. External apps cannot reach AOS 公司.": "Aus. Externe Apps können AOS 公司 nicht erreichen.",
       "All public": "Alle öffentlichen",
       "{count} Bots": "{count} Bots",
       "{count} groups": "{count} Gruppen",
@@ -23728,14 +23728,14 @@ var init_de = __esm({
       "No API requests recorded yet": "Noch keine API-Anfragen protokolliert",
       "Unauthenticated": "Nicht authentifiziert",
       "Off. Phones cannot reach this computer.": "Aus. Telefone können diesen Computer nicht erreichen.",
-      "On. Paired phones can use DS Bot here.": "An. Gekoppelte Telefone können DS Bot hier nutzen.",
+      "On. Paired phones can use AOS 公司 here.": "An. Gekoppelte Telefone können AOS 公司 hier nutzen.",
       "Pair a phone": "Telefon koppeln",
       "Paired on {date}": "Gekoppelt am {date}",
       "Phone": "Telefon",
       "Phone access": "Telefonzugriff",
       "MCP access": "MCP-Zugriff",
-      "Off. Other agents cannot reach DS Bot.": "Aus. Andere Agenten erreichen DS Bot nicht.",
-      "On. Agents with a token can reach DS Bot at {url}": "An. Agenten mit Token erreichen DS Bot unter {url}",
+      "Off. Other agents cannot reach AOS 公司.": "Aus. Andere Agenten erreichen AOS 公司 nicht.",
+      "On. Agents with a token can reach AOS 公司 at {url}": "An. Agenten mit Token erreichen AOS 公司 unter {url}",
       "Port": "Port",
       "Only programs on this computer can connect.": "Nur Programme auf diesem Computer können sich verbinden.",
       "Add a client": "Client hinzufügen",
@@ -23750,7 +23750,7 @@ var init_de = __esm({
       "nothing yet": "noch nichts",
       "Phone app": "Telefon-App",
       "Phones": "Telefone",
-      "Scan this code with the DS Bot app on your phone.": "Scanne diesen Code mit der DS Bot-App auf deinem Telefon.",
+      "Scan this code with the AOS 公司 app on your phone.": "Scanne diesen Code mit der AOS 公司-App auf deinem Telefon.",
       "Server": "Server",
       "Show a QR code": "QR-Code anzeigen",
       "Open in a browser": "Im Browser öffnen",
@@ -23986,7 +23986,7 @@ var init_de = __esm({
       "Switch to classic Agent mode": "Zum klassischen Agent-Modus wechseln",
       "Bot mode": "Bot-Modus",
       "Switch": "Wechseln",
-      "Back to DS Bot": "Zurück zu DS Bot",
+      "Back to AOS 公司": "Zurück zu AOS 公司",
       "{model} is not available anymore. Pick another model for me.": "{model} ist nicht mehr verfügbar. Wähle bitte ein anderes Modell für mich aus.",
       "Hi, I'm {name}. I don't have a model yet. How do you want to set one up?": "Hallo, ich bin {name}. Ich habe noch kein Modell. Wie möchtest du eines einrichten?",
       "Hi, I'm {name}. Pick a model for me first. You can change it later in my details.": "Hallo, ich bin {name}. Wähle zuerst ein Modell für mich aus. Du kannst es später in meinen Details ändern.",
@@ -24004,7 +24004,7 @@ var init_de = __esm({
       "Add a provider": "Anbieter hinzufügen",
       "Needs an API key": "API-Schlüssel erforderlich",
       "Key set": "Schlüssel hinterlegt",
-      "Key set outside DS Bot": "Schlüssel außerhalb von DS Bot gesetzt",
+      "Key set outside AOS 公司": "Schlüssel außerhalb von AOS 公司 gesetzt",
       "No models": "Keine Modelle",
       "{count} models": "{count} Modelle",
       "Refresh models": "Modelle aktualisieren",
@@ -24021,7 +24021,7 @@ var init_de = __esm({
       "Local agent, not affected: {names}": "Lokaler Agent, nicht betroffen: {names}",
       // What a Bot runs on
       "Runs on": "Läuft auf",
-      "DS Bot model": "DS Bot-Modell",
+      "AOS 公司 model": "AOS 公司-Modell",
       "Local agent": "Lokaler Agent",
       "Herdr agent": "Herdr-Agent",
       "Herdr agents": "Herdr-Agenten",
@@ -24039,7 +24039,7 @@ var init_de = __esm({
       "Sign-in unknown": "Anmeldestatus unbekannt",
       "Looking for agent CLIs…": "Suche nach Agent-CLIs…",
       "Reading models…": "Modelle werden geladen…",
-      "Answers with a model served by DS Bot, with DS Bot's tools.": "Antwortet mit einem Modell über DS Bot und nutzt die Werkzeuge von DS Bot.",
+      "Answers with a model served by AOS 公司, with AOS 公司's tools.": "Antwortet mit einem Modell über AOS 公司 und nutzt die Werkzeuge von AOS 公司.",
       "Answers through this CLI on your computer, with its own tools and sign-in.": "Antwortet über diese CLI auf deinem Computer mit eigenen Werkzeugen und eigener Anmeldung.",
       "Change what {name} runs on?": "Ausführungsart von {name} ändern?",
       "Its own chat starts a new part with a handoff before the next turn.": "Vor der nächsten Antwort beginnt sein Einzelchat einen neuen Abschnitt mit Übergabe.",
@@ -24104,7 +24104,7 @@ var init_de = __esm({
       Agent: "Agent",
       "This page could not be shown.": "Diese Seite konnte nicht angezeigt werden.",
       "This view closed because of an error.": "Diese Ansicht wurde wegen eines Fehlers geschlossen.",
-      "This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.": "Dieser Schlüssel stammt von außerhalb von DS Bot (z. B. aus einer Umgebungsvariable) und kann hier nicht geändert werden.",
+      "This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.": "Dieser Schlüssel stammt von außerhalb von AOS 公司 (z. B. aus einer Umgebungsvariable) und kann hier nicht geändert werden.",
       "and {count} more": "und {count} weitere",
       "Remove {name}? Bots on its models need another model.": "{name} entfernen? Bots, die dessen Modelle nutzen, benötigen ein anderes Modell.",
       "Remove provider": "Anbieter entfernen",
@@ -24210,7 +24210,7 @@ var init_de = __esm({
       "HTTP status": "HTTP-Status",
       "Request ID": "Anfrage-ID",
       "Provider message": "Anbietermeldung",
-      "DS Bot": "DS Bot",
+      "AOS 公司": "AOS 公司",
       // Header
       "Message {name}": "Nachricht an {name}",
       Message: "Nachricht senden",
@@ -24257,7 +24257,7 @@ var init_de = __esm({
       "Browser access": "Browser-Berechtigungen",
       "A Bot can read the page you have open: its title, address and visible text. By default it cannot click, type, scroll or open pages.": "Ein Bot kann die Seite lesen, die du geöffnet hast: Titel, Adresse und sichtbarer Text. Standardmäßig kann er nicht klicken, tippen, scrollen oder Seiten öffnen.",
       "How to enable interactive browsing": "Interaktives Browsen aktivieren",
-      "In this DSH profile, set browserPlugin to refs, script or task, then restart DS Bot.": "Setze in diesem DSH-Profil browserPlugin auf refs, script oder task und starte DS Bot neu.",
+      "In this DSH profile, set browserPlugin to refs, script or task, then restart AOS 公司.": "Setze in diesem DSH-Profil browserPlugin auf refs, script oder task und starte AOS 公司 neu.",
       "With an interactive plugin, Bots browse, click and fill in forms. Posting, uploading, downloading and deleting ask you first unless you allow them here. Payments are always yours: the Bot hands the page to you.": "Mit einem interaktiven Plugin können Bots surfen, klicken und Formulare ausfüllen. Vor dem Veröffentlichen, Hochladen, Herunterladen und Löschen wirst du gefragt, sofern du es hier nicht vorab erlaubst. Zahlungen tätigst immer du selbst: Der Bot übergibt dir dafür die Seite.",
       "These grants apply only after an interactive browser plugin is enabled.": "Diese Berechtigungen gelten erst, nachdem ein interaktives Browser-Plugin aktiviert wurde.",
       "Allowed actions": "Erlaubte Aktionen",
@@ -24316,7 +24316,7 @@ var init_de = __esm({
       "Name after members": "Nach Mitgliedern benennen",
       "Rename {name}": "{name} umbenennen",
       Rename: "Umbenennen",
-      "The browser is in DSH Desktop and the DS Bot app.": "Der Browser ist in DSH Desktop und in der DS Bot-App verfügbar.",
+      "The browser is in DSH Desktop and the AOS 公司 app.": "Der Browser ist in DSH Desktop und in der AOS 公司-App verfügbar.",
       "New tab": "Neuer Tab",
       "Close tab": "Tab schließen",
       "Open {title}": "{title} öffnen",
@@ -24397,9 +24397,9 @@ var init_de = __esm({
       "Permission needed": "Berechtigung nötig",
       "Safari cookies could not be read. Try again or import from a file.": "Safari-Cookies konnten nicht gelesen werden. Versuche es erneut oder importiere aus einer Datei.",
       "Allow Safari access": "Safari-Zugriff erlauben",
-      "macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.": "macOS schützt Safari-Cookies mit Festplattenvollzugriff. Aktiviere DS Bot einmalig in den Systemeinstellungen, um aus Safari zu importieren.",
-      "1. Open Full Disk Access in System Settings and turn on DS Bot.": "1. Öffne in den Systemeinstellungen „Festplattenvollzugriff“ und aktiviere DS Bot.",
-      "2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again.": "2. Falls macOS fragt, DS Bot zu beenden und neu zu öffnen, bestätige dies und versuche es erneut.",
+      "macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.": "macOS schützt Safari-Cookies mit Festplattenvollzugriff. Aktiviere AOS 公司 einmalig in den Systemeinstellungen, um aus Safari zu importieren.",
+      "1. Open Full Disk Access in System Settings and turn on AOS 公司.": "1. Öffne in den Systemeinstellungen „Festplattenvollzugriff“ und aktiviere AOS 公司.",
+      "2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again.": "2. Falls macOS fragt, AOS 公司 zu beenden und neu zu öffnen, bestätige dies und versuche es erneut.",
       "Full Disk Access granted — ready to import.": "Festplattenvollzugriff erteilt – bereit zum Importieren.",
       "Open System Settings": "Systemeinstellungen öffnen",
       "This browser’s cookie database is busy. Quit the browser and try again.": "Die Cookie-Datenbank dieses Browsers ist belegt. Beende den Browser und versuche es erneut.",
@@ -24597,7 +24597,7 @@ var init_de = __esm({
       "No group chats yet.": "Noch keine Gruppenchats.",
       "A group chat lets several Bots work on one thing with you.": "In einem Gruppenchat arbeiten mehrere Bots gemeinsam mit dir an einer Aufgabe.",
       "Back to group chats": "Zurück zu den Gruppenchats",
-      "DS Bot settings": "DS Bot-Einstellungen",
+      "AOS 公司 settings": "AOS 公司-Einstellungen",
       "Settings pages": "Einstellungsseiten",
       "Advanced settings": "Erweiterte Einstellungen",
       "Back to models": "Zurück zu den Modellen",
@@ -24649,7 +24649,7 @@ var init_de = __esm({
       "Unmute notifications": "Benachrichtigungen wieder einschalten",
       Notifications: "Benachrichtigungen",
       "Tell me when a Bot answers while I am looking elsewhere.": "Sag mir Bescheid, wenn ein Bot antwortet, während ich woanders hinsehe.",
-      "System notifications are turned off for DS Bot. Unread marks still show them.": "Systembenachrichtigungen sind für DS Bot ausgeschaltet. Ungelesen-Markierungen bleiben sichtbar.",
+      "System notifications are turned off for AOS 公司. Unread marks still show them.": "Systembenachrichtigungen sind für AOS 公司 ausgeschaltet. Ungelesen-Markierungen bleiben sichtbar.",
       "Rename Bot": "Bot umbenennen",
       "Group settings": "Gruppeneinstellungen",
       "Shared to-do": "Gemeinsame To-dos",
@@ -24674,14 +24674,14 @@ var init_de = __esm({
       "{n} h": "{n} Std.",
       "{n} d": "{n} T.",
       // Plugin updates
-      "DS Bot {version} is available": "DS Bot {version} ist verfügbar",
-      "Updating DS Bot…": "DS Bot wird aktualisiert…",
-      "DS Bot {version} is installed. Restart DSH to use it.": "DS Bot {version} wurde installiert. Starte DSH neu, um es zu nutzen.",
-      "DS Bot {version} is installed.": "DS Bot {version} ist installiert.",
-      "DS Bot update": "DS Bot-Update",
-      "DS Bot {version}": "DS Bot {version}",
+      "AOS 公司 {version} is available": "AOS 公司 {version} ist verfügbar",
+      "Updating AOS 公司…": "AOS 公司 wird aktualisiert…",
+      "AOS 公司 {version} is installed. Restart DSH to use it.": "AOS 公司 {version} wurde installiert. Starte DSH neu, um es zu nutzen.",
+      "AOS 公司 {version} is installed.": "AOS 公司 {version} ist installiert.",
+      "AOS 公司 update": "AOS 公司-Update",
+      "AOS 公司 {version}": "AOS 公司 {version}",
       "Update installed": "Update installiert",
-      "Restart DSH to start using DS Bot {version}.": "Starte DSH neu, um DS Bot {version} zu verwenden.",
+      "Restart DSH to start using AOS 公司 {version}.": "Starte DSH neu, um AOS 公司 {version} zu verwenden.",
       "You have {version}.": "Installierte Version: {version}.",
       "The update did not finish: {reason}": "Das Update wurde nicht abgeschlossen: {reason}",
       "What's new": "Neuerungen",
@@ -24691,7 +24691,7 @@ var init_de = __esm({
       "DSH update": "DSH-Update",
       "DSH {version}": "DSH {version}",
       "Restart DSH to start using DSH {version}.": "Starte DSH neu, um DSH {version} zu verwenden.",
-      "Update DS Bot {version} first.": "Aktualisiere zuerst DS Bot {version}.",
+      "Update AOS 公司 {version} first.": "Aktualisiere zuerst AOS 公司 {version}.",
       "Open updates": "Updates öffnen",
       // Command palette
       Messages: "Nachrichten",
@@ -24761,7 +24761,7 @@ var init_de = __esm({
       "Yesterday {time}": "Gestern {time}",
       "Ran for {duration}": "Laufzeit {duration}",
       "No background work detected": "Keine Hintergrundarbeit erkannt",
-      "DS Bot has no recorded tool call or active background task for this reply.": "DS Bot hat für diese Antwort keinen Werkzeugaufruf und keine aktive Hintergrundaufgabe aufgezeichnet.",
+      "AOS 公司 has no recorded tool call or active background task for this reply.": "AOS 公司 hat für diese Antwort keinen Werkzeugaufruf und keine aktive Hintergrundaufgabe aufgezeichnet.",
       "File not found: {path}": "Datei nicht gefunden: {path}",
       "{tokens} tok · Cache hit {hit}%": "{tokens} tok · Cache-Treffer {hit}%",
       "1 turn": "1 Durchgang",
@@ -25015,7 +25015,7 @@ var init_de = __esm({
       "Repeat the passphrase": "Passphrase wiederholen",
       "The passphrases do not match.": "Die Passphrasen stimmen nicht überein.",
       "Turn on encryption": "Verschlüsselung einschalten",
-      "Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.": "Die Schlüssel liegen verschlüsselt. Sie werden nur im Speicher entschlüsselt, solange DS Bot läuft.",
+      "Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.": "Die Schlüssel liegen verschlüsselt. Sie werden nur im Speicher entschlüsselt, solange AOS 公司 läuft.",
       "Turn off encryption": "Verschlüsselung ausschalten",
       "Secrets are locked": "Geheimnisse sind gesperrt",
       "Passphrase": "Passphrase",
@@ -25244,11 +25244,11 @@ var init_de = __esm({
       "Compared with the {count} days before": "Im Vergleich zu den {count} Tagen davor",
       "{share}% of all usage from {span}": "{share}% der Gesamtnutzung vom {span}",
       // About
-      "About DS Bot": "Über DS Bot",
+      "About AOS 公司": "Über AOS 公司",
       "Version {version}": "Version {version}",
-      "Star DS Bot on GitHub": "DS Bot auf GitHub mit einem Stern markieren",
+      "Star AOS 公司 on GitHub": "AOS 公司 auf GitHub mit einem Stern markieren",
       "{count} stars": "{count} Sterne",
-      "If DS Bot helps you, a star on GitHub helps more people find it.": "Wenn dir DS Bot weiterhilft, hilft ein Stern auf GitHub dabei, dass noch mehr Menschen es entdecken.",
+      "If AOS 公司 helps you, a star on GitHub helps more people find it.": "Wenn dir AOS 公司 weiterhilft, hilft ein Stern auf GitHub dabei, dass noch mehr Menschen es entdecken.",
       Updates: "Updates",
       "Check for updates": "Nach Updates suchen",
       "Checking…": "Wird geprüft…",
@@ -25269,7 +25269,7 @@ var init_de = __esm({
       "{version} is available": "{version} ist verfügbar",
       "Installed from a local folder; update it there.": "Aus einem lokalen Ordner installiert; bitte dort aktualisieren.",
       "Updates are not offered for this install.": "Für diese Installation werden keine Updates angeboten.",
-      "Updates come with the DS Bot app.": "Updates erfolgen über die DS Bot-App.",
+      "Updates come with the AOS 公司 app.": "Updates erfolgen über die AOS 公司-App.",
       Links: "Links",
       "Source code": "Quellcode",
       "Release notes": "Versionshinweise",
@@ -25285,7 +25285,7 @@ var init_de = __esm({
       Show: "Anzeigen",
       Hide: "Ausblenden",
       "GitHub issue": "GitHub-Issue",
-      "Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.": "Öffnet ein neues Issue im DS Bot-Repository mit diesen vorausgefüllten Angaben. Es wird nichts gesendet, bis du es dort absendest.",
+      "Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.": "Öffnet ein neues Issue im AOS 公司-Repository mit diesen vorausgefüllten Angaben. Es wird nichts gesendet, bis du es dort absendest.",
       "Report on GitHub": "Auf GitHub melden",
       "Copied the diagnostics.": "Diagnosedaten kopiert.",
       "Could not copy. Select the text below and copy it.": "Kopieren fehlgeschlagen. Markiere den Text unten und kopiere ihn manuell.",
@@ -25293,11 +25293,11 @@ var init_de = __esm({
       "Opened a new GitHub issue. The diagnostics are long, so they are on the clipboard: paste them into the issue.": "Ein neues GitHub-Issue wurde geöffnet. Da die Diagnosedaten lang sind, wurden sie in die Zwischenablage kopiert: Füge sie bitte in das Issue ein.",
       "Opened a new GitHub issue. Copy the diagnostics below into it.": "Ein neues GitHub-Issue wurde geöffnet. Kopiere bitte die untenstehenden Diagnosedaten hinein.",
       "Downloaded the log. Keys, tokens, and your home folder are hidden in it.": "Protokoll heruntergeladen. Schlüssel, Tokens und dein Benutzerordner sind darin ausgeblendet.",
-      "DS Bot data": "DS Bot-Daten",
+      "AOS 公司 data": "AOS 公司-Daten",
       "Anonymous usage statistics": "Anonyme Nutzungsstatistiken",
       "Daily active count, versions, OS, built-in features, and rough token totals.": "Tägliche Aktivität, Versionen, OS, integrierte Funktionen und grobe Token-Summen.",
       "Anonymous error reports": "Anonyme Fehlerberichte",
-      "Error codes and DS Bot source frames only. No messages, file paths, or chats.": "Nur Fehlercodes und DS-Bot-Quellcodezeilen. Keine Meldungen, Dateipfade oder Chats.",
+      "Error codes and AOS 公司 source frames only. No messages, file paths, or chats.": "Nur Fehlercodes und AOS 公司-Quellcodezeilen. Keine Meldungen, Dateipfade oder Chats.",
       "Anonymous ID": "Anonyme ID",
       "Rotates monthly on {month}": "Wechselt monatlich am {month}",
       "Recently sent data": "Zuletzt gesendete Daten",
@@ -25312,17 +25312,17 @@ var init_de = __esm({
       "Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.": "Wird nur beim Senden von Feedback im klassischen Modus verwendet. Private Bots und Secrets sind ausgeschlossen. Neustart empfohlen.",
       "Anonymous ID rotated.": "Anonyme ID wurde erneuert.",
       "Cleared sent telemetry history.": "Gesendeter Telemetrieverlauf geleert.",
-      "Help improve DS Bot": "Hilf mit, DS Bot zu verbessern",
+      "Help improve AOS 公司": "Hilf mit, AOS 公司 zu verbessern",
       "Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent.": "Chats, Erinnerungen, Secrets, Dateipfade, Bot-Namen, private Bots und IP-Adressen werden niemals gesendet.",
-      "Change anytime in Settings → About DS Bot → Privacy.": "Jederzeit änderbar unter Einstellungen → Über DS Bot → Datenschutz.",
+      "Change anytime in Settings → About AOS 公司 → Privacy.": "Jederzeit änderbar unter Einstellungen → Über AOS 公司 → Datenschutz.",
       "Turn all off": "Alle deaktivieren",
       "Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly.": "Tägliche Aktivität, Versionen, OS, integrierte Funktionen und grobe Token-Summen. Zufällige ID wechselt monatlich.",
-      "Error codes and DS Bot source line frames only — no messages, paths, or chats.": "Nur Fehlercodes und DS-Bot-Quellcodezeilen — keine Meldungen, Pfade oder Chats.",
+      "Error codes and AOS 公司 source line frames only — no messages, paths, or chats.": "Nur Fehlercodes und AOS 公司-Quellcodezeilen — keine Meldungen, Pfade oder Chats.",
       "Cleared the error log.": "Fehlerprotokoll geleert.",
       "Recent errors": "Letzte Fehler",
       "Recent errors · {count}": "Letzte Fehler · {count}",
       "No errors recorded.": "Keine Fehler protokolliert.",
-      "Failed model calls and DS Bot problems show here, newest first.": "Fehlgeschlagene Modellaufrufe und Probleme mit DS Bot werden hier angezeigt, die neuesten zuerst.",
+      "Failed model calls and AOS 公司 problems show here, newest first.": "Fehlgeschlagene Modellaufrufe und Probleme mit AOS 公司 werden hier angezeigt, die neuesten zuerst.",
       "Model call": "Modellaufruf",
       "This window": "Dieses Fenster",
       "Error log": "Fehlerprotokoll",
@@ -25401,7 +25401,7 @@ var init_de = __esm({
       "The model returned an unreadable reply": "Das Modell hat eine unlesbare Antwort zurückgegeben",
       "The conversation history could not be replayed": "Der Gesprächsverlauf konnte nicht wiedergegeben werden",
       "The model configuration is invalid": "Die Modellkonfiguration ist ungültig",
-      "DS Bot needs to be updated to use this model service": "DS Bot muss aktualisiert werden, um diesen Modelldienst zu nutzen",
+      "AOS 公司 needs to be updated to use this model service": "AOS 公司 muss aktualisiert werden, um diesen Modelldienst zu nutzen",
       "DeepSeek Harness stopped before this turn finished": "DeepSeek Harness wurde vor Abschluss dieses Schritts gestoppt",
       "The team coordination service hit an error": "Beim Team-Koordinationsdienst ist ein Fehler aufgetreten",
       "{name} stopped: {reason}. {hint}": "{name} hat gestoppt: {reason}. {hint}",
@@ -25417,7 +25417,7 @@ var init_de = __esm({
       "Wait a moment, then ask it to go on.": "Warte kurz und bitte ihn dann weiterzumachen.",
       "Ask it to go on, or switch its model.": "Bitte ihn weiterzumachen oder wechsle das Modell.",
       "Check its local agent settings or switch its model.": "Prüfe die Einstellungen des lokalen Agenten oder wechsle das Modell.",
-      "Update DS Bot to use this model service.": "Aktualisiere DS Bot, um diesen Modelldienst zu nutzen.",
+      "Update AOS 公司 to use this model service.": "Aktualisiere AOS 公司, um diesen Modelldienst zu nutzen.",
       "Switch its model or ask it to go on.": "Wechsle das Modell oder bitte ihn weiterzumachen.",
       "Too many requests ({status}). Wait a moment, then try again.": "Zu viele Anfragen ({status}). Warte kurz und versuche es erneut.",
       "{provider} failed ({status}).": "{provider} ist fehlgeschlagen ({status}).",
@@ -25436,7 +25436,7 @@ var init_de = __esm({
       "The connection closed before the model finished. Try again.": "Die Verbindung wurde getrennt, bevor das Modell fertig war. Versuche es erneut.",
       "The model returned an unreadable reply. Try again.": "Das Modell hat eine unlesbare Antwort zurückgegeben. Versuche es erneut.",
       "The model configuration is invalid. Check model settings or pick another model.": "Die Modellkonfiguration ist ungültig. Prüfe die Modelleinstellungen oder wähle ein anderes Modell.",
-      "DS Bot needs to be updated to use this model service.": "DS Bot muss aktualisiert werden, um diesen Modelldienst zu nutzen.",
+      "AOS 公司 needs to be updated to use this model service.": "AOS 公司 muss aktualisiert werden, um diesen Modelldienst zu nutzen.",
       "The local agent is not available. Check its installation or pick another model.": "Der lokale Agent ist nicht verfügbar. Prüfe die Installation oder wähle ein anderes Modell.",
       "The local agent needs a sign-in before it can run.": "Der lokale Agent erfordert vor dem Start eine Anmeldung.",
       "The local agent is out of quota.": "Das Kontingent des lokalen Agenten ist aufgebraucht.",
@@ -25518,9 +25518,9 @@ var init_de = __esm({
       "Turn on scheduled tasks to run prompts automatically on a schedule.": "Aktiviere geplante Aufgaben, um Aufträge automatisch nach Zeitplan auszuführen.",
       "Turn on scheduled tasks": "Geplante Aufgaben aktivieren",
       "Turning on…": "Wird aktiviert…",
-      "Restart DS Bot for scheduled tasks to take effect.": "Starte DS Bot neu, damit geplante Aufgaben wirksam werden.",
+      "Restart AOS 公司 for scheduled tasks to take effect.": "Starte AOS 公司 neu, damit geplante Aufgaben wirksam werden.",
       "Scheduled tasks failed to start": "Geplante Aufgaben konnten nicht gestartet werden",
-      "Restart DS Bot, or refresh status after fixing the issue.": "Starte DS Bot neu oder aktualisiere den Status nach der Behebung.",
+      "Restart AOS 公司, or refresh status after fixing the issue.": "Starte AOS 公司 neu oder aktualisiere den Status nach der Behebung.",
       "Refresh status": "Status aktualisieren",
       "Starting scheduled tasks…": "Geplante Aufgaben werden gestartet…",
       "Scheduled tasks cannot be turned on from here.": "Geplante Aufgaben können hier nicht aktiviert werden.",
@@ -25833,14 +25833,14 @@ var init_de = __esm({
       "This side chat is no longer here.": "Dieser Nebenchat existiert nicht mehr.",
       "This side question is no longer here.": "Diese Nebenfrage existiert nicht mehr.",
       "This Bot has not called a model yet. Send a normal message first.": "Dieser Bot hat noch kein Modell aufgerufen. Sende zuerst eine normale Nachricht.",
-      "DS Bot restarted before this answer finished.": "DS Bot wurde neu gestartet, bevor diese Antwort abgeschlossen war.",
+      "AOS 公司 restarted before this answer finished.": "AOS 公司 wurde neu gestartet, bevor diese Antwort abgeschlossen war.",
       "The model called a tool again after being told not to, so this aside was not answered.": "Das Modell hat trotz Aufforderung erneut ein Werkzeug aufgerufen; daher wurde diese Nebenfrage nicht beantwortet.",
       "The model wrote nothing.": "Das Modell hat nichts geschrieben.",
       "Nothing to ask": "Nichts zu fragen",
       "Nothing to open": "Nichts zu öffnen",
       "Nothing to cancel": "Nichts abzubrechen",
       "Nothing to close": "Nichts zu schließen",
-      "DS Bot is still loading this chat.": "DS Bot lädt diesen Chat noch.",
+      "AOS 公司 is still loading this chat.": "AOS 公司 lädt diesen Chat noch.",
       "This message is no longer kept": "Diese Nachricht wird nicht mehr aufbewahrt",
       "No file named": "Keine Datei angegeben",
       "This file cannot be read here": "Diese Datei kann hier nicht gelesen werden",
@@ -25848,10 +25848,10 @@ var init_de = __esm({
       "Nothing to send": "Nichts zu senden",
       "This question is no longer open": "Diese Frage ist nicht mehr offen",
       "This view is no longer open": "Diese Ansicht ist nicht mehr geöffnet",
-      "This is not a photo DS Bot can send": "Dies ist kein Foto, das DS Bot senden kann",
+      "This is not a photo AOS 公司 can send": "Dies ist kein Foto, das AOS 公司 senden kann",
       "A photo did not arrive. Send it again.": "Ein Foto ist nicht angekommen. Sende es erneut.",
       "File uploads are not available on this host": "Datei-Uploads sind auf diesem Host nicht verfügbar",
-      "This is not a file DS Bot can send": "Dies ist keine Datei, die DS Bot senden kann",
+      "This is not a file AOS 公司 can send": "Dies ist keine Datei, die AOS 公司 senden kann",
       "This file is too large to send (max 16 MB)": "Diese Datei ist zum Senden zu groß (max. 16 MB)",
       "A file did not arrive. Send it again.": "Eine Datei ist nicht angekommen. Sende sie erneut.",
       "Nothing to delete": "Nichts zu löschen",
@@ -25935,7 +25935,7 @@ var init_de = __esm({
       "The Bot that learned this skill is gone": "Der Bot, der diese Fähigkeit gelernt hat, existiert nicht mehr",
       "System permissions are not available here": "Systemberechtigungen sind hier nicht verfügbar",
       "This host keeps no Bot data folder, so it has no avatar library.": "Dieser Host führt keinen Bot-Datenordner und hat daher keine Mediathek.",
-      "DS Bot is shutting down": "DS Bot wird heruntergefahren",
+      "AOS 公司 is shutting down": "AOS 公司 wird heruntergefahren",
       // Computer use
       "Computer use": "Computersteuerung",
       "Computer": "Computer",
@@ -26051,7 +26051,7 @@ var init_de = __esm({
       "Select Bots below and pick a model here to switch them together.": "Wähle unten Bots aus und bestimme hier das gemeinsame Modell.",
       'Click "+ New Bot" to add a member, or click any Bot row to edit it.': "Klicke auf „+ Neuer Bot“ für ein Mitglied oder auf eine Zeile zum Bearbeiten.",
       "Use the tabs above for connectors or IM, or click here to pair your phone.": "Wechsle oben zu Connectors oder IM oder klicke hier, um dein Handy zu koppeln.",
-      "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot.": "Wähle hier Design, Akzentfarbe und Layout. Starte diese Anleitung jederzeit unter Über DS Bot neu.",
+      "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司.": "Wähle hier Design, Akzentfarbe und Layout. Starte diese Anleitung jederzeit unter Über AOS 公司 neu.",
       "DeepSeek API": "DeepSeek-API",
       "DeepSeek Web Search API": "DeepSeek-Websuche-API",
       "Find it in Plugins → Web search.": "Zu finden unter Plugins → Websuche.",
@@ -26128,7 +26128,7 @@ var init_de = __esm({
       "Approve & install": "Genehmigen & installieren",
       "Build scripts require approval for: {packages}": "Build-Skripte erfordern Genehmigung für: {packages}",
       "Catalog sync failed: {details}": "Katalogsynchronisierung fehlgeschlagen: {details}",
-      "Restart DS Bot to finish applying plugin changes.": "Starte DS Bot neu, um die Plugin-Änderungen abzuschließen.",
+      "Restart AOS 公司 to finish applying plugin changes.": "Starte AOS 公司 neu, um die Plugin-Änderungen abzuschließen.",
       "Repository": "Repository",
       "Engine plugins": "Engine-Plugins",
       "Back to Plugins": "Zurück zu Plugins",
@@ -26191,7 +26191,7 @@ var init_de = __esm({
       "Search plugins": "Plugins durchsuchen",
       "Categories": "Kategorien",
       "Active browser plugin failed to load.": "Aktives Browser-Plugin konnte nicht geladen werden.",
-      "Restart DS Bot to finish loading the selected browser plugin.": "DS Bot neu starten, um das gewählte Browser-Plugin vollständig zu laden.",
+      "Restart AOS 公司 to finish loading the selected browser plugin.": "AOS 公司 neu starten, um das gewählte Browser-Plugin vollständig zu laden.",
       "Browser plugins": "Browser-Plugins",
       "Available plugins": "Verfügbare Plugins",
       "Installed plugins": "Installierte Plugins",
@@ -26788,7 +26788,7 @@ var init_de = __esm({
       "Background jobs are unavailable": "Hintergrundaufgaben sind nicht verfügbar",
       "Job not found": "Aufgabe nicht gefunden",
       "A job id is needed": "Eine Aufgaben-ID ist erforderlich",
-      "This window is read-only. Close the other DS Bot window to make changes here.": "Dieses Fenster ist schreibgeschützt. Schließe das andere DS Bot-Fenster, um hier Änderungen vorzunehmen.",
+      "This window is read-only. Close the other AOS 公司 window to make changes here.": "Dieses Fenster ist schreibgeschützt. Schließe das andere AOS 公司-Fenster, um hier Änderungen vorzunehmen.",
       "This window now saves changes to the team.": "Änderungen am Team werden jetzt in diesem Fenster gespeichert.",
       "Contact sheet": "Kontaktbogen",
       "Allow agents to choose models for subagents": "Agenten die Modellauswahl für Subagenten erlauben",
@@ -26938,7 +26938,7 @@ var init_de = __esm({
       "Replaces the saved key when you save": "Ersetzt beim Speichern den gespeicherten Schlüssel",
       "Search providers": "Anbieter suchen",
       "Set by {names} in the environment": "Durch {names} in der Umgebung gesetzt",
-      "Set outside DS Bot": "Außerhalb von DS Bot gesetzt",
+      "Set outside AOS 公司": "Außerhalb von AOS 公司 gesetzt",
       "Show key": "Schlüssel anzeigen",
       "This protocol needs an API key": "Dieses Protokoll braucht einen API-Schlüssel",
       "Unsaved changes": "Ungespeicherte Änderungen",
@@ -27021,8 +27021,8 @@ var init_de = __esm({
       "New folder": "Neuer Ordner",
       "Path": "Pfad",
       "New folder name": "Name des neuen Ordners",
-      "Sign in to DS Bot": "Bei DS Bot anmelden",
-      "Sign out of your DS Bot account?": "Von deinem DS Bot-Konto abmelden?",
+      "Sign in to AOS 公司": "Bei AOS 公司 anmelden",
+      "Sign out of your AOS 公司 account?": "Von deinem AOS 公司-Konto abmelden?",
       "Zhihu": "Zhihu",
       "Signing in with {provider}": "Anmeldung mit {provider}",
       "Copy link": "Link kopieren",
@@ -27060,7 +27060,7 @@ var init_de = __esm({
       "OpenSSH not found": "OpenSSH nicht gefunden",
       "Exposes port on all interfaces; use a wss:// proxy": "Gibt den Port auf allen Schnittstellen frei; nutze einen wss://-Proxy",
       "Choose official relay, a custom relay server, Tailscale mesh, or an SSH tunnel.": "Wähle das offizielle Relay, einen eigenen Relay-Server, Tailscale oder einen SSH-Tunnel.",
-      "Your DS Bot session expired. Sign in again.": "Deine DS Bot-Sitzung ist abgelaufen. Bitte erneut anmelden.",
+      "Your AOS 公司 session expired. Sign in again.": "Deine AOS 公司-Sitzung ist abgelaufen. Bitte erneut anmelden.",
       "Sign-in was cancelled.": "Die Anmeldung wurde abgebrochen.",
       "Sign-in failed. Please try again.": "Anmeldung fehlgeschlagen. Bitte versuche es erneut.",
       "Sign-in timed out. Try again.": "Zeitüberschreitung bei der Anmeldung. Bitte erneut versuchen.",
@@ -27074,7 +27074,7 @@ var init_de = __esm({
       "Could not start remote sign-in. Try again.": "Remote-Anmeldung konnte nicht gestartet werden. Bitte erneut versuchen.",
       "Authentication server returned an invalid sign-in response.": "Der Authentifizierungsserver hat eine ungültige Antwort zurückgegeben.",
       "No browser callback sign-in is currently pending.": "Derzeit wartet keine Browser-Callback-Anmeldung.",
-      "DS Bot account is managed on the computer": "Das DS Bot-Konto wird auf dem Computer verwaltet",
+      "AOS 公司 account is managed on the computer": "Das AOS 公司-Konto wird auf dem Computer verwaltet",
       "Network": "Netzwerk",
       "Proxy": "Proxy",
       "No proxy": "Kein Proxy",
@@ -27352,7 +27352,7 @@ var init_de = __esm({
       [/^Plugin files exceed the content hash limit \((.+)\)\. Its files were not hashed; approve it in Settings → Plugins to run anyway, or remove and reinstall the plugin\.$/, "Die Plugin-Dateien überschreiten das Inhalts-Hash-Limit ($1). Seine Dateien wurden nicht gehasht; genehmige es in Einstellungen → Plugins, um es trotzdem auszuführen, oder entferne und installiere es erneut."],
       [/^Could not reach the mail server at (.+)\. Check the server address\.$/, "Mailserver unter $1 nicht erreichbar. Bitte prüfe die Serveradresse."],
       [/^Model (.+) is not available\. Available: (.*)$/, "Modell $1 ist nicht verfügbar. Verfügbar: $2"],
-      [/^The API key for (.+) is set outside DS Bot and cannot be changed here$/, "Der API-Schlüssel für $1 wurde außerhalb von DS Bot gesetzt und kann hier nicht geändert werden"],
+      [/^The API key for (.+) is set outside AOS 公司 and cannot be changed here$/, "Der API-Schlüssel für $1 wurde außerhalb von AOS 公司 gesetzt und kann hier nicht geändert werden"],
       [/^(.+) takes no API key here$/, "Für $1 kann hier kein API-Schlüssel hinterlegt werden"],
       [/^(.+) is already set up$/, "$1 ist bereits eingerichtet"],
       [/^DSH offers no provider (.+)$/, "DSH bietet keinen Anbieter $1 an"],
@@ -27428,7 +27428,7 @@ var init_de = __esm({
       // Appearance (appearance.js on the host)
       [/^The picture is too large: the limit is (\d+) MB$/, "Das Bild ist zu groß: höchstens $1 MB"],
       [/^Pick a PNG, JPEG, WebP or GIF picture$/, "Wähle ein PNG-, JPEG-, WebP- oder GIF-Bild"],
-      [/^This file is not a DS Bot theme$/, "Diese Datei ist kein DS-Bot-Design"],
+      [/^This file is not a AOS 公司 theme$/, "Diese Datei ist kein AOS 公司-Design"],
       [/^A theme needs a name and its light and dark colors$/, "Ein Design braucht einen Namen und seine hellen und dunklen Farben"],
       [/^A theme needs a name$/, "Ein Design braucht einen Namen"],
       [/^Theme (light|dark)\.(\w+) must be a #rrggbb color$/, "Die Designfarbe $1.$2 muss eine #rrggbb-Farbe sein"],
@@ -28404,14 +28404,15 @@ function presetText(key) {
   return typeof value === "string" && value !== key ? value : void 0;
 }
 function hostText(message) {
+  const text = message?.replace?.(/DS[ -]?Bot/g, BRAND_NAME) ?? message;
   const lang = resolveLangKey(language());
-  if (lang === "en") return message;
+  if (lang === "en") return text;
   const pack = loadedPacks.get(lang);
-  if (pack?.dict && Object.hasOwn(pack.dict, message)) return t(message);
+  if (pack?.dict && Object.hasOwn(pack.dict, text)) return t(text);
   for (const [pattern, template] of HOST_ERROR_TABLE[lang] ?? []) {
-    if (pattern.test(message)) return message.replace(pattern, template);
+    if (pattern.test(text)) return text.replace(pattern, template);
   }
-  return message;
+  return text;
 }
 function language() {
   const active = service?.getLocale?.().active;
@@ -28429,7 +28430,7 @@ function mdLabels() {
   }
   return labels;
 }
-var NAMESPACE, LANGUAGES, DICTIONARY, HOST_ERROR_TABLE, DSH_LOCALE_PACKS, SUPPORTED_LOCALES, DATE_LOCALES, DEFAULT_LOCALE_RETRIES, DEFAULT_LOCALE_RETRY_DELAY_MS, lastFailedChunkUrls, localeAttempts, localeTestHooks, LOCALE_LOADERS, loadedPacks, pendingLoads, activeSyncHooks, zhTwTools, fill, service, bound, dateLocale, labels;
+var NAMESPACE, LANGUAGES, DICTIONARY, HOST_ERROR_TABLE, DSH_LOCALE_PACKS, SUPPORTED_LOCALES, DATE_LOCALES, DEFAULT_LOCALE_RETRIES, DEFAULT_LOCALE_RETRY_DELAY_MS, lastFailedChunkUrls, localeAttempts, localeTestHooks, LOCALE_LOADERS, loadedPacks, pendingLoads, activeSyncHooks, zhTwTools, fill, BRAND_NAME, service, bound, dateLocale, labels;
 var init_i18n = __esm({
   "src/client/i18n.js"() {
     NAMESPACE = "ds-bot";
@@ -28503,6 +28504,7 @@ var init_i18n = __esm({
     activeSyncHooks = /* @__PURE__ */ new Set();
     zhTwTools = null;
     fill = (text, params) => params ? text.replace(/\{(\w+)\}/g, (match, name) => name in params ? String(params[name]) : match) : text;
+    BRAND_NAME = "AOS 公司";
     service = null;
     bound = null;
     dateLocale = () => DATE_LOCALES[resolveLangKey(language())] ?? "en-US";
@@ -29505,7 +29507,7 @@ var init_new_part_model = __esm({
     init_mentions();
     init_new_part_syntax();
     NEW_PART_SOURCE = "ds-bot-new-part";
-    LOADING_REFUSAL2 = "DS Bot is still loading this chat.";
+    LOADING_REFUSAL2 = "AOS 公司 is still loading this chat.";
     ATTACHMENT_REFUSAL2 = "/new-part does not take attachments.";
     OLDER_PART_REFUSAL = "Open the current part to start a new part.";
     DM_ARGS_REFUSAL = "Use /new-part with no arguments in a direct chat.";
@@ -29559,7 +29561,7 @@ var clearClientErrors = () => {
 var clientErrors = () => entries.map((entry) => entry.count > 1 ? { ...entry, text: `${entry.text} (×${entry.count})` } : { ...entry });
 function clientFacts() {
   return {
-    surface: globalThis.dsBotApp ? "DS Bot Desktop" : globalThis.dsBotPlugins ? "DS Bot Web" : window.dshDesktop ? "DSH Desktop" : "DSH Web",
+    surface: globalThis.dsBotApp ? `${BRAND_NAME} Desktop` : globalThis.dsBotPlugins ? `${BRAND_NAME} Web` : window.dshDesktop ? "DSH Desktop" : "DSH Web",
     language: language(),
     userAgent: navigator.userAgent
   };
@@ -29604,7 +29606,7 @@ var FAILURES = {
   MALFORMED_RESPONSE: "The model returned an unreadable reply",
   INVALID_REPLAY_STATE: "The conversation history could not be replayed",
   INVALID_CONFIG: "The model configuration is invalid",
-  CLIENT_UPGRADE_REQUIRED: "DS Bot needs to be updated to use this model service",
+  CLIENT_UPGRADE_REQUIRED: `${BRAND_NAME} needs to be updated to use this model service`,
   TIMEOUT: "The model took too long to answer",
   TRANSPORT: "Could not reach the model service",
   INTERRUPTED: "DeepSeek Harness stopped before this turn finished",
@@ -29721,21 +29723,6 @@ function failureLabelWithStatus(code, status, message) {
   if (status === void 0 || status === null || status === "") return base;
   const codeText = String(status);
   return base.includes(`(${codeText})`) ? base : `${base} (${codeText})`;
-}
-var URL_LIMIT = 7e3;
-var WHAT_MAX = 2e3;
-var PASTE_NOTE = "DS Bot copied the diagnostics to the clipboard. Paste them here.";
-var REST_NOTE = "The recent errors do not fit in the link. DS Bot copied the diagnostics to the clipboard: paste them below this line.";
-function issueUrl(base, { what = "", diagnostics }) {
-  const text = what.trim().slice(0, WHAT_MAX);
-  const title = text.split("\n")[0].slice(0, 80);
-  const build = (body) => `${base}?${new URLSearchParams({ template: "bug.yml", ...title ? { title } : {}, ...text ? { what: text } : {}, diagnostics: body })}`;
-  const full2 = build(diagnostics);
-  if (full2.length <= URL_LIMIT) return { url: full2, inline: true };
-  const facts2 = build(`${diagnostics.split("\n\n")[0]}
-
-${REST_NOTE}`);
-  return { url: facts2.length <= URL_LIMIT ? facts2 : build(PASTE_NOTE), inline: false };
 }
 
 // src/client/rpc-error.js
@@ -56699,7 +56686,7 @@ function SecretStoreCard({ store, actions, run: run2, Section: Section2, readOnl
     );
   }
   if (mode === "encrypted") {
-    const desc2 = t("Keys are stored encrypted. They stay decrypted in memory while DS Bot runs.");
+    const desc2 = t("Keys are stored encrypted. They stay decrypted in memory while AOS 公司 runs.");
     return (0, import_react34.createElement)(
       Section2,
       { title: t("Encryption at rest"), tour: "secret-encrypt" },
@@ -58521,7 +58508,7 @@ function defaultPreset(presets, dsBotDefault) {
   }
   const list = normalizePresets(presets);
   const meta = resolveDefaultArg(presets, dsBotDefault);
-  const name = t("DS Bot default ({name})", { name: defaultLabelName(meta) });
+  const name = t("AOS 公司 default ({name})", { name: defaultLabelName(meta) });
   if (meta !== null) {
     const { effective, fallbackReason } = meta;
     if (effective !== null) {
@@ -60209,7 +60196,7 @@ function AutomationOff({ view, actions, readOnly, onEnabled, onRetry }) {
       { className: "bt-set-card bt-task-off" },
       (0, import_react40.createElement)("span", { className: "bt-task-off-mark" }, (0, import_react40.createElement)(ClockIcon)),
       (0, import_react40.createElement)("span", { className: "bt-task-off-title" }, t("Scheduled tasks are off")),
-      (0, import_react40.createElement)("span", { className: "bt-set-hint" }, t("Restart DS Bot for scheduled tasks to take effect."))
+      (0, import_react40.createElement)("span", { className: "bt-set-hint" }, t("Restart AOS 公司 for scheduled tasks to take effect."))
     );
   }
   if (canEnable) {
@@ -60229,7 +60216,7 @@ function AutomationOff({ view, actions, readOnly, onEnabled, onRetry }) {
       { className: "bt-set-card bt-task-off" },
       (0, import_react40.createElement)("span", { className: "bt-task-off-mark" }, (0, import_react40.createElement)(ClockIcon)),
       (0, import_react40.createElement)("span", { className: "bt-task-off-title" }, t("Scheduled tasks failed to start")),
-      (0, import_react40.createElement)("span", { className: "bt-set-hint" }, t("Restart DS Bot, or refresh status after fixing the issue.")),
+      (0, import_react40.createElement)("span", { className: "bt-set-hint" }, t("Restart AOS 公司, or refresh status after fixing the issue.")),
       view?.error ? (0, import_react40.createElement)("span", { className: "bt-danger bt-set-hint", role: "alert" }, hostText(view.error)) : null,
       (0, import_react40.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => onRetry?.() }, t("Refresh status"))
     );
@@ -60356,7 +60343,7 @@ function BotSchedules({ bot, roster, actions }) {
           (0, import_react40.createElement)("span", { className: "bt-set-copy" }, (0, import_react40.createElement)(
             "span",
             { className: "bt-set-hint" },
-            pending ? t("Starting scheduled tasks…") : restartRequired ? t("Restart DS Bot for scheduled tasks to take effect.") : canEnable || lockedDisabled ? t("Scheduled tasks are off") : view.reason === "error" ? t("Scheduled tasks failed to start") : t("Switch on Automation tasks on the Plugins page in Settings.")
+            pending ? t("Starting scheduled tasks…") : restartRequired ? t("Restart AOS 公司 for scheduled tasks to take effect.") : canEnable || lockedDisabled ? t("Scheduled tasks are off") : view.reason === "error" ? t("Scheduled tasks failed to start") : t("Switch on Automation tasks on the Plugins page in Settings.")
           )),
           pending || restartRequired || lockedDisabled ? null : canEnable ? (0, import_react40.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: enabling || readOnly, onClick: enable }, enabling ? t("Turning on…") : t("Turn on scheduled tasks")) : view.reason === "error" ? (0, import_react40.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("schedules", bot.id) }, t("Scheduled tasks")) : (0, import_react40.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
         ),
@@ -60374,7 +60361,7 @@ function ScheduleSummary({ bot, actions }) {
   const view = useSchedules(actions);
   const hasAnyService = view?.available === true || view?.scriptAvailable === true || (view?.tasks?.length ?? 0) > 0;
   const tasks = hasAnyService ? view.tasks.filter((task) => task.botId === bot.id && task.status === "active") : [];
-  const offLabel = view?.pending ? t("Starting scheduled tasks…") : view?.restartRequired ? t("Restart DS Bot for scheduled tasks to take effect.") : view?.canEnable || view?.reason === "disabled" ? t("Scheduled tasks are off") : view?.reason === "error" ? t("Scheduled tasks failed to start") : t("Switch on Automation tasks on the Plugins page in Settings.");
+  const offLabel = view?.pending ? t("Starting scheduled tasks…") : view?.restartRequired ? t("Restart AOS 公司 for scheduled tasks to take effect.") : view?.canEnable || view?.reason === "disabled" ? t("Scheduled tasks are off") : view?.reason === "error" ? t("Scheduled tasks failed to start") : t("Switch on Automation tasks on the Plugins page in Settings.");
   return (0, import_react40.createElement)(
     "div",
     null,
@@ -64267,7 +64254,7 @@ var GMAIL_FAILURES = {
 function mailDiagnostics(code, provider) {
   const facts2 = clientFacts();
   return [
-    "DS Bot mailbox add diagnostics",
+    "AOS 公司 mailbox add diagnostics",
     `Code: ${code}`,
     `Provider: ${provider}`,
     `Surface: ${facts2.surface}`,
@@ -64881,7 +64868,7 @@ function failureText(code, { name, provider, status }) {
     case "INVALID_CONFIG":
       return t("The model configuration is invalid. Check model settings or pick another model.");
     case "CLIENT_UPGRADE_REQUIRED":
-      return t("DS Bot needs to be updated to use this model service.");
+      return t("AOS 公司 needs to be updated to use this model service.");
     case "LOCAL_AGENT_MISSING":
       return t("The local agent is not available. Check its installation or pick another model.");
     case "LOCAL_AGENT_SIGNIN":
@@ -67989,7 +67976,7 @@ function claimLines(claims) {
     lines.push({
       kind: "inProgress",
       text: t("No background work detected"),
-      detail: t("DS Bot has no recorded tool call or active background task for this reply.")
+      detail: t(`${BRAND_NAME} has no recorded tool call or active background task for this reply.`)
     });
   }
   for (const path2 of claims.missingFiles ?? []) lines.push({ kind: "file", text: t("File not found: {path}", { path: path2 }) });
@@ -69325,7 +69312,7 @@ function groupFailureHint(code) {
     case "LOCAL_AGENT_MODE":
       return t("Check its local agent settings or switch its model.");
     case "CLIENT_UPGRADE_REQUIRED":
-      return t("Update DS Bot to use this model service.");
+      return t(`Update ${BRAND_NAME} to use this model service.`);
     default:
       return t("Switch its model or ask it to go on.");
   }
@@ -72101,10 +72088,10 @@ function UpdateButton({ useUpdate, actions }) {
     setDshError("");
     void actions.installDshUpdate().catch((failure) => setDshError(hostText(failure?.message ?? String(failure))));
   };
-  const label = phase === "installing" ? t("Updating DS Bot…") : dshPhase === "installing" ? t("Updating DSH…") : phase === "installed" ? t("DS Bot {version} is installed. Restart DSH to use it.", { version: update.installed ?? update.latest }) : phase === "updated" ? t("DS Bot {version} is installed.", { version: update.installed ?? update.latest }) : dshPhase === "installed" ? t("Restart DSH to start using DSH {version}.", { version: dsh.installed ?? dsh.verified }) : update?.available ? t("DS Bot {version} is available", { version: update.latest }) : t("DSH {version} is available", { version: dsh?.verified });
+  const label = phase === "installing" ? t(`Updating ${BRAND_NAME}…`) : dshPhase === "installing" ? t("Updating DSH…") : phase === "installed" ? t(`${BRAND_NAME} {version} is installed. Restart DSH to use it.`, { version: update.installed ?? update.latest }) : phase === "updated" ? t(`${BRAND_NAME} {version} is installed.`, { version: update.installed ?? update.latest }) : dshPhase === "installed" ? t("Restart DSH to start using DSH {version}.", { version: dsh.installed ?? dsh.verified }) : update?.available ? t(`${BRAND_NAME} {version} is available`, { version: update.latest }) : t("DSH {version} is available", { version: dsh?.verified });
   const message = error || (phase === "failed" ? update.error : "");
   const dshMessage = dshError || (dshPhase === "failed" ? dsh?.error : "");
-  const dshText = dshPhase === "installed" ? t("Restart DSH to start using DSH {version}.", { version: dsh.installed ?? dsh.verified }) : dsh?.available === false && dsh?.blockedBy ? t("Update DS Bot {version} first.", { version: dsh.blockedBy }) : t("You have {version}.", { version: dsh?.current });
+  const dshText = dshPhase === "installed" ? t("Restart DSH to start using DSH {version}.", { version: dsh.installed ?? dsh.verified }) : dsh?.available === false && dsh?.blockedBy ? t(`Update ${BRAND_NAME} {version} first.`, { version: dsh.blockedBy }) : t("You have {version}.", { version: dsh?.current });
   return (0, import_react60.createElement)(
     import_react60.Fragment,
     null,
@@ -72121,12 +72108,12 @@ function UpdateButton({ useUpdate, actions }) {
     }, (0, import_react60.createElement)(CloudDownloadIcon, { done: phase === "installed" || phase === "updated" }), phase === "failed" || dshPhase === "failed" ? (0, import_react60.createElement)("span", { className: "bt-update-dot", "aria-hidden": true }) : null),
     shown && box ? (0, import_react60.createElement)(
       Dialog,
-      { variant: "anchored", dismiss: "none", portal: true, leaving, label: update?.available || phase !== "idle" ? t("DS Bot update") : t("DSH update"), style: box, className: "bt-update-pop" },
+      { variant: "anchored", dismiss: "none", portal: true, leaving, label: update?.available || phase !== "idle" ? t(`${BRAND_NAME} update`) : t("DSH update"), style: box, className: "bt-update-pop" },
       update?.available || phase !== "idle" ? (0, import_react60.createElement)(
         import_react60.Fragment,
         null,
-        (0, import_react60.createElement)("div", { className: "bt-update-title" }, phase === "installed" || phase === "updated" ? t("Update installed") : t("DS Bot {version}", { version: update.latest })),
-        (0, import_react60.createElement)("div", { className: "bt-update-text" }, phase === "installed" ? t("Restart DSH to start using DS Bot {version}.", { version: update.installed ?? update.latest }) : phase === "updated" ? t("DS Bot {version} is installed.", { version: update.installed ?? update.latest }) : t("You have {version}.", { version: update.current })),
+        (0, import_react60.createElement)("div", { className: "bt-update-title" }, phase === "installed" || phase === "updated" ? t("Update installed") : t(`${BRAND_NAME} {version}`, { version: update.latest })),
+        (0, import_react60.createElement)("div", { className: "bt-update-text" }, phase === "installed" ? t(`Restart DSH to start using ${BRAND_NAME} {version}.`, { version: update.installed ?? update.latest }) : phase === "updated" ? t(`${BRAND_NAME} {version} is installed.`, { version: update.installed ?? update.latest }) : t("You have {version}.", { version: update.current })),
         message ? (0, import_react60.createElement)("div", { className: "bt-update-error", role: "alert" }, t("The update did not finish: {reason}", { reason: message })) : null,
         (0, import_react60.createElement)(
           "div",
@@ -72306,14 +72293,14 @@ function AccountLauncher({ seat = true, settingsOpen, openSettings: seatOpenSett
   ].filter(Boolean);
   if (hasCloudAuth) {
     if (cloudSignedIn) groups.push([[t("Sign out"), SignOutIcon, askCloudSignOut, cloudLabel || void 0, true]]);
-    else if (typeof actions.openSettings === "function") groups.push([[t("Sign in to DS Bot"), SignInIcon, () => actions.openSettings("account")]]);
+    else if (typeof actions.openSettings === "function") groups.push([[t(`Sign in to ${BRAND_NAME}`), SignInIcon, () => actions.openSettings("account")]]);
   } else if (signedIn) {
     groups.push([[accountT("signOut"), SignOutIcon, askSignOut, void 0, true]]);
   } else if (signedOut) {
     groups.push([[t("Sign in to DeepSeek"), SignInIcon, () => actions.signIn()]]);
   }
   const confirmLabel = confirm === "cloud" ? t("Sign out") : accountT("signOut");
-  const confirmText = confirm === "cloud" ? t("Sign out of your DS Bot account?") : accountT(confirm === "running" ? "signOutRunningDescription" : confirm === "unknown" ? "signOutUnknownDescription" : "signOutDescription");
+  const confirmText = confirm === "cloud" ? t(`Sign out of your ${BRAND_NAME} account?`) : accountT(confirm === "running" ? "signOutRunningDescription" : confirm === "unknown" ? "signOutUnknownDescription" : "signOutDescription");
   return (0, import_react60.createElement)(
     import_react60.Fragment,
     null,
@@ -72521,7 +72508,7 @@ function BotReturn({ wide, useSurface, useRoster, actions }) {
   const ready = useRoster((value) => value.ready);
   useReportReady(mode === "agent" && ready);
   if (mode !== "agent") return null;
-  const label = t("Back to DS Bot");
+  const label = t(`Back to ${BRAND_NAME}`);
   return (0, import_react60.createElement)(
     "button",
     { type: "button", className: "bt-return", "aria-label": label, title: label, onClick: () => actions.setSurface("bot") },
@@ -72546,7 +72533,7 @@ function BrandMark({ size = 24 }) {
   return (0, import_react60.createElement)("span", { className: "bt-brand-whale" }, (0, import_react60.createElement)(BotMark, { look: MAIN_LOOK, size }));
 }
 function BrandName() {
-  return (0, import_react60.createElement)("span", { style: { fontWeight: 600, fontSize: 14 } }, "DS Bot");
+  return (0, import_react60.createElement)("span", { style: { fontWeight: 600, fontSize: 14 } }, BRAND_NAME);
 }
 var SIDEBAR_CSS = `
 .bt-confirm{width:100%;max-width:260px;box-sizing:border-box;padding:10px 12px 12px;display:flex;flex-direction:column;gap:10px}
@@ -72565,7 +72552,7 @@ var SIDEBAR_CSS = `
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
 
-/* The update cloud springs in when a newer DS Bot shows up; its arrow drops in a
+/* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
    loop while the install runs. */
 .bt-round.bt-update{position:relative;color:var(--bt-accent,#4D6BFE);animation:bt-update-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
 .bt-round.bt-update svg{width:17px;height:17px}
@@ -73061,6 +73048,24 @@ function pageTransition(doc = globalThis.document) {
   };
 }
 
+// src/client/feedback-link.js
+init_i18n();
+var URL_LIMIT = 7e3;
+var WHAT_MAX = 2e3;
+var PASTE_NOTE = `${BRAND_NAME} copied the diagnostics to the clipboard. Paste them here.`;
+var REST_NOTE = `The recent errors do not fit in the link. ${BRAND_NAME} copied the diagnostics to the clipboard: paste them below this line.`;
+function issueUrl(base, { what = "", diagnostics }) {
+  const text = what.trim().slice(0, WHAT_MAX);
+  const title = text.split("\n")[0].slice(0, 80);
+  const build = (body) => `${base}?${new URLSearchParams({ template: "bug.yml", ...title ? { title } : {}, ...text ? { what: text } : {}, diagnostics: body })}`;
+  const full2 = build(diagnostics);
+  if (full2.length <= URL_LIMIT) return { url: full2, inline: true };
+  const facts2 = build(`${diagnostics.split("\n\n")[0]}
+
+${REST_NOTE}`);
+  return { url: facts2.length <= URL_LIMIT ? facts2 : build(PASTE_NOTE), inline: false };
+}
+
 // src/client/error-toast.js
 var import_react62 = require("react");
 init_i18n();
@@ -73149,7 +73154,7 @@ function entrySummary(entry) {
   }
   return entry.text;
 }
-var SOURCES = { turn: "Model call", host: "DS Bot", api: "DS Bot", browser: "This window" };
+var SOURCES = { turn: "Model call", host: "AOS 公司", api: "AOS 公司", browser: "This window" };
 var issueWindow = reserveWindow;
 function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
   const [what, setWhat] = (0, import_react63.useState)("");
@@ -73218,7 +73223,7 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
       preview ? (0, import_react63.createElement)("div", { className: "bt-set-row bt-fb-preview" }, (0, import_react63.createElement)("pre", { tabIndex: 0, "aria-label": t("Diagnostics") }, report?.markdown || t("Loading…"))) : null,
       (0, import_react63.createElement)(
         Row4,
-        { label: t("GitHub issue"), hint: t("Opens a new issue in the DS Bot repository with all of this filled in. Nothing is sent until you submit it there.") },
+        { label: t("GitHub issue"), hint: t("Opens a new issue in the AOS 公司 repository with all of this filled in. Nothing is sent until you submit it there.") },
         (0, import_react63.createElement)("button", { type: "button", className: "bt-fb-primary", onClick: openIssue }, t("Report on GitHub"))
       )
     ),
@@ -73231,7 +73236,7 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
     (0, import_react63.createElement)(
       Section2,
       { key: "errors", title: report ? t("Recent errors · {count}", { count: total }) : t("Recent errors") },
-      shown.length === 0 ? (0, import_react63.createElement)(Row4, { label: t("No errors recorded."), hint: t("Failed model calls and DS Bot problems show here, newest first.") }) : shown.map((entry, index) => (0, import_react63.createElement)(
+      shown.length === 0 ? (0, import_react63.createElement)(Row4, { label: t("No errors recorded."), hint: t("Failed model calls and AOS 公司 problems show here, newest first.") }) : shown.map((entry, index) => (0, import_react63.createElement)(
         "div",
         { key: `${entry.time}-${index}`, className: "bt-set-row bt-fb-entry", title: isAuthLikeFailure(entry.code, entry.status) ? entry.code || void 0 : entry.text },
         (0, import_react63.createElement)("span", { className: "bt-fb-dot", "data-level": entry.level, "aria-hidden": true }),
@@ -73239,7 +73244,7 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
           "div",
           { className: "bt-set-copy" },
           (0, import_react63.createElement)("span", { className: "bt-fb-text" }, entrySummary(entry)),
-          (0, import_react63.createElement)("span", { className: "bt-set-hint" }, [whenText(entry.time), entry.bot, entry.where, t(SOURCES[entry.source] ?? "DS Bot")].filter(Boolean).join(" · "))
+          (0, import_react63.createElement)("span", { className: "bt-set-hint" }, [whenText(entry.time), entry.bot, entry.where, t(SOURCES[entry.source] ?? "AOS 公司")].filter(Boolean).join(" · "))
         ),
         entry.code ? (0, import_react63.createElement)("span", { className: "bt-tag bt-fb-code" }, entry.status ? `${entry.code} ${entry.status}` : entry.code) : null
       )),
@@ -73395,7 +73400,7 @@ function stepsForTour(mode, { hasProviders = true } = {}) {
       hasProviders ? { page: "models", target: "provider-list", title: "Models", cue: 'Click a provider to enter your API key, or click "+ Add a provider".' } : { page: "bot-models", target: "bm-bar", title: "Bot models", cue: "Select Bots below and pick a model here to switch them together." },
       { page: "bots", target: "new-bot", title: "Team", cue: 'Click "+ New Bot" to add a member, or click any Bot row to edit it.' },
       { page: "phone", target: "phone-pair", title: "Connect", cue: 'Click "Turn on & pair" to show a one-time QR code, then scan it on your phone.' },
-      { page: "appearance", target: "theme-grid", title: "Appearance", cue: "Pick a theme, accent color, and layout here. Replay this guide anytime in About DS Bot." }
+      { page: "appearance", target: "theme-grid", title: "Appearance", cue: "Pick a theme, accent color, and layout here. Replay this guide anytime in About AOS 公司." }
     ];
   }
   return SECTION_TOURS[mode] ?? [];
@@ -75602,12 +75607,12 @@ init_i18n();
 var CHEER_MS = 1800;
 var starCount = (count) => new Intl.NumberFormat(dateLocale(), { notation: "compact", maximumFractionDigits: 1 }).format(count);
 function botHint(update) {
-  if (update.phase === "installing") return t("Updating DS Bot…");
-  if (update.phase === "installed") return t("Restart DSH to start using DS Bot {version}.", { version: update.installed ?? update.latest });
-  if (update.phase === "updated") return t("DS Bot {version} is installed.", { version: update.installed ?? update.latest });
+  if (update.phase === "installing") return t("Updating AOS 公司…");
+  if (update.phase === "installed") return t("Restart DSH to start using AOS 公司 {version}.", { version: update.installed ?? update.latest });
+  if (update.phase === "updated") return t("AOS 公司 {version} is installed.", { version: update.installed ?? update.latest });
   if (update.phase === "failed") return t("The update did not finish: {reason}", { reason: hostText(update.error ?? "") });
-  if (update.available) return t("DS Bot {version} is available", { version: update.latest });
-  if (update.source === "app") return t("Updates come with the DS Bot app.");
+  if (update.available) return t("AOS 公司 {version} is available", { version: update.latest });
+  if (update.source === "app") return t("Updates come with the AOS 公司 app.");
   if (update.enabled === false) return t("Update checks are off.");
   if (update.source === "path") return t("Installed from a local folder; update it there.");
   if (!update.checkedAt) return null;
@@ -75644,7 +75649,7 @@ function dshHint(dsh, shown) {
   if (dsh.phase === "installing") return t("Updating DSH…");
   if (dsh.phase === "installed") return t("Restart DSH to start using DSH {version}.", { version: dsh.installed ?? dsh.verified });
   if (dsh.phase === "failed") return t("The update did not finish: {reason}", { reason: hostText(dsh.error ?? "") });
-  if (dsh.available === false && dsh.blockedBy) return t("Update DS Bot {version} first.", { version: dsh.blockedBy });
+  if (dsh.available === false && dsh.blockedBy) return t("Update AOS 公司 {version} first.", { version: dsh.blockedBy });
   if (shown) return t("DSH {version} is available", { version: dsh.verified });
   return t("Version {version}", { version: dsh.current });
 }
@@ -75718,7 +75723,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
       (0, import_react67.createElement)(
         "div",
         { className: "bt-about-copy" },
-        (0, import_react67.createElement)("span", { className: "bt-about-name" }, "DS Bot"),
+        (0, import_react67.createElement)("span", { className: "bt-about-name" }, "AOS 公司"),
         update.current ? (0, import_react67.createElement)("span", { className: "bt-about-version" }, t("Version {version}", { version: update.current })) : null
       ),
       repo ? (0, import_react67.createElement)(
@@ -75728,18 +75733,18 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
           href: repo,
           target: "_blank",
           rel: "noopener noreferrer",
-          title: t("Star DS Bot on GitHub"),
-          "aria-label": stars === null ? t("Star DS Bot on GitHub") : `${t("Star DS Bot on GitHub")} · ${t("{count} stars", { count: stars })}`
+          title: t("Star AOS 公司 on GitHub"),
+          "aria-label": stars === null ? t("Star AOS 公司 on GitHub") : `${t("Star AOS 公司 on GitHub")} · ${t("{count} stars", { count: stars })}`
         },
         (0, import_react67.createElement)("span", { className: "bt-star-main" }, (0, import_react67.createElement)("span", { className: "bt-star-icon" }, (0, import_react67.createElement)(StarLineIcon)), "Star"),
         stars === null ? null : (0, import_react67.createElement)("span", { className: "bt-star-count" }, starCount(stars))
       ) : null
     ),
-    repo ? (0, import_react67.createElement)("p", { key: "ask", className: "bt-about-ask" }, t("If DS Bot helps you, a star on GitHub helps more people find it.")) : null,
+    repo ? (0, import_react67.createElement)("p", { key: "ask", className: "bt-about-ask" }, t("If AOS 公司 helps you, a star on GitHub helps more people find it.")) : null,
     (0, import_react67.createElement)(
       Section2,
       { key: "updates", title: t("Updates") },
-      (0, import_react67.createElement)(Row4, { label: "DS Bot", hint: ownRow?.hint ?? botHint(update) }, botControl, update.available && update.notesUrl ? (0, import_react67.createElement)("a", linkProps(update.notesUrl), t("What's new")) : null),
+      (0, import_react67.createElement)(Row4, { label: "AOS 公司", hint: ownRow?.hint ?? botHint(update) }, botControl, update.available && update.notesUrl ? (0, import_react67.createElement)("a", linkProps(update.notesUrl), t("What's new")) : null),
       ownRow !== null && Switch2 && typeof update.ownApp?.autoUpdate === "boolean" ? (0, import_react67.createElement)(
         Row4,
         { label: t("Automatic updates") },
@@ -75829,7 +75834,7 @@ function statusHint(api) {
   if (api.status === "readonly") return t("Read-only window: API is served by the primary window.");
   if (api.status === "error" && api.error) return api.error;
   if (api.status === "running" && api.baseUrl) return t("Running at {url}", { url: api.baseUrl });
-  return t("Off. External apps cannot reach DS Bot.");
+  return t("Off. External apps cannot reach AOS 公司.");
 }
 function targetSummary(token) {
   const parts = [];
@@ -77057,13 +77062,13 @@ function SafariPermissionCard({ flow, busy, imports, inline = false, onOpenPermi
     (0, import_react70.createElement)(
       "div",
       { className: "bt-import-text" },
-      t("macOS protects Safari cookies with Full Disk Access. Enable DS Bot once in System Settings to import from Safari.")
+      t("macOS protects Safari cookies with Full Disk Access. Enable AOS 公司 once in System Settings to import from Safari.")
     ),
     (0, import_react70.createElement)(
       "div",
       { className: "bt-import-steps" },
-      (0, import_react70.createElement)("div", { className: "bt-import-step" }, t("1. Open Full Disk Access in System Settings and turn on DS Bot.")),
-      (0, import_react70.createElement)("div", { className: "bt-import-step" }, t("2. If macOS asks to quit and reopen DS Bot, click Quit & Reopen, then try again."))
+      (0, import_react70.createElement)("div", { className: "bt-import-step" }, t("1. Open Full Disk Access in System Settings and turn on AOS 公司.")),
+      (0, import_react70.createElement)("div", { className: "bt-import-step" }, t("2. If macOS asks to quit and reopen AOS 公司, click Quit & Reopen, then try again."))
     ),
     granted ? (0, import_react70.createElement)(
       "div",
@@ -78107,7 +78112,7 @@ function CloudAccountPage({ roster, actions, Section: Section2, Row: Row4 }) {
     { className: "bt-cloud-account" },
     (0, import_react72.createElement)(
       Section2,
-      { title: t("DS Bot") },
+      { title: t("AOS 公司") },
       signedIn ? (0, import_react72.createElement)(
         "div",
         { className: "bt-set-row bt-cloud-profile" },
@@ -83076,7 +83081,7 @@ function PhonePage({ roster, actions, Section: Section2, Row: Row4 }) {
       showCloudRow ? (0, import_react81.createElement)(
         Row4,
         {
-          label: t("DS Bot"),
+          label: t("AOS 公司"),
           hint: cloudSignedIn ? cloudAuth.user.displayName || cloudAuth.user.email || t("Signed in") : phone.authRequired ? t("Sign in required for this Relay Server") : t("Not signed in"),
           className: !cloudSignedIn && phone.authRequired ? "bt-phone-warn" : ""
         },
@@ -83471,7 +83476,7 @@ function PhonePage({ roster, actions, Section: Section2, Row: Row4 }) {
         (0, import_react81.createElement)(
           "div",
           { className: "bt-phone-pair-copy" },
-          (0, import_react81.createElement)("span", null, t("Scan this code with the DS Bot app on your phone.")),
+          (0, import_react81.createElement)("span", null, t("Scan this code with the AOS 公司 app on your phone.")),
           (0, import_react81.createElement)("span", { className: "bt-set-hint" }, t("The code works once. It stops working in {count} min.", { count: minutesLeft(phone.pairing.expiresAt) })),
           phone.server ? (0, import_react81.createElement)("span", { className: "bt-set-hint bt-phone-via" }, serverHost(phone.server)) : null,
           browserUrl !== null ? (0, import_react81.createElement)(
@@ -84661,7 +84666,7 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
     hasPendingRestart ? (0, import_react84.createElement)(
       "div",
       { key: "restart", className: "bt-plg-banner", "data-tone": "warn" },
-      (0, import_react84.createElement)("span", null, browserSlot?.status === "restart-required" ? t("Restart DS Bot to finish loading the selected browser plugin.") : t("Restart DS Bot to finish applying plugin changes."))
+      (0, import_react84.createElement)("span", null, browserSlot?.status === "restart-required" ? t("Restart AOS 公司 to finish loading the selected browser plugin.") : t("Restart AOS 公司 to finish applying plugin changes."))
     ) : null,
     catalogErrors.length > 0 ? (0, import_react84.createElement)(
       "div",
@@ -85026,7 +85031,7 @@ function PrivacyPage({ actions, run: run2, Section: Section2, Row: Row4, readOnl
     ) : null,
     (0, import_react85.createElement)(
       Section2,
-      { key: "dsbot", title: t("DS Bot data") },
+      { key: "dsbot", title: t("AOS 公司 data") },
       (0, import_react85.createElement)(Row4, {
         label: t("Anonymous usage statistics"),
         hint: t("Daily active count, versions, OS, built-in features, and rough token totals.")
@@ -85038,7 +85043,7 @@ function PrivacyPage({ actions, run: run2, Section: Section2, Row: Row4, readOnl
       })),
       (0, import_react85.createElement)(Row4, {
         label: t("Anonymous error reports"),
-        hint: t("Error codes and DS Bot source frames only. No messages, file paths, or chats.")
+        hint: t("Error codes and AOS 公司 source frames only. No messages, file paths, or chats.")
       }, (0, import_react85.createElement)(Switch, {
         label: t("Anonymous error reports"),
         on: !disabled && state?.errors === true && state?.noticeAccepted === true,
@@ -85135,7 +85140,7 @@ function TelemetryNotice({ actions, leaving = false, onDone }) {
       (0, import_react85.createElement)(
         "div",
         { className: "bt-priv-head-copy" },
-        (0, import_react85.createElement)("h2", { id: "bt-priv-title", className: "bt-priv-title" }, t("Help improve DS Bot")),
+        (0, import_react85.createElement)("h2", { id: "bt-priv-title", className: "bt-priv-title" }, t("Help improve AOS 公司")),
         (0, import_react85.createElement)("p", { className: "bt-priv-sub" }, t("Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent."))
       )
     ),
@@ -85164,7 +85169,7 @@ function TelemetryNotice({ actions, leaving = false, onDone }) {
           "div",
           { className: "bt-set-copy" },
           (0, import_react85.createElement)("span", null, t("Anonymous error reports")),
-          (0, import_react85.createElement)("span", { className: "bt-set-hint" }, t("Error codes and DS Bot source line frames only — no messages, paths, or chats."))
+          (0, import_react85.createElement)("span", { className: "bt-set-hint" }, t("Error codes and AOS 公司 source line frames only — no messages, paths, or chats."))
         ),
         (0, import_react85.createElement)(
           "div",
@@ -85176,7 +85181,7 @@ function TelemetryNotice({ actions, leaving = false, onDone }) {
     (0, import_react85.createElement)(
       "p",
       { className: "bt-priv-foot-note" },
-      t("Change anytime in Settings → About DS Bot → Privacy."),
+      t("Change anytime in Settings → About AOS 公司 → Privacy."),
       " ",
       (0, import_react85.createElement)("a", { className: "bt-priv-link", href: "https://dsbot.app/privacy", target: "_blank", rel: "noopener noreferrer" }, t("Privacy policy"))
     ),
@@ -86853,7 +86858,7 @@ body[data-ds-dark-theme] .bt-pv-invert-dark{filter:invert(1)}
 var import_react87 = require("react");
 init_i18n();
 var STATE_TEXT = {
-  unsupported: "ChatGPT sign-in requires the DS Bot desktop app and OS-backed secure storage.",
+  unsupported: "ChatGPT sign-in requires the AOS 公司 desktop app and OS-backed secure storage.",
   "signed-out": "Sign in to use your ChatGPT plan",
   "signing-in": "Complete sign-in in your browser",
   connected: "Connected",
@@ -89244,7 +89249,7 @@ function Logo({ id, name, model, size = 32 }) {
 function keyState(key) {
   if (key === null || key === void 0) return null;
   if (!key.configured) return ["missing", t("Needs an API key")];
-  return key.writable ? ["set", t("Key set")] : ["outside", t("Key set outside DS Bot")];
+  return key.writable ? ["set", t("Key set")] : ["outside", t("Key set outside AOS 公司")];
 }
 function ProvidersPage({ actions, roster, Section: Section2 }) {
   const [view, setView] = (0, import_react91.useState)(null);
@@ -90050,8 +90055,8 @@ function KeyField({ info, env, value, disabled, autoFocus, required, removable =
   const typed = typeof value === "string" ? value : "";
   const detected = env.find((entry) => entry.configured);
   const masked = !shown && typed !== "";
-  const placeholder = outside ? info.masked ?? t("Set outside DS Bot") : removing ? t("Removed when you save") : saved ? info.masked ?? "••••••••••••" : fromEnv ? t("Using {name}", { name: info.ref }) : detected ? t("Using {name}", { name: detected.name }) : t("Paste the API key");
-  const hint = outside ? t("This key comes from outside DS Bot, such as an environment variable, and cannot be changed here.") : typed !== "" && saved ? t("Replaces the saved key when you save") : required && typed === "" ? t("This protocol needs an API key") : fromEnv && typed === "" ? t("Found {name} in the environment", { name: info.ref }) : detected && !saved && typed === "" ? t("Found {name} in the environment", { name: detected.name }) : "";
+  const placeholder = outside ? info.masked ?? t("Set outside AOS 公司") : removing ? t("Removed when you save") : saved ? info.masked ?? "••••••••••••" : fromEnv ? t("Using {name}", { name: info.ref }) : detected ? t("Using {name}", { name: detected.name }) : t("Paste the API key");
+  const hint = outside ? t("This key comes from outside AOS 公司, such as an environment variable, and cannot be changed here.") : typed !== "" && saved ? t("Replaces the saved key when you save") : required && typed === "" ? t("This protocol needs an API key") : fromEnv && typed === "" ? t("Found {name} in the environment", { name: info.ref }) : detected && !saved && typed === "" ? t("Found {name} in the environment", { name: detected.name }) : "";
   return (0, import_react91.createElement)(
     Field2,
     { label: t("API key"), hint },
@@ -91039,9 +91044,9 @@ var SEARCH_ENTRIES = [
   { id: "secrets", label: "Secrets", group: "Tools", page: "secrets", icon: "secrets", keywords: "encrypt passphrase password keys 密钥 加密 口令" },
   { id: "plugins", label: "Plugins", group: "Plugins", page: "plugins", icon: "plugins", keywords: "plugin extension browser ego playwright mcp registry catalog diagnostics shell bash agent loop 插件 扩展 浏览器 市场 仓库 诊断 命令执行 运行" },
   { id: "usage", label: "Usage", group: "Usage", page: "usage", icon: "usage", keywords: "tokens cost stats chart 用量 统计 消耗" },
-  { id: "about", label: "About DS Bot", group: "About DS Bot", page: "about", icon: "about", keywords: "version update auto-update automatic release github guide walkthrough 关于 版本 更新 自动更新 引导" },
-  { id: "privacy", label: "Privacy", group: "About DS Bot", page: "privacy", icon: "privacy", keywords: "telemetry analytics usage crash bug error log dsh session log opt out 隐私 遥测 统计 崩溃 错误 日志 数据 关闭" },
-  { id: "feedback", label: "Feedback", group: "About DS Bot", page: "feedback", icon: "feedback", keywords: "bug error log diagnostics issue 反馈 报错 日志 诊断" }
+  { id: "about", label: "About AOS 公司", group: "About AOS 公司", page: "about", icon: "about", keywords: "version update auto-update automatic release github guide walkthrough 关于 版本 更新 自动更新 引导" },
+  { id: "privacy", label: "Privacy", group: "About AOS 公司", page: "privacy", icon: "privacy", keywords: "telemetry analytics usage crash bug error log dsh session log opt out 隐私 遥测 统计 崩溃 错误 日志 数据 关闭" },
+  { id: "feedback", label: "Feedback", group: "About AOS 公司", page: "feedback", icon: "feedback", keywords: "bug error log diagnostics issue 反馈 报错 日志 诊断" }
 ];
 var DSH_KEYWORDS = {
   account: "account profile login sign in sync billing balance top up 账户 账号 登录 个人资料 余额 账单 充值",
@@ -92918,7 +92923,7 @@ var NAV_GROUPS = [
   { id: "usage", label: "Usage", icon: "usage", pages: [["usage", "Usage"]], section: "main" },
   {
     id: "about",
-    label: "About DS Bot",
+    label: "About AOS 公司",
     icon: "about",
     pages: [["about", "About"], ["privacy", "Privacy"], ["feedback", "Feedback"]],
     section: "last"
@@ -95580,7 +95585,7 @@ function notifyKind({ before, after, viewing, focused, enabled, muted, group }) 
 function noticeText({ title, kind }) {
   const name = String(title ?? "").trim().slice(0, 60);
   const body = t(kind === "question" ? "Waiting for you" : "A new reply is waiting");
-  return { title: name === "" ? "DS Bot" : name, body };
+  return { title: name === "" ? "AOS 公司" : name, body };
 }
 function readNotifyPrefs(raw) {
   try {
@@ -95901,10 +95906,10 @@ function trayLabels() {
     working: t("Working"),
     waiting: t("Waiting for you"),
     unread: t("Unread activity"),
-    open: t("Open DS Bot"),
+    open: t("Open AOS 公司"),
     reloadTeam: t("Reload team view"),
     settings: t("Settings…"),
-    quit: t("Quit DS Bot"),
+    quit: t("Quit AOS 公司"),
     stopAll: t("Stop all")
   };
 }
@@ -96108,7 +96113,7 @@ function NotificationsRow() {
       { className: "bt-set-copy" },
       (0, import_react101.createElement)("span", null, t("Notifications")),
       (0, import_react101.createElement)("span", { className: "bt-set-hint" }, t("Tell me when a Bot answers while I am looking elsewhere.")),
-      denied ? (0, import_react101.createElement)("span", { className: "bt-set-hint bt-danger", role: "alert" }, t("System notifications are turned off for DS Bot. Unread marks still show them.")) : null
+      denied ? (0, import_react101.createElement)("span", { className: "bt-set-hint bt-danger", role: "alert" }, t("System notifications are turned off for AOS 公司. Unread marks still show them.")) : null
     ),
     (0, import_react101.createElement)("div", { className: "bt-set-control" }, (0, import_react101.createElement)(Switch, {
       label: t("Notifications"),
@@ -96951,7 +96956,7 @@ function installSettingsShell(ctx, { face, actions, ui, held }) {
         }, BoundSettingsShell);
       } catch (error) {
         mirror2.dispose();
-        console.warn("[ds-bot] DSH settings shell is on; DS Bot settings show its own pages only", error);
+        console.warn("[ds-bot] DSH settings shell is on; AOS 公司 settings show its own pages only", error);
         return () => {
         };
       }
@@ -100490,7 +100495,7 @@ var SIDE_TOKEN = "/side ";
 var GROUP_REFUSAL = "Side chat is only available in a Bot's private chat.";
 var ATTACHMENT_REFUSAL = "/side does not take attachments.";
 var EMPTY_REFUSAL = "Write a question after /side.";
-var LOADING_REFUSAL = "DS Bot is still loading this chat.";
+var LOADING_REFUSAL = "AOS 公司 is still loading this chat.";
 function sideSurface(roster, sessionId) {
   if (!roster?.ready) return "unknown";
   if (roster.roomsById?.[sessionId]) return "group";
@@ -105733,7 +105738,7 @@ function BrowserCards({ bot, sessionId, roster, actions, useBrowserTabs, useBrow
     actions.browserEnsure?.(bot.id);
   }, [bot.id]);
   if (roster.browser !== true || !actions.browserShow) {
-    return (0, import_react127.createElement)("div", { className: "bt-muted" }, t("The browser is in DSH Desktop and the DS Bot app."));
+    return (0, import_react127.createElement)("div", { className: "bt-muted" }, t("The browser is in DSH Desktop and the AOS 公司 app."));
   }
   if (state.ids.length === 0) {
     const paneMode = browserPaneMode(roster.plugins?.slots?.browser);
@@ -116000,7 +116005,7 @@ function listedOpener({ list, open, refresh, current: current2, begin, done, fai
 // src/client/branding.js
 function installTitle(document2, Observer = globalThis.MutationObserver) {
   const update = () => {
-    if (document2.title !== "DS Bot") document2.title = "DS Bot";
+    if (document2.title !== "AOS 公司") document2.title = "AOS 公司";
   };
   update();
   const title = document2.head?.querySelector("title") ?? null;

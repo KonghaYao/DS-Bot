@@ -350,7 +350,7 @@ test('Create Bot shows the inherited preset but only submits an explicit overrid
     trigger.props.ref.current = { getBoundingClientRect: () => ({ top: 80, right: 360, bottom: 112, width: 200 }) }
     trigger.props.onClick()
     draw()
-    findAll(draw(), n => n.props.role === 'menuitemradio' && textOf(n).startsWith('DS Bot default'))[0].props.onClick()
+    findAll(draw(), n => n.props.role === 'menuitemradio' && textOf(n).startsWith('AOS 公司 default'))[0].props.onClick()
     create(draw())
     assert.equal(saves[1].agentPreset, null)
     harness.unmount()
@@ -385,7 +385,7 @@ test('Create Bot shows the host default when the inherited preset is unavailable
       await new Promise(resolve => setImmediate(resolve))
       const tree = draw()
       const field = presetField(tree)
-      assert.ok(findAll(field, n => n.type === 'button' && n.props['aria-label'] === 'Agent preset: DS Bot default (Standard)').length)
+      assert.ok(findAll(field, n => n.type === 'button' && n.props['aria-label'] === 'Agent preset: AOS 公司 default (Standard)').length)
       const hint = findAll(field, n => n.props?.className?.startsWith('bt-note'))[0]
       assert.equal(textOf(hint), note)
       assert.equal(hint.props.role, effective.usable ? undefined : 'alert')
@@ -476,7 +476,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
     assert.equal(textOf(findAll(home, n => n.type === 'h2')[0]), 'Overview')
     const nav = findAll(home, n => n.type === 'nav' && n.props?.className === 'bt-settings-nav')[0]
     const labels = findAll(nav, n => n.props?.className === 'bt-settings-label').map(textOf)
-    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About DS Bot'])
+    assert.deepEqual(labels, ['Overview', 'General', 'Appearance', 'Models', 'Team', 'Connect', 'Tools', 'Plugins', 'Usage', 'About AOS 公司'])
     // Team shows its count; About shows an update when one is out.
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-count')[0]), '2')
     assert.equal(textOf(findAll(nav, n => n.props?.className === 'bt-settings-chip')[0]), 'Update')
@@ -514,8 +514,8 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
       ['browser', 'Tools', 'Browser'],
       ['capabilities', 'Tools', 'Capabilities'],
       ['secrets', 'Tools', 'Secrets'],
-      ['about', 'About DS Bot', 'About'],
-      ['feedback', 'About DS Bot', 'Feedback'],
+      ['about', 'About AOS 公司', 'About'],
+      ['feedback', 'About AOS 公司', 'Feedback'],
     ]
     for (const [page, expectedGroup, expectedPart] of routes) {
       const tree = renderPage(page)
@@ -591,7 +591,7 @@ test('SettingsDialog opens on Overview, lists 10 nav groups, and switches discre
       n => n.props?.className === 'bt-settings-label',
     ).map(textOf)
     assert.deepEqual(accountNavLabels.slice(0, 3), ['Overview', 'Account', 'General'])
-    assert.deepEqual(accountNavLabels.slice(-2), ['Agent presets', 'About DS Bot'])
+    assert.deepEqual(accountNavLabels.slice(-2), ['Agent presets', 'About AOS 公司'])
     assert.equal(textOf(findAll(accountTree, n => n.type === 'h2')[0]), 'Account')
     const accountCall = desktopSlotCalls.find(c => c.name === 'settings.section' && c.opts.only === 'account')
     assert.ok(accountCall, 'Account renders its settings.section slot')

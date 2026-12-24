@@ -3,7 +3,7 @@ import test from 'node:test'
 import { brandHtml, install } from '../src/host/branding.js'
 import { installTitle } from '../src/client/branding.js'
 
-test('the browser title stays DS Bot after the host script updates it', () => {
+test('the browser title stays AOS 公司 after the host script updates it', () => {
   let callback
   let disconnected = false
   class Observer {
@@ -13,22 +13,22 @@ test('the browser title stays DS Bot after the host script updates it', () => {
   }
   const document = { title: 'DeepSeek Harness', head: { querySelector: () => ({}) } }
   const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'DS Bot')
+  assert.equal(document.title, 'AOS 公司')
   document.title = 'DeepSeek Harness'
   callback()
-  assert.equal(document.title, 'DS Bot')
+  assert.equal(document.title, 'AOS 公司')
   dispose()
   assert.equal(disconnected, true)
 })
 
-test('a document without a title element still gets the DS Bot title', () => {
+test('a document without a title element still gets the AOS 公司 title', () => {
   class Observer {
     observe() { assert.fail('nothing to observe') }
     disconnect() {}
   }
   const document = { title: 'DeepSeek Harness', head: { querySelector: () => null } }
   const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'DS Bot')
+  assert.equal(document.title, 'AOS 公司')
   assert.doesNotThrow(dispose)
 })
 
@@ -51,15 +51,15 @@ test('a title element created by setting document.title is observed', () => {
     head: { querySelector: () => titleElement },
   }
   const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'DS Bot')
+  assert.equal(document.title, 'AOS 公司')
   assert.equal(observed, titleElement)
   document.title = 'DeepSeek Harness'
   callback()
-  assert.equal(document.title, 'DS Bot')
+  assert.equal(document.title, 'AOS 公司')
   dispose()
 })
 
-test('the Web index and install metadata use DS Bot branding', () => {
+test('the Web index and install metadata use AOS 公司 branding', () => {
   const html = brandHtml(`<!doctype html><head>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -68,15 +68,15 @@ test('the Web index and install metadata use DS Bot branding', () => {
     <link rel="icon" href="./favicon.svg" media="(prefers-color-scheme: light)" />
     <title>DeepSeek Harness</title>
   </head>`)
-  assert.match(html, /<title>DS Bot<\/title>/)
-  assert.match(html, /content="DS Bot"/)
+  assert.match(html, /<title>AOS 公司<\/title>/)
+  assert.match(html, /content="AOS 公司"/)
   assert.match(html, /href="\.\/ds-bot\/manifest\.webmanifest"/)
   assert.match(html, /href="\.\/ds-bot\/apple-touch-icon\.png"/)
   assert.equal(html.match(/href="\.\/ds-bot\/icon\.svg"/g)?.length, 2)
   assert.doesNotMatch(html, /DeepSeek Harness|content="DSH"/)
 })
 
-test('the PWA routes serve a scoped manifest and original DS Bot icons', () => {
+test('the PWA routes serve a scoped manifest and original AOS 公司 icons', () => {
   const routes = new Map()
   let transform
   const web = {
@@ -104,8 +104,8 @@ test('the PWA routes serve a scoped manifest and original DS Bot icons', () => {
   })
   assert.equal(headers['Content-Type'], 'application/manifest+json; charset=utf-8')
   const manifest = JSON.parse(body)
-  assert.equal(manifest.name, 'DS Bot')
-  assert.equal(manifest.short_name, 'DS Bot')
+  assert.equal(manifest.name, 'AOS 公司')
+  assert.equal(manifest.short_name, 'AOS 公司')
   assert.equal(manifest.start_url, '../')
   assert.equal(manifest.scope, '../')
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192', '512x512', '512x512'])

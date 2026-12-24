@@ -510,7 +510,7 @@ export function shortBundleName(name) {
 export function bundleDisplayMeta(bundle, lang) {
   if (isCoreDsBotEntry(bundle)) {
     return {
-      title: 'DS Bot',
+      title: 'AOS 公司',
       description: t('Multi-Bot team chat, scheduled tasks, and group collaboration.'),
     }
   }

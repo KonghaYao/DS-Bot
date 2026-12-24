@@ -44,7 +44,7 @@ function page(update) {
   const tree = AboutPage({ useUpdate: select => select(update), actions, run, Section: 'section', Row: 'row', Switch: 'switch' })
   const find = (node, pick) => (Array.isArray(node) ? node.flatMap(one => find(one, pick))
     : node && typeof node === 'object' ? [...pick(node), ...find(node.children, pick)] : [])
-  const [row] = find(tree, node => (node.props?.label === 'DS Bot' ? [node] : []))
+  const [row] = find(tree, node => (node.props?.label === 'AOS 公司' ? [node] : []))
   const [autoRow] = find(tree, node => (node.props?.label === 'Automatic updates' ? [node] : []))
   const [autoSwitch] = find(autoRow?.children ?? [], node => (node.type === 'switch' ? [node] : []))
   const [channelRow] = find(tree, node => (node.props?.label === 'Update channel' ? [node] : []))
@@ -141,7 +141,7 @@ test('update channel dropdown calls setOwnAppUpdateChannel and stays hidden outs
 test('without an app update state the row keeps today\'s text and no button', () => {
   for (const ownApp of [undefined, null, 'checking', {}]) {
     const view = page({ source: 'app', ownApp })
-    assert.equal(view.hint, 'Updates come with the DS Bot app.')
+    assert.equal(view.hint, 'Updates come with the AOS 公司 app.')
     assert.deepEqual(view.buttons, [])
   }
 })

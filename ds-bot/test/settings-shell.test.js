@@ -248,7 +248,7 @@ function settingsInstall({ dsh = false, ready = true } = {}) {
   return { entries, slots, ui, actions, calls, declared, held, dshTrigger, dshSeat, install, declare }
 }
 
-test('an enabled DSH settings shell keeps its trigger and DS Bot installs without a collision (#1245)', () => {
+test('an enabled DSH settings shell keeps its trigger and AOS 公司 installs without a collision (#1245)', () => {
   const rig = settingsInstall({ dsh: true })
   const installed = rig.install()
   assert.equal(rig.entries.get('settings.trigger:'), rig.dshTrigger)
@@ -260,7 +260,7 @@ test('an enabled DSH settings shell keeps its trigger and DS Bot installs withou
   for (const name of Object.keys(shell.SETTINGS_CHILDREN)) assert.ok(rig.declared.has(name))
 })
 
-test('DS Bot owns its default settings trigger only for its settings seat lifetime', () => {
+test('AOS 公司 owns its default settings trigger only for its settings seat lifetime', () => {
   const rig = settingsInstall()
   for (let attempt = 0; attempt < 2; attempt++) {
     const installed = rig.install()
@@ -305,7 +305,7 @@ test('the coordinator runs first-run steps on a blank main view, and a requested
   assert.equal(shell.pickStep({ steps, requested: 'a', active: false, completed: new Set(['a']) }).id, 'a')
 })
 
-test('a step\'s openSection lands on DS Bot\'s page for that section', () => {
+test('a step\'s openSection lands on AOS 公司\'s page for that section', () => {
   assert.deepEqual([...shell.settingsPlace('models')], ['models'])
   assert.deepEqual([...shell.settingsPlace('general')], ['general'])
   assert.deepEqual([...shell.settingsPlace('account')], ['account'])
@@ -389,7 +389,7 @@ function seatRig(sectionIds = DEFAULT_SECTIONS) {
   return { ...rig, installed, store, registerSection, unregisterSection }
 }
 
-test('DSH\'s own shell publishes a working shell store on the seat, and DS Bot\'s seat matches its contract (#2637)', () => {
+test('DSH\'s own shell publishes a working shell store on the seat, and AOS 公司\'s seat matches its contract (#2637)', () => {
   // The reference contract, extracted from the real dsh-client-ui-settings-general bundle:
   // a `store` on the seat options whose create() hands the one live shell instance.
   const { seat } = dshShellDeclarations()
@@ -666,11 +666,11 @@ function dialog({ page = 'general', id = null, sections, items = [], actions = {
 }
 const navLabels = tree => walk(walk(tree, node => node.type === 'nav')[0], node => node.type === 'button').map(textOf)
 
-test('one Settings: DS Bot\'s grouped pages (with Account promoted), then DSH\'s, then About DS Bot; no Harness settings', () => {
+test('one Settings: AOS 公司\'s grouped pages (with Account promoted), then DSH\'s, then About AOS 公司; no Harness settings', () => {
   const labels = navLabels(dialog().tree)
   assert.ok(!labels.includes('Harness settings'))
   assert.deepEqual(labels.slice(0, 3), ['Overview', 'Account', 'General'])
-  assert.deepEqual(labels.slice(-2), ['Agent presets', 'About DS Bot'])
+  assert.deepEqual(labels.slice(-2), ['Agent presets', 'About AOS 公司'])
   assert.equal(labels.filter(label => label === 'Account').length, 1)
   assert.equal(labels.filter(label => label === 'General').length, 1)
   assert.equal(labels.filter(label => label === 'Models').length, 1)
@@ -705,7 +705,7 @@ test('a DSH page that left the ledger falls back to Overview', () => {
   assert.ok(!drawn.some(([name]) => name === 'settings.section'))
 })
 
-test('a model provider opens one level into Models, with a way back; DS Bot edits it, not DSH\'s page', () => {
+test('a model provider opens one level into Models, with a way back; AOS 公司 edits it, not DSH\'s page', () => {
   for (const route of ['provider:relay', 'new:openrouter', 'custom', 'add']) {
     const page = dialog({ page: 'models', id: route })
     const [editor] = walk(page.tree, node => typeof node.type === 'function' && node.type.name === 'ProviderPage')
@@ -747,7 +747,7 @@ test('DSH\'s General rows join Appearance (look), New Bots (permission), Basics 
   assert.deepEqual(only(generalSections.find(node => node.props.key === 'more')), ['developer-tools'])
 })
 
-test('DS Bot draws known General selectors, while unrelated DSH rows keep their public slots', () => {
+test('AOS 公司 draws known General selectors, while unrelated DSH rows keep their public slots', () => {
   const ids = ['language', 'transcript-view', 'link-opening', 'composer-enter', 'performance-usage', 'permission']
   const { tree, drawn } = dialog({ items: [...ids, 'another-plugin'].map(id => ({ id })), preferences: {} })
   const [general] = walk(tree, node => typeof node.type === 'function' && node.type.name === 'GeneralPage')
@@ -803,7 +803,7 @@ const heldSource = () => {
   return { getSnapshot: () => value, set: (next) => { value = next } }
 }
 
-test('a seat registration that DSH does not draw leaves DS Bot\'s own Settings dialog on', () => {
+test('a seat registration that DSH does not draw leaves AOS 公司\'s own Settings dialog on', () => {
   const held = heldSource()
   const { slots, installed } = installShell(held)
   assert.ok(slots.registered.some(row => row.options.name === 'sidebar.settings'))
@@ -843,7 +843,7 @@ const mounted = async () => {
   return { shellModule, mount }
 }
 
-test('DS Bot holds the seat only while SettingsShell is on screen', async () => {
+test('AOS 公司 holds the seat only while SettingsShell is on screen', async () => {
   const { shellModule, mount } = await mounted()
   const held = heldSource()
   const seat = shellModule.seatHold(held)
@@ -887,7 +887,7 @@ test('settings slot icons take precedence over legacy plugin nav decorators', ()
   assert.match(styles.DSH_SHELL_CSS, /\.bt-settings-icon>\[data-slot="settings\.section\.icon"\]>svg\{display:block!important\}/)
 })
 
-test('the Agent-mode sheet keeps DS Bot\'s own rules and drops the shell overrides', () => {
+test('the Agent-mode sheet keeps AOS 公司\'s own rules and drops the shell overrides', () => {
   const css = `body{--bt-ink:#111;-webkit-tap-highlight-color:transparent}
 [class*="_footArea"]{display:grid}
 .bt-row,[class*="_trigger"] span{color:red}

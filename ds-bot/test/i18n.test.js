@@ -445,6 +445,22 @@ test('user-facing host errors translate across all non-English locales', () => {
   }
 })
 
+test('the visible product brand is AOS 公司 across every locale and host message', async () => {
+  await loadAllLocales()
+  const oldBrand = /DS[ -]?Bot/u
+  for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    const dict = DICTIONARY[loc]
+    for (const [key, value] of Object.entries(dict)) {
+      assert.doesNotMatch(key, oldBrand, `${loc}: dictionary key still has the old brand: ${key}`)
+      assert.doesNotMatch(String(value), oldBrand, `${loc}: dictionary value still has the old brand: ${String(value)}`)
+    }
+    assert.equal(dict['AOS 公司'], 'AOS 公司', `${loc}: the brand name is not translated`)
+  }
+  assert.equal(t('AOS 公司'), 'AOS 公司')
+  assert.match(t('AOS 公司 settings'), /AOS 公司/)
+  assert.equal(hostText('DS Bot is still loading this chat.'), 'AOS 公司 is still loading this chat.')
+})
+
 // DSH's own locale runtime, loaded as its browser module would be; rendering
 // dependencies are stubs because only the dictionary registry is exercised.
 const localeRuntime = (async () => {
