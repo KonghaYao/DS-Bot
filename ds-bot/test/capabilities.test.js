@@ -1165,7 +1165,7 @@ test('built-in Catalog skills stay off until a Bot gets them in catalog mode and
   await rt.reconcileCapabilities()
   assert.equal(skills.get('chief').size, 0)
   await ctx.listeners.get('session/event').find(listener => listener.name === 'finishFeaturePacks')(chief.session, { type: 'turn/end' })
-  assert.match(render('chief'), /# Feature packs\n- verified-work: DS Bot verification practices/)
+  assert.match(render('chief'), /# Feature packs\n- verified-work: AOS 公司 verification practices/)
   const loaded = await rt.usePack('chief', 'verified-work')
   for (const name of names) assert.match(loaded, new RegExp(`${name}: ready`))
   assert.deepEqual([...skills.get('chief').keys()].sort(), names)

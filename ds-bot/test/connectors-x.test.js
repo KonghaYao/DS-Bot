@@ -1386,10 +1386,16 @@ test('X connector OAuth 2.0 PKCE completes callback, mounts all 14 tools, enforc
   // Bad CSRF state is rejected on loopback callback.
   const badCb = await fetch(`${redirectUri}?state=wrong&code=auth-code-123`)
   assert.equal(badCb.status, 400)
+  const badCbHtml = await badCb.text()
+  assert.match(badCbHtml, /AOS 公司/)
+  assert.equal(badCbHtml.includes('DS Bot'), false)
 
   // Valid loopback callback finishes PKCE exchange and mounts all 14 tools.
   const goodCb = await fetch(`${redirectUri}?state=${encodeURIComponent(stateParam)}&code=auth-code-123`)
   assert.equal(goodCb.status, 200)
+  const goodCbHtml = await goodCb.text()
+  assert.match(goodCbHtml, /return to AOS 公司/)
+  assert.equal(goodCbHtml.includes('DS Bot'), false)
 
   const stateRes = await call(ctx, 'state')
   const readyRow = stateRes.value.connectors.connectors.find(c => c.id === 'x')

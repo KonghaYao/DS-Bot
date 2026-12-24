@@ -484,12 +484,16 @@ test('browser PKCE sign-in validates state, rejects forged error callbacks, and 
   // Forged error callback with wrong state must NOT cancel the pending flow.
   const forged = await fetch(`${redirectUri}?error=access_denied&state=wrong-state`)
   assert.equal(forged.status, 400)
+  assert.match(await forged.text(), /Return to AOS 公司 and try signing in again/)
   assert.equal((await f.post('xai-plan')).value.state, 'signing-in')
 
   // Valid callback completes exchange with PKCE verifier.
   const okRes = await fetch(`${redirectUri}?code=auth-code-xyz&state=${encodeURIComponent(state)}`)
   assert.equal(okRes.status, 200)
   assert.equal(okRes.headers.get('cache-control'), 'no-store')
+  const okHtml = await okRes.text()
+  assert.match(okHtml, /return to AOS 公司/)
+  assert.equal(okHtml.includes('DS Bot'), false)
   assert.ok(receivedVerifier.length >= 43)
   assert.equal((await f.post('xai-plan')).value.state, 'connected')
 })

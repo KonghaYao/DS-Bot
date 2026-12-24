@@ -972,7 +972,7 @@ export function install(rt, { env = process.env, fetchFn, sleepFn } = {}) {
       const hostHeader = String(req.headers.host ?? '').trim().toLowerCase()
       if (expectedHosts.size > 0 && !expectedHosts.has(hostHeader)) {
         res.writeHead(403, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: false, title: 'Sign-in could not be verified', body: 'Return to DS Bot and try signing in again.' }))
+        res.end(callbackHtml({ ok: false, title: 'Sign-in could not be verified', body: 'Return to AOS 公司 and try signing in again.' }))
         return
       }
       if (req.method !== 'GET') {
@@ -985,7 +985,7 @@ export function install(rt, { env = process.env, fetchFn, sleepFn } = {}) {
         parsed = new URL(req.url ?? '/', 'http://127.0.0.1')
       } catch {
         res.writeHead(400, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: false, title: 'Invalid sign-in request', body: 'Return to DS Bot and try signing in again.' }))
+        res.end(callbackHtml({ ok: false, title: 'Invalid sign-in request', body: 'Return to AOS 公司 and try signing in again.' }))
         return
       }
       if (parsed.pathname !== XAI_OAUTH_REDIRECT_PATH) {
@@ -996,7 +996,7 @@ export function install(rt, { env = process.env, fetchFn, sleepFn } = {}) {
       const returnedState = parsed.searchParams.get('state') ?? ''
       if (!entry || pending !== entry || !constantEqual(returnedState, entry.expectedState)) {
         res.writeHead(400, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: false, title: 'Sign-in could not be verified', body: 'Return to DS Bot and try signing in again.' }))
+        res.end(callbackHtml({ ok: false, title: 'Sign-in could not be verified', body: 'Return to AOS 公司 and try signing in again.' }))
         return
       }
       const err = parsed.searchParams.get('error')
@@ -1006,7 +1006,7 @@ export function install(rt, { env = process.env, fetchFn, sleepFn } = {}) {
           temporaryError = parsed.searchParams.get('error_description') || `xAI sign-in failed (${err}).`
         }
         res.writeHead(200, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: false, title: 'SpaceXSI sign-in canceled', body: 'You can close this tab and return to DS Bot.' }))
+        res.end(callbackHtml({ ok: false, title: 'SpaceXSI sign-in canceled', body: 'You can close this tab and return to AOS 公司.' }))
         return
       }
       const code = parsed.searchParams.get('code') ?? ''
@@ -1016,13 +1016,13 @@ export function install(rt, { env = process.env, fetchFn, sleepFn } = {}) {
           temporaryError = 'SpaceXSI sign-in callback was missing an authorization code.'
         }
         res.writeHead(400, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: false, title: 'SpaceXSI sign-in failed', body: 'Return to DS Bot and try again.' }))
+        res.end(callbackHtml({ ok: false, title: 'SpaceXSI sign-in failed', body: 'Return to AOS 公司 and try again.' }))
         return
       }
       try {
         await completeBrowserCode(entry, { code, state: returnedState, fromCallback: true })
         res.writeHead(200, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: true, title: 'Signed in to SpaceXSI', body: 'You can close this tab and return to DS Bot.' }))
+        res.end(callbackHtml({ ok: true, title: 'Signed in to SpaceXSI', body: 'You can close this tab and return to AOS 公司.' }))
       } catch (error) {
         if (!error?.alreadyExchanging) {
           await closePending({ force: false, only: entry, waitForServer: false })
@@ -1031,7 +1031,7 @@ export function install(rt, { env = process.env, fetchFn, sleepFn } = {}) {
           }
         }
         res.writeHead(error?.alreadyExchanging ? 409 : 400, CALLBACK_SECURITY_HEADERS)
-        res.end(callbackHtml({ ok: false, title: 'SpaceXSI sign-in failed', body: 'Return to DS Bot and try again.' }))
+        res.end(callbackHtml({ ok: false, title: 'SpaceXSI sign-in failed', body: 'Return to AOS 公司 and try again.' }))
       }
     })
 

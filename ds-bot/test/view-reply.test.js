@@ -142,7 +142,8 @@ test('only the matching affirmative view reply publishes the redacted issue show
   assert.equal(title, draft.title)
   assert.equal(pending.view.children[1].text, `\`\`\`\n${body}\n\`\`\``)
   assert.match(body, /Error in ~\/a with \[hidden\]/)
-  assert.match(body, /### Diagnostics\n\nDS Bot: .+\n[\s\S]*OS: /)
+  assert.match(body, /### Diagnostics\n\nAOS 公司: .+\n[\s\S]*OS: /)
+  assert.equal(body.includes('DS Bot:'), false)
   assert.ok(!JSON.stringify(draft).includes(savedSecret))
   const followup = sent.at(-1).message.content[0].text
   assert.equal(JSON.parse(followup).answers[0].values.confirmed, true)
@@ -193,7 +194,7 @@ test('an unconnected report returns a capped prefilled link, and a failed follow
   assert.equal(url.searchParams.get('title'), args.title)
   assert.match(url.searchParams.get('what'), /^(?:故障😀)+故?障?…$/)
   assert.equal(url.searchParams.get('steps'), '1. Open chat.\n2. Reload.')
-  assert.match(url.searchParams.get('diagnostics'), /^DS Bot: .+\n[\s\S]*OS: /)
+  assert.match(url.searchParams.get('diagnostics'), /^AOS 公司: .+\n[\s\S]*OS: /)
   assert.equal(url.searchParams.has('body'), false)
   assert.equal(url.searchParams.has('clean'), false)
 

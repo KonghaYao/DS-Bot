@@ -446,6 +446,9 @@ test('plugin_manager install_bundle enforces kill-list before approval, handles 
   assert.equal(first.parsed.application, 'failed')
   assert.deepEqual(first.parsed.pendingBuilds, ['acme-native'])
   assert.match(env.approvalRequests.at(-1).displayReason.en, /registry\.example\.com/)
+  assert.match(env.approvalRequests.at(-1).displayReason.en, /execute code in AOS 公司 for the whole team/)
+  assert.match(env.approvalRequests.at(-1).displayReason.zh, /在 AOS 公司 中运行代码/)
+  assert.equal(env.approvalRequests.at(-1).displayReason.en.includes('DS Bot'), false)
 
   requireBuildApproval = false
   const second = await env.invokePluginManager({

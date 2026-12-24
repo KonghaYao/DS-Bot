@@ -313,6 +313,7 @@ test('unbound group mention replies unbound and records the chat; binding routes
   assert.equal(s.rt.state.im.connections[conn.id].chats.g1?.kind, 'group')
   assert.equal(s.fake.sent.length, 1)
   assert.match(s.fake.sent[0].text, /not bound/)
+  assert.match(s.fake.sent[0].text, /AOS 公司 Settings → IM/)
   assert.equal(s.prompts.length, 0)
   await s.rt.imEndpoint('im-chat', { id: conn.id, chatKey: 'g1', target: { roomId: 'r1' } })
   // The adapter strips its own mention before the core sees the text.
@@ -1101,6 +1102,7 @@ test('a deleted Bot target gets the unbound reply', async (t) => {
   await dm(s, 'u1', 'hi')
   s.imTurn('a')
   assert.match(s.fake.sent.at(-1).text, /not bound|还没绑定/)
+  assert.match(s.fake.sent.at(-1).text, /AOS 公司/)
   assert.equal(s.prompts.length, 0)
 })
 

@@ -92,7 +92,7 @@ export async function resolveClient(entry, discovery, redirectUri, fixedPort, st
   if (typeof metadata?.registration_endpoint === 'string') {
     const { registerClient } = await loadMcpClient()
     const clientMetadata = {
-      client_name: 'DS Bot',
+      client_name: 'AOS 公司',
       redirect_uris: [redirectUri],
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],

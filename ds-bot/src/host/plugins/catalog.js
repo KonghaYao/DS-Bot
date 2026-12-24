@@ -927,7 +927,7 @@ export function createCatalogManager({ cachePath, fetchImpl = globalThis.fetch, 
   function activeSourcesFor(sources = []) {
     const officialUrl = defaultRegistryUrl(env)
     return [
-      { id: 'official', name: 'DS Bot Official Registry', url: officialUrl, enabled: true, official: true },
+      { id: 'official', name: 'AOS 公司 Official Registry', url: officialUrl, enabled: true, official: true },
       ...(Array.isArray(sources) ? sources : []).filter(s => s && s.enabled !== false && typeof s.url === 'string' && s.url.trim()),
     ]
   }
