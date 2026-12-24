@@ -589,7 +589,7 @@ export function install(rt) {
   }
 
   // Dispatches a delegated work request in a single atomic SQLite transaction + `rt.kickScheduler()`.
-  async function dispatchDelegation({ sender, target, text, fromSessionId, fromPart, parentWorkId, imOrigin, follows, toUser = false, when = 'now', request }) {
+  async function dispatchDelegation({ sender, target, text, goal, title, boardTaskId, fromSessionId, fromCwd, fromPart, parentWorkId, imOrigin, follows, toUser = false, when = 'now', request }) {
     const status = rt.statusOf(target.id)
     const long = await rt.attachLong(text, `Work from ${sender.name}.txt`)
     if (long === undefined) {
@@ -846,11 +846,26 @@ export function install(rt) {
           : `Delegated${label} to ${target.name}. Its result returns automatically and closes${theWork} when done; do not wait or poll.`,
       }
       const sent = receipts[receiptState]
+      const boardResult = toUser
+        ? undefined
+        : await rt.createWorkBoardTask?.({
+            sessionId: fromSessionId,
+            cwd: fromCwd,
+            senderName: sender.name,
+            targetName: target.name,
+            goal: goal ?? text,
+            text: goal ?? text,
+            title,
+            workRef: created.workRef,
+            boardTaskId,
+            follows,
+          })
+      const boardNote = boardResult?.id ? ` Board task #${boardResult.id}.` : ''
       const notes = [
         status === 'idle' ? '' : `${target.name} now: ${status}.`,
         asker ? `When you have handed on everything, end your turn: each completed sub-work brings you back, and your answer goes to ${asker} once all of it is back.` : '',
       ].filter(Boolean)
-      const out = [sent, ...notes].join(' ')
+      const out = [`${sent}${boardNote}`, ...notes].join(' ')
       const chat = rt.chatOf(target.id)
       const elsewhere = activeSessions(target.id).running.filter(sessionId => sessionId !== chat)
       if (elsewhere.length === 0) return out
@@ -926,10 +941,12 @@ export function install(rt) {
 
   rt.teamTools.push(defineTool({
     name: 'delegate_work',
-    description: 'Delegate a concrete task or specific question to another Bot on the team. By default, the final reply returns to the caller and closes the tracked work. Do not delegate back to a Bot already waiting on your work. In a group chat, set the "to" parameter to the exact name of one group member. Mentions in your group replies are for display only. In your own chat, use note_bot for silent updates, or cancel_work to stop open work. Never delegate thanks, acknowledgements, wrap-ups, or "收工/待命".',
+    description: 'Delegate a concrete task or specific question to another Bot on the team. In a Bot chat, successful work also creates and binds a DSH Board task automatically (unless deliver_to is "user"), and that task completes, blocks, or cancels as the work settles. By default, the final reply returns to the caller and closes the tracked work. Do not delegate back to a Bot already waiting on your work. In a group chat, set the "to" parameter to the exact name of one group member. Mentions in your group replies are for display only. In your own chat, use note_bot for silent updates, or cancel_work to stop open work. Never delegate thanks, acknowledgements, wrap-ups, or "收工/待命".',
     parameters: {
       to: { type: 'string', required: true, description: 'Exact Bot name from list_bots' },
       goal: { type: 'string', required: true, description: 'Self-contained task to execute or specific question to answer; the other Bot cannot see this conversation' },
+      title: { type: 'string', description: 'Optional short title for the Board task created for this delegation; when omitted, the first non-empty line of goal is used.' },
+      board_task: { type: 'string', description: 'Optional existing Board task id to bind to this delegation instead of creating a new Board task.' },
       follow_up_to: { type: 'string', description: 'For a distinct task prompted by a completed result, cite the reference in this turn (e.g. W7 in chat, G12 in a group). Acknowledgements are not follow-ups.' },
       deliver_to: {
         type: 'string',
@@ -1044,7 +1061,11 @@ export function install(rt) {
           sender,
           target,
           text,
+          goal: rawGoal,
+          title: args.title,
+          boardTaskId: typeof args.board_task === 'string' ? args.board_task : undefined,
           fromSessionId: exec.agent?.id,
+          fromCwd: exec.agent?.session?.header?.cwd,
           fromPart,
           parentWorkId,
           imOrigin,

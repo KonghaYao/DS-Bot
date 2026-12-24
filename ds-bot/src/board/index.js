@@ -74,6 +74,60 @@ export async function apply(ctx, config = {}) {
   const store = createBoardStore({ tables })
   await store.init()
 
+  // Narrow service for DS Bot host delegation: create/bind a claimed Board task for
+  // one delegated work (#W…) and keep its state in step with that work. The Board
+  // remains the source of truth; the host finds a task again by its `work` label.
+  const delegatedTaskView = (message) => (message === null || message === undefined
+    ? null
+    : {
+        id: message.id,
+        thread: message.thread,
+        channel: message.channel,
+        title: message.task?.title ?? '',
+        state: message.task?.state ?? null,
+      })
+  const delegatedTaskLabels = ({ from, assignee, workRef, labels } = {}) => ({
+    ...(labels && typeof labels === 'object' && !Array.isArray(labels) ? labels : {}),
+    source: 'delegate_work',
+    ...(workRef ? { work: workRef } : {}),
+    ...(assignee ? { bot: assignee } : {}),
+    ...(from ? { from } : {}),
+  })
+  const delegatedTaskService = Object.freeze({
+    async createDelegatedTask({ sessionId, cwd, from, assignee, title, text, workRef, labels } = {}) {
+      const channel = store.sessionInfo(sessionId)?.channel || channelForCwd(cwd) || 'dsh'
+      const message = await store.createDelegatedTask({
+        channel,
+        text,
+        title,
+        as: from,
+        assignee,
+        tags: delegatedTaskLabels({ from, assignee, workRef, labels }),
+      })
+      return delegatedTaskView(message)
+    },
+    async bindDelegatedTask({ taskId, from, assignee, workRef, labels } = {}) {
+      const result = await store.bindDelegatedTask({
+        id: taskId,
+        assignee,
+        tags: delegatedTaskLabels({ from, assignee, workRef, labels }),
+        workRef,
+      })
+      return delegatedTaskView(result.message)
+    },
+    async findDelegatedTask({ workRef } = {}) {
+      return delegatedTaskView(store.findDelegatedTask(workRef))
+    },
+    async settleDelegatedTask({ taskId, workRef, outcome, result, reason } = {}) {
+      const settled = await store.updateDelegatedTask({ id: taskId, workRef, outcome, result, reason })
+      return settled === null ? null : delegatedTaskView(settled.message)
+    },
+  })
+  if (typeof ctx.provide === 'function') {
+    ctx.provide('dsBotBoard', delegatedTaskService)
+    ctx.provide('dsBoard', delegatedTaskService)
+  }
+
   let closed = false
   let timer
   const controller = new AbortController()
