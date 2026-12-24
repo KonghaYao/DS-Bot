@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const read = (file) => readFileSync(join(PLUGIN, file), 'utf8')
@@ -116,7 +117,9 @@ test('the Board client prefers the task title for headings and keeps the full de
 test('the Board client presents groups, participant chips, thread kinds, and a human composer', () => {
   const client = read('src/board/client.js')
   assert.match(client, /channels: '群组'/u)
-  assert.match(client, /'tasks', 'threads', 'inbox', 'channels', 'members', 'schedules'/u)
+  assert.match(client, /const primary = \['tasks', 'threads', 'inbox', 'members', 'schedules'\]/u)
+  assert.doesNotMatch(client, /'tasks', 'threads', 'inbox', 'channels', 'members', 'schedules'/u)
+  assert.match(client, /key !== 'channels'/u)
   assert.match(client, /aria-label": "参与者"/u)
   assert.match(client, /"aria-pressed": active === p\.id/u)
   assert.match(client, /api\/rs-board\.post/u)
@@ -125,6 +128,56 @@ test('the Board client presents groups, participant chips, thread kinds, and a h
   assert.match(client, /threadKindNames = \{ task: "任务", session: "会话", discussion: "讨论" \}/u)
   assert.match(client, /className: "composer"/u)
   assert.doesNotMatch(client, /from ['"][^'"]*ds-bot/u)
+})
+
+test('the Board client registers a separate 群组 sidebar tab/slot and retries polling after failures', () => {
+  const code = read('src/board/client.js')
+  let registration = null
+  const reactStub = {
+    createElement: (type, props, ...children) => ({ type, props: props ?? {}, children: children.flat(Infinity) }),
+    Fragment: 'fragment',
+    useState: value => [typeof value === 'function' ? value() : value, () => {}],
+    useRef: current => ({ current }),
+    useEffect() {},
+  }
+  const sandbox = {
+    window: { __ModuleLoader__: { load(entry) { registration = entry } } },
+    document: { createElement: () => ({ dataset: {}, textContent: '', remove() {} }), head: { appendChild() {} } },
+    URLSearchParams,
+    AbortController,
+    AbortSignal,
+    console,
+  }
+  runInNewContext(code, sandbox)
+  assert.equal(registration.id, 'dsh-rs-board')
+  const plugin = registration.factory(() => reactStub)
+  const tabs = []
+  const slots = []
+  const ctx = {
+    effect(fn) { const dispose = fn(); return () => { if (typeof dispose === 'function') dispose() } },
+    sidebarRightTabs: { register(definition) { tabs.push(definition); return () => {} } },
+    sidebarRight: { openTab() {} },
+    slots: {
+      inject(_name, fn) { return fn() },
+      register(spec, component) { slots.push({ spec, component }); return () => {} },
+    },
+  }
+  plugin.apply(ctx)
+  assert.deepEqual(tabs.map(tab => [tab.id, tab.kind, tab.title(), tab.guide[0].id, tab.guide[0].title(), typeof tab.guide[0].icon]), [
+    ['dsh-rs-board', 'rs-board', 'Board', 'board', 'Board', 'function'],
+    ['dsh-rs-board-groups', 'rs-board-groups', '群组', 'board-groups', '群组', 'function'],
+  ])
+  assert.deepEqual(
+    slots.filter(item => item.spec.name === 'sidebar.right.pane.tab').map(item => [item.spec.key, item.component.name]),
+    [['dsh-rs-board', 'BoardPanel'], ['dsh-rs-board-groups', 'GroupsPanel']],
+  )
+  assert.notDeepEqual(tabs[0].guide[0].icon(), tabs[1].guide[0].icon(), '群组 tab has its own group icon')
+  const client = read('src/board/client.js')
+  assert.match(client, /groupsOnly \? \{ view: 'channels' \} : \{ view: 'tasks' \}/u)
+  assert.match(client, /if \(auto\) timer = setTimeout\(load, 5000\)/u)
+  assert.doesNotMatch(client, /auto && round/u)
+  assert.match(client, /if \(!signal\.aborted\) setFailure\(\(e && e\.message\) \|\| String\(e\)\)/u)
+  assert.match(client, /setPostError\(error\?\.message \|\| String\(error\)\)/u)
 })
 
 test('the bundled Board entry serves human posts through /api/rs-board.post with strict validation and no dispatch', async () => {

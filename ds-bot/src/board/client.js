@@ -237,6 +237,7 @@ window.__ModuleLoader__.load({
       comment: 'M3 5q0-2 2-2h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-1 0-1-2z',
       clip: 'M21 11 12 20A6 6 0 0 1 4 11l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8',
       back: 'M20 12H4m7 7-7-7 7-7',
+      groups: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z M2.5 20a6.5 6.5 0 0 1 13 0 M16 5a3 3 0 0 1 0 6 M18 14a4 4 0 0 1 3.5 4',
     }
     function icon(name, size = 15) {
       return h(
@@ -283,12 +284,24 @@ window.__ModuleLoader__.load({
       return h('details', null, h('summary', null, title), h('pre', null, JSON.stringify(value, null, 2)))
     }
     async function read(query, signal) {
-      const response = await fetch('api/rs-board.read?' + new URLSearchParams(query), {
-        signal,
-        cache: 'no-store',
-      })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || '读取 Board 失败')
+      let response
+      try {
+        response = await fetch('api/rs-board.read?' + new URLSearchParams(query), {
+          signal,
+          cache: 'no-store',
+        })
+      } catch (error) {
+        if (signal?.aborted || error?.name === 'AbortError') throw error
+        throw new Error('连接异常：' + (error?.message || String(error)))
+      }
+      let data = null
+      try {
+        data = await response.json()
+      } catch {
+        data = null
+      }
+      if (!response.ok) throw new Error((data && data.error) || '读取 Board 失败（HTTP ' + response.status + '）')
+      if (!data || typeof data !== 'object') throw new Error('读取 Board 失败：响应格式异常')
       return data
     }
 
@@ -1035,9 +1048,9 @@ window.__ModuleLoader__.load({
       return data.older || data.next
     }
 
-    function BoardPanel({ useTabInfo }) {
+    function BoardView({ useTabInfo, groupsOnly = false }) {
       const { tab } = useTabInfo()
-      const [query, setQuery] = useState({ view: 'tasks' })
+      const [query, setQuery] = useState(() => (groupsOnly ? { view: 'channels' } : { view: 'tasks' }))
       const [pages, setPages] = useState([])
       const [thread, setThread] = useState('')
       const [search, setSearch] = useState('')
@@ -1106,13 +1119,18 @@ window.__ModuleLoader__.load({
         setPosting(true)
         setPostError('')
         try {
-          const responsePost = await fetch('api/rs-board.post', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: { 'content-type': 'application/json' },
-            body: JSON.stringify(payload),
-          })
+          let responsePost
+          try {
+            responsePost = await fetch('api/rs-board.post', {
+              method: 'POST',
+              credentials: 'same-origin',
+              cache: 'no-store',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(payload),
+            })
+          } catch (networkError) {
+            throw new Error('发送失败：' + (networkError?.message || String(networkError)))
+          }
           let body = null
           try {
             body = await responsePost.json()
@@ -1197,12 +1215,12 @@ window.__ModuleLoader__.load({
               }
             }
           } catch (e) {
-            if (!signal.aborted) setFailure(e.message)
+            if (!signal.aborted) setFailure((e && e.message) || String(e))
           } finally {
             loading = false
             if (!signal.aborted) {
               setBusy(false)
-              if (auto && round) timer = setTimeout(load, 5000)
+              if (auto) timer = setTimeout(load, 5000)
             }
           }
         }
@@ -1216,8 +1234,8 @@ window.__ModuleLoader__.load({
         }
       }, [key, refresh, auto, tab.visible, tab.signal])
 
-      const primary = ['tasks', 'threads', 'inbox', 'channels', 'members', 'schedules']
-      const extraViews = Object.entries(views).filter(([key]) => !primary.includes(key))
+      const primary = ['tasks', 'threads', 'inbox', 'members', 'schedules']
+      const extraViews = Object.entries(views).filter(([key]) => key !== 'channels' && !primary.includes(key))
       const viewLabel = (value) => (value === 'channel' ? '群组' : views[value] || '数据')
       const refreshButton = btn(
         { onClick: () => setRefresh((n) => n + 1), disabled: busy, title: '刷新', 'aria-label': '刷新' },
@@ -1243,7 +1261,7 @@ window.__ModuleLoader__.load({
       const isExtra = !primary.includes(view)
       return h(
         'section',
-        { className: 'rsb', 'aria-label': 'Board' },
+        { className: 'rsb', 'aria-label': groupsOnly ? '群组' : 'Board' },
         thread
           ? h(
               'div',
@@ -1268,7 +1286,15 @@ window.__ModuleLoader__.load({
                   : null,
                 refreshButton,
               )
-            : h(
+            : groupsOnly
+              ? h(
+                  'div',
+                  { className: 'bar' },
+                  h('strong', { className: 'cut' }, '群组'),
+                  span('grow'),
+                  refreshButton,
+                )
+              : h(
                 'div',
                 { className: 'bar' },
                 primary.map((v) =>
@@ -1426,9 +1452,11 @@ window.__ModuleLoader__.load({
                       ? channel
                         ? '这个频道还没有消息'
                         : '这个板上还没有消息'
-                      : view === 'syncs'
-                        ? '单机 DSH 原生 Board 没有外部同步源；旧 Board 的 syncs 数据未迁移'
-                        : '暂无' + views[view],
+                      : view === 'channels'
+                        ? '还没有群组'
+                        : view === 'syncs'
+                          ? '单机 DSH 原生 Board 没有外部同步源；旧 Board 的 syncs 数据未迁移'
+                          : '暂无' + views[view],
                   (channel || query.text || query.state || query.kind) &&
                     btn({ onClick: () => go({ view }) }, '清除筛选'),
                 ),
@@ -1488,11 +1516,24 @@ window.__ModuleLoader__.load({
       )
     }
 
+    function BoardPanel({ useTabInfo }) {
+      return h(BoardView, { useTabInfo })
+    }
+    function GroupsPanel({ useTabInfo }) {
+      return h(BoardView, { useTabInfo, groupsOnly: true })
+    }
     function Logo() {
       return h(
         'span',
         { style: { color: 'var(--dsw-alias-state-business-primary, #4678ee)', display: 'inline-flex' } },
         icon('board', 20),
+      )
+    }
+    function GroupsLogo() {
+      return h(
+        'span',
+        { style: { color: 'var(--dsw-alias-state-business-primary, #4678ee)', display: 'inline-flex' } },
+        icon('groups', 20),
       )
     }
     return {
@@ -1523,6 +1564,22 @@ window.__ModuleLoader__.load({
           }),
         )
         ctx.effect(() =>
+          ctx.sidebarRightTabs.register({
+            id: 'dsh-rs-board-groups',
+            kind: 'rs-board-groups',
+            title: () => '群组',
+            guide: [
+              {
+                id: 'board-groups',
+                order: 16,
+                title: () => '群组',
+                description: () => 'Board 群组、参与者与对话',
+                icon: GroupsLogo,
+              },
+            ],
+          }),
+        )
+        ctx.effect(() =>
           ctx.slots.inject('sidebar.right.pane.tab', () =>
             ctx.slots.register(
               {
@@ -1530,6 +1587,17 @@ window.__ModuleLoader__.load({
                 key: 'dsh-rs-board',
               },
               BoardPanel,
+            ),
+          ),
+        )
+        ctx.effect(() =>
+          ctx.slots.inject('sidebar.right.pane.tab', () =>
+            ctx.slots.register(
+              {
+                name: 'sidebar.right.pane.tab',
+                key: 'dsh-rs-board-groups',
+              },
+              GroupsPanel,
             ),
           ),
         )

@@ -662,12 +662,22 @@ test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta
           const React = req('react')
           function Logo() { return React.createElement('span', { 'data-board-logo': '1' }, 'B') }
           sandbox.__boardLogo = Logo
+          function GroupsLogo() { return React.createElement('span', { 'data-groups-logo': '1' }, 'G') }
+          sandbox.__groupsLogo = GroupsLogo
           function BoardPanel({ useTabInfo }) {
             const { tab } = useTabInfo()
             return React.createElement('section', {
               'data-board-panel': tab.id,
               'data-board-visible': String(tab.visible),
               'data-board-kind': tab.kind,
+            }, tab.title)
+          }
+          function GroupsPanel({ useTabInfo }) {
+            const { tab } = useTabInfo()
+            return React.createElement('section', {
+              'data-groups-panel': tab.id,
+              'data-groups-visible': String(tab.visible),
+              'data-groups-kind': tab.kind,
             }, tab.title)
           }
           return {
@@ -686,8 +696,22 @@ test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta
                   icon: Logo,
                 }],
               }))
+              ctx.effect(() => ctx.sidebarRightTabs.register({
+                id: 'dsh-rs-board-groups',
+                kind: 'rs-board-groups',
+                title: () => '群组',
+                guide: [{
+                  id: 'board-groups',
+                  order: 16,
+                  title: () => '群组',
+                  description: () => 'Board 群组、参与者与对话',
+                  icon: GroupsLogo,
+                }],
+              }))
               ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () =>
                 ctx.slots.register({ name: 'sidebar.right.pane.tab', key: 'dsh-rs-board' }, BoardPanel)))
+              ctx.effect(() => ctx.slots.inject('sidebar.right.pane.tab', () =>
+                ctx.slots.register({ name: 'sidebar.right.pane.tab', key: 'dsh-rs-board-groups' }, GroupsPanel)))
               ctx.effect(() => ctx.slots.inject('conversation.session.header.utilities', () =>
                 ctx.slots.register({ name: 'conversation.session.header.utilities', id: 'rs-board', order: 60 }, () => null)))
             },
@@ -734,49 +758,68 @@ test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta
   assert.equal(ctx.has('sidebarRight'), true)
 
   const tabs = ctx.sidebarRightTabs
-  assert.equal(tabs.entries().length, 1)
+  assert.equal(tabs.entries().length, 2)
   assert.equal(tabs.get('rs-board').id, 'dsh-rs-board')
+  assert.equal(tabs.get('rs-board-groups').id, 'dsh-rs-board-groups')
   const boxes = tabs.guide()
-  assert.equal(boxes.length, 1)
+  assert.equal(boxes.length, 2)
   assert.equal(boxes[0].kind, 'rs-board')
   assert.equal(boxes[0].providerId, 'dsh-rs-board')
   assert.equal(boxes[0].title(), 'Board')
   assert.equal(boxes[0].icon, sandbox.__boardLogo)
+  assert.equal(boxes[1].kind, 'rs-board-groups')
+  assert.equal(boxes[1].providerId, 'dsh-rs-board-groups')
+  assert.equal(boxes[1].title(), '群组')
+  assert.equal(boxes[1].icon, sandbox.__groupsLogo)
 
   const entries = slots.list('sidebar.right.pane.tab')
-  assert.equal(entries.length, 1)
+  assert.equal(entries.length, 2)
   const entry = entries[0]
   assert.equal(entry.id, 'dsh-rs-board')
   assert.equal(typeof entry.meta.label, 'function')
   assert.equal(entry.meta.label(), 'Board')
   assert.equal(entry.meta.icon, sandbox.__boardLogo)
+  const groupsEntry = entries[1]
+  assert.equal(groupsEntry.id, 'dsh-rs-board-groups')
+  assert.equal(typeof groupsEntry.meta.label, 'function')
+  assert.equal(groupsEntry.meta.label(), '群组')
+  assert.equal(groupsEntry.meta.icon, sandbox.__groupsLogo)
   assert.equal(slots.list('conversation.session.header.utilities').length, 0, 'unknown slot stays silently empty')
 
   let picked = null
   const menu = mod.buildWorkspacePluginMenuItems(entries, tabId => { picked = tabId })
-  assert.equal(menu.length, 1)
+  assert.equal(menu.length, 2)
   assert.equal(menu[0].key, 'plugin:dsh-rs-board')
   assert.equal(menu[0].label, 'Board')
   assert.equal(menu[0].icon, sandbox.__boardLogo)
+  assert.equal(menu[1].key, 'plugin:dsh-rs-board-groups')
+  assert.equal(menu[1].label, '群组')
+  assert.equal(menu[1].icon, sandbox.__groupsLogo)
   menu[0].onPick()
-  assert.equal(picked, 'plugin:dsh-rs-board')
+  menu[1].onPick()
+  assert.equal(picked, 'plugin:dsh-rs-board-groups')
   assert.deepEqual(opened, [], 'picking the menu item goes through the existing right-panel action')
 
   ctx.sidebarRight.openTab('rs-board')
   assert.deepEqual(opened, ['plugin:dsh-rs-board'], 'openTab resolves kind -> definition id -> slot entry -> opener')
   assert.equal(ctx.sidebarRight.active().kind, 'rs-board')
   assert.equal(ctx.sidebarRight.active().id, 'plugin:dsh-rs-board')
+  ctx.sidebarRight.openTab('rs-board-groups')
+  assert.deepEqual(opened, ['plugin:dsh-rs-board', 'plugin:dsh-rs-board-groups'], 'second tab from the same plugin opens its own slot entry')
+  assert.equal(ctx.sidebarRight.active().kind, 'rs-board-groups')
+  assert.equal(ctx.sidebarRight.active().id, 'plugin:dsh-rs-board-groups')
   assert.equal(ctx.sidebarRight.isExpanded(), true)
   ctx.sidebarRight.toggleExpanded()
   assert.equal(ctx.sidebarRight.isExpanded(), false)
   ctx.sidebarRight.openTab('missing-kind')
-  assert.equal(opened.length, 1, 'unknown kind is a safe no-op')
+  assert.equal(opened.length, 2, 'unknown kind is a safe no-op')
   ctx.sidebarRight.openResource('dsh-resource://unknown/file', {})
-  assert.equal(opened.length, 1, 'unknown resource is a safe no-op')
+  assert.equal(opened.length, 2, 'unknown resource is a safe no-op')
   assert.equal(typeof ctx.sidebarRight.flashOf('s1').getSnapshot, 'function')
   assert.equal(typeof ctx.sidebarRight.registerCloseHandler('rs-board', () => {}), 'function')
+  assert.equal(typeof ctx.sidebarRight.registerCloseHandler('rs-board-groups', () => {}), 'function')
 
-  // The tab body can render against the injected hook shape.
+  // Both tab bodies render against the injected hook shape.
   const rendered = mod.renderToStaticMarkup(h(entry.component, {
     sessionId: 's1',
     useTabInfo: () => ({
@@ -788,6 +831,17 @@ test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta
   assert.match(rendered, /data-board-panel="plugin:dsh-rs-board"/)
   assert.match(rendered, /data-board-visible="true"/)
   assert.match(rendered, /Board/)
+  const groupsRendered = mod.renderToStaticMarkup(h(groupsEntry.component, {
+    sessionId: 's1',
+    useTabInfo: () => ({
+      sidebar: { expanded: true, fullscreen: false },
+      panel: { id: 'sidebar', isFloating: false },
+      tab: { id: 'plugin:dsh-rs-board-groups', kind: 'dsh-rs-board-groups', title: '群组', visible: true, signal: new AbortController().signal },
+    }),
+  }))
+  assert.match(groupsRendered, /data-groups-panel="plugin:dsh-rs-board-groups"/)
+  assert.match(groupsRendered, /data-groups-visible="true"/)
+  assert.match(groupsRendered, /群组/)
 
   // Unload removes slot entries and disposes the owner tab registry; reload re-registers cleanly.
   await mod.syncExternalUiPlugins(runtime, {
@@ -798,7 +852,7 @@ test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta
       json: async () => ({ uiPluginsDir: '/tmp/ui-plugins', plugins: [] }),
     }),
   })
-  assert.equal(slots.list('sidebar.right.pane.tab').length, 0, 'slot entry disposed on unload')
+  assert.equal(slots.list('sidebar.right.pane.tab').length, 0, 'slot entries disposed on unload')
   assert.equal(tabs.entries().length, 0, 'tab definitions disposed on unload')
   assert.equal(tabs.guide().length, 0)
 
@@ -824,10 +878,11 @@ test('board-style dsh-client plugin gets sidebarRightTabs/sidebarRight, tab meta
     }),
   })
   await new Promise(resolve => setTimeout(resolve, 25))
-  const reloadedEntry = slots.list('sidebar.right.pane.tab')[0]
-  assert.ok(reloadedEntry, 'slot entry restored after reload')
-  assert.equal(reloadedEntry.meta.label(), 'Board')
-  assert.equal(sandbox.__boardCtx.sidebarRightTabs.entries().length, 1)
+  const reloadedEntries = slots.list('sidebar.right.pane.tab')
+  assert.equal(reloadedEntries.length, 2, 'both slot entries restored after reload')
+  assert.equal(reloadedEntries[0].meta.label(), 'Board')
+  assert.equal(reloadedEntries[1].meta.label(), '群组')
+  assert.equal(sandbox.__boardCtx.sidebarRightTabs.entries().length, 2)
   mod.resetExternalUiPluginsForTest()
 })
 
