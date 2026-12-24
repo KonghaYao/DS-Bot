@@ -384,6 +384,47 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   view.unmount()
 })
 
+test('root chains render needs-human first, completed last, and newest first within a state bucket', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('200', { state: 'blocked' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('201', { state: 'claimed', blocked: { reason: 'Approve plan' } }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('202', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('203', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('204', { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('205', { state: 'blocked', needs: ['204'], blocked: { reason: 'Child blocked' } }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('206', { state: 'waiting' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('207', { state: 'failed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('208', { state: 'weird' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('209', { state: 'canceled' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('210', { state: 'completed' }, {}, { createdAt: '2026-12-24T00:00:07.000Z' }),
+      boardRow('211', { state: 'completed', blocked: { reason: 'Closed' } }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const sections = byClass(view.tree, 'bt-tchain-chain')
+  assert.deepEqual(
+    sections.map(section => section.props['data-root-id']),
+    ['200', '201', '203', '202', '204', '206', '207', '208', '209', '211', '210'],
+  )
+  const section = rootId => sections.find(item => item.props['data-root-id'] === rootId)
+  assert.equal(section('205'), undefined, 'a blocked child does not become a root chain')
+  assert.deepEqual(
+    nodes(section('204'), row => row.props?.['data-task-id']).map(row => row.props['data-task-id']),
+    ['204', '205'],
+    'a blocked child stays inside its ready root chain',
+  )
+  assert.equal(byClass(section('200'), 'bt-tchain-judgment').length, 1)
+  assert.equal(byClass(section('211'), 'bt-tchain-judgment').length, 1)
+  const rowOrder = byClass(view.tree, 'bt-tchain-row').map(row => row.props['data-task-id'])
+  assert.deepEqual(rowOrder, ['200', '201', '203', '202', '204', '205', '206', '207', '208', '209', '211', '210'])
+  view.unmount()
+})
+
 test('root toggles fold and unfold the whole list, keep selection, and survive polling refreshes', async () => {
   resetHarness()
   const payload = {
@@ -459,7 +500,11 @@ test('locating a task in a folded list expands its chain, selects it, and scroll
   const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
   const toggleOf = rootId => byClass(section(rootId), 'bt-tchain-toggle')[0]
   const itemsOf = rootId => byClass(section(rootId), 'bt-tchain-items')[0]
-  assert.deepEqual(byClass(view.tree, 'bt-tchain-chain').map(item => item.props['data-root-id']), ['200', '157'])
+  assert.deepEqual(
+    byClass(view.tree, 'bt-tchain-chain').map(item => item.props['data-root-id']),
+    ['157', '200'],
+    'ready root 157 sorts before waiting root 200',
+  )
 
   const scrollCalls = []
   row('159').props.ref({ scrollIntoView: options => scrollCalls.push(options) })

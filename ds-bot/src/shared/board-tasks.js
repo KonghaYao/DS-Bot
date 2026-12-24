@@ -373,3 +373,60 @@ export function buildTaskChain(tasks) {
     brokenEdges: broken,
   }
 }
+
+// Root chain display order: needs-human first, then active states, failed, an unknown
+// state, canceled, and completed last. Numeric ids sort before non-numeric ids.
+const CHAIN_PRIORITY_NEEDS_HUMAN = 0
+const CHAIN_PRIORITY_ACTIVE = { claimed: 1, ready: 2, waiting: 3, failed: 4 }
+const CHAIN_PRIORITY_UNKNOWN = 5
+const CHAIN_PRIORITY_CANCELED = 6
+const CHAIN_PRIORITY_COMPLETED = 7
+
+function chainPriorityOf(chain) {
+  const root = chain?.root
+  if (root === null || typeof root !== 'object' || Array.isArray(root)) return null
+  const state = textOf(root.state).trim().toLowerCase()
+  if (state === 'completed') return CHAIN_PRIORITY_COMPLETED
+  if (state === 'blocked' || textOf(root.blockedReason).trim() !== '') return CHAIN_PRIORITY_NEEDS_HUMAN
+  if (state === 'canceled') return CHAIN_PRIORITY_CANCELED
+  return Object.hasOwn(CHAIN_PRIORITY_ACTIVE, state) ? CHAIN_PRIORITY_ACTIVE[state] : CHAIN_PRIORITY_UNKNOWN
+}
+
+function compareChainIdsDesc(left, right) {
+  const a = idNumber(left)
+  const b = idNumber(right)
+  if (a !== null && b !== null) return b - a
+  if (a !== null) return -1
+  if (b !== null) return 1
+  return String(right).localeCompare(String(left))
+}
+
+/**
+ * Order root chains for display without touching their items: needs-human roots first
+ * (state blocked or a non-empty blockedReason, except completed roots), then claimed,
+ * ready, waiting, failed, unknown states, canceled, and completed last. Within a bucket
+ * newer roots come first, then larger numeric / later string ids; input order is the
+ * final stable tiebreak. Malformed entries without a root are skipped.
+ */
+export function orderTaskChains(chains) {
+  if (!Array.isArray(chains)) return []
+  const entries = []
+  for (let index = 0; index < chains.length; index += 1) {
+    const chain = chains[index]
+    const priority = chainPriorityOf(chain)
+    if (priority === null) continue
+    entries.push({ chain, priority, index })
+  }
+  entries.sort((left, right) => {
+    const byPriority = left.priority - right.priority
+    if (byPriority !== 0) return byPriority
+    const byCreated = timeOf(right.chain.root.createdAt) - timeOf(left.chain.root.createdAt)
+    if (byCreated !== 0) return byCreated
+    const leftId = textOf(left.chain.root.id) || textOf(left.chain.rootId)
+    const rightId = textOf(right.chain.root.id) || textOf(right.chain.rootId)
+    const byId = compareChainIdsDesc(leftId, rightId)
+    if (byId !== 0) return byId
+    return left.index - right.index
+  })
+  return entries.map(entry => entry.chain)
+}

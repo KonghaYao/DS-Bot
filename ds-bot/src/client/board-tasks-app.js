@@ -6,7 +6,7 @@ import { call } from './api.js'
 import { dateLocale, t } from './i18n.js'
 import { CheckIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
 import { TaskChainIcon } from './side-app-icons.js'
-import { buildTaskChain, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
+import { buildTaskChain, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos, orderTaskChains } from '../shared/board-tasks.js'
 import { fetchBoardTasks } from './board-tasks-fetch.js'
 
 export { BOARD_TASKS_ROUTE, BOARD_TASKS_LIMIT, BOARD_TASKS_MAX_PAGES, BOARD_TASKS_MAX_ROWS, fetchBoardTasks } from './board-tasks-fetch.js'
@@ -289,6 +289,7 @@ export function BoardTasksView({ visible, actions }) {
   const todoBusy = todoPending > 0
 
   const chain = useMemo(() => buildTaskChain(tasks), [tasks])
+  const orderedChains = useMemo(() => orderTaskChains(chain.chains), [chain])
   const nodeById = useMemo(() => new Map(chain.nodes.map(node => [node.id, node])), [chain])
   const todosByTaskId = useMemo(() => groupTodosByTask(linkedTodos), [linkedTodos])
 
@@ -453,7 +454,7 @@ export function BoardTasksView({ visible, actions }) {
   const showError = error !== '' && tasks.length === 0
   const showErrorStatus = error !== '' && tasks.length > 0
 
-  const chainSections = chain.chains.map(({ rootId, root, items, descendants }) => {
+  const chainSections = orderedChains.map(({ rootId, root, items, descendants }) => {
     const expanded = !collapsedRoots.has(rootId)
     const itemsId = `task-chain-items-${rootId}`
     const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })

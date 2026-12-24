@@ -5,6 +5,7 @@ import {
   groupTodosByTask,
   normalizeBoardTasks,
   normalizeLinkedTodos,
+  orderTaskChains,
 } from '../src/shared/board-tasks.js'
 
 const row = (id, task, extra = {}, message = {}) => ({
@@ -329,4 +330,75 @@ test('missing needs and broken cycles stay attached to exactly one root chain', 
   assert.equal(cyclic.nodes.find(node => node.id === '4').cycle, false)
   const all = cyclic.chains.flatMap(entry => [entry.rootId, ...entry.items.map(node => node.id)])
   assert.equal(new Set(all).size, 4)
+})
+
+test('orderTaskChains puts needs-human roots first, then active states, failed, unknown, canceled, and completed last', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(10, { state: 'blocked' }),
+    row(11, { state: 'claimed', blocked: { reason: 'Approve plan' } }),
+    row(9, { state: 'waiting', blockedReason: 'Need a decision' }),
+    row(12, { state: 'claimed' }),
+    row(13, { state: 'ready' }),
+    row(14, { state: 'waiting' }),
+    row(15, { state: 'failed' }),
+    row(16, { state: 'weird' }),
+    row(17, { state: 'canceled' }),
+    row(18, { state: 'completed' }),
+    row(19, { state: 'completed', blocked: { reason: 'Closed with note' } }),
+  ]))
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'])
+  const ordered = orderTaskChains(chain.chains)
+  assert.deepEqual(ordered.map(entry => entry.rootId), ['11', '10', '9', '12', '13', '14', '15', '16', '17', '19', '18'])
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'], 'input is not mutated')
+})
+
+test('orderTaskChains orders the same bucket newest first and numeric/string ids descending', () => {
+  const built = buildTaskChain(normalizeBoardTasks([
+    row('5', {}, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row('10', {}, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row('b', {}, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row('a', {}, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row('2', {}, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row('z', {}, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row('1', {}, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+  ]))
+  assert.deepEqual(built.chains.map(entry => entry.rootId), ['2', 'z', '1', '5', '10', 'a', 'b'])
+  const ordered = orderTaskChains(built.chains)
+  assert.deepEqual(ordered.map(entry => entry.rootId), ['10', '5', '1', 'b', 'a', '2', 'z'])
+
+  const ties = [
+    { rootId: 'x', root: { id: 'same', state: 'ready', createdAt: 100 }, items: [{ id: 'first' }] },
+    { rootId: 'y', root: { id: 'same', state: 'ready', createdAt: 100 }, items: [{ id: 'second' }] },
+  ]
+  assert.deepEqual(orderTaskChains(ties).map(entry => entry.items[0].id), ['first', 'second'])
+})
+
+test('orderTaskChains keeps completed roots last and does not promote a root for a blocked child', () => {
+  const built = buildTaskChain(normalizeBoardTasks([
+    row(30, { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(31, { state: 'blocked', needs: ['30'], blocked: { reason: 'Child stuck' } }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(32, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(40, { state: 'completed' }, {}, { createdAt: '2026-12-24T00:00:09.000Z' }),
+  ]))
+  const ordered = orderTaskChains(built.chains)
+  assert.deepEqual(ordered.map(entry => entry.rootId), ['32', '30', '40'])
+  assert.deepEqual(ordered.find(entry => entry.rootId === '30').items.map(node => node.id), ['31'])
+})
+
+test('orderTaskChains handles empty and malformed chain input safely', () => {
+  assert.deepEqual(orderTaskChains(null), [])
+  assert.deepEqual(orderTaskChains(undefined), [])
+  assert.deepEqual(orderTaskChains([]), [])
+  const valid = { rootId: 'ok', root: { id: '1', state: 'ready', createdAt: 1 }, items: [] }
+  const result = orderTaskChains([
+    null,
+    'junk',
+    {},
+    { rootId: 'missing-root', root: null },
+    { rootId: 'array-root', root: [] },
+    valid,
+  ])
+  assert.deepEqual(result, [valid])
+  const fallback = { rootId: 'r9', root: { state: 'ready', createdAt: 1 }, items: [] }
+  assert.deepEqual(orderTaskChains([fallback]), [fallback])
 })

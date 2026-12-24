@@ -109087,6 +109087,50 @@ function buildTaskChain(tasks) {
     brokenEdges: broken
   };
 }
+var CHAIN_PRIORITY_NEEDS_HUMAN = 0;
+var CHAIN_PRIORITY_ACTIVE = { claimed: 1, ready: 2, waiting: 3, failed: 4 };
+var CHAIN_PRIORITY_UNKNOWN = 5;
+var CHAIN_PRIORITY_CANCELED = 6;
+var CHAIN_PRIORITY_COMPLETED = 7;
+function chainPriorityOf(chain) {
+  const root = chain?.root;
+  if (root === null || typeof root !== "object" || Array.isArray(root)) return null;
+  const state = textOf3(root.state).trim().toLowerCase();
+  if (state === "completed") return CHAIN_PRIORITY_COMPLETED;
+  if (state === "blocked" || textOf3(root.blockedReason).trim() !== "") return CHAIN_PRIORITY_NEEDS_HUMAN;
+  if (state === "canceled") return CHAIN_PRIORITY_CANCELED;
+  return Object.hasOwn(CHAIN_PRIORITY_ACTIVE, state) ? CHAIN_PRIORITY_ACTIVE[state] : CHAIN_PRIORITY_UNKNOWN;
+}
+function compareChainIdsDesc(left, right) {
+  const a = idNumber(left);
+  const b2 = idNumber(right);
+  if (a !== null && b2 !== null) return b2 - a;
+  if (a !== null) return -1;
+  if (b2 !== null) return 1;
+  return String(right).localeCompare(String(left));
+}
+function orderTaskChains(chains) {
+  if (!Array.isArray(chains)) return [];
+  const entries2 = [];
+  for (let index = 0; index < chains.length; index += 1) {
+    const chain = chains[index];
+    const priority = chainPriorityOf(chain);
+    if (priority === null) continue;
+    entries2.push({ chain, priority, index });
+  }
+  entries2.sort((left, right) => {
+    const byPriority = left.priority - right.priority;
+    if (byPriority !== 0) return byPriority;
+    const byCreated = timeOf2(right.chain.root.createdAt) - timeOf2(left.chain.root.createdAt);
+    if (byCreated !== 0) return byCreated;
+    const leftId = textOf3(left.chain.root.id) || textOf3(left.chain.rootId);
+    const rightId = textOf3(right.chain.root.id) || textOf3(right.chain.rootId);
+    const byId = compareChainIdsDesc(leftId, rightId);
+    if (byId !== 0) return byId;
+    return left.index - right.index;
+  });
+  return entries2.map((entry) => entry.chain);
+}
 
 // src/shared/chat-map.js
 var CHAT_MAP_VERSION = 1;
@@ -112136,6 +112180,7 @@ function BoardTasksView({ visible, actions }) {
   const aliveRef = (0, import_react135.useRef)(true);
   const todoBusy = todoPending > 0;
   const chain = (0, import_react135.useMemo)(() => buildTaskChain(tasks), [tasks]);
+  const orderedChains = (0, import_react135.useMemo)(() => orderTaskChains(chain.chains), [chain]);
   const nodeById = (0, import_react135.useMemo)(() => new Map(chain.nodes.map((node) => [node.id, node])), [chain]);
   const todosByTaskId = (0, import_react135.useMemo)(() => groupTodosByTask(linkedTodos), [linkedTodos]);
   const registerRow = (0, import_react135.useCallback)((id, el) => {
@@ -112289,7 +112334,7 @@ function BoardTasksView({ visible, actions }) {
   const showSkeleton = loading && tasks.length === 0;
   const showError = error !== "" && tasks.length === 0;
   const showErrorStatus = error !== "" && tasks.length > 0;
-  const chainSections = chain.chains.map(({ rootId, root, items, descendants }) => {
+  const chainSections = orderedChains.map(({ rootId, root, items, descendants }) => {
     const expanded = !collapsedRoots.has(rootId);
     const itemsId = `task-chain-items-${rootId}`;
     const followingLabel = descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants });
