@@ -4772,3 +4772,15 @@ Object.assign(KO, {
 Object.assign(KO, {
   'Task details: {title}': '작업 상세: {title}',
 })
+
+// Team template
+Object.assign(KO, {
+  'Team template': '팀 템플릿',
+  'AOS 公司 R&D team': 'AOS 公司 개발 팀',
+  'Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.': 'Chief, Explorer, Coder, Coder UI, Coder Core, Deploy 포함; 같은 이름의 Bot은 자동으로 건너뜁니다.',
+  'Create from template': '템플릿에서 만들기',
+  'Creating…': '만드는 중…',
+  'Created {created} Bots, skipped {skipped} with existing names': 'Bot {created}개를 만들고 이름이 같은 Bot {skipped}개를 건너뛰었습니다',
+  'All {count} Bots in the template already exist': '템플릿의 Bot {count}개가 모두 이미 있습니다',
+  '{count} Bots could not be created': 'Bot {count}개를 만들지 못했습니다',
+})

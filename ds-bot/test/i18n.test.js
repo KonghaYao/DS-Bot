@@ -189,6 +189,34 @@ test('every DICTIONARY.zh key exists in all other supported locales', () => {
   assert.deepEqual(missing, [])
 })
 
+test('team template copy is translated in every supported locale', async () => {
+  await loadAllLocales()
+  const keys = [
+    'Team template',
+    'AOS 公司 R&D team',
+    'Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.',
+    'Create from template',
+    'Creating…',
+    'Created {created} Bots, skipped {skipped} with existing names',
+    'All {count} Bots in the template already exist',
+    '{count} Bots could not be created',
+  ]
+  for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    for (const key of keys) {
+      const value = DICTIONARY[loc]?.[key]
+      assert.ok(typeof value === 'string' && value !== '' && value !== key, `${loc}: ${key}`)
+    }
+  }
+  assert.equal(DICTIONARY.zh['Team template'], '团队模板')
+  assert.equal(DICTIONARY.zh['AOS 公司 R&D team'], 'AOS 公司研发团队')
+  assert.equal(DICTIONARY.zh['Create from template'], '一键创建')
+  assert.equal(DICTIONARY.zh['Creating…'], '创建中…')
+  assert.equal(DICTIONARY.zh['Created {created} Bots, skipped {skipped} with existing names'], '已创建 {created} 个 Bot，跳过 {skipped} 个已存在同名 Bot')
+  assert.equal(DICTIONARY.zh['All {count} Bots in the template already exist'], '模板里的 {count} 个 Bot 都已存在')
+  assert.equal(DICTIONARY['zh-TW']['Team template'], '團隊模板')
+  assert.equal(DICTIONARY.de['Team template'], 'Team-Vorlage')
+})
+
 test('the group task board heading has its own key, apart from the drawer Tasks tab', async () => {
   await loadAllLocales()
   const client = new URL('../src/client/', import.meta.url)

@@ -4200,6 +4200,16 @@ var init_zh = __esm({
     Object.assign(ZH, {
       "Task details: {title}": "任务详情：{title}"
     });
+    Object.assign(ZH, {
+      "Team template": "团队模板",
+      "AOS 公司 R&D team": "AOS 公司研发团队",
+      "Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.": "包含 Chief、Explorer、Coder、Coder UI、Coder Core、Deploy；已有同名 Bot 会自动跳过",
+      "Create from template": "一键创建",
+      "Creating…": "创建中…",
+      "Created {created} Bots, skipped {skipped} with existing names": "已创建 {created} 个 Bot，跳过 {skipped} 个已存在同名 Bot",
+      "All {count} Bots in the template already exist": "模板里的 {count} 个 Bot 都已存在",
+      "{count} Bots could not be created": "{count} 个 Bot 创建失败"
+    });
   }
 });
 
@@ -9072,6 +9082,16 @@ var init_ja = __esm({
     Object.assign(JA, {
       "Task details: {title}": "タスクの詳細：{title}"
     });
+    Object.assign(JA, {
+      "Team template": "チームテンプレート",
+      "AOS 公司 R&D team": "AOS 公司 開発チーム",
+      "Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.": "Chief、Explorer、Coder、Coder UI、Coder Core、Deploy を含みます。同名の Bot は自動的にスキップされます。",
+      "Create from template": "テンプレートから作成",
+      "Creating…": "作成中…",
+      "Created {created} Bots, skipped {skipped} with existing names": "{created} 個の Bot を作成し、同名の既存 Bot {skipped} 個をスキップしました",
+      "All {count} Bots in the template already exist": "テンプレート内の {count} 個の Bot はすべて既に存在します",
+      "{count} Bots could not be created": "{count} 個の Bot を作成できませんでした"
+    });
   }
 });
 
@@ -13851,6 +13871,16 @@ var init_ko = __esm({
     });
     Object.assign(KO, {
       "Task details: {title}": "작업 상세: {title}"
+    });
+    Object.assign(KO, {
+      "Team template": "팀 템플릿",
+      "AOS 公司 R&D team": "AOS 公司 개발 팀",
+      "Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.": "Chief, Explorer, Coder, Coder UI, Coder Core, Deploy 포함; 같은 이름의 Bot은 자동으로 건너뜁니다.",
+      "Create from template": "템플릿에서 만들기",
+      "Creating…": "만드는 중…",
+      "Created {created} Bots, skipped {skipped} with existing names": "Bot {created}개를 만들고 이름이 같은 Bot {skipped}개를 건너뛰었습니다",
+      "All {count} Bots in the template already exist": "템플릿의 Bot {count}개가 모두 이미 있습니다",
+      "{count} Bots could not be created": "Bot {count}개를 만들지 못했습니다"
     });
   }
 });
@@ -18632,6 +18662,16 @@ var init_es = __esm({
     Object.assign(ES, {
       "Task details: {title}": "Detalles de la tarea: {title}"
     });
+    Object.assign(ES, {
+      "Team template": "Plantilla de equipo",
+      "AOS 公司 R&D team": "Equipo de I+D de AOS 公司",
+      "Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.": "Incluye Chief, Explorer, Coder, Coder UI, Coder Core y Deploy; los Bots con el mismo nombre se omiten automáticamente.",
+      "Create from template": "Crear desde plantilla",
+      "Creating…": "Creando…",
+      "Created {created} Bots, skipped {skipped} with existing names": "Se crearon {created} Bots y se omitieron {skipped} con nombres existentes",
+      "All {count} Bots in the template already exist": "Los {count} Bots de la plantilla ya existen",
+      "{count} Bots could not be created": "No se pudieron crear {count} Bots"
+    });
   }
 });
 
@@ -23366,6 +23406,16 @@ var init_fr = __esm({
     });
     Object.assign(FR, {
       "Task details: {title}": "Détails de la tâche : {title}"
+    });
+    Object.assign(FR, {
+      "Team template": "Modèle d’équipe",
+      "AOS 公司 R&D team": "Équipe R&D AOS 公司",
+      "Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.": "Comprend Chief, Explorer, Coder, Coder UI, Coder Core et Deploy ; les Bots du même nom sont ignorés automatiquement.",
+      "Create from template": "Créer depuis le modèle",
+      "Creating…": "Création…",
+      "Created {created} Bots, skipped {skipped} with existing names": "{created} Bots créés, {skipped} ignorés car le nom existe déjà",
+      "All {count} Bots in the template already exist": "Les {count} Bots du modèle existent déjà",
+      "{count} Bots could not be created": "{count} Bots n’ont pas pu être créés"
     });
   }
 });
@@ -28146,6 +28196,16 @@ var init_de = __esm({
     });
     Object.assign(DE, {
       "Task details: {title}": "Aufgabendetails: {title}"
+    });
+    Object.assign(DE, {
+      "Team template": "Team-Vorlage",
+      "AOS 公司 R&D team": "AOS 公司 Entwicklungsteam",
+      "Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.": "Enthält Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots mit demselben Namen werden automatisch übersprungen.",
+      "Create from template": "Aus Vorlage erstellen",
+      "Creating…": "Wird erstellt…",
+      "Created {created} Bots, skipped {skipped} with existing names": "{created} Bots erstellt, {skipped} wegen vorhandenem Namen übersprungen",
+      "All {count} Bots in the template already exist": "Alle {count} Bots der Vorlage existieren bereits",
+      "{count} Bots could not be created": "{count} Bots konnten nicht erstellt werden"
     });
   }
 });
@@ -40562,6 +40622,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       });
     },
     createBot: (payload) => after(call2("create-bot", payload)),
+    createTeamTemplate: (template) => after(call2("create-team-template", { ...template ? { template } : {} })),
     // The avatar library: photos the user imported once, kept by the host.
     avatarLibrary: (options = {}) => call2("avatar-library", options),
     importAvatars: (items) => call2("avatar-import", { items }),
@@ -53025,7 +53086,7 @@ var COMPUTER_CSS = `
 @media (max-width:768px){.bt-sel.bt-level-pick{width:100%;min-width:0;max-width:100%}}
 `;
 
-// node_modules/deep-view/src/react/ui.js
+// ../../../ds-bot/node_modules/deep-view/src/react/ui.js
 var import_react25 = require("react");
 var FallbackMarkdown = ({ text }) => (0, import_react25.createElement)("span", null, String(text ?? ""));
 var ViewUi = (0, import_react25.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
@@ -53092,7 +53153,7 @@ function useOptionKeys2(count, onPick, ownRef) {
   return count > 0 && listening2 <= 1;
 }
 
-// node_modules/deep-view/src/core/formula.js
+// ../../../ds-bot/node_modules/deep-view/src/core/formula.js
 var FUNCTIONS = {
   min: { args: [1, Infinity], run: (...values) => Math.min(...values.map(num)) },
   max: { args: [1, Infinity], run: (...values) => Math.max(...values.map(num)) },
@@ -53373,7 +53434,7 @@ function evaluate(tree, lookup) {
   }
 }
 
-// node_modules/deep-view/src/core/views.js
+// ../../../ds-bot/node_modules/deep-view/src/core/views.js
 var LAYOUT = ["stack", "row"];
 var DISPLAY = ["text", "metric", "table", "chart", "progress", "callout", "sources", "html"];
 var INPUT_TYPES = ["slider", "choice", "toggle", "number"];
@@ -54005,7 +54066,7 @@ function validateForm(node, values) {
   return { fields };
 }
 
-// node_modules/deep-view/src/react/chart.js
+// ../../../ds-bot/node_modules/deep-view/src/react/chart.js
 var import_react26 = require("react");
 var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-green)", "var(--dv-ink-violet)", "var(--dv-ink-sky)", "var(--dv-ink-rose)", "var(--dv-ink-yellow)", "var(--dv-ink-cyan)", "var(--dv-ink-magenta)"];
 var colorAt = (index) => PALETTE[index % PALETTE.length];
@@ -54444,7 +54505,7 @@ var CHART_CSS = `
 @media (prefers-reduced-motion:reduce){.dv-chart-mark,.dv-chart-dot{transition:none}.dv-chart-tip{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/frame.js
+// ../../../ds-bot/node_modules/deep-view/src/react/frame.js
 var import_react27 = require("react");
 var THEME_VARS = [
   ["--view-ink", "--bt-ink", "--dv-ink"],
@@ -54526,7 +54587,7 @@ var HTML_CSS = `
 .dv-view-frame-stopped{margin:0;font-size:13px;line-height:18px;color:var(--dv-ink-2)}
 `;
 
-// node_modules/deep-view/src/react/card.js
+// ../../../ds-bot/node_modules/deep-view/src/react/card.js
 var import_react28 = require("react");
 var mdLabels2 = (ui) => ({ code: { copyLabel: ui.t("Copy"), copiedLabel: ui.t("Copied") }, footnotes: ui.t("Footnotes") });
 var TONES2 = ["good", "warn", "bad"];
@@ -55268,7 +55329,7 @@ ${CHART_CSS}
 ${HTML_CSS}
 `;
 
-// node_modules/deep-view/src/react/styles.js
+// ../../../ds-bot/node_modules/deep-view/src/react/styles.js
 var THEME_CSS = `
 body{
 --dv-ink:var(--dsw-alias-label-primary);
@@ -55366,10 +55427,10 @@ button.dv-q-opt:active{background:var(--dv-active)}
 @media (prefers-reduced-motion:reduce){.dv-q,.dv-view-bare,.dv-q-submit,.dv-menu,.dv-q-check{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/index.js
+// ../../../ds-bot/node_modules/deep-view/src/react/index.js
 var DEEP_VIEW_CSS2 = THEME_CSS + QUESTION_CSS + WIDGET_CSS;
 
-// node_modules/deep-view/src/core/reply.js
+// ../../../ds-bot/node_modules/deep-view/src/core/reply.js
 var REPLY_KIND = "user-question-reply";
 var REPLY_SOURCE_KIND = "deep-view-reply";
 function viewCardText(args) {
@@ -79511,7 +79572,7 @@ var GROUP_SETTINGS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-gs-pick{animation:none}}
 `;
 
-// node_modules/qrcode-generator/dist/qrcode.mjs
+// ../../../ds-bot/node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
   const PAD0 = 236;
   const PAD1 = 17;
@@ -93396,6 +93457,75 @@ function MainBotsSection({ roster, actions, run: run2 }) {
     ) : null
   );
 }
+function TeamTemplateSection({ roster, actions, run: run2 }) {
+  const readOnly = Boolean(roster?.readOnly);
+  const [busy, setBusy] = (0, import_react97.useState)(false);
+  const [outcome, setOutcome] = (0, import_react97.useState)(null);
+  const busyRef = (0, import_react97.useRef)(false);
+  const create = () => {
+    if (readOnly || busyRef.current || typeof actions.createTeamTemplate !== "function") return;
+    busyRef.current = true;
+    setBusy(true);
+    setOutcome(null);
+    const request2 = Promise.resolve().then(() => actions.createTeamTemplate("aos-default"));
+    void request2.catch(() => {
+    });
+    void run2(request2).then((ok) => {
+      if (ok === false) return void 0;
+      return request2.then((answer) => {
+        if (!answer || answer.ok === false) return;
+        setOutcome({
+          created: Array.isArray(answer.created) ? answer.created : [],
+          skipped: Array.isArray(answer.skipped) ? answer.skipped : [],
+          errors: Array.isArray(answer.errors) ? answer.errors : []
+        });
+      });
+    }).catch(() => {
+    }).finally(() => {
+      busyRef.current = false;
+      setBusy(false);
+    });
+  };
+  const created = outcome?.created ?? [];
+  const skipped = outcome?.skipped ?? [];
+  const errors = outcome?.errors ?? [];
+  const summary = created.length > 0 ? t("Created {created} Bots, skipped {skipped} with existing names", { created: created.length, skipped: skipped.length }) : errors.length === 0 && skipped.length > 0 ? t("All {count} Bots in the template already exist", { count: skipped.length }) : "";
+  const errorLine = (item) => {
+    if (typeof item === "string") return item;
+    const name = item?.name || item?.id || "";
+    const message = item?.message || "";
+    return name && message ? `${name}: ${message}` : message || name;
+  };
+  return (0, import_react97.createElement)(
+    SettingSection,
+    { key: "team-template", title: t("Team template") },
+    (0, import_react97.createElement)(
+      SettingRow,
+      {
+        label: t("AOS 公司 R&D team"),
+        hint: t("Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.")
+      },
+      (0, import_react97.createElement)("button", {
+        type: "button",
+        className: "bt-soft bt-soft-sm",
+        disabled: readOnly || busy,
+        "aria-busy": busy || void 0,
+        onClick: create
+      }, busy ? t("Creating…") : t("Create from template"))
+    ),
+    outcome ? (0, import_react97.createElement)(
+      "div",
+      { key: "result" },
+      summary ? (0, import_react97.createElement)("div", { className: "bt-set-row" }, (0, import_react97.createElement)("span", { className: "bt-set-hint", role: "status" }, summary)) : null,
+      errors.length > 0 ? (0, import_react97.createElement)(
+        "div",
+        { className: "bt-set-note", role: "alert" },
+        (0, import_react97.createElement)("span", null, t("{count} Bots could not be created", { count: errors.length })),
+        ...errors.map((item, index) => (0, import_react97.createElement)("div", { key: index }, errorLine(item)))
+      ) : null
+    ) : null
+  );
+}
 function BotsPage({ roster, actions, run: run2 }) {
   const readOnly = Boolean(roster?.readOnly);
   const newBotBtn = (0, import_react97.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", "data-tour": "new-bot", disabled: readOnly, onClick: () => actions.openSettings("bots", "new") }, (0, import_react97.createElement)(PlusIcon), t("New Bot"));
@@ -93423,6 +93553,7 @@ function BotsPage({ roster, actions, run: run2 }) {
         (0, import_react97.createElement)("span", { className: "bt-chevron" }, (0, import_react97.createElement)(ChevronRightIcon))
       ))
     ),
+    (0, import_react97.createElement)(TeamTemplateSection, { key: "template", roster, actions, run: run2 }),
     (0, import_react97.createElement)(KeptPrivateSection, { key: "kept", roster, actions, run: run2, Section: SettingSection, Row: SettingRow })
   ];
 }
