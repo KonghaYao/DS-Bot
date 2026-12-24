@@ -636,3 +636,16 @@ test('read-only and dense Herdr row CSS stay scoped away from rail rows', () => 
   const stylesSrc = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
   assert.match(stylesSrc, /\.bt-rail \.bt-row\{[^}]*width:56px;height:56px/, 'rail rows keep the 56px box')
 })
+
+
+test('the New team entry renders in the wide and rail sidebars', () => {
+  const bots = [{ id: 'chief', name: 'Chief', createdAt: 1 }]
+  const rosterExtra = { mainBotId: 'chief', mainBotIds: ['chief'] }
+  for (const wide of [true, false]) {
+    const view = sidebar({ wide, bots, rosterExtra })
+    const entry = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-newteam'))[0]
+    assert.ok(entry, `the ${wide ? 'wide' : 'rail'} sidebar has a New team entry`)
+    assert.equal(entry.props['aria-label'], 'New team')
+    assert.match(textOf(entry), /New team/)
+  }
+})

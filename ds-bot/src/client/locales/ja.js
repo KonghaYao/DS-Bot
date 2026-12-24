@@ -4739,14 +4739,10 @@ Object.assign(JA, {
   'Task details: {title}': 'タスクの詳細：{title}',
 })
 
-// Team template
+// New team dialog
 Object.assign(JA, {
-  'Team template': 'チームテンプレート',
-  'AOS 公司 R&D team': 'AOS 公司 開発チーム',
-  'Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.': 'Chief、Explorer、Coder、Coder UI、Coder Core、Deploy を含みます。同名の Bot は自動的にスキップされます。',
-  'Create from template': 'テンプレートから作成',
-  'Creating…': '作成中…',
-  'Created {created} Bots, skipped {skipped} with existing names': '{created} 個の Bot を作成し、同名の既存 Bot {skipped} 個をスキップしました',
-  'All {count} Bots in the template already exist': 'テンプレート内の {count} 個の Bot はすべて既に存在します',
-  '{count} Bots could not be created': '{count} 個の Bot を作成できませんでした',
+  'New team': '新しいチーム',
+  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': 'テンプレートを選ぶと、Chief が既存のチームを確認し、適した Bot を再利用して不足している役割だけを作成します。',
+  'Basic': '基本',
+  'No Main Bot yet. Set one in Bots first.': 'メイン Bot がまだありません。先に Bot 設定でメイン Bot を設定してください。',
 })

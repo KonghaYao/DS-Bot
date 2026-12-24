@@ -4773,14 +4773,10 @@ Object.assign(ES, {
   'Task details: {title}': 'Detalles de la tarea: {title}',
 })
 
-// Team template
+// New team dialog
 Object.assign(ES, {
-  'Team template': 'Plantilla de equipo',
-  'AOS 公司 R&D team': 'Equipo de I+D de AOS 公司',
-  'Includes Chief, Explorer, Coder, Coder UI, Coder Core, Deploy; Bots with the same name are skipped automatically.': 'Incluye Chief, Explorer, Coder, Coder UI, Coder Core y Deploy; los Bots con el mismo nombre se omiten automáticamente.',
-  'Create from template': 'Crear desde plantilla',
-  'Creating…': 'Creando…',
-  'Created {created} Bots, skipped {skipped} with existing names': 'Se crearon {created} Bots y se omitieron {skipped} con nombres existentes',
-  'All {count} Bots in the template already exist': 'Los {count} Bots de la plantilla ya existen',
-  '{count} Bots could not be created': 'No se pudieron crear {count} Bots',
+  'New team': 'Nuevo equipo',
+  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': 'Elige una plantilla. Chief revisará el equipo existente, reutilizará los Bots adecuados y creará solo los roles que falten.',
+  'Basic': 'Básico',
+  'No Main Bot yet. Set one in Bots first.': 'Aún no hay un Bot principal. Elige uno primero en Bots.',
 })
