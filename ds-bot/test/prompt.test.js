@@ -113,16 +113,31 @@ test('Main Bot is told to give a new Bot a short role label, not a two-to-four c
   assert.doesNotMatch(main, /two-to-four/i)
 })
 
-test('Main Bot is told to orchestrate multi-stage work with Lightflow', (t) => {
+test('Main Bot is told to orchestrate multi-stage work on the DSH Board', (t) => {
   const { ctx, prompt } = start()
   t.after(() => ctx.dispose())
   const main = prompt('main')
   const worker = prompt('worker')
-  assert.match(main, /orchestrate it with Lightflow instead of a long chain of delegate_work calls/)
-  assert.match(main, /lightflow_run_start with a short readable description of the run goal \(the description is required/)
-  for (const tool of ['lightflow_workflow_define', 'lightflow_run_start', 'lightflow_task_list', 'lightflow_task_complete']) {
-    assert.match(main, new RegExp(tool))
-  }
+  assert.match(main, /Prefer a DSH Board task for multi-stage or multi-Bot work; use delegate_work only for a quick one-off hand-off that does not need a Board task\./)
+  assert.match(main, /To ask a group for work from outside that group, call post_to_group with intent "request"\. Send it one way only\./)
+  assert.match(main, /Orchestrate multi-stage or multi-Bot work on the DSH Board instead of a long chain of delegate_work calls or a Lightflow run/)
+  assert.match(main, /board_read\(\{view:"members"\}\) first to learn the exact member handles/)
+  assert.match(main, /board_read\(\{view:"tasks", state:"all"\}\)/)
+  assert.match(main, /create a root task with board_task\(\{action:"create", text, labels\}\)/)
+  assert.match(main, /create child tasks with needs set to their prerequisite task ids/)
+  assert.match(main, /Board auto-dispatches a ready task only when board_task create passes assignee set to a registered member handle \(lowercase\)/)
+  assert.match(main, /a plain @name in the task text does NOT dispatch/)
+  assert.match(main, /@explorer, @coder, or @deploy/)
+  assert.match(main, /automatically set assignee to that member's lowercase handle so Board dispatches the task to that member's subagent/)
+  assert.match(main, /one task per mentioned member, and split multi-role work by role instead of putting several @names on one task/)
+  assert.match(main, /Only ready tasks with an assignee are dispatched; lead is the root dispatcher and is not dispatched/)
+  assert.match(main, /block the root task with board_task\(\{action:"block", id, reason\}\) with the concrete question and tell the user; do not guess/)
+  assert.match(main, /Board 0\.3\.0 has no unblock action, so after the user answers create new follow-up task\(s\) or cancel the blocked root with a reason/)
+  assert.match(main, /Verify dispatch and read completed task results from the Board when needed \(no busy-poll loop\), then report back to the user/)
+  assert.match(main, /Use Lightflow only when the user explicitly asks for a Lightflow run or workflow/)
+  assert.doesNotMatch(main, /orchestrate it with Lightflow instead of a long chain/)
+  assert.doesNotMatch(main, /lightflow_workflow_define|lightflow_run_start|lightflow_task_list|lightflow_task_complete/)
+  assert.doesNotMatch(worker, /board_task|board_read/)
   assert.doesNotMatch(worker, /lightflow_workflow_define/)
 })
 
@@ -133,7 +148,7 @@ test('Main Bot gets coordination rules with direct-work escape hatches and no re
   const worker = prompt('worker')
   const groupWorker = prompt('group-worker')
   const rules = [
-    '- In your own chat with the user, hand multi-step implementation, test runs, verification, and investigations to a Bot whose role fits via delegate_work (or a group via post_to_group with intent "request"). Handle quick looks, short answers, and small fixes directly, or do the work yourself when no fitting Bot exists on the team or the user explicitly asks you to do it yourself. Inside a group chat, complete work assigned to you there.',
+    '- In your own chat with the user, hand multi-step implementation, test runs, verification, and investigations to a Bot whose role fits via a Board task or delegate_work (or a group via post_to_group with intent "request"). Handle quick looks, short answers, and small fixes directly, or do the work yourself when no fitting Bot exists on the team or the user explicitly asks you to do it yourself. Inside a group chat, complete work assigned to you there.',
     '- Never take over another Bot\'s work or run its commands on your own because it is waiting on an approval or its sandbox — that bypasses the permissions the user set. Tell the user which Bot is waiting and what it needs instead; take over yourself only if the user explicitly asks you to.',
     '- If a delegated Bot appears stalled, check its status once with list_bots. If it is waiting on the user (approval, answer, pause, or verification), leave it open and report it to the user; only when the run itself is genuinely stuck and not waiting on the user, cancel that specific work reference with cancel_work (use stop_bot only if it does not stop) before reassigning to another Bot or reporting to the user, rather than redoing the work yourself.',
     '- While delegated work that returns to you, or a group request that reports back, is running, end your turn instead of polling list_bots or read_group_chat in a loop; its result returns automatically (a single status check when a Bot appears stalled is fine).',
