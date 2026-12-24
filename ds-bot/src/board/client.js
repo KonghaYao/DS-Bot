@@ -265,23 +265,81 @@ window.__ModuleLoader__.load({
         pairs.map(([id, text]) => h('option', { key: id, value: id }, text)),
       )
     }
+    // Time labels are formatted once per timestamp per day. Large threads and
+    // tables otherwise rebuild the same Intl strings on every parent render.
+    const timeCache = new Map()
+    let timeCacheDay = ''
     function time(iso) {
       if (!iso) return ''
-      const d = new Date(iso)
-      const today = d.toDateString() === new Date().toDateString()
+      const day = new Date().toDateString()
+      if (day !== timeCacheDay) {
+        timeCache.clear()
+        timeCacheDay = day
+      }
+      const cacheKey = day + '\u0000' + iso
+      let entry = timeCache.get(cacheKey)
+      if (!entry) {
+        const d = new Date(iso)
+        const today = d.toDateString() === day
+        entry = {
+          title: d.toLocaleString(),
+          label: d.toLocaleString('zh-CN', {
+            ...(today ? {} : { month: '2-digit', day: '2-digit' }),
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }),
+        }
+        if (timeCache.size >= 500) timeCache.delete(timeCache.keys().next().value)
+        timeCache.set(cacheKey, entry)
+      }
+      return h('time', { dateTime: iso, title: entry.title }, entry.label)
+    }
+    // The raw JSON body is only serialized after the reader opens the details.
+    // Thread views can hold a hundred-plus messages; eagerly stringifying every
+    // message on each composer keystroke or poll was the main panel stall.
+    function JsonDetail({ value, title = '查看完整数据' }) {
+      const [open, setOpen] = useState(false)
       return h(
-        'time',
-        { dateTime: iso, title: d.toLocaleString() },
-        d.toLocaleString('zh-CN', {
-          ...(today ? {} : { month: '2-digit', day: '2-digit' }),
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        }),
+        'details',
+        { open },
+        h(
+          'summary',
+          {
+            onClick: (event) => {
+              event?.preventDefault?.()
+              setOpen((value) => !value)
+            },
+          },
+          title,
+        ),
+        open ? h('pre', null, JSON.stringify(value, null, 2)) : null,
       )
     }
     function detail(value, title = '查看完整数据') {
-      return h('details', null, h('summary', null, title), h('pre', null, JSON.stringify(value, null, 2)))
+      return h(JsonDetail, { value, title })
+    }
+    // Board views share one response cache across both right-panel tabs, so
+    // switching tabs or returning to a group/thread shows the last data at once
+    // while a background refresh runs. Entries stay bounded.
+    const BOARD_CACHE_LIMIT = 60
+    const boardCache = new Map()
+    const prefetching = new Set()
+    function cacheKey(query) {
+      const source = query && typeof query === 'object' ? query : {}
+      const sorted = {}
+      for (const name of Object.keys(source).sort()) {
+        if (source[name] !== undefined) sorted[name] = source[name]
+      }
+      return JSON.stringify(sorted)
+    }
+    function cacheSet(key, entry) {
+      boardCache.delete(key)
+      boardCache.set(key, entry)
+      while (boardCache.size > BOARD_CACHE_LIMIT) {
+        const oldest = boardCache.keys().next().value
+        boardCache.delete(oldest)
+      }
     }
     async function read(query, signal) {
       let response
@@ -1069,8 +1127,25 @@ window.__ModuleLoader__.load({
       const scroll = useRef(null)
       const restore = useRef(0)
       const { view, channel } = query
-      const key = JSON.stringify(thread ? { view: 'thread', id: thread } : query)
-      const data = response.key === key ? response.data : null
+      const key = cacheKey(thread ? { view: 'thread', id: thread } : query)
+      const keyRef = useRef(key)
+      keyRef.current = key
+      const shownJsonRef = useRef('')
+      const prefetchRef = useRef(null)
+      if (!prefetchRef.current) {
+        prefetchRef.current = {
+          controller: null,
+          seen: new Set(),
+          queue: [],
+          queued: new Set(),
+          running: false,
+          generation: 0,
+        }
+      }
+      const cached = boardCache.get(key) || (response.key === key ? response : null)
+      const data = cached ? cached.data : null
+      const dataTime = cached ? cached.time : null
+      shownJsonRef.current = cached ? cached.json || '' : ''
       const rows = thread || view === 'channel' ? [] : rowsOf(data, query)
       const activeSort = effectiveSort(view, query.sort)
       const next = !thread && view !== 'channel' && nextPage(data, query)
@@ -1087,6 +1162,80 @@ window.__ModuleLoader__.load({
               item.claimant?.id === activePerson,
           )
         : groupThreads
+
+      function stopPrefetch() {
+        const state = prefetchRef.current
+        state.generation += 1
+        state.queue.length = 0
+        state.queued.clear()
+        if (state.controller) {
+          state.controller.abort()
+          state.controller = null
+        }
+      }
+      function startPrefetch() {
+        const state = prefetchRef.current
+        if (state.running || !state.queue.length) return
+        state.running = true
+        const generation = state.generation
+        const controller = new AbortController()
+        state.controller = controller
+        const signal = AbortSignal.any([controller.signal, tab.signal])
+        void (async () => {
+          try {
+            while (state.queue.length && state.generation === generation && !signal.aborted && !document.hidden) {
+              const job = state.queue.shift()
+              if (boardCache.has(job.key) || prefetching.has(job.key)) {
+                state.queued.delete(job.key)
+                continue
+              }
+              prefetching.add(job.key)
+              try {
+                const result = await read(job.query, signal)
+                if (state.generation === generation && !signal.aborted && !boardCache.has(job.key)) {
+                  cacheSet(job.key, { data: result, time: new Date(), json: JSON.stringify(result) })
+                }
+                if (state.generation === generation && !signal.aborted) state.seen.add(job.key)
+              } catch {
+                // Prefetch is best-effort: the real view load retries on click.
+                if (state.generation === generation && !signal.aborted) state.seen.add(job.key)
+              } finally {
+                prefetching.delete(job.key)
+                state.queued.delete(job.key)
+              }
+            }
+          } finally {
+            if (state.controller === controller) state.controller = null
+            state.running = false
+            if (
+              state.queue.length &&
+              state.generation === generation &&
+              !signal.aborted &&
+              !document.hidden
+            ) {
+              startPrefetch()
+            }
+          }
+        })()
+      }
+      function prefetchChannels(list) {
+        if (!Array.isArray(list) || !list.length) return
+        const state = prefetchRef.current
+        const limit = 20
+        for (const item of list) {
+          if (state.seen.size + state.queued.size >= limit) break
+          const path = item && typeof item.path === 'string' ? item.path : ''
+          if (!path) continue
+          const jobQuery = { view: 'channel', channel: path }
+          const jobKey = cacheKey(jobQuery)
+          if (boardCache.has(jobKey) || state.seen.has(jobKey) || state.queued.has(jobKey) || prefetching.has(jobKey)) {
+            continue
+          }
+          state.queued.add(jobKey)
+          state.queue.push({ key: jobKey, query: jobQuery })
+        }
+        startPrefetch()
+      }
 
       function go(q) {
         setPages([])
@@ -1194,15 +1343,35 @@ window.__ModuleLoader__.load({
           clearTimeout(timer)
           if (signal.aborted || loading || document.hidden) return
           loading = true
-          if (!round) setBusy(true)
+          if (!round && !boardCache.has(key)) setBusy(true)
           try {
             const result = await read(current, signal)
             if (signal.aborted) return
-            setResponse({ key, data: result, time: new Date() })
+            const json = JSON.stringify(result)
+            const previous = boardCache.get(key)
+            if (!previous || previous.json !== json) {
+              const entry = { data: result, time: new Date(), json }
+              cacheSet(key, entry)
+              if (keyRef.current === key && shownJsonRef.current !== json) {
+                setResponse({ key, data: result, time: entry.time, json })
+              }
+            } else {
+              // Refresh recency without a state update: identical poll results must
+              // not re-render a large list. A shared cache refreshed by another
+              // Board tab still updates this view.
+              if (keyRef.current === key && shownJsonRef.current !== json) {
+                setResponse({ key, data: result, time: previous.time, json })
+              }
+              boardCache.delete(key)
+              boardCache.set(key, previous)
+            }
             setFailure('')
+            if (current.view === 'channels') prefetchChannels(result.channels)
             if (round++ % 6 === 0) {
               const info = await read({ view: 'status' }, signal)
-              if (!signal.aborted) setStatus(info)
+              if (!signal.aborted) {
+                setStatus((prev) => (prev && JSON.stringify(prev) === JSON.stringify(info) ? prev : info))
+              }
               if (['threads', 'tasks', 'events', 'schedules'].includes(current.view)) {
                 const names = []
                 let cursor = ''
@@ -1211,7 +1380,11 @@ window.__ModuleLoader__.load({
                   names.push(...page.channels.map((c) => c.path))
                   cursor = page.next
                 } while (cursor && !signal.aborted)
-                if (!signal.aborted) setChannels(names)
+                if (!signal.aborted) {
+                  setChannels((prev) =>
+                    prev.length === names.length && prev.every((value, index) => value === names[index]) ? prev : names,
+                  )
+                }
               }
             }
           } catch (e) {
@@ -1233,6 +1406,10 @@ window.__ModuleLoader__.load({
           document.removeEventListener('visibilitychange', load)
         }
       }, [key, refresh, auto, tab.visible, tab.signal])
+      useEffect(() => {
+        if (!tab.visible) stopPrefetch()
+      }, [tab.visible])
+      useEffect(() => () => stopPrefetch(), [])
 
       const primary = ['tasks', 'threads', 'inbox', 'members', 'schedules']
       const extraViews = Object.entries(views).filter(([key]) => key !== 'channels' && !primary.includes(key))
@@ -1507,7 +1684,7 @@ window.__ModuleLoader__.load({
             failure ? '连接异常' : status ? 'DSH Board' : 'Board',
           ),
           span('grow'),
-          data && time(response.time),
+          data && time(dataTime),
           btn(
             { onClick: () => setAuto(!auto), 'aria-pressed': auto, title: '每 5 秒自动刷新' },
             auto ? '自动刷新' : '已暂停',

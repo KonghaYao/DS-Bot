@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
+import { makeStatefulReact } from './stateful-react.js'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const read = (file) => readFileSync(join(PLUGIN, file), 'utf8')
@@ -333,4 +334,361 @@ test('the bundled Board entry registers its tools, route and storage domain', as
   } finally {
     for (const dispose of disposers.splice(0).reverse()) dispose()
   }
+})
+
+// --- Board client behavior (caching, prefetch, poll debounce, visibility) ---
+
+const flush = async () => {
+  for (let i = 0; i < 8; i++) await new Promise((resolve) => setImmediate(resolve))
+}
+
+const channelSummary = (title) => ({
+  channel: 'alpha',
+  totals: { threads: 1, messages: 2, participants: 1 },
+  participants: [{ id: 'dsh', kind: 'agent', handle: 'dsh', name: 'DSH', role: 'Agent' }],
+  threads: [
+    {
+      id: '101',
+      thread: '101',
+      kind: 'discussion',
+      title,
+      summary: '',
+      author: { id: 'dsh', name: 'DSH' },
+      replies: 1,
+      lastAt: '2026-12-24T10:00:00.000Z',
+      participants: ['dsh'],
+      needs: [],
+      message: {
+        id: '101',
+        thread: '101',
+        channel: 'alpha',
+        text: 'hello alpha',
+        author: { id: 'dsh', name: 'DSH' },
+        createdAt: '2026-12-24T10:00:00.000Z',
+      },
+    },
+  ],
+})
+
+function boardState() {
+  return {
+    error: '',
+    channels: {
+      channels: [
+        { path: 'alpha', threads: 1, messages: 2 },
+        { path: 'beta', threads: 1, messages: 1 },
+      ],
+      next: null,
+    },
+    alpha: channelSummary('Alpha 对话'),
+    beta: channelSummary('Beta 对话'),
+  }
+}
+
+function boardResponder(state) {
+  return (params) => {
+    if (state.error) return { __error: state.error }
+    if (params.view === 'status') return { native: true }
+    if (params.view === 'channels') return state.channels
+    if (params.view === 'channel') {
+      if (params.channel === 'alpha') return state.alpha
+      if (params.channel === 'beta') return state.beta
+      return { channel: params.channel, totals: { threads: 0, messages: 0, participants: 0 }, participants: [], threads: [] }
+    }
+    return { list: [] }
+  }
+}
+
+function createBoardHarness(responder) {
+  const base = makeStatefulReact()
+  let objectSets = 0
+  const React = {
+    ...base.React,
+    useState(init) {
+      const [value, set] = base.React.useState(init)
+      return [value, (next) => {
+        if (next && typeof next === 'object') objectSets += 1
+        set(next)
+      }]
+    },
+  }
+  const requests = []
+  const timers = new Map()
+  let timerSeq = 1
+  const listeners = new Map()
+  const document = {
+    hidden: false,
+    addEventListener(type, fn) {
+      listeners.set(type, [...(listeners.get(type) || []), fn])
+    },
+    removeEventListener(type, fn) {
+      listeners.set(type, (listeners.get(type) || []).filter((item) => item !== fn))
+    },
+    createElement: () => ({ dataset: {}, textContent: '', remove() {} }),
+    head: { appendChild() {} },
+  }
+  let registration = null
+  const sandbox = {
+    window: { __ModuleLoader__: { load(entry) { registration = entry } } },
+    document,
+    URLSearchParams,
+    AbortController,
+    AbortSignal,
+    console,
+    setTimeout(fn, ms) {
+      const id = timerSeq++
+      timers.set(id, { fn, ms })
+      return id
+    },
+    clearTimeout(id) { timers.delete(id) },
+    fetch: async (url, options) => {
+      const parsed = new URL(String(url), 'http://localhost/')
+      const params = Object.fromEntries(parsed.searchParams)
+      requests.push({ url: String(url), params, signal: options?.signal, aborted: Boolean(options?.signal?.aborted) })
+      const result = await responder(params)
+      if (result && result.__error) throw new Error(result.__error)
+      return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(result)) }
+    },
+  }
+  runInNewContext(read('src/board/client.js'), sandbox)
+  const plugin = registration.factory(() => React)
+  const slots = []
+  plugin.apply({
+    effect(fn) { fn() },
+    sidebarRightTabs: { register() { return () => {} } },
+    sidebarRight: { openTab() {} },
+    slots: {
+      inject(_name, fn) { return fn() },
+      register(spec, component) { slots.push({ spec, component }); return () => {} },
+    },
+  })
+  const tab = { visible: true, signal: new AbortController().signal }
+  const componentOf = (key) => slots.find((slot) => slot.spec.key === key).component
+  function renderPanel(key = 'dsh-rs-board-groups') {
+    return base.render(React.createElement(componentOf(key), { useTabInfo: () => ({ tab }) }))
+  }
+  return {
+    renderPanel,
+    tab,
+    document,
+    requests,
+    timers,
+    objectSets: () => objectSets,
+    listenerCount: (type) => (listeners.get(type) || []).length,
+    dispatch(type) {
+      for (const fn of listeners.get(type) || []) fn()
+    },
+    unmount: base.unmount,
+  }
+}
+
+function treeText(node) {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(treeText).join(' ')
+  if (typeof node === 'object' && node.children) return treeText(node.children)
+  return ''
+}
+
+function findNode(node, match) {
+  if (!node || typeof node !== 'object') return null
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = findNode(child, match)
+      if (found) return found
+    }
+    return null
+  }
+  if (match(node)) return node
+  return findNode(node.children, match)
+}
+
+test('the Board client caches read results, shows loading only once, and prefetches group summaries', async () => {
+  const state = boardState()
+  const harness = createBoardHarness(boardResponder(state))
+  let tree = harness.renderPanel()
+  assert.match(treeText(tree), /正在读取 Board…/u, 'first visit without cache shows loading')
+  await flush()
+  tree = harness.renderPanel()
+  assert.doesNotMatch(treeText(tree), /正在读取 Board…/u)
+  assert.match(treeText(tree), /# alpha/u)
+  await flush()
+  const prefetched = harness.requests
+    .filter((item) => item.params.view === 'channel')
+    .map((item) => item.params.channel)
+  assert.deepEqual(prefetched.slice(0, 2), ['alpha', 'beta'], 'channel summaries are prefetched serially')
+  assert.equal(
+    harness.requests.filter((item) => item.params.view === 'channel' && item.params.channel === 'alpha').length,
+    1,
+    'each channel summary is prefetched once',
+  )
+  const row = findNode(tree, (node) => node.props?.className === 'trow clickable')
+  assert.ok(row)
+  row.props.onClick()
+  tree = harness.renderPanel()
+  assert.doesNotMatch(treeText(tree), /正在读取 Board…/u, 'a cached group renders without the loading flash')
+  assert.match(treeText(tree), /Alpha 对话/u)
+  await flush()
+  tree = harness.renderPanel()
+  assert.match(treeText(tree), /Alpha 对话/u)
+  assert.equal(
+    harness.requests.filter((item) => item.params.view === 'channel' && item.params.channel === 'alpha').length,
+    2,
+    'a cached group still refreshes silently in the background',
+  )
+  harness.unmount()
+  tree = harness.renderPanel()
+  assert.doesNotMatch(treeText(tree), /正在读取 Board…/u, 'the response cache survives remounting the tab')
+  assert.match(treeText(tree), /# alpha/u)
+  harness.unmount()
+})
+
+test('the Board client caps channel summary prefetch at 20 and skips repeats', async () => {
+  const state = boardState()
+  state.channels = {
+    channels: Array.from({ length: 25 }, (_, index) => ({
+      path: 'c' + String(index).padStart(2, '0'),
+      threads: 0,
+      messages: 0,
+    })),
+    next: null,
+  }
+  const harness = createBoardHarness(boardResponder(state))
+  harness.renderPanel()
+  await flush()
+  harness.renderPanel()
+  await flush()
+  let channelRequests = harness.requests.filter((item) => item.params.view === 'channel')
+  assert.equal(channelRequests.length, 20, 'prefetch is capped at 20 channels')
+  assert.deepEqual(
+    channelRequests.slice(0, 3).map((item) => item.params.channel),
+    ['c00', 'c01', 'c02'],
+    'prefetch runs serially in channel order',
+  )
+  ;[...harness.timers.values()][0].fn()
+  await flush()
+  channelRequests = harness.requests.filter((item) => item.params.view === 'channel')
+  assert.equal(channelRequests.length, 20, 'later polls do not prefetch past the cap')
+  harness.unmount()
+})
+
+test('the Board client aborts its background prefetch controller on unmount', async () => {
+  const state = boardState()
+  let release = null
+  const harness = createBoardHarness(async (params) => {
+    if (params.view === 'channel') await new Promise((resolve) => { release = resolve })
+    return boardResponder(state)(params)
+  })
+  harness.renderPanel()
+  await flush()
+  harness.renderPanel()
+  await flush()
+  const request = harness.requests.find((item) => item.params.view === 'channel')
+  assert.ok(request, 'channel summary prefetch started')
+  assert.equal(request.aborted, false)
+  harness.unmount()
+  assert.equal(request.signal.aborted, true, 'unmount aborts the prefetch controller')
+  release?.()
+  await flush()
+})
+
+test('the Board client skips setResponse when a 5s poll returns unchanged data and updates on change', async () => {
+  const state = boardState()
+  const harness = createBoardHarness(boardResponder(state))
+  harness.renderPanel()
+  await flush()
+  harness.renderPanel()
+  await flush()
+  const baseline = harness.objectSets()
+  assert.equal(harness.timers.size, 1)
+  assert.equal([...harness.timers.values()][0].ms, 5000)
+  ;[...harness.timers.values()][0].fn()
+  await flush()
+  assert.equal(harness.objectSets(), baseline, 'unchanged poll does not call setResponse')
+  assert.equal(harness.timers.size, 1, 'poll reschedules after an unchanged result')
+  state.channels = {
+    channels: [...state.channels.channels, { path: 'gamma', threads: 1, messages: 1 }],
+    next: null,
+  }
+  ;[...harness.timers.values()][0].fn()
+  await flush()
+  assert.equal(harness.objectSets(), baseline + 1, 'changed poll updates the board state')
+  const tree = harness.renderPanel()
+  assert.match(treeText(tree), /# gamma/u)
+  harness.unmount()
+})
+
+test('the Board client keeps the old list on failure, retries on the poll timer, and recovers on retry', async () => {
+  const state = boardState()
+  const harness = createBoardHarness(boardResponder(state))
+  harness.renderPanel()
+  await flush()
+  harness.renderPanel()
+  await flush()
+  state.error = '网络断开'
+  ;[...harness.timers.values()][0].fn()
+  await flush()
+  let tree = harness.renderPanel()
+  assert.match(treeText(tree), /网络断开/u)
+  assert.match(treeText(tree), /# alpha/u, 'existing data stays visible during a failure')
+  assert.equal(harness.timers.size, 1, 'a failed poll still schedules the next retry')
+  state.error = ''
+  const retry = findNode(tree, (node) => node.type === 'button' && treeText(node.children).includes('重试'))
+  assert.ok(retry)
+  const before = harness.requests.length
+  retry.props.onClick()
+  harness.renderPanel()
+  await flush()
+  tree = harness.renderPanel()
+  assert.doesNotMatch(treeText(tree), /网络断开/u)
+  assert.ok(harness.requests.length > before, 'the retry button reloads the view')
+  assert.match(treeText(tree), /# alpha/u)
+  harness.unmount()
+})
+
+test('the Board client stops polling while hidden and resumes when visible', async () => {
+  const state = boardState()
+  const harness = createBoardHarness(boardResponder(state))
+  harness.renderPanel()
+  await flush()
+  harness.renderPanel()
+  await flush()
+  assert.equal(harness.timers.size, 1)
+  assert.equal(harness.listenerCount('visibilitychange'), 1)
+  const before = harness.requests.length
+  harness.tab.visible = false
+  harness.renderPanel()
+  assert.equal(harness.timers.size, 0, 'hiding the tab clears its poll timer')
+  assert.equal(harness.listenerCount('visibilitychange'), 0, 'hiding the tab removes its visibility listener')
+  await flush()
+  assert.equal(harness.requests.length, before, 'a hidden tab does not fetch')
+  harness.tab.visible = true
+  harness.renderPanel()
+  await flush()
+  assert.ok(harness.requests.length > before, 'showing the tab reloads immediately')
+  assert.equal(harness.timers.size, 1)
+  const afterShow = harness.requests.length
+  harness.document.hidden = true
+  ;[...harness.timers.values()][0].fn()
+  await flush()
+  assert.equal(harness.requests.length, afterShow, 'a hidden document skips the poll')
+  assert.equal(harness.timers.size, 0, 'a hidden document does not reschedule')
+  harness.document.hidden = false
+  harness.dispatch('visibilitychange')
+  await flush()
+  assert.ok(harness.requests.length > afterShow, 'returning to the page reloads')
+  assert.equal(harness.timers.size, 1)
+  harness.unmount()
+})
+
+test('the Board client caches responses, prefetches group summaries, and debounces polls in source', () => {
+  const client = read('src/board/client.js')
+  assert.match(client, /const boardCache = new Map\(\)/u)
+  assert.match(client, /const cached = boardCache\.get\(key\)/u)
+  assert.match(client, /previous\.json !== json/u)
+  assert.match(client, /current\.view === 'channels'\) prefetchChannels\(result\.channels\)/u)
+  assert.match(client, /if \(!round && !boardCache\.has\(key\)\) setBusy\(true\)/u)
+  assert.match(client, /if \(!tab\.visible\) stopPrefetch\(\)/u)
+  assert.match(client, /useEffect\(\(\) => \(\) => stopPrefetch\(\), \[\]\)/u)
+  assert.match(client, /function JsonDetail/u)
 })
