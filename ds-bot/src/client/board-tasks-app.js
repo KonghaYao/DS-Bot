@@ -1,11 +1,10 @@
-// Task chain Side App: read-only dependency chain of DSH Board tasks.
-// It reads the Board plugin's same-origin read route and draws a vertical rail
-// with ancestor/descendant highlighting and expandable task details.
-import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+// Task chain Side App: read-only roots with a flat collapsible list of descendants.
+// It reads the Board plugin's same-origin read route and expands task details inline.
+import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { dateLocale, t } from './i18n.js'
-import { RefreshIcon } from './icons.js'
+import { ChevronRightIcon, RefreshIcon } from './icons.js'
 import { TaskChainIcon } from './side-app-icons.js'
-import { buildTaskChain, computeTaskChainGraph, normalizeBoardTasks, taskLineageOf } from '../shared/board-tasks.js'
+import { buildTaskChain, normalizeBoardTasks } from '../shared/board-tasks.js'
 
 export const BOARD_TASKS_ROUTE = 'api/rs-board.read'
 export const BOARD_TASKS_LIMIT = 200
@@ -88,41 +87,9 @@ export async function fetchBoardTasks(signal) {
   return rows
 }
 
-function TaskRailSvg({ graph, lineage, selectedId, hoveredId }) {
-  if (!graph || graph.points.length === 0) return null
-  const dimming = lineage !== null
-  return h('svg', {
-    className: 'bt-cmap-rail bt-tchain-rail',
-    width: graph.railWidth,
-    height: graph.height,
-    viewBox: `0 0 ${graph.railWidth} ${graph.height}`,
-    'aria-hidden': true,
-  },
-  graph.edges.map((edge) => {
-    const lit = dimming && lineage.edgeIds.has(edge.id)
-    const className = [
-      'bt-tchain-edge',
-      edge.faded ? 'is-faded' : '',
-      dimming ? (lit ? 'is-lit' : 'is-dim') : '',
-    ].filter(Boolean).join(' ')
-    return h('path', { key: edge.id, d: edge.d, className, 'data-kind': edge.kind, 'data-lane': edge.lane })
-  }),
-  graph.points.map((point) => {
-    const lit = dimming && lineage.nodeIds.has(point.id)
-    const className = [
-      'bt-tchain-pt',
-      dimming ? (lit ? 'is-lit' : 'is-dim') : '',
-    ].filter(Boolean).join(' ')
-    const active = point.id === selectedId || point.id === hoveredId
-    return h('circle', {
-      key: point.id,
-      cx: point.x,
-      cy: point.y,
-      r: active ? 4.5 : 3.5,
-      className,
-      'data-state': stateKeyOf(point.state) || 'unknown',
-    })
-  }))
+function replyLabelOf(node) {
+  if (!(node.replies > 0)) return ''
+  return node.replies === 1 ? t('1 reply') : t('{count} replies', { count: node.replies })
 }
 
 function Field({ label, value }) {
@@ -131,46 +98,110 @@ function Field({ label, value }) {
     h('span', { className: 'bt-tchain-field-val' }, value))
 }
 
-function TaskRow({
-  node,
-  selected,
-  dimmed,
-  nodeById,
-  childIds,
-  onSelect,
-  onLocate,
-  onHover,
-  registerRow,
-}) {
-  const stateKey = stateKeyOf(node.state) || 'unknown'
-  const stateLabel = stateLabelOf(node.state)
-  const title = node.title || `#${node.id}`
-  const fullText = node.text || title
-  const replyLabel = node.replies > 0
-    ? (node.replies === 1 ? t('1 reply') : t('{count} replies', { count: node.replies }))
-    : ''
-  const missingLabel = node.missingNeeds.length > 0
-    ? t('Missing: {ids}', { ids: node.missingNeeds.map(id => `#${id}`).join(', ') })
-    : ''
-  const labels = Object.entries(node.labels ?? {})
-
-  const linkChip = (id, keyPrefix) => (nodeById.has(id)
+function linkChip(id, keyPrefix, nodeById, onLocate) {
+  return nodeById.has(id)
     ? h('button', {
         key: `${keyPrefix}:${id}`,
         type: 'button',
         className: 'bt-cmap-tag-btn bt-tchain-link',
         onClick: (event) => { event?.stopPropagation?.(); onLocate(id) },
       }, `#${id}`)
-    : h('span', { key: `${keyPrefix}:${id}`, className: 'bt-tchain-missing' }, `#${id}`))
+    : h('span', { key: `${keyPrefix}:${id}`, className: 'bt-tchain-missing' }, `#${id}`)
+}
+
+function TaskDetail({ node, nodeById, childIds, onLocate }) {
+  const stateKey = stateKeyOf(node.state) || 'unknown'
+  const stateLabel = stateLabelOf(node.state)
+  const fullText = node.text || node.title || `#${node.id}`
+  const replyLabel = replyLabelOf(node)
+  const labels = Object.entries(node.labels ?? {})
+  return h('div', { className: 'bt-cmap-detail bt-tchain-detail', 'data-state': stateKey },
+    h('div', { className: 'bt-tchain-detail-state' },
+      h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
+      h('span', null, stateLabel)),
+    h('p', { className: 'bt-tchain-text' }, fullText),
+    (node.assignee !== '' || node.author !== '' || node.channel !== '' || node.createdAt > 0 || replyLabel !== '')
+      ? h('div', { className: 'bt-tchain-fields' },
+          node.assignee !== '' ? h(Field, { label: t('Assignee'), value: `@${node.assignee}` }) : null,
+          node.author !== '' ? h(Field, { label: t('Author'), value: node.author }) : null,
+          node.channel !== '' ? h(Field, { label: t('Channel'), value: node.channel }) : null,
+          node.createdAt > 0 ? h(Field, { label: t('Created'), value: formatWhen(node.createdAt) }) : null,
+          replyLabel !== '' ? h(Field, { label: t('Replies'), value: replyLabel }) : null)
+      : null,
+    node.needs.length > 0
+      ? h('div', { className: 'bt-tchain-section' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Needs')),
+          h('div', { className: 'bt-tchain-links' }, node.needs.map(id => linkChip(id, 'need', nodeById, onLocate))))
+      : null,
+    childIds.length > 0
+      ? h('div', { className: 'bt-tchain-section' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Children')),
+          h('div', { className: 'bt-tchain-links' }, childIds.map(id => linkChip(id, 'child', nodeById, onLocate))))
+      : null,
+    node.blockedReason !== ''
+      ? h('div', { className: 'bt-tchain-section' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Blocked')),
+          h('div', { className: 'bt-tchain-text' }, node.blockedReason))
+      : null,
+    node.reason !== ''
+      ? h('div', { className: 'bt-tchain-section' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Reason')),
+          h('div', { className: 'bt-tchain-text' }, node.reason))
+      : null,
+    node.result !== ''
+      ? h('div', { className: 'bt-tchain-section' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Result')),
+          h('pre', { className: 'bt-tchain-pre' }, node.result))
+      : null,
+    labels.length > 0
+      ? h('div', { className: 'bt-tchain-section' },
+          h('div', { className: 'bt-tchain-section-key' }, t('Labels')),
+          h('div', { className: 'bt-tchain-links' },
+            labels.map(([key, value]) => h('span', { key, className: 'bt-cmap-tag' }, `${key}: ${value}`))))
+      : null)
+}
+
+function needsSummaryOf(node, nodeById) {
+  if (!Array.isArray(node.needs) || node.needs.length === 0) return null
+  const [prefix = '', suffix = ''] = t('Needs: {ids}', { ids: '__TASK_NEEDS__' }).split('__TASK_NEEDS__')
+  return h('span', { className: 'bt-tchain-needs' },
+    prefix,
+    node.needs.flatMap((id, index) => [
+      index > 0 ? ', ' : null,
+      h('span', {
+        key: id,
+        className: nodeById.has(id) ? 'bt-tchain-need' : 'bt-tchain-need is-missing',
+      }, `#${id}`),
+    ]),
+    suffix)
+}
+
+function TaskRow({
+  node,
+  root = false,
+  selected,
+  nodeById,
+  childIds,
+  onSelect,
+  onLocate,
+  registerRow,
+}) {
+  const stateKey = stateKeyOf(node.state) || 'unknown'
+  const stateLabel = stateLabelOf(node.state)
+  const title = node.title || `#${node.id}`
+  const fullText = node.text || title
+  const replyLabel = replyLabelOf(node)
+  const missingLabel = node.missingNeeds.length > 0
+    ? t('Missing: {ids}', { ids: node.missingNeeds.map(id => `#${id}`).join(', ') })
+    : ''
+  const needsSummary = needsSummaryOf(node, nodeById)
 
   return h('div', {
-    role: 'listitem',
-    className: ['bt-cmap-row', 'bt-tchain-row', dimmed ? 'is-dim' : '', selected ? 'is-selected' : ''].filter(Boolean).join(' '),
+    role: root ? undefined : 'listitem',
+    className: ['bt-cmap-row', 'bt-tchain-row', root ? 'bt-tchain-root-body' : '', selected ? 'is-selected' : ''].filter(Boolean).join(' '),
     'data-task-id': node.id,
     'data-state': stateKey,
     ref: (el) => registerRow(node.id, el),
-    onMouseEnter: () => onHover(node.id),
-    onMouseLeave: () => onHover(null),
   },
   h('button', {
     type: 'button',
@@ -188,58 +219,15 @@ function TaskRow({
         h('span', null, stateLabel)),
       replyLabel !== '' ? h('span', { className: 'bt-tchain-replies' }, replyLabel) : null),
     h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
-    node.assignee !== '' || missingLabel !== '' || node.cycle
+    node.assignee !== '' || needsSummary !== null || missingLabel !== '' || node.cycle
       ? h('span', { className: 'bt-tchain-meta' },
           node.assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${node.assignee}`) : null,
+          needsSummary,
           missingLabel !== '' ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
           node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
       : null),
-
   selected
-    ? h('div', { className: 'bt-cmap-detail bt-tchain-detail', 'data-state': stateKey },
-        h('div', { className: 'bt-tchain-detail-state' },
-          h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
-          h('span', null, stateLabel)),
-        h('p', { className: 'bt-tchain-text' }, fullText),
-        (node.assignee !== '' || node.author !== '' || node.channel !== '' || node.createdAt > 0 || replyLabel !== '')
-          ? h('div', { className: 'bt-tchain-fields' },
-              node.assignee !== '' ? h(Field, { label: t('Assignee'), value: `@${node.assignee}` }) : null,
-              node.author !== '' ? h(Field, { label: t('Author'), value: node.author }) : null,
-              node.channel !== '' ? h(Field, { label: t('Channel'), value: node.channel }) : null,
-              node.createdAt > 0 ? h(Field, { label: t('Created'), value: formatWhen(node.createdAt) }) : null,
-              replyLabel !== '' ? h(Field, { label: t('Replies'), value: replyLabel }) : null)
-          : null,
-        node.needs.length > 0
-          ? h('div', { className: 'bt-tchain-section' },
-              h('div', { className: 'bt-tchain-section-key' }, t('Needs')),
-              h('div', { className: 'bt-tchain-links' }, node.needs.map(id => linkChip(id, 'need'))))
-          : null,
-        childIds.length > 0
-          ? h('div', { className: 'bt-tchain-section' },
-              h('div', { className: 'bt-tchain-section-key' }, t('Children')),
-              h('div', { className: 'bt-tchain-links' }, childIds.map(id => linkChip(id, 'child'))))
-          : null,
-        node.blockedReason !== ''
-          ? h('div', { className: 'bt-tchain-section' },
-              h('div', { className: 'bt-tchain-section-key' }, t('Blocked')),
-              h('div', { className: 'bt-tchain-text' }, node.blockedReason))
-          : null,
-        node.reason !== ''
-          ? h('div', { className: 'bt-tchain-section' },
-              h('div', { className: 'bt-tchain-section-key' }, t('Reason')),
-              h('div', { className: 'bt-tchain-text' }, node.reason))
-          : null,
-        node.result !== ''
-          ? h('div', { className: 'bt-tchain-section' },
-              h('div', { className: 'bt-tchain-section-key' }, t('Result')),
-              h('pre', { className: 'bt-tchain-pre' }, node.result))
-          : null,
-        labels.length > 0
-          ? h('div', { className: 'bt-tchain-section' },
-              h('div', { className: 'bt-tchain-section-key' }, t('Labels')),
-              h('div', { className: 'bt-tchain-links' },
-                labels.map(([key, value]) => h('span', { key, className: 'bt-cmap-tag' }, `${key}: ${value}`))))
-          : null)
+    ? h(TaskDetail, { node, nodeById, childIds, onLocate })
     : null)
 }
 
@@ -248,62 +236,18 @@ export function BoardTasksView({ visible }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [selectedId, setSelectedId] = useState(null)
-  const [hoveredId, setHoveredId] = useState(null)
-  const [rowCenters, setRowCenters] = useState(() => Object.create(null))
+  const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
   const loadRef = useRef(null)
-  const flowRef = useRef(null)
   const rowRefs = useRef(new Map())
+  const pendingScrollRef = useRef(null)
 
   const chain = useMemo(() => buildTaskChain(tasks), [tasks])
   const nodeById = useMemo(() => new Map(chain.nodes.map(node => [node.id, node])), [chain])
-  const lineage = useMemo(
-    () => taskLineageOf(chain.nodes, chain.edges, hoveredId ?? selectedId),
-    [chain, hoveredId, selectedId],
-  )
-  const graph = useMemo(() => computeTaskChainGraph(chain.nodes, rowCenters), [chain, rowCenters])
 
   const registerRow = useCallback((id, el) => {
     if (el) rowRefs.current.set(id, el)
     else rowRefs.current.delete(id)
   }, [])
-
-  const measureCenters = useCallback(() => {
-    const container = flowRef.current
-    if (!container?.getBoundingClientRect) return
-    const base = container.getBoundingClientRect()
-    const next = Object.create(null)
-    let changed = false
-    for (const node of chain.nodes) {
-      const el = rowRefs.current.get(node.id)
-      if (!el?.getBoundingClientRect) continue
-      const rect = el.getBoundingClientRect()
-      next[node.id] = Math.round((rect.top + rect.height / 2 - base.top) * 2) / 2
-    }
-    setRowCenters((previous) => {
-      const previousKeys = Object.keys(previous)
-      const nextKeys = Object.keys(next)
-      if (previousKeys.length !== nextKeys.length) changed = true
-      else {
-        for (const key of nextKeys) {
-          if (Math.abs((previous[key] ?? -999) - next[key]) >= 0.5) {
-            changed = true
-            break
-          }
-        }
-      }
-      return changed ? next : previous
-    })
-  }, [chain.nodes])
-
-  useLayoutEffect(() => {
-    if (!visible || chain.nodes.length === 0) return undefined
-    measureCenters()
-    const container = flowRef.current
-    if (!container || typeof ResizeObserver !== 'function') return undefined
-    const observer = new ResizeObserver(() => measureCenters())
-    observer.observe(container)
-    return () => observer.disconnect()
-  }, [visible, measureCenters, selectedId, chain.nodes.length])
 
   useEffect(() => {
     if (!visible) return undefined
@@ -369,12 +313,36 @@ export function BoardTasksView({ visible }) {
     }
   }, [visible])
 
+  useEffect(() => {
+    const pending = pendingScrollRef.current
+    if (pending === null) return
+    pendingScrollRef.current = null
+    rowRefs.current.get(pending)?.scrollIntoView?.({ block: 'nearest' })
+  })
+
   const selectTask = (id) => {
     setSelectedId(previous => (previous === id ? null : id))
   }
+  const toggleRoot = (rootId) => {
+    setCollapsedRoots((previous) => {
+      const next = new Set(previous)
+      if (next.has(rootId)) next.delete(rootId)
+      else next.add(rootId)
+      return next
+    })
+  }
   const locateTask = (id) => {
+    pendingScrollRef.current = id
+    const rootId = chain.rootOf.get(id)
+    if (rootId !== undefined && rootId !== id && collapsedRoots.has(rootId)) {
+      setCollapsedRoots((previous) => {
+        if (!previous.has(rootId)) return previous
+        const next = new Set(previous)
+        next.delete(rootId)
+        return next
+      })
+    }
     setSelectedId(id)
-    rowRefs.current.get(id)?.scrollIntoView?.({ block: 'nearest' })
   }
 
   const countLabel = tasks.length === 1 ? t('1 task') : t('{count} tasks', { count: tasks.length })
@@ -382,6 +350,59 @@ export function BoardTasksView({ visible }) {
   const showSkeleton = loading && tasks.length === 0
   const showError = error !== '' && tasks.length === 0
   const showErrorStatus = error !== '' && tasks.length > 0
+
+  const chainSections = chain.chains.map(({ rootId, root, items, descendants }) => {
+    const expanded = !collapsedRoots.has(rootId)
+    const itemsId = `task-chain-items-${rootId}`
+    const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
+    const toggleLabel = `${expanded ? t('Collapse task list') : t('Expand task list')} ${followingLabel}`
+    return h('section', {
+      key: rootId,
+      className: 'bt-tchain-chain',
+      'data-root-id': rootId,
+    },
+      h('div', { className: 'bt-tchain-root' },
+        descendants > 0
+          ? h('button', {
+              type: 'button',
+              className: 'bt-tchain-toggle',
+              'aria-expanded': expanded,
+              'aria-controls': itemsId,
+              'aria-label': toggleLabel,
+              title: toggleLabel,
+              onClick: () => toggleRoot(rootId),
+            },
+              h(ChevronRightIcon),
+              h('span', { className: 'bt-tchain-following' }, followingLabel))
+          : null,
+        h(TaskRow, {
+          node: root,
+          root: true,
+          selected: selectedId === rootId,
+          nodeById,
+          childIds: chain.childrenOf.get(rootId) ?? [],
+          onSelect: selectTask,
+          onLocate: locateTask,
+          registerRow,
+        })),
+      descendants > 0
+        ? h('div', {
+            id: itemsId,
+            className: 'bt-tchain-items',
+            role: 'list',
+            hidden: !expanded,
+          }, items.map(node => h(TaskRow, {
+            key: node.id,
+            node,
+            selected: selectedId === node.id,
+            nodeById,
+            childIds: chain.childrenOf.get(node.id) ?? [],
+            onSelect: selectTask,
+            onLocate: locateTask,
+            registerRow,
+          })))
+        : null)
+  })
 
   return h('div', { className: 'bt-sapp bt-cmap bt-tchain' },
     h('div', { className: 'bt-sapp-bar bt-cmap-bar bt-tchain-bar' },
@@ -418,26 +439,8 @@ export function BoardTasksView({ visible }) {
             h('div', { className: 'bt-sapp-empty-note' }, error),
             h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => loadRef.current?.() }, t('Retry')))
         : showFlow
-          ? h('div', { className: 'bt-cmap-scroll' },
-              h('div', {
-                ref: flowRef,
-                className: 'bt-cmap-flow',
-                style: { '--bt-cmap-rail-w': `${graph.railWidth}px` },
-              },
-              h(TaskRailSvg, { graph, lineage, selectedId, hoveredId }),
-              h('div', { className: 'bt-cmap-list', role: 'list', 'aria-label': t('Task chain') },
-                chain.nodes.map(node => h(TaskRow, {
-                  key: node.id,
-                  node,
-                  selected: selectedId === node.id,
-                  dimmed: lineage !== null && !lineage.nodeIds.has(node.id),
-                  nodeById,
-                  childIds: chain.childrenOf.get(node.id) ?? [],
-                  onSelect: selectTask,
-                  onLocate: locateTask,
-                  onHover: setHoveredId,
-                  registerRow,
-                })))))
+          ? h('div', { className: 'bt-cmap-scroll bt-tchain-scroll' },
+              h('div', { className: 'bt-tchain-chains' }, chainSections))
           : h('div', { className: 'bt-sapp-empty bt-tchain-empty' },
               h('span', { className: 'bt-cmap-empty-mark', 'aria-hidden': true }, h(TaskChainIcon)),
               h('div', { className: 'bt-sapp-empty-title' }, t('No Board tasks yet'))))

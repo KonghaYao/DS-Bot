@@ -4126,3 +4126,12 @@ Object.assign(ZH, {
   '1 reply': '1 条回复',
   '{count} replies': '{count} 条回复',
 })
+
+// Task chain collapsible list
+Object.assign(ZH, {
+  'Collapse task list': '折叠后续任务',
+  'Expand task list': '展开后续任务',
+  '1 following task': '1 个后续任务',
+  '{count} following tasks': '{count} 个后续任务',
+  'Needs: {ids}': '前置：{ids}',
+})

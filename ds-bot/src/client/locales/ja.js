@@ -4703,3 +4703,12 @@ Object.assign(JA, {
   '1 reply': '返信 1 件',
   '{count} replies': '返信 {count} 件',
 })
+
+// Task chain collapsible list
+Object.assign(JA, {
+  'Collapse task list': '後続タスクを折りたたむ',
+  'Expand task list': '後続タスクを展開',
+  '1 following task': '後続タスク 1 件',
+  '{count} following tasks': '後続タスク {count} 件',
+  'Needs: {ids}': '前提：{ids}',
+})

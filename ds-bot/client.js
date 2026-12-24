@@ -4173,6 +4173,13 @@ var init_zh = __esm({
       "1 reply": "1 条回复",
       "{count} replies": "{count} 条回复"
     });
+    Object.assign(ZH, {
+      "Collapse task list": "折叠后续任务",
+      "Expand task list": "展开后续任务",
+      "1 following task": "1 个后续任务",
+      "{count} following tasks": "{count} 个后续任务",
+      "Needs: {ids}": "前置：{ids}"
+    });
   }
 });
 
@@ -9018,6 +9025,13 @@ var init_ja = __esm({
       "1 reply": "返信 1 件",
       "{count} replies": "返信 {count} 件"
     });
+    Object.assign(JA, {
+      "Collapse task list": "後続タスクを折りたたむ",
+      "Expand task list": "後続タスクを展開",
+      "1 following task": "後続タスク 1 件",
+      "{count} following tasks": "後続タスク {count} 件",
+      "Needs: {ids}": "前提：{ids}"
+    });
   }
 });
 
@@ -13770,6 +13784,13 @@ var init_ko = __esm({
       "Labels": "라벨",
       "1 reply": "답글 1개",
       "{count} replies": "답글 {count}개"
+    });
+    Object.assign(KO, {
+      "Collapse task list": "후속 작업 접기",
+      "Expand task list": "후속 작업 펼치기",
+      "1 following task": "후속 작업 1개",
+      "{count} following tasks": "후속 작업 {count}개",
+      "Needs: {ids}": "선행 작업: {ids}"
     });
   }
 });
@@ -18524,6 +18545,13 @@ var init_es = __esm({
       "1 reply": "1 respuesta",
       "{count} replies": "{count} respuestas"
     });
+    Object.assign(ES, {
+      "Collapse task list": "Contraer lista de tareas",
+      "Expand task list": "Expandir lista de tareas",
+      "1 following task": "1 tarea siguiente",
+      "{count} following tasks": "{count} tareas siguientes",
+      "Needs: {ids}": "Requiere: {ids}"
+    });
   }
 });
 
@@ -23231,6 +23259,13 @@ var init_fr = __esm({
       "Labels": "Étiquettes",
       "1 reply": "1 réponse",
       "{count} replies": "{count} réponses"
+    });
+    Object.assign(FR, {
+      "Collapse task list": "Réduire la liste des tâches",
+      "Expand task list": "Développer la liste des tâches",
+      "1 following task": "1 tâche suivante",
+      "{count} following tasks": "{count} tâches suivantes",
+      "Needs: {ids}": "Prérequis : {ids}"
     });
   }
 });
@@ -27984,6 +28019,13 @@ var init_de = __esm({
       "Labels": "Labels",
       "1 reply": "1 Antwort",
       "{count} replies": "{count} Antworten"
+    });
+    Object.assign(DE, {
+      "Collapse task list": "Aufgabenliste einklappen",
+      "Expand task list": "Aufgabenliste ausklappen",
+      "1 following task": "1 Folgeaufgabe",
+      "{count} following tasks": "{count} Folgeaufgaben",
+      "Needs: {ids}": "Voraussetzungen: {ids}"
     });
   }
 });
@@ -101121,10 +101163,23 @@ var SIDE_APP_CSS = `
 @media (hover:none){.bt-lf-pick{height:38px}.bt-menu .bt-lf-opt{min-height:38px}}
 @media (prefers-reduced-motion:reduce){.bt-lf-pick,.bt-lf-row,.bt-lf-edge{transition:none}}
 
-/* Task chain: Board tasks as a dependency rail reusing the thread map skeleton. */
+/* Task chain: Board task roots with a flat collapsible list of descendants. */
 .bt-tchain-bar{padding:6px 10px;gap:6px}
 .bt-tchain-heading{font-size:12.5px;line-height:18px;font-weight:600;color:var(--bt-ink);white-space:nowrap}
 .bt-tchain-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-tchain-scroll{padding-top:10px}
+.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
+.bt-tchain-toggle{display:inline-flex;align-items:center;gap:3px;align-self:flex-end;margin:4px 4px 0;height:24px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-toggle:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-toggle svg{flex:none;width:12px;height:12px;transition:transform .12s ease}
+.bt-tchain-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.bt-tchain-following{white-space:nowrap}
+.bt-tchain-root-body{background:transparent}
+.bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
+.bt-tchain-items[hidden]{display:none}
 .bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px}
 .bt-tchain-row-head{display:flex;align-items:center;gap:5px;min-width:0}
 .bt-tchain-id{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -101143,20 +101198,9 @@ var SIDE_APP_CSS = `
 .bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
 .bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
 .bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
-.bt-tchain-edge{fill:none;stroke:color-mix(in srgb,var(--bt-accent) 30%,transparent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:opacity .15s ease,stroke-width .15s ease}
-.bt-tchain-edge.is-lit{stroke:var(--bt-accent);stroke-width:2}
-.bt-tchain-edge.is-dim{opacity:.18}
-.bt-tchain-edge.is-faded{opacity:.4}
-.bt-tchain-pt{fill:var(--bt-ink-3);stroke:var(--bt-main);stroke-width:1.6;transition:opacity .15s ease}
-.bt-tchain-pt[data-state=ready]{fill:var(--bt-accent)}
-.bt-tchain-pt[data-state=waiting]{fill:var(--bt-warn)}
-.bt-tchain-pt[data-state=claimed]{fill:var(--bt-accent)}
-.bt-tchain-pt[data-state=blocked]{fill:var(--bt-warn)}
-.bt-tchain-pt[data-state=completed]{fill:var(--bt-green)}
-.bt-tchain-pt[data-state=failed]{fill:var(--bt-danger)}
-.bt-tchain-pt[data-state=canceled]{fill:var(--bt-ink-3)}
-.bt-tchain-pt.is-dim{opacity:.24}
-.bt-tchain-pt.is-lit{stroke:var(--bt-accent)}
+.bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
+.bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
 .bt-tchain-detail{gap:6px}
 .bt-tchain-detail-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-tchain-text{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -101169,7 +101213,7 @@ var SIDE_APP_CSS = `
 .bt-tchain-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-tchain-missing{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:var(--bt-warn);font-family:var(--bt-mono);font-size:11px;line-height:16px;text-decoration:line-through}
 .bt-tchain-pre{margin:0;padding:6px 8px;border:.5px solid var(--bt-line);border-radius:6px;background:var(--bt-main);color:var(--bt-ink-2);font-family:var(--bt-mono);font-size:11.5px;line-height:17px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto;box-sizing:border-box}
-@media (prefers-reduced-motion:reduce){.bt-tchain-edge,.bt-tchain-pt,.bt-tchain-row{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-toggle,.bt-tchain-toggle svg{transition:none}}
 `;
 
 // src/client/request-registry.js
@@ -111078,11 +111122,6 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
 }
 
 // src/shared/board-tasks.js
-var TASK_CHAIN_MAX_LANES = 3;
-var TASK_CHAIN_LANE_GAP = 12;
-var TASK_CHAIN_POINT_INSET = 14;
-var TASK_CHAIN_LANE_PAD = 6;
-var TASK_CHAIN_ROW_HEIGHT = 56;
 var textOf3 = (value) => typeof value === "string" ? value : "";
 function clipTitle(text, max = 120) {
   const line = text.split(/\r?\n/).map((part) => part.trim()).find((part) => part !== "") ?? "";
@@ -111305,183 +111344,53 @@ function buildTaskChain(tasks) {
       cycle: remainingSet.has(id)
     };
   });
+  const roots = order.filter((id) => parentsOf.get(id).length === 0).sort(compare);
+  const rootIndex = new Map(roots.map((id, index) => [id, index]));
+  const rootOf = /* @__PURE__ */ new Map();
+  const rootsOf = /* @__PURE__ */ new Map();
+  for (const id of order) {
+    const parents = parentsOf.get(id);
+    if (parents.length === 0) {
+      rootsOf.set(id, /* @__PURE__ */ new Set([id]));
+      rootOf.set(id, id);
+      continue;
+    }
+    const reachable = /* @__PURE__ */ new Set();
+    for (const parent of parents) {
+      for (const rootId of rootsOf.get(parent) ?? []) reachable.add(rootId);
+    }
+    if (reachable.size === 0) {
+      reachable.add(id);
+      rootsOf.set(id, reachable);
+      rootOf.set(id, id);
+      continue;
+    }
+    let primary = null;
+    for (const rootId of reachable) {
+      if (primary === null || (rootIndex.get(rootId) ?? Number.MAX_SAFE_INTEGER) < (rootIndex.get(primary) ?? Number.MAX_SAFE_INTEGER)) {
+        primary = rootId;
+      }
+    }
+    rootsOf.set(id, reachable);
+    rootOf.set(id, primary ?? id);
+  }
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const chains = roots.map((rootId) => {
+    const root = nodeById.get(rootId);
+    const items = nodes.filter((node) => node.id !== rootId && rootOf.get(node.id) === rootId);
+    return { rootId, root, items, descendants: items.length };
+  });
   return {
     nodes,
     edges: kept,
-    roots: order.filter((id) => parentsOf.get(id).length === 0),
+    roots,
+    rootOf,
+    chains,
     childrenOf,
     missingNeeds: [...missingAll].sort(compareIds),
     hasCycle: remaining.length > 0 || broken.length > 0,
     brokenEdges: broken
   };
-}
-function computeTaskChainGraph(nodes, rowCenters = null, options = {}) {
-  const list = Array.isArray(nodes) ? nodes : [];
-  const laneGap = Number.isFinite(options.laneGap) ? options.laneGap : TASK_CHAIN_LANE_GAP;
-  const pointInset = Number.isFinite(options.pointInset) ? options.pointInset : TASK_CHAIN_POINT_INSET;
-  const lanePad = Number.isFinite(options.lanePad) ? options.lanePad : TASK_CHAIN_LANE_PAD;
-  const maxLanes = Math.max(1, Number.isFinite(options.maxLanes) ? options.maxLanes : TASK_CHAIN_MAX_LANES);
-  const fallback = Number.isFinite(options.rowHeight) ? options.rowHeight : TASK_CHAIN_ROW_HEIGHT;
-  const index = /* @__PURE__ */ new Map();
-  for (let row = 0; row < list.length; row += 1) {
-    const node = list[row];
-    if (!node || node.id === void 0 || node.id === null) continue;
-    const id = String(node.id);
-    if (!index.has(id)) index.set(id, row);
-  }
-  const centerOf = (node, row) => {
-    const id = node?.id === void 0 || node?.id === null ? "" : String(node.id);
-    const measured = rowCenters !== null && typeof rowCenters === "object" && Object.hasOwn(rowCenters, id) ? rowCenters[id] : void 0;
-    return Number.isFinite(measured) ? measured : row * fallback + fallback / 2;
-  };
-  const rows2 = list.map((node, row) => ({ node, row, y: centerOf(node, row), id: String(node?.id ?? "") }));
-  const candidates = [];
-  const seenEdges = /* @__PURE__ */ new Set();
-  for (const row of rows2) {
-    const parents = Array.isArray(row.node?.parents) ? row.node.parents : Array.isArray(row.node?.needs) ? row.node.needs : [];
-    for (const rawParent of parents) {
-      if (rawParent === null || rawParent === void 0) continue;
-      const parentId = String(rawParent);
-      if (parentId === row.id) continue;
-      const from = index.get(parentId);
-      if (from === void 0 || from >= row.row) continue;
-      const id = `${parentId}->${row.id}`;
-      if (seenEdges.has(id)) continue;
-      seenEdges.add(id);
-      candidates.push({ from, to: row.row, fromId: parentId, toId: row.id, id });
-    }
-  }
-  candidates.sort((left, right) => left.from - right.from || left.to - right.to || compareIds(left.id, right.id));
-  const laneEnd = [];
-  const assignments = [];
-  let topLane = -1;
-  for (const edge of candidates) {
-    const adjacent = edge.to === edge.from + 1;
-    let lane = 0;
-    let faded = false;
-    if (!adjacent) {
-      lane = -1;
-      for (let candidateLane = 0; candidateLane < maxLanes; candidateLane += 1) {
-        if ((laneEnd[candidateLane] ?? -1) < edge.from) {
-          lane = candidateLane;
-          break;
-        }
-      }
-      if (lane < 0) {
-        faded = true;
-        lane = 0;
-        for (let candidateLane = 1; candidateLane < maxLanes; candidateLane += 1) {
-          if ((laneEnd[candidateLane] ?? -1) < (laneEnd[lane] ?? -1)) lane = candidateLane;
-        }
-      }
-      laneEnd[lane] = Math.max(laneEnd[lane] ?? -1, edge.to);
-      if (lane > topLane) topLane = lane;
-    }
-    assignments.push({ ...edge, adjacent, lane, faded });
-  }
-  const laneCount = Math.max(1, topLane + 1);
-  const railWidth = pointInset + laneCount * laneGap + lanePad;
-  const pointX = railWidth - pointInset;
-  const laneX = (lane) => pointX - (lane + 1) * laneGap;
-  const edges = assignments.map((edge) => {
-    const y1 = rows2[edge.from].y;
-    const y2 = rows2[edge.to].y;
-    if (edge.adjacent) {
-      return {
-        id: edge.id,
-        from: edge.fromId,
-        to: edge.toId,
-        lane: 0,
-        kind: "adjacent",
-        faded: false,
-        d: `M ${pointX} ${y1} L ${pointX} ${y2}`
-      };
-    }
-    const x = laneX(edge.lane);
-    const gap = y2 - y1;
-    if (gap > 64) {
-      const shoulder = Math.min(28, Math.max(6, gap / 2 - 2));
-      return {
-        id: edge.id,
-        from: edge.fromId,
-        to: edge.toId,
-        lane: edge.lane,
-        kind: "shoulder",
-        faded: edge.faded,
-        d: `M ${pointX} ${y1} C ${pointX - 6} ${y1}, ${x} ${y1}, ${x} ${y1 + shoulder} L ${x} ${y2 - shoulder} C ${x} ${y2}, ${pointX - 6} ${y2}, ${pointX} ${y2}`
-      };
-    }
-    const bend = Math.min(Math.max(Math.abs(gap) * 0.52, 8), 24);
-    return {
-      id: edge.id,
-      from: edge.fromId,
-      to: edge.toId,
-      lane: edge.lane,
-      kind: "curve",
-      faded: edge.faded,
-      d: `M ${pointX} ${y1} C ${x} ${y1 + bend}, ${x} ${y2 - bend}, ${pointX} ${y2}`
-    };
-  });
-  const points = rows2.map((row) => ({
-    id: row.id,
-    x: pointX,
-    y: row.y,
-    depth: Number.isInteger(row.node?.depth) ? row.node.depth : 0,
-    state: row.node?.state ?? ""
-  }));
-  const maxY = rows2.reduce((best, row) => Math.max(best, row.y), 0);
-  return {
-    railWidth,
-    height: Math.max(0, Math.round(maxY + fallback / 2)),
-    points,
-    edges
-  };
-}
-function taskLineageOf(nodes, edges, focusId) {
-  if (focusId === null || focusId === void 0) return null;
-  const focus = String(focusId);
-  const list = Array.isArray(nodes) ? nodes : [];
-  const known = /* @__PURE__ */ new Set();
-  for (const node of list) {
-    if (node && node.id !== void 0 && node.id !== null) known.add(String(node.id));
-  }
-  if (!known.has(focus)) return null;
-  const parents = /* @__PURE__ */ new Map();
-  const children = /* @__PURE__ */ new Map();
-  const edgeList = Array.isArray(edges) ? edges : [];
-  for (const edge of edgeList) {
-    if (!edge) continue;
-    const from = String(edge.from);
-    const to = String(edge.to);
-    if (!known.has(from) || !known.has(to)) continue;
-    if (!parents.has(to)) parents.set(to, []);
-    parents.get(to).push(from);
-    if (!children.has(from)) children.set(from, []);
-    children.get(from).push(to);
-  }
-  const nodeIds = /* @__PURE__ */ new Set([focus]);
-  const walk2 = (start, map) => {
-    const queue2 = [start];
-    while (queue2.length > 0) {
-      const current2 = queue2.shift();
-      for (const next of map.get(current2) ?? []) {
-        if (nodeIds.has(next)) continue;
-        nodeIds.add(next);
-        queue2.push(next);
-      }
-    }
-  };
-  walk2(focus, parents);
-  walk2(focus, children);
-  const edgeIds = /* @__PURE__ */ new Set();
-  for (const edge of edgeList) {
-    if (!edge) continue;
-    const from = String(edge.from);
-    const to = String(edge.to);
-    if (!nodeIds.has(from) || !nodeIds.has(to)) continue;
-    edgeIds.add(edge.id ?? `${from}->${to}`);
-  }
-  return { nodeIds, edgeIds };
 }
 
 // src/client/board-tasks-app.js
@@ -111565,44 +111474,9 @@ async function fetchBoardTasks(signal) {
   }
   return rows2;
 }
-function TaskRailSvg({ graph, lineage, selectedId, hoveredId }) {
-  if (!graph || graph.points.length === 0) return null;
-  const dimming = lineage !== null;
-  return (0, import_react135.createElement)(
-    "svg",
-    {
-      className: "bt-cmap-rail bt-tchain-rail",
-      width: graph.railWidth,
-      height: graph.height,
-      viewBox: `0 0 ${graph.railWidth} ${graph.height}`,
-      "aria-hidden": true
-    },
-    graph.edges.map((edge) => {
-      const lit = dimming && lineage.edgeIds.has(edge.id);
-      const className = [
-        "bt-tchain-edge",
-        edge.faded ? "is-faded" : "",
-        dimming ? lit ? "is-lit" : "is-dim" : ""
-      ].filter(Boolean).join(" ");
-      return (0, import_react135.createElement)("path", { key: edge.id, d: edge.d, className, "data-kind": edge.kind, "data-lane": edge.lane });
-    }),
-    graph.points.map((point) => {
-      const lit = dimming && lineage.nodeIds.has(point.id);
-      const className = [
-        "bt-tchain-pt",
-        dimming ? lit ? "is-lit" : "is-dim" : ""
-      ].filter(Boolean).join(" ");
-      const active = point.id === selectedId || point.id === hoveredId;
-      return (0, import_react135.createElement)("circle", {
-        key: point.id,
-        cx: point.x,
-        cy: point.y,
-        r: active ? 4.5 : 3.5,
-        className,
-        "data-state": stateKeyOf(point.state) || "unknown"
-      });
-    })
-  );
+function replyLabelOf(node) {
+  if (!(node.replies > 0)) return "";
+  return node.replies === 1 ? t("1 reply") : t("{count} replies", { count: node.replies });
 }
 function Field3({ label, value }) {
   return (0, import_react135.createElement)(
@@ -111612,25 +111486,8 @@ function Field3({ label, value }) {
     (0, import_react135.createElement)("span", { className: "bt-tchain-field-val" }, value)
   );
 }
-function TaskRow4({
-  node,
-  selected,
-  dimmed,
-  nodeById,
-  childIds,
-  onSelect,
-  onLocate,
-  onHover,
-  registerRow
-}) {
-  const stateKey = stateKeyOf(node.state) || "unknown";
-  const stateLabel = stateLabelOf(node.state);
-  const title = node.title || `#${node.id}`;
-  const fullText = node.text || title;
-  const replyLabel = node.replies > 0 ? node.replies === 1 ? t("1 reply") : t("{count} replies", { count: node.replies }) : "";
-  const missingLabel = node.missingNeeds.length > 0 ? t("Missing: {ids}", { ids: node.missingNeeds.map((id) => `#${id}`).join(", ") }) : "";
-  const labels2 = Object.entries(node.labels ?? {});
-  const linkChip = (id, keyPrefix) => nodeById.has(id) ? (0, import_react135.createElement)("button", {
+function linkChip(id, keyPrefix, nodeById, onLocate) {
+  return nodeById.has(id) ? (0, import_react135.createElement)("button", {
     key: `${keyPrefix}:${id}`,
     type: "button",
     className: "bt-cmap-tag-btn bt-tchain-link",
@@ -111639,16 +111496,116 @@ function TaskRow4({
       onLocate(id);
     }
   }, `#${id}`) : (0, import_react135.createElement)("span", { key: `${keyPrefix}:${id}`, className: "bt-tchain-missing" }, `#${id}`);
+}
+function TaskDetail({ node, nodeById, childIds, onLocate }) {
+  const stateKey = stateKeyOf(node.state) || "unknown";
+  const stateLabel = stateLabelOf(node.state);
+  const fullText = node.text || node.title || `#${node.id}`;
+  const replyLabel = replyLabelOf(node);
+  const labels2 = Object.entries(node.labels ?? {});
+  return (0, import_react135.createElement)(
+    "div",
+    { className: "bt-cmap-detail bt-tchain-detail", "data-state": stateKey },
+    (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-detail-state" },
+      (0, import_react135.createElement)("span", { className: "bt-tchain-dot", "aria-hidden": true }),
+      (0, import_react135.createElement)("span", null, stateLabel)
+    ),
+    (0, import_react135.createElement)("p", { className: "bt-tchain-text" }, fullText),
+    node.assignee !== "" || node.author !== "" || node.channel !== "" || node.createdAt > 0 || replyLabel !== "" ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-fields" },
+      node.assignee !== "" ? (0, import_react135.createElement)(Field3, { label: t("Assignee"), value: `@${node.assignee}` }) : null,
+      node.author !== "" ? (0, import_react135.createElement)(Field3, { label: t("Author"), value: node.author }) : null,
+      node.channel !== "" ? (0, import_react135.createElement)(Field3, { label: t("Channel"), value: node.channel }) : null,
+      node.createdAt > 0 ? (0, import_react135.createElement)(Field3, { label: t("Created"), value: formatWhen(node.createdAt) }) : null,
+      replyLabel !== "" ? (0, import_react135.createElement)(Field3, { label: t("Replies"), value: replyLabel }) : null
+    ) : null,
+    node.needs.length > 0 ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Needs")),
+      (0, import_react135.createElement)("div", { className: "bt-tchain-links" }, node.needs.map((id) => linkChip(id, "need", nodeById, onLocate)))
+    ) : null,
+    childIds.length > 0 ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Children")),
+      (0, import_react135.createElement)("div", { className: "bt-tchain-links" }, childIds.map((id) => linkChip(id, "child", nodeById, onLocate)))
+    ) : null,
+    node.blockedReason !== "" ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Blocked")),
+      (0, import_react135.createElement)("div", { className: "bt-tchain-text" }, node.blockedReason)
+    ) : null,
+    node.reason !== "" ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Reason")),
+      (0, import_react135.createElement)("div", { className: "bt-tchain-text" }, node.reason)
+    ) : null,
+    node.result !== "" ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Result")),
+      (0, import_react135.createElement)("pre", { className: "bt-tchain-pre" }, node.result)
+    ) : null,
+    labels2.length > 0 ? (0, import_react135.createElement)(
+      "div",
+      { className: "bt-tchain-section" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Labels")),
+      (0, import_react135.createElement)(
+        "div",
+        { className: "bt-tchain-links" },
+        labels2.map(([key, value]) => (0, import_react135.createElement)("span", { key, className: "bt-cmap-tag" }, `${key}: ${value}`))
+      )
+    ) : null
+  );
+}
+function needsSummaryOf(node, nodeById) {
+  if (!Array.isArray(node.needs) || node.needs.length === 0) return null;
+  const [prefix = "", suffix = ""] = t("Needs: {ids}", { ids: "__TASK_NEEDS__" }).split("__TASK_NEEDS__");
+  return (0, import_react135.createElement)(
+    "span",
+    { className: "bt-tchain-needs" },
+    prefix,
+    node.needs.flatMap((id, index) => [
+      index > 0 ? ", " : null,
+      (0, import_react135.createElement)("span", {
+        key: id,
+        className: nodeById.has(id) ? "bt-tchain-need" : "bt-tchain-need is-missing"
+      }, `#${id}`)
+    ]),
+    suffix
+  );
+}
+function TaskRow4({
+  node,
+  root = false,
+  selected,
+  nodeById,
+  childIds,
+  onSelect,
+  onLocate,
+  registerRow
+}) {
+  const stateKey = stateKeyOf(node.state) || "unknown";
+  const stateLabel = stateLabelOf(node.state);
+  const title = node.title || `#${node.id}`;
+  const fullText = node.text || title;
+  const replyLabel = replyLabelOf(node);
+  const missingLabel = node.missingNeeds.length > 0 ? t("Missing: {ids}", { ids: node.missingNeeds.map((id) => `#${id}`).join(", ") }) : "";
+  const needsSummary = needsSummaryOf(node, nodeById);
   return (0, import_react135.createElement)(
     "div",
     {
-      role: "listitem",
-      className: ["bt-cmap-row", "bt-tchain-row", dimmed ? "is-dim" : "", selected ? "is-selected" : ""].filter(Boolean).join(" "),
+      role: root ? void 0 : "listitem",
+      className: ["bt-cmap-row", "bt-tchain-row", root ? "bt-tchain-root-body" : "", selected ? "is-selected" : ""].filter(Boolean).join(" "),
       "data-task-id": node.id,
       "data-state": stateKey,
-      ref: (el) => registerRow(node.id, el),
-      onMouseEnter: () => onHover(node.id),
-      onMouseLeave: () => onHover(null)
+      ref: (el) => registerRow(node.id, el)
     },
     (0, import_react135.createElement)(
       "button",
@@ -111674,74 +111631,16 @@ function TaskRow4({
         replyLabel !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-replies" }, replyLabel) : null
       ),
       (0, import_react135.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title),
-      node.assignee !== "" || missingLabel !== "" || node.cycle ? (0, import_react135.createElement)(
+      node.assignee !== "" || needsSummary !== null || missingLabel !== "" || node.cycle ? (0, import_react135.createElement)(
         "span",
         { className: "bt-tchain-meta" },
         node.assignee !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-assignee" }, `@${node.assignee}`) : null,
+        needsSummary,
         missingLabel !== "" ? (0, import_react135.createElement)("span", { className: "bt-tchain-flag", "data-kind": "missing" }, missingLabel) : null,
         node.cycle ? (0, import_react135.createElement)("span", { className: "bt-tchain-flag", "data-kind": "cycle" }, t("Cycle")) : null
       ) : null
     ),
-    selected ? (0, import_react135.createElement)(
-      "div",
-      { className: "bt-cmap-detail bt-tchain-detail", "data-state": stateKey },
-      (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-detail-state" },
-        (0, import_react135.createElement)("span", { className: "bt-tchain-dot", "aria-hidden": true }),
-        (0, import_react135.createElement)("span", null, stateLabel)
-      ),
-      (0, import_react135.createElement)("p", { className: "bt-tchain-text" }, fullText),
-      node.assignee !== "" || node.author !== "" || node.channel !== "" || node.createdAt > 0 || replyLabel !== "" ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-fields" },
-        node.assignee !== "" ? (0, import_react135.createElement)(Field3, { label: t("Assignee"), value: `@${node.assignee}` }) : null,
-        node.author !== "" ? (0, import_react135.createElement)(Field3, { label: t("Author"), value: node.author }) : null,
-        node.channel !== "" ? (0, import_react135.createElement)(Field3, { label: t("Channel"), value: node.channel }) : null,
-        node.createdAt > 0 ? (0, import_react135.createElement)(Field3, { label: t("Created"), value: formatWhen(node.createdAt) }) : null,
-        replyLabel !== "" ? (0, import_react135.createElement)(Field3, { label: t("Replies"), value: replyLabel }) : null
-      ) : null,
-      node.needs.length > 0 ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-section" },
-        (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Needs")),
-        (0, import_react135.createElement)("div", { className: "bt-tchain-links" }, node.needs.map((id) => linkChip(id, "need")))
-      ) : null,
-      childIds.length > 0 ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-section" },
-        (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Children")),
-        (0, import_react135.createElement)("div", { className: "bt-tchain-links" }, childIds.map((id) => linkChip(id, "child")))
-      ) : null,
-      node.blockedReason !== "" ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-section" },
-        (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Blocked")),
-        (0, import_react135.createElement)("div", { className: "bt-tchain-text" }, node.blockedReason)
-      ) : null,
-      node.reason !== "" ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-section" },
-        (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Reason")),
-        (0, import_react135.createElement)("div", { className: "bt-tchain-text" }, node.reason)
-      ) : null,
-      node.result !== "" ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-section" },
-        (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Result")),
-        (0, import_react135.createElement)("pre", { className: "bt-tchain-pre" }, node.result)
-      ) : null,
-      labels2.length > 0 ? (0, import_react135.createElement)(
-        "div",
-        { className: "bt-tchain-section" },
-        (0, import_react135.createElement)("div", { className: "bt-tchain-section-key" }, t("Labels")),
-        (0, import_react135.createElement)(
-          "div",
-          { className: "bt-tchain-links" },
-          labels2.map(([key, value]) => (0, import_react135.createElement)("span", { key, className: "bt-cmap-tag" }, `${key}: ${value}`))
-        )
-      ) : null
-    ) : null
+    selected ? (0, import_react135.createElement)(TaskDetail, { node, nodeById, childIds, onLocate }) : null
   );
 }
 function BoardTasksView({ visible }) {
@@ -111749,58 +111648,16 @@ function BoardTasksView({ visible }) {
   const [loading, setLoading] = (0, import_react135.useState)(false);
   const [error, setError] = (0, import_react135.useState)("");
   const [selectedId, setSelectedId] = (0, import_react135.useState)(null);
-  const [hoveredId, setHoveredId] = (0, import_react135.useState)(null);
-  const [rowCenters, setRowCenters] = (0, import_react135.useState)(() => /* @__PURE__ */ Object.create(null));
+  const [collapsedRoots, setCollapsedRoots] = (0, import_react135.useState)(() => /* @__PURE__ */ new Set());
   const loadRef = (0, import_react135.useRef)(null);
-  const flowRef = (0, import_react135.useRef)(null);
   const rowRefs = (0, import_react135.useRef)(/* @__PURE__ */ new Map());
+  const pendingScrollRef = (0, import_react135.useRef)(null);
   const chain = (0, import_react135.useMemo)(() => buildTaskChain(tasks), [tasks]);
   const nodeById = (0, import_react135.useMemo)(() => new Map(chain.nodes.map((node) => [node.id, node])), [chain]);
-  const lineage = (0, import_react135.useMemo)(
-    () => taskLineageOf(chain.nodes, chain.edges, hoveredId ?? selectedId),
-    [chain, hoveredId, selectedId]
-  );
-  const graph = (0, import_react135.useMemo)(() => computeTaskChainGraph(chain.nodes, rowCenters), [chain, rowCenters]);
   const registerRow = (0, import_react135.useCallback)((id, el) => {
     if (el) rowRefs.current.set(id, el);
     else rowRefs.current.delete(id);
   }, []);
-  const measureCenters = (0, import_react135.useCallback)(() => {
-    const container = flowRef.current;
-    if (!container?.getBoundingClientRect) return;
-    const base = container.getBoundingClientRect();
-    const next = /* @__PURE__ */ Object.create(null);
-    let changed = false;
-    for (const node of chain.nodes) {
-      const el = rowRefs.current.get(node.id);
-      if (!el?.getBoundingClientRect) continue;
-      const rect = el.getBoundingClientRect();
-      next[node.id] = Math.round((rect.top + rect.height / 2 - base.top) * 2) / 2;
-    }
-    setRowCenters((previous) => {
-      const previousKeys = Object.keys(previous);
-      const nextKeys = Object.keys(next);
-      if (previousKeys.length !== nextKeys.length) changed = true;
-      else {
-        for (const key of nextKeys) {
-          if (Math.abs((previous[key] ?? -999) - next[key]) >= 0.5) {
-            changed = true;
-            break;
-          }
-        }
-      }
-      return changed ? next : previous;
-    });
-  }, [chain.nodes]);
-  (0, import_react135.useLayoutEffect)(() => {
-    if (!visible || chain.nodes.length === 0) return void 0;
-    measureCenters();
-    const container = flowRef.current;
-    if (!container || typeof ResizeObserver !== "function") return void 0;
-    const observer2 = new ResizeObserver(() => measureCenters());
-    observer2.observe(container);
-    return () => observer2.disconnect();
-  }, [visible, measureCenters, selectedId, chain.nodes.length]);
   (0, import_react135.useEffect)(() => {
     if (!visible) return void 0;
     let disposed = false;
@@ -111864,18 +111721,98 @@ function BoardTasksView({ visible }) {
       if (loadRef.current === load) loadRef.current = null;
     };
   }, [visible]);
+  (0, import_react135.useEffect)(() => {
+    const pending = pendingScrollRef.current;
+    if (pending === null) return;
+    pendingScrollRef.current = null;
+    rowRefs.current.get(pending)?.scrollIntoView?.({ block: "nearest" });
+  });
   const selectTask = (id) => {
     setSelectedId((previous) => previous === id ? null : id);
   };
+  const toggleRoot = (rootId) => {
+    setCollapsedRoots((previous) => {
+      const next = new Set(previous);
+      if (next.has(rootId)) next.delete(rootId);
+      else next.add(rootId);
+      return next;
+    });
+  };
   const locateTask = (id) => {
+    pendingScrollRef.current = id;
+    const rootId = chain.rootOf.get(id);
+    if (rootId !== void 0 && rootId !== id && collapsedRoots.has(rootId)) {
+      setCollapsedRoots((previous) => {
+        if (!previous.has(rootId)) return previous;
+        const next = new Set(previous);
+        next.delete(rootId);
+        return next;
+      });
+    }
     setSelectedId(id);
-    rowRefs.current.get(id)?.scrollIntoView?.({ block: "nearest" });
   };
   const countLabel = tasks.length === 1 ? t("1 task") : t("{count} tasks", { count: tasks.length });
   const showFlow = tasks.length > 0;
   const showSkeleton = loading && tasks.length === 0;
   const showError = error !== "" && tasks.length === 0;
   const showErrorStatus = error !== "" && tasks.length > 0;
+  const chainSections = chain.chains.map(({ rootId, root, items, descendants }) => {
+    const expanded = !collapsedRoots.has(rootId);
+    const itemsId = `task-chain-items-${rootId}`;
+    const followingLabel = descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants });
+    const toggleLabel = `${expanded ? t("Collapse task list") : t("Expand task list")} ${followingLabel}`;
+    return (0, import_react135.createElement)(
+      "section",
+      {
+        key: rootId,
+        className: "bt-tchain-chain",
+        "data-root-id": rootId
+      },
+      (0, import_react135.createElement)(
+        "div",
+        { className: "bt-tchain-root" },
+        descendants > 0 ? (0, import_react135.createElement)(
+          "button",
+          {
+            type: "button",
+            className: "bt-tchain-toggle",
+            "aria-expanded": expanded,
+            "aria-controls": itemsId,
+            "aria-label": toggleLabel,
+            title: toggleLabel,
+            onClick: () => toggleRoot(rootId)
+          },
+          (0, import_react135.createElement)(ChevronRightIcon),
+          (0, import_react135.createElement)("span", { className: "bt-tchain-following" }, followingLabel)
+        ) : null,
+        (0, import_react135.createElement)(TaskRow4, {
+          node: root,
+          root: true,
+          selected: selectedId === rootId,
+          nodeById,
+          childIds: chain.childrenOf.get(rootId) ?? [],
+          onSelect: selectTask,
+          onLocate: locateTask,
+          registerRow
+        })
+      ),
+      descendants > 0 ? (0, import_react135.createElement)("div", {
+        id: itemsId,
+        className: "bt-tchain-items",
+        role: "list",
+        hidden: !expanded
+      }, items.map((node) => (0, import_react135.createElement)(TaskRow4, {
+        key: node.id,
+        node,
+        selected: selectedId === node.id,
+        nodeById,
+        childIds: chain.childrenOf.get(node.id) ?? [],
+        onSelect: selectTask,
+        onLocate: locateTask,
+        registerRow
+      }))) : null
+    );
+  });
   return (0, import_react135.createElement)(
     "div",
     { className: "bt-sapp bt-cmap bt-tchain" },
@@ -111927,32 +111864,8 @@ function BoardTasksView({ visible }) {
       (0, import_react135.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => loadRef.current?.() }, t("Retry"))
     ) : showFlow ? (0, import_react135.createElement)(
       "div",
-      { className: "bt-cmap-scroll" },
-      (0, import_react135.createElement)(
-        "div",
-        {
-          ref: flowRef,
-          className: "bt-cmap-flow",
-          style: { "--bt-cmap-rail-w": `${graph.railWidth}px` }
-        },
-        (0, import_react135.createElement)(TaskRailSvg, { graph, lineage, selectedId, hoveredId }),
-        (0, import_react135.createElement)(
-          "div",
-          { className: "bt-cmap-list", role: "list", "aria-label": t("Task chain") },
-          chain.nodes.map((node) => (0, import_react135.createElement)(TaskRow4, {
-            key: node.id,
-            node,
-            selected: selectedId === node.id,
-            dimmed: lineage !== null && !lineage.nodeIds.has(node.id),
-            nodeById,
-            childIds: chain.childrenOf.get(node.id) ?? [],
-            onSelect: selectTask,
-            onLocate: locateTask,
-            onHover: setHoveredId,
-            registerRow
-          }))
-        )
-      )
+      { className: "bt-cmap-scroll bt-tchain-scroll" },
+      (0, import_react135.createElement)("div", { className: "bt-tchain-chains" }, chainSections)
     ) : (0, import_react135.createElement)(
       "div",
       { className: "bt-sapp-empty bt-tchain-empty" },
@@ -115910,7 +115823,7 @@ function createQuestPlugin() {
     memo: memo3,
     useCallback: useCallback22,
     useEffect: useEffect109,
-    useLayoutEffect: useLayoutEffect42,
+    useLayoutEffect: useLayoutEffect41,
     useMemo: useMemo36,
     useRef: useRef94,
     useState: useState111,
@@ -118070,7 +117983,7 @@ function createQuestPlugin() {
       for (const timer3 of entranceTimersRef.current.values()) clearTimeout(timer3);
       entranceTimersRef.current.clear();
     }, []);
-    useLayoutEffect42(() => {
+    useLayoutEffect41(() => {
       if (analysis === null) return;
       if (archivedState.sessionId !== sessionId) return;
       const archived = archivedState.quests;

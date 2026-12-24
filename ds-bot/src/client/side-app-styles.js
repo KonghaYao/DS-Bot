@@ -429,10 +429,23 @@ export const SIDE_APP_CSS = `
 @media (hover:none){.bt-lf-pick{height:38px}.bt-menu .bt-lf-opt{min-height:38px}}
 @media (prefers-reduced-motion:reduce){.bt-lf-pick,.bt-lf-row,.bt-lf-edge{transition:none}}
 
-/* Task chain: Board tasks as a dependency rail reusing the thread map skeleton. */
+/* Task chain: Board task roots with a flat collapsible list of descendants. */
 .bt-tchain-bar{padding:6px 10px;gap:6px}
 .bt-tchain-heading{font-size:12.5px;line-height:18px;font-weight:600;color:var(--bt-ink);white-space:nowrap}
 .bt-tchain-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-tchain-scroll{padding-top:10px}
+.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
+.bt-tchain-toggle{display:inline-flex;align-items:center;gap:3px;align-self:flex-end;margin:4px 4px 0;height:24px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-toggle:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-toggle svg{flex:none;width:12px;height:12px;transition:transform .12s ease}
+.bt-tchain-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.bt-tchain-following{white-space:nowrap}
+.bt-tchain-root-body{background:transparent}
+.bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
+.bt-tchain-items[hidden]{display:none}
 .bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px}
 .bt-tchain-row-head{display:flex;align-items:center;gap:5px;min-width:0}
 .bt-tchain-id{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -451,20 +464,9 @@ export const SIDE_APP_CSS = `
 .bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
 .bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
 .bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
-.bt-tchain-edge{fill:none;stroke:color-mix(in srgb,var(--bt-accent) 30%,transparent);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:opacity .15s ease,stroke-width .15s ease}
-.bt-tchain-edge.is-lit{stroke:var(--bt-accent);stroke-width:2}
-.bt-tchain-edge.is-dim{opacity:.18}
-.bt-tchain-edge.is-faded{opacity:.4}
-.bt-tchain-pt{fill:var(--bt-ink-3);stroke:var(--bt-main);stroke-width:1.6;transition:opacity .15s ease}
-.bt-tchain-pt[data-state=ready]{fill:var(--bt-accent)}
-.bt-tchain-pt[data-state=waiting]{fill:var(--bt-warn)}
-.bt-tchain-pt[data-state=claimed]{fill:var(--bt-accent)}
-.bt-tchain-pt[data-state=blocked]{fill:var(--bt-warn)}
-.bt-tchain-pt[data-state=completed]{fill:var(--bt-green)}
-.bt-tchain-pt[data-state=failed]{fill:var(--bt-danger)}
-.bt-tchain-pt[data-state=canceled]{fill:var(--bt-ink-3)}
-.bt-tchain-pt.is-dim{opacity:.24}
-.bt-tchain-pt.is-lit{stroke:var(--bt-accent)}
+.bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
+.bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
 .bt-tchain-detail{gap:6px}
 .bt-tchain-detail-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-tchain-text{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -477,5 +479,5 @@ export const SIDE_APP_CSS = `
 .bt-tchain-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-tchain-missing{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:var(--bt-warn);font-family:var(--bt-mono);font-size:11px;line-height:16px;text-decoration:line-through}
 .bt-tchain-pre{margin:0;padding:6px 8px;border:.5px solid var(--bt-line);border-radius:6px;background:var(--bt-main);color:var(--bt-ink-2);font-family:var(--bt-mono);font-size:11.5px;line-height:17px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto;box-sizing:border-box}
-@media (prefers-reduced-motion:reduce){.bt-tchain-edge,.bt-tchain-pt,.bt-tchain-row{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-toggle,.bt-tchain-toggle svg{transition:none}}
 `

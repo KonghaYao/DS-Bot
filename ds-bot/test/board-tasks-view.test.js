@@ -229,14 +229,14 @@ test('fetchBoardTasks stops on a repeated cursor and reports 404, non-JSON, and 
   await assert.rejects(() => fetchBoardTasks(), /network down/)
 })
 
-test('BoardTasksView loads tasks into a dependency chain and expands details on click', async () => {
+test('BoardTasksView renders root tasks with a flat list of descendants and expands details', async () => {
   resetHarness()
   const payload = {
     tasks: [
       boardRow('159', { state: 'completed', needs: ['157'], for: 'local:user:konghayao+deploy', result: 'All checks passed' }, { replies: 2 }, { labels: { area: 'ui', 'board.task': 'completed' } }),
       boardRow('157', { state: 'ready', for: 'local:user:konghayao+lead' }),
       boardRow('160', { state: 'blocked', needs: ['157'], for: 'writer', blocked: { reason: 'Waiting on review' } }),
-      boardRow('161', { state: 'waiting', needs: ['159', '160'] }),
+      boardRow('161', { state: 'waiting', needs: ['159', '160', '999'] }),
       boardRow('170', { state: 'waiting' }),
     ],
     cursor: null,
@@ -253,6 +253,37 @@ test('BoardTasksView loads tasks into a dependency chain and expands details on 
   assert.equal(byClass(view.tree, 'bt-cmap-skel').length, 0)
   assert.equal(textOf(byClass(view.tree, 'bt-tchain-heading')[0]), 'Task chain')
   assert.match(textOf(byClass(view.tree, 'bt-tchain-count')[0]), /5 tasks/)
+  assert.equal(byClass(view.tree, 'bt-cmap-rail').length, 0, 'the SVG rail is gone')
+  assert.equal(byClass(view.tree, 'bt-tchain-edge').length, 0)
+
+  const sections = byClass(view.tree, 'bt-tchain-chain')
+  assert.deepEqual(sections.map(section => section.props['data-root-id']), ['157', '170'])
+  const [mainSection, lonelySection] = sections
+
+  const mainToggle = byClass(mainSection, 'bt-tchain-toggle')[0]
+  assert.ok(mainToggle)
+  assert.equal(mainToggle.props['aria-expanded'], true)
+  assert.equal(mainToggle.props['aria-controls'], 'task-chain-items-157')
+  assert.match(mainToggle.props['aria-label'], /Collapse task list/)
+  assert.match(mainToggle.props['aria-label'], /3 following tasks/)
+  assert.match(textOf(mainToggle), /3 following tasks/)
+
+  const items = byClass(mainSection, 'bt-tchain-items')[0]
+  assert.equal(items.props.id, 'task-chain-items-157')
+  assert.equal(items.props.role, 'list')
+  assert.equal(items.props.hidden, false)
+  assert.equal(nodes(items.children, node => hasClass(node, 'bt-tchain-items')).length, 0, 'no third level: lists are never nested')
+
+  const root157 = byClass(mainSection, 'bt-tchain-root-body')[0]
+  assert.equal(root157.props['data-task-id'], '157')
+  assert.equal(root157.props.role, undefined)
+  const childRows = nodes(items, node => node.props?.role === 'listitem')
+  assert.deepEqual(childRows.map(row => row.props['data-task-id']), ['159', '160', '161'])
+  // 160 is a grandchild in the DAG but sits flat in the same single list.
+  assert.equal(childRows.find(row => row.props['data-task-id'] === '160').props['data-task-id'], '160')
+  assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
+  assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
+  assert.equal(byClass(lonelySection, 'bt-tchain-root-body')[0].props['data-task-id'], '170')
 
   const rows = byClass(view.tree, 'bt-tchain-row')
   assert.deepEqual(rows.map(row => row.props['data-task-id']), ['157', '159', '160', '161', '170'])
@@ -263,21 +294,29 @@ test('BoardTasksView loads tasks into a dependency chain and expands details on 
   assert.match(row159Text, /Completed/)
   assert.match(row159Text, /@deploy/)
   assert.match(row159Text, /2 replies/)
+  assert.match(row159Text, /Needs: #157/)
   assert.equal(byClass(row159, 'bt-cmap-row-title')[0].children.join(''), 'Task 159 title')
   const row159Hit = byClass(row159, 'bt-tchain-row-hit')[0]
   assert.match(row159Hit.props['aria-label'], /^Task 159: Task 159 title/)
   assert.equal(row159Hit.props['aria-expanded'], false)
 
-  const rail = byClass(view.tree, 'bt-cmap-rail')[0]
-  assert.equal(rail.props['aria-hidden'], true)
-  const edges = byClass(rail, 'bt-tchain-edge')
-  assert.equal(edges.length, 4, 'one edge per loaded needs link')
-  assert.ok(edges.some(edge => String(edge.props.d).startsWith('M ') && String(edge.props.d).includes(' L ')))
-  assert.equal(byClass(view.tree, 'bt-tchain-pt').length, 5)
+  const row161 = rows.find(row => row.props['data-task-id'] === '161')
+  const needs = byClass(row161, 'bt-tchain-needs')[0]
+  assert.equal(textOf(needs), 'Needs: #159, #160, #999')
+  const missingNeed = byClass(row161, 'bt-tchain-need').find(span => textOf(span) === '#999')
+  assert.ok(missingNeed)
+  assert.ok(hasClass(missingNeed, 'is-missing'))
+  assert.match(textOf(row161), /Missing: #999/)
+
+  byClass(root157, 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  let details = byClass(view.tree, 'bt-tchain-detail')
+  assert.equal(details.length, 1)
+  assert.match(textOf(details[0]), /Full body for 157/)
 
   row159Hit.props.onClick()
   await settle()
-  const details = byClass(view.tree, 'bt-tchain-detail')
+  details = byClass(view.tree, 'bt-tchain-detail')
   assert.equal(details.length, 1)
   const detailText = textOf(details[0])
   assert.match(detailText, /Task 159 title/)
@@ -299,19 +338,122 @@ test('BoardTasksView loads tasks into a dependency chain and expands details on 
   await settle()
   const selectedDetail = byClass(view.tree, 'bt-tchain-detail')[0]
   assert.match(textOf(selectedDetail), /Full body for 157/)
-  const row157 = byClass(view.tree, 'bt-tchain-row').find(row => row.props['data-task-id'] === '157')
-  byClass(row157, 'bt-tchain-row-hit')[0].props.onClick()
+  byClass(byClass(view.tree, 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
   assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 0)
+  view.unmount()
+})
 
-  const row160 = byClass(view.tree, 'bt-tchain-row').find(row => row.props['data-task-id'] === '160')
-  row160.props.onMouseEnter()
+test('root toggles fold and unfold the whole list, keep selection, and survive polling refreshes', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('157', { state: 'ready' }),
+      boardRow('159', { state: 'completed', needs: ['157'] }),
+      boardRow('160', { state: 'waiting', needs: ['157'] }),
+      boardRow('170', { state: 'waiting' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = async () => jsonResponse(payload)
+  const view = mount(BoardTasksView, { visible: true })
   await settle()
-  const dimmed = byClass(view.tree, 'bt-tchain-row').filter(row => hasClass(row, 'is-dim')).map(row => row.props['data-task-id'])
-  assert.deepEqual(dimmed.sort(), ['159', '170'])
-  byClass(view.tree, 'bt-tchain-row').find(row => row.props['data-task-id'] === '160').props.onMouseLeave()
+  const section157 = () => byClass(view.tree, 'bt-tchain-chain').find(section => section.props['data-root-id'] === '157')
+  const toggle = () => byClass(section157(), 'bt-tchain-toggle')[0]
+  const items = () => byClass(section157(), 'bt-tchain-items')[0]
+  assert.match(textOf(toggle()), /2 following tasks/)
+
+  toggle().props.onClick()
   await settle()
-  assert.equal(byClass(view.tree, 'bt-tchain-row').filter(row => hasClass(row, 'is-dim')).length, 0)
+  assert.equal(toggle().props['aria-expanded'], false)
+  assert.match(toggle().props['aria-label'], /Expand task list/)
+  assert.match(textOf(toggle()), /2 following tasks/)
+  assert.equal(items().props.hidden, true)
+  assert.equal(byClass(section157(), 'bt-tchain-root-body').length, 1, 'the root row stays visible')
+
+  toggle().props.onClick()
+  await settle()
+  assert.equal(toggle().props['aria-expanded'], true)
+  assert.equal(items().props.hidden, false)
+
+  // Selecting a child survives a manual fold and reappears when unfolded.
+  const row159 = () => byClass(section157(), 'bt-tchain-row').find(row => row.props['data-task-id'] === '159')
+  byClass(row159(), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+  toggle().props.onClick()
+  await settle()
+  assert.equal(items().props.hidden, true)
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+  toggle().props.onClick()
+  await settle()
+  assert.equal(items().props.hidden, false)
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+
+  // The poll refresh keeps the folded root folded.
+  toggle().props.onClick()
+  await settle()
+  intervals[0].fn()
+  await settle()
+  assert.equal(fetchCalls.length >= 2, true)
+  assert.equal(toggle().props['aria-expanded'], false)
+  assert.equal(items().props.hidden, true)
+  view.unmount()
+})
+
+test('locating a task in a folded list expands its chain, selects it, and scrolls it into view', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('200', { state: 'waiting' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('201', { state: 'waiting', needs: ['200', '159'] }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('157', { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('159', { state: 'completed', needs: ['157'] }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = async () => jsonResponse(payload)
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const toggleOf = rootId => byClass(section(rootId), 'bt-tchain-toggle')[0]
+  const itemsOf = rootId => byClass(section(rootId), 'bt-tchain-items')[0]
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-chain').map(item => item.props['data-root-id']), ['200', '157'])
+
+  const scrollCalls = []
+  row('159').props.ref({ scrollIntoView: options => scrollCalls.push(options) })
+
+  // Fold root 157, open root 157's own detail, then follow its Children link to folded child 159.
+  toggleOf('157').props.onClick()
+  await settle()
+  assert.equal(itemsOf('157').props.hidden, true)
+  byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  const rootLinks = byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-tchain-link')
+  assert.deepEqual(rootLinks.map(link => textOf(link)), ['#159'])
+  rootLinks[0].props.onClick({ stopPropagation() {} })
+  await settle()
+  assert.equal(toggleOf('157').props['aria-expanded'], true)
+  assert.equal(itemsOf('157').props.hidden, false)
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+  assert.deepEqual(JSON.parse(JSON.stringify(scrollCalls)), [{ block: 'nearest' }])
+
+  // Fold it again, open 201 in the other chain, and follow its Needs link across chains.
+  toggleOf('157').props.onClick()
+  await settle()
+  assert.equal(itemsOf('157').props.hidden, true)
+  byClass(row('201'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  const needLinks = byClass(byClass(view.tree, 'bt-tchain-detail')[0], 'bt-tchain-link')
+  assert.deepEqual(needLinks.map(link => textOf(link)), ['#200', '#159'])
+  needLinks.find(link => textOf(link) === '#159').props.onClick({ stopPropagation() {} })
+  await settle()
+  assert.equal(toggleOf('157').props['aria-expanded'], true)
+  assert.equal(itemsOf('157').props.hidden, false)
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-detail')[0]), /Full body for 159/)
+  assert.equal(scrollCalls.length, 2)
+  assert.equal(scrollCalls[1].block, 'nearest')
   view.unmount()
 })
 

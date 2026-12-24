@@ -4737,3 +4737,12 @@ Object.assign(ES, {
   '1 reply': '1 respuesta',
   '{count} replies': '{count} respuestas',
 })
+
+// Task chain collapsible list
+Object.assign(ES, {
+  'Collapse task list': 'Contraer lista de tareas',
+  'Expand task list': 'Expandir lista de tareas',
+  '1 following task': '1 tarea siguiente',
+  '{count} following tasks': '{count} tareas siguientes',
+  'Needs: {ids}': 'Requiere: {ids}',
+})

@@ -2,9 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   buildTaskChain,
-  computeTaskChainGraph,
   normalizeBoardTasks,
-  taskLineageOf,
 } from '../src/shared/board-tasks.js'
 
 const row = (id, task, extra = {}, message = {}) => ({
@@ -93,6 +91,11 @@ test('buildTaskChain draws needs edges from parent to child, handles multi-paren
   const node161 = chain.nodes.find(node => node.id === '161')
   assert.deepEqual(node161.parents, ['157', '159', '160'])
   assert.equal(chain.nodes.find(node => node.id === '159').assignee, 'writer')
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['170', '157'])
+  assert.deepEqual(chain.chains.map(entry => entry.descendants), [0, 3])
+  assert.deepEqual(chain.chains[0].items, [])
+  assert.deepEqual(chain.chains[1].items.map(node => node.id), ['159', '160', '161'])
+  assert.deepEqual([...chain.rootOf], [['170', '170'], ['157', '157'], ['159', '157'], ['160', '157'], ['161', '157']])
 })
 
 test('buildTaskChain marks missing needs without fake nodes, ignores self references, and tolerates cycles', () => {
@@ -108,6 +111,9 @@ test('buildTaskChain marks missing needs without fake nodes, ignores self refere
   assert.deepEqual(simple.nodes[1].parents, ['10'])
   assert.equal(simple.hasCycle, false)
   assert.deepEqual(simple.brokenEdges, [])
+  assert.deepEqual(simple.chains.map(entry => [entry.rootId, entry.items.map(node => node.id)]), [['10', ['20']]])
+  assert.deepEqual([...simple.rootOf], [['10', '10'], ['20', '10']])
+  assert.deepEqual(simple.nodes[1].needs, ['10', '99'])
 
   const selfOnly = buildTaskChain(normalizeBoardTasks([row(5, { needs: ['5'] })]))
   assert.deepEqual(selfOnly.nodes[0].needs, [])
@@ -125,6 +131,8 @@ test('buildTaskChain marks missing needs without fake nodes, ignores self refere
   assert.deepEqual(cyclic.roots, ['1'])
   assert.ok(cyclic.nodes.every(node => node.cycle === true))
   assert.deepEqual(cyclic.nodes.map(node => node.depth), [0, 1, 1])
+  assert.deepEqual(cyclic.chains.map(entry => [entry.rootId, entry.items.map(node => node.id)]), [['1', ['2', '3']]])
+  assert.deepEqual([...cyclic.rootOf], [['1', '1'], ['2', '1'], ['3', '1']])
 })
 
 test('buildTaskChain sorts equal dates by numeric id and keeps input order as the final tiebreak', () => {
@@ -138,58 +146,100 @@ test('buildTaskChain sorts equal dates by numeric id and keeps input order as th
   assert.deepEqual(chain.roots, ['2', '10', 'a', 'b'])
 })
 
-test('computeTaskChainGraph lays nodes on one spine with adjacent, cubic, and shoulder edges in up to three lanes', () => {
-  const chain = buildTaskChain(normalizeBoardTasks([
-    row(1, {}),
-    row(2, { needs: ['1'] }),
-    row(3, { needs: ['1'] }),
-    row(4, { needs: ['2', '3'] }),
-  ]))
-  const graph = computeTaskChainGraph(chain.nodes)
-  assert.equal(graph.points.length, 4)
-  assert.ok(graph.points.every(point => point.x === graph.points[0].x), 'all points share one spine x')
-  assert.equal(graph.edges.find(edge => edge.id === '1->2').kind, 'adjacent')
-  assert.match(graph.edges.find(edge => edge.id === '1->2').d, /^M \d+ [\d.]+ L \d+ [\d.]+$/)
-  assert.equal(graph.edges.find(edge => edge.id === '1->3').kind, 'shoulder')
-  assert.match(graph.edges.find(edge => edge.id === '1->3').d, / C /)
-  assert.equal(graph.edges.find(edge => edge.id === '2->4').kind, 'shoulder')
-  assert.equal(graph.edges.find(edge => edge.id === '2->4').lane, 1)
-  assert.equal(graph.edges.find(edge => edge.id === '3->4').kind, 'adjacent')
-  assert.ok(graph.railWidth >= 32)
-  assert.ok(graph.height > 0)
-
-  const close = computeTaskChainGraph(chain.nodes, { 1: 28, 2: 42, 3: 54, 4: 70 })
-  assert.equal(close.edges.find(edge => edge.id === '1->3').kind, 'curve')
-  assert.equal(close.edges.find(edge => edge.id === '2->4').kind, 'curve')
-
-  const overflowNodes = [
-    { id: '0', state: 'ready', needs: [] },
-    { id: '1', state: 'ready', needs: [] },
-    { id: '2', state: 'ready', needs: [] },
-    { id: '3', state: 'ready', needs: [] },
-    { id: '4', state: 'ready', needs: [] },
-    { id: '9', state: 'ready', parents: ['0', '1', '2', '3'] },
-  ]
-  const overflow = computeTaskChainGraph(overflowNodes)
-  const lanes = overflow.edges.map(edge => edge.lane)
-  assert.ok(lanes.every(lane => lane >= 0 && lane <= 2), 'lanes stay within three tracks')
-  assert.equal(overflow.railWidth, 14 + 3 * 12 + 6)
-  assert.equal(overflow.edges.filter(edge => edge.faded).length, 1)
-})
-
-test('taskLineageOf highlights ancestors and descendants while dropping edges outside the lineage', () => {
+test('buildTaskChain flattens every descendant into its root list and keeps every task once', () => {
   const chain = buildTaskChain(normalizeBoardTasks([
     row(157, {}),
     row(159, { needs: ['157'] }),
-    row(160, { needs: ['157'] }),
-    row(161, { needs: ['159', '160'] }),
-    row(162, { needs: ['161'] }),
+    row(160, { needs: ['159'] }),
+    row(161, { needs: ['157'] }),
     row(170, {}),
   ]))
-  const lineage = taskLineageOf(chain.nodes, chain.edges, '159')
-  assert.ok(lineage)
-  assert.deepEqual([...lineage.nodeIds].sort(), ['157', '159', '161', '162'])
-  assert.deepEqual([...lineage.edgeIds].sort(), ['157->159', '159->161', '161->162'])
-  assert.equal(taskLineageOf(chain.nodes, chain.edges, null), null)
-  assert.equal(taskLineageOf(chain.nodes, chain.edges, 'missing'), null)
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['157', '170'])
+  const [main, lonely] = chain.chains
+  assert.deepEqual(main.items.map(node => node.id), ['159', '160', '161'])
+  assert.equal(main.descendants, 3)
+  assert.equal(main.root.id, '157')
+  assert.deepEqual(lonely.items, [])
+  assert.equal(lonely.descendants, 0)
+  assert.equal(lonely.root.id, '170')
+  // Grandchild 160 is flattened into the same single list, not nested a third level.
+  assert.equal(main.items.find(node => node.id === '160').depth, 2)
+  const seen = chain.chains.flatMap(entry => [entry.rootId, ...entry.items.map(node => node.id)])
+  assert.equal(seen.length, chain.nodes.length)
+  assert.equal(new Set(seen).size, chain.nodes.length)
+  for (const node of chain.nodes) {
+    const rootId = chain.rootOf.get(node.id)
+    assert.ok(chain.chains.some(entry => entry.rootId === rootId))
+    if (rootId === node.id) assert.ok(chain.chains.some(entry => entry.rootId === node.id && entry.root.id === node.id))
+    else assert.ok(chain.chains.some(entry => entry.rootId === rootId && entry.items.some(item => item.id === node.id)))
+  }
+})
+
+test('chains keep roots ordered by createdAt, numeric id, and string id', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row('10', {}, {}, { createdAt: '2026-12-24T00:00:20.000Z' }),
+    row('b', {}, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
+    row('2', {}, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
+    row('a', {}, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
+  ]))
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['2', 'a', 'b', '10'])
+  assert.deepEqual(chain.roots, ['2', 'a', 'b', '10'])
+  assert.deepEqual(chain.chains.map(entry => entry.items), [[], [], [], []])
+})
+
+test('a multi-root join picks one deterministic primary root regardless of input order', () => {
+  const build = (order) => {
+    const rows = {
+      rootA: row(10, {}, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      rootB: row(20, {}, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      join: row(30, { needs: ['10', '20'] }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      tail: row(40, { needs: ['30'] }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    }
+    return buildTaskChain(normalizeBoardTasks(order.map(key => rows[key])))
+  }
+  const forward = build(['rootA', 'rootB', 'join', 'tail'])
+  const shuffled = build(['tail', 'rootB', 'join', 'rootA'])
+  for (const chain of [forward, shuffled]) {
+    assert.deepEqual(chain.chains.map(entry => entry.rootId), ['10', '20'])
+    assert.equal(chain.rootOf.get('10'), '10')
+    assert.equal(chain.rootOf.get('20'), '20')
+    assert.equal(chain.rootOf.get('30'), '10')
+    assert.equal(chain.rootOf.get('40'), '10')
+    assert.deepEqual(chain.chains[0].items.map(node => node.id), ['30', '40'])
+    assert.deepEqual(chain.chains[1].items, [])
+    assert.deepEqual(chain.nodes.find(node => node.id === '30').needs, ['10', '20'])
+  }
+})
+
+test('missing needs and broken cycles stay attached to exactly one root chain', () => {
+  const missing = buildTaskChain(normalizeBoardTasks([
+    row(10, {}),
+    row(20, { needs: ['10', '99'] }),
+    row(30, { needs: ['999'] }),
+  ]))
+  assert.deepEqual(missing.chains.map(entry => [entry.rootId, entry.items.map(node => node.id)]), [['10', ['20']], ['30', []]])
+  assert.equal(missing.rootOf.get('20'), '10')
+  assert.equal(missing.rootOf.get('30'), '30')
+  assert.deepEqual(missing.nodes.find(node => node.id === '20').needs, ['10', '99'])
+  assert.deepEqual(missing.nodes.find(node => node.id === '20').missingNeeds, ['99'])
+  assert.deepEqual(missing.nodes.find(node => node.id === '30').missingNeeds, ['999'])
+
+  const cyclic = buildTaskChain(normalizeBoardTasks([
+    row(1, { needs: ['2'] }),
+    row(2, { needs: ['1'] }),
+    row(3, { needs: ['1'] }),
+    row(4, {}),
+  ]))
+  assert.equal(cyclic.hasCycle, true)
+  assert.deepEqual(cyclic.chains.map(entry => entry.rootId), ['1', '4'])
+  assert.deepEqual(cyclic.chains[0].items.map(node => node.id), ['2', '3'])
+  assert.deepEqual(cyclic.chains[1].items, [])
+  assert.equal(cyclic.rootOf.get('2'), '1')
+  assert.equal(cyclic.rootOf.get('3'), '1')
+  assert.equal(cyclic.rootOf.get('4'), '4')
+  assert.ok(cyclic.chains[0].items.every(node => node.cycle === true))
+  assert.ok(cyclic.nodes.find(node => node.id === '3').cycle)
+  assert.equal(cyclic.nodes.find(node => node.id === '4').cycle, false)
+  const all = cyclic.chains.flatMap(entry => [entry.rootId, ...entry.items.map(node => node.id)])
+  assert.equal(new Set(all).size, 4)
 })

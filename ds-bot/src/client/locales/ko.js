@@ -4737,3 +4737,12 @@ Object.assign(KO, {
   '1 reply': '답글 1개',
   '{count} replies': '답글 {count}개',
 })
+
+// Task chain collapsible list
+Object.assign(KO, {
+  'Collapse task list': '후속 작업 접기',
+  'Expand task list': '후속 작업 펼치기',
+  '1 following task': '후속 작업 1개',
+  '{count} following tasks': '후속 작업 {count}개',
+  'Needs: {ids}': '선행 작업: {ids}',
+})
