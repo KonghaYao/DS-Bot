@@ -110,6 +110,117 @@ test('tasks enforce claims, results and dependency readiness', async () => {
   assert.ok(store.read({ view: 'events' }).events.some((event) => event.type === 'task.ready'))
 })
 
+test('tasks store an optional trimmed title separate from the description and read views return it', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const untitled = await store.createTask({ channel: 'work', text: 'Full description only', as: 'qa' })
+  assert.equal(Object.hasOwn(untitled.task, 'title'), false)
+  const titled = await store.createTask({
+    channel: 'work',
+    title: '  Short   heading  ',
+    text: 'Full description line\nSecond detail line',
+    as: 'qa',
+  })
+  assert.equal(titled.task.title, 'Short heading')
+  assert.equal(titled.text, 'Full description line\nSecond detail line')
+
+  const tasksRow = store.read({ view: 'tasks' }).tasks.find((row) => row.message.id === titled.id)
+  assert.equal(tasksRow.message.task.title, 'Short heading')
+  assert.equal(tasksRow.message.text, 'Full description line\nSecond detail line')
+  const threadsRow = store.read({ view: 'threads' }).threads.find((row) => row.message.id === titled.id)
+  assert.equal(threadsRow.message.task.title, 'Short heading')
+  const thread = store.read({ view: 'thread', id: titled.id })
+  assert.equal(thread.message.task.title, 'Short heading')
+  assert.equal(thread.message.text, 'Full description line\nSecond detail line')
+  assert.deepEqual(
+    store.read({ view: 'threads', text: 'short heading' }).threads.map((row) => row.message.id),
+    [titled.id],
+  )
+
+  const blank = await store.createTask({ channel: 'work', title: '   ', text: 'Still no title', as: 'qa' })
+  assert.equal(Object.hasOwn(blank.task, 'title'), false)
+  const long = await store.createTask({
+    channel: 'work',
+    title: 'x'.repeat(250),
+    text: 'Long title',
+    as: 'qa',
+  })
+  assert.equal(long.task.title, 'x'.repeat(200))
+})
+
+test('legacy task records without a title still read and change state', async () => {
+  const { store, tables } = makeStore()
+  await tables.messages.put('7', {
+    id: '7',
+    channel: 'work',
+    text: 'Legacy task description',
+    thread: 't7',
+    re: null,
+    createdAt: '2026-12-18T06:00:00.000Z',
+    labels: { 'board.task': 'ready' },
+    by: { actor: 'local:user:tester', principal: 'local:user:tester', profile: 'dsh' },
+    author: { kind: 'agent', handle: 'tester/dsh', name: 'dsh' },
+    task: {
+      state: 'ready',
+      owner: 'local:user:tester',
+      by: 'local:user:tester',
+      for: null,
+      assignedBy: { id: 'local:user:tester', kind: 'agent', handle: 'tester/dsh', name: 'dsh' },
+      needs: [],
+      needsBy: null,
+      epoch: 0,
+      claim: null,
+      blocked: null,
+      result: null,
+      reason: null,
+      dispatch: null,
+    },
+  })
+  await store.init()
+  const row = store.read({ view: 'tasks' }).tasks.find((item) => item.message.id === '7')
+  assert.equal(row.message.text, 'Legacy task description')
+  assert.equal(Object.hasOwn(row.message.task, 'title'), false)
+  const claimed = await store.taskAction({ action: 'claim', id: '7', as: 'qa' })
+  assert.equal(claimed.task.state, 'claimed')
+  assert.equal(Object.hasOwn(claimed.task, 'title'), false)
+  const completed = await store.taskAction({ action: 'complete', id: '7', as: 'qa', result: 'done' })
+  assert.equal(completed.task.state, 'completed')
+  assert.equal(Object.hasOwn(completed.task, 'title'), false)
+})
+
+test('task state actions preserve the optional title', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const completed = await store.createTask({ channel: 'work', title: 'Complete title', text: 'Description', as: 'qa' })
+  assert.equal((await store.taskAction({ action: 'claim', id: completed.id, as: 'qa' })).task.title, 'Complete title')
+  assert.equal(
+    (await store.recordTaskDispatch({ id: completed.id, dispatch: { member: 'qa', mode: 'resumed' } })).task.title,
+    'Complete title',
+  )
+  assert.equal((await store.taskAction({ action: 'complete', id: completed.id, as: 'qa', result: 'done' })).task.title, 'Complete title')
+
+  const blocked = await store.createTask({ channel: 'work', title: 'Blocked title', text: 'Description', as: 'qa' })
+  assert.equal((await store.taskAction({ action: 'block', id: blocked.id, as: 'qa', reason: 'wait' })).task.title, 'Blocked title')
+  const canceled = await store.createTask({ channel: 'work', title: 'Canceled title', text: 'Description', as: 'qa' })
+  assert.equal((await store.taskAction({ action: 'cancel', id: canceled.id, as: 'qa', reason: 'stop' })).task.title, 'Canceled title')
+  const released = await store.createTask({ channel: 'work', title: 'Released title', text: 'Description', as: 'qa' })
+  await store.taskAction({ action: 'claim', id: released.id, as: 'qa' })
+  assert.equal((await store.taskAction({ action: 'release', id: released.id, as: 'qa' })).task.title, 'Released title')
+  const needs = await store.createTask({ channel: 'work', title: 'Needs title', text: 'Description', as: 'qa' })
+  assert.equal((await store.taskAction({ action: 'needs', id: needs.id, as: 'qa', needs: [] })).task.title, 'Needs title')
+
+  const rows = store.read({ view: 'tasks' }).tasks
+  for (const [id, title] of [
+    [completed.id, 'Complete title'],
+    [blocked.id, 'Blocked title'],
+    [canceled.id, 'Canceled title'],
+    [released.id, 'Released title'],
+    [needs.id, 'Needs title'],
+  ]) {
+    assert.equal(rows.find((row) => row.message.id === id).message.task.title, title)
+  }
+})
+
 test('expired claims show as ready and can be reclaimed', async () => {
   let at = Date.UTC(2026, 11, 18, 7, 0, 0)
   const { store } = makeStore(() => new Date(at))
@@ -213,6 +324,17 @@ test('member dispatch prompt carries the task id and text', () => {
   assert.match(prompt, /board_task\(\{ action: "claim", id: "42" \}\)/)
   assert.match(prompt, /Stay concise\./)
   assert.doesNotMatch(prompt, /undefined/)
+  assert.doesNotMatch(prompt, /任务标题/)
+})
+
+test('member dispatch prompt shows the task title separately from the full description', () => {
+  const prompt = boardTaskPrompt(
+    { id: '43', text: 'Full description line\nMore detail', task: { state: 'ready', title: 'Short heading' } },
+    { handle: 'reviewer', name: 'Reviewer' },
+  )
+  assert.match(prompt, /Board 任务 #43/)
+  assert.match(prompt, /任务标题：Short heading/)
+  assert.match(prompt, /任务内容：Full description line\nMore detail/)
 })
 
 
@@ -367,6 +489,155 @@ test('schedules with a missing target are canceled instead of retried immediatel
   assert.equal(fired.schedule.next, null)
   assert.equal(fired.schedule.canceled.reason, 'dropped')
   assert.equal(store.nextSchedule(), null)
+})
+
+test('channel view aggregates participants, thread types, tasks and activity in one message scan', async () => {
+  const { store, tables } = makeStore()
+  await store.init()
+  await store.saveMember({ handle: 'qa', name: 'QA', role: 'Tester', as: 'lead', create: true })
+  await store.saveMember({ handle: 'coder', name: 'Coder', role: 'Implementer', as: 'lead', create: true })
+  const human = await store.postMessage({ channel: 'work', text: 'hello group' })
+  await store.postMessage({ replyTo: human.id, text: 'agent reply', as: 'qa' })
+  const task = await store.createTask({
+    channel: 'work',
+    title: 'Fix bug',
+    text: 'Full task description',
+    assignee: 'coder',
+    as: 'lead',
+  })
+  await store.taskAction({ action: 'claim', id: task.id, as: 'coder' })
+  const child = await store.createTask({
+    channel: 'work',
+    title: 'Follow-up',
+    text: 'Dependent task body',
+    needs: [task.id],
+    as: 'lead',
+  })
+  const session = await store.ensureSessionRoot({ sessionId: 'sess-1', title: 'Session chat', channel: 'work' })
+  await store.mirrorSessionMessage({
+    sessionId: 'sess-1',
+    seq: 1,
+    role: 'assistant',
+    text: 'DSH acknowledgement',
+    time: new Date(Date.UTC(2026, 11, 18, 6, 10, 0)).toISOString(),
+  })
+  await store.postMessage({ channel: 'other', text: 'other channel message' })
+
+  let scans = 0
+  const originalEntries = tables.messages.entries.bind(tables.messages)
+  tables.messages.entries = () => {
+    scans += 1
+    return originalEntries()
+  }
+  let summary
+  try {
+    summary = store.read({ view: 'channel', channel: 'work' })
+  } finally {
+    tables.messages.entries = originalEntries
+  }
+  assert.equal(scans, 1, 'channel summary scans messages once (no N+1)')
+  assert.equal(summary.channel, 'work')
+  assert.equal(summary.totals.messages, 6)
+  assert.equal(summary.totals.threads, 4)
+  assert.equal(summary.totals.participants, summary.participants.length)
+
+  const humanParticipant = summary.participants.find((p) => p.id === 'local:user:tester')
+  assert.equal(humanParticipant.kind, 'person')
+  assert.equal(humanParticipant.name, 'tester')
+  assert.equal(humanParticipant.handle, 'tester')
+  assert.equal(humanParticipant.role, '')
+  assert.equal(humanParticipant.messages, 1)
+  assert.equal(humanParticipant.threads, 1)
+  const qa = summary.participants.find((p) => p.id === 'local:user:tester+qa')
+  assert.equal(qa.kind, 'agent')
+  assert.equal(qa.name, 'QA')
+  assert.equal(qa.role, 'Tester')
+  assert.equal(qa.messages, 1)
+  const coder = summary.participants.find((p) => p.id === 'local:user:tester+coder')
+  assert.equal(coder.name, 'Coder')
+  assert.equal(coder.role, 'Implementer')
+  assert.equal(coder.tasks, 1)
+  assert.equal(coder.threads, 1)
+  const dsh = summary.participants.find((p) => p.id === 'local:user:tester+dsh')
+  assert.equal(dsh.kind, 'agent')
+  assert.equal(dsh.name, 'DSH')
+  assert.equal(dsh.messages, 2)
+  assert.ok(summary.participants.some((p) => p.kind === 'agent' && p.name === 'lead'))
+
+  const discussion = summary.threads.find((item) => item.id === human.id)
+  assert.equal(discussion.kind, 'discussion')
+  assert.equal(discussion.title, 'hello group')
+  assert.equal(discussion.summary, 'hello group')
+  assert.equal(discussion.author.kind, 'person')
+  assert.equal(discussion.owner.id, humanParticipant.id)
+  assert.equal(discussion.replies, 1)
+  assert.equal(discussion.last.text, 'agent reply')
+  assert.equal(discussion.lastAt, discussion.last.createdAt)
+  assert.deepEqual(discussion.participants, ['local:user:tester', 'local:user:tester+qa'].sort())
+
+  const taskThread = summary.threads.find((item) => item.id === task.id)
+  assert.equal(taskThread.kind, 'task')
+  assert.equal(taskThread.title, 'Fix bug')
+  assert.equal(taskThread.summary, 'Full task description')
+  assert.equal(taskThread.taskTitle, 'Fix bug')
+  assert.equal(taskThread.taskState, 'claimed')
+  assert.deepEqual(taskThread.needs, [])
+  assert.equal(taskThread.author.kind, 'agent')
+  assert.equal(taskThread.author.name, 'lead')
+  assert.equal(taskThread.assignee.id, 'local:user:tester+coder')
+  assert.equal(taskThread.assignee.role, 'Implementer')
+  assert.equal(taskThread.claimant.id, 'local:user:tester+coder')
+  assert.equal(taskThread.owner.id, 'local:user:tester+coder')
+  assert.equal(taskThread.message.task.title, 'Fix bug')
+  assert.equal(taskThread.replies, 0)
+  assert.equal(taskThread.last, null)
+  assert.equal(taskThread.lastAt, task.createdAt)
+  assert.ok(taskThread.participants.includes('local:user:tester+coder'))
+
+  const childThread = summary.threads.find((item) => item.id === child.id)
+  assert.equal(childThread.kind, 'task')
+  assert.equal(childThread.title, 'Follow-up')
+  assert.equal(childThread.taskState, 'waiting')
+  assert.deepEqual(childThread.needs, [task.id])
+
+  const sessionThread = summary.threads.find((item) => item.id === session.id)
+  assert.equal(sessionThread.kind, 'session')
+  assert.equal(sessionThread.title, 'Session chat')
+  assert.equal(sessionThread.replies, 1)
+  assert.equal(sessionThread.last.text, 'DSH acknowledgement')
+  assert.equal(sessionThread.author.name, 'DSH')
+  assert.equal(sessionThread.owner.kind, 'agent')
+  assert.equal(summary.threads[0].id, session.id, 'newest activity first')
+  assert.equal(summary.threads.some((item) => item.title === 'Other channel message'), false)
+  assert.throws(() => store.read({ view: 'channel' }), /频道不能为空/)
+})
+
+test('postMessage without as writes as the human owner and replyTo resolves thread and channel', async () => {
+  const { store } = makeStore()
+  await store.init()
+  await store.inboxAction({ action: 'follow', channel: 'work' })
+  const root = await store.postMessage({ channel: '#work', text: 'human root' })
+  assert.equal(root.channel, 'work')
+  assert.equal(root.author.kind, 'person')
+  assert.equal(root.author.name, 'tester')
+  assert.equal(root.by.actor, 'local:user:tester')
+  assert.equal(root.by.profile, null)
+  const inbox = store.read({ view: 'inbox' }).items.find((item) => item.thread === root.id)
+  assert.ok(inbox)
+  assert.equal(inbox.unread, 0)
+  assert.equal(store.read({ view: 'inbox', kind: 'unread' }).items.length, 0)
+  const reply = await store.postMessage({ replyTo: root.id, text: 'human reply' })
+  assert.equal(reply.thread, root.thread)
+  assert.equal(reply.channel, 'work')
+  assert.equal(reply.re, root.id)
+  assert.equal(reply.replyTo, null)
+  const nested = await store.postMessage({ replyTo: reply.id, text: 'nested reply' })
+  assert.equal(nested.thread, root.thread)
+  assert.equal(nested.re, root.id)
+  assert.equal(nested.replyTo, reply.id)
+  const events = store.read({ view: 'events' }).events
+  assert.ok(events.some((event) => event.type === 'message.posted' && event.message?.id === root.id))
+  assert.equal(events.some((event) => /^(?:task|member)\./.test(event.type)), false)
 })
 
 test('status sorting groups task states and keeps ordinary threads last', async () => {

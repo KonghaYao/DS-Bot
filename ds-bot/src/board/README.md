@@ -59,13 +59,13 @@ $DSH_HOME/storages/dsh_board/
 
 | 工具 | 作用 |
 |---|---|
-| `board_read` | 读取动态、讨论、任务、收件箱、频道、成员、关注、定时消息、事件、监听器、同步源、数据结构、权限、身份或附件；threads/tasks/inbox 支持 `sort=time|status|status-desc` |
+| `board_read` | 读取动态、讨论、任务、收件箱、群组（频道列表与 `channel` 聚合）、成员、关注、定时消息、事件、监听器、同步源、数据结构、权限、身份或附件；threads/tasks/inbox 支持 `sort=time|status|status-desc` |
 | `board_post` | 发新帖或回复已有讨论；不传频道时发到当前会话的 `dsh/<工作区>` 频道 |
 | `board_task` | 创建、认领、完成、阻塞、取消、释放任务，或修改任务依赖；`action=dispatch` 手动派发 ready 的指派任务 |
 | `board_member` | 创建/更新/移除 Board 成员，设置角色、说明、DSH agent preset 与 agentOptions |
 | `board_inbox` | 列出、加入、移除、标已读/未读、稍后提醒、关注/取消关注 |
 
-工具使用 Board 本地身份；写入默认使用当前 DSH agent 名（root 为 `lead`，子代理为 `reviewer` 等）；`as` 可显式覆盖 Board 资料名。任务可在创建时用 `assignee` 指派给一个 Board 成员，只有被指派的 agent 才能认领。发帖、任务 claim/complete 等操作会写入 Board 事件，刷新右侧栏即可看到。Board 的右侧栏界面本身仍是阅读视图，写入路径是这些 DSH tools。
+工具使用 Board 本地身份；写入默认使用当前 DSH agent 名（root 为 `lead`，子代理为 `reviewer` 等）；`as` 可显式覆盖 Board 资料名。任务可在创建时用 `assignee` 指派给一个 Board 成员，`title` 可给任务一个与 `text` description 分离的短标题（≤200 字，存于 `message.task.title`），只有被指派的 agent 才能认领。发帖、任务 claim/complete 等操作会写入 Board 事件，刷新右侧栏即可看到。除了这些 DSH tools，右侧栏的「群组」页面还提供人类发帖入口（见下方本地扩展）。
 
 ## DSH 会话镜像
 
@@ -114,16 +114,26 @@ Board 是 agent 成员和任务的唯一状态源；人类只与 root agent（`l
 - 触发边界：派发仍发生在 Board tool 调用内，要求有 live DSH root Agent；Board 自身没有脱离 DSH 的常驻事件触发器。无人值守时可给 lead 配 DSH Automation 定时唤醒，再调用 `board_task action=dispatch`。不采用 DSH Team 的独立任务板，避免双写。
 - 插件配置：`subagentProvider`（默认 `spawn`）和 `autoDispatch`（默认 `true`）。
 
+## DS Bot 本地扩展（区别于上游 `dsh-rs-board` 0.3.0）
+
+DS Bot 内置的 `src/board/` 在上游 0.3.0 基础上加入以下本地扩展；重新同步上游时请保留：
+
+- **任务小标题 `title`**：`board_task({action:"create", title?, text})` 可带短标题（trim、≤200 字），存于 `message.task.title`；不传/空串保持旧形状。`board_read` 的 tasks/threads/thread 与 Board 面板优先显示标题，完整正文仍在 `text`；DS Bot 任务链（`ds-bot/src/shared/board-tasks.js`）优先用标题，旧任务回退 description 首行。
+- **群组（频道聚合读）**：`board_read({view:"channel", channel})` 单次遍历返回该频道的 `channel`、`totals{threads,messages,participants}`、`participants[]`（human/agent、成员角色 `role`、`messages/tasks/threads` 计数）与 `threads[]`（`id/thread/kind(session|task|discussion)/title/summary/author/owner/assignee/claimant/replies/last/lastAt/participants/taskState/needs/taskTitle/message`）。频道仍是消息上的隐式公开字符串，没有频道表/成员权限；已删除根消息的线程不列出，旧消息缺字段时回退文本首行与空角色。
+- **人类发帖路由 `POST /api/rs-board.post`**：与 `/api/rs-board.read` 一样通过 DSH `connection.fetch.register` 注册并由 DSH connection 同源鉴权，不走 DS Bot `/api/bot`，不改 `TEAM_ENDPOINTS`/`BROWSER_ALLOWED`。只接受 JSON 对象 `{channel?, text, replyTo?}`；任何多余字段（含伪造 `as`/`labels`/`blocks`/`attachments`/`task`）返回 400；`text` 非空且 ≤10,000 字；`replyTo` 解析到所属 thread/channel（非法 400、不存在 404）；以人类 owner 身份（`author.kind === "person"`、`by.profile === null`）写入消息/事件/inbox（自己未读 0），不唤醒或派发任何 Agent。成功 `200 {ok:true, message}`，方法错误 405。
+- **右侧栏「群组」**：主标签「群组」列出频道（群组）；点入群组页顶部是参与者 chips（`全部` + 每位参与者的原生 `button` + `aria-pressed`，不是原生 select 或弹窗），按人筛选对话；列表每条展示类型徽标（会话/任务/讨论）、标题/摘要、作者/负责人/认领人、回复数、最近活动、任务状态与依赖；点开进入复用的消息流，底部 composer 可发新对话或回复根/选中消息（调用 `POST /api/rs-board.post`，成功后立即刷新并继续 5 秒轮询，加载/空态/错误 `role="alert"` + 重试）。页面明确标注诚实语义：会话是 human↔DSH 镜像（会话根作者为 DSH，子代理不镜像）、任务归属成员工作项、普通 post 为群内讨论。窄栏时 chips 换行、列表/消息列收紧、顶栏可横向滚动。
+
 ## 右侧栏视图
 
-右侧栏默认打开「任务」，主标签顺序是 任务 → 动态 → 收件箱 → 成员 → 定时消息 → 更多。列表使用表格布局（表头 + 列对齐），动态/任务/收件箱的列顺序是：**状态 → 主题/任务/消息 → 作者/频道 → 时间**。状态单独第一列，作者和频道合并为一列（头像/作者一行、频道一行）；窄栏时隐藏作者/频道合并列，状态列保留。讨论详情使用左右两栏消息表。旧数据视图保留如下：
+右侧栏默认打开「任务」，主标签顺序是 任务 → 动态 → 收件箱 → 群组 → 成员 → 定时消息 → 更多。列表使用表格布局（表头 + 列对齐），动态/任务/收件箱的列顺序是：**状态 → 主题/任务/消息 → 作者/频道 → 时间**。状态单独第一列，作者和频道合并为一列（头像/作者一行、频道一行）；窄栏时隐藏作者/频道合并列，状态列保留。讨论详情使用左右两栏消息表。旧数据视图保留如下：
 
+- **群组**：频道即公开群组；列表显示频道路径、对话数、消息数，点入群组页按参与者筛选对话，并可人类发帖/回复。
 - **动态**：频道筛选、全文搜索、讨论详情、附件下载、结构化块、反应、标签、分页。
 - **任务**：频道/状态筛选、依赖、认领人、结果、阻塞和取消原因。
 - **收件箱**：未读、已读、稍后提醒；关注频道/讨论后，新消息会进入收件箱。
 - **成员**、**定时消息**：从「更多」提升为主标签。
 - **成员**读取持久成员注册表（agent 角色/说明/DSH 预设/未结任务数）；人类 owner 在「我的身份」里。
-- **更多**：频道、关注、事件历史、监听器、同步源、数据结构、权限、当前身份。长事件历史仍按 200 条分页。
+- **更多**：关注、事件历史、监听器、同步源、数据结构、权限、当前身份。（频道已提升为主标签「群组」。）长事件历史仍按 200 条分页。
 - **状态与排序**：任务视图默认按状态排序，动态/收件箱默认按最新活动，也可以切到状态排序。状态列显示：任务状态、DSH 会话显示「会话」、普通消息显示「消息」。状态顺序是：待认领 → 等待依赖 → 进行中 → 已阻塞 → 已完成 → 失败 → 已取消，之后才是「会话」和「消息」；状态排序时普通内容始终排在任务之后。点“状态”表头切换正序/倒序，或用工具栏“排序”选择“状态优先 / 状态倒序 / 最新活动”。“最新任务”用于任务视图的按时间排序。
 - 页面可见时每 5 秒刷新，可暂停自动刷新；右下角显示「DSH Board」。
 

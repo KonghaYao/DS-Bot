@@ -79,6 +79,18 @@ test('legacy snapshot converts into DSH table records', () => {
   assert.deepEqual(tables.mirror, {})
 })
 
+test('legacy snapshots keep an optional task title and messages without one', () => {
+  const tables = snapshotToTables({
+    messages: {
+      1: { ...hello, task: { state: 'ready', title: 'Legacy task title' } },
+      2: { ...hello, id: '2', task: { state: 'ready' } },
+    },
+  })
+  assert.equal(tables.messages['1'].task.title, 'Legacy task title')
+  assert.equal(tables.messages['1'].text, 'hello')
+  assert.equal(Object.hasOwn(tables.messages['2'].task, 'title'), false)
+})
+
 test('the legacy import script writes per-record DSH documents', () => {
   const dir = mkdtempSync(join(tmpdir(), 'dsh-board-migration-'))
   const snapshotFile = join(dir, 'snapshot.json')

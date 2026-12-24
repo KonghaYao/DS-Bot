@@ -40,6 +40,12 @@ function authorOf(message) {
   return (textOf(by?.name) || textOf(by?.handle) || textOf(by?.actor)).trim()
 }
 
+function titleOf(message) {
+  const taskTitle = textOf(message?.task?.title).trim()
+  if (taskTitle !== '') return taskTitle
+  return textOf(message?.title).trim()
+}
+
 function labelsOf(value) {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return {}
   const labels = {}
@@ -88,11 +94,12 @@ export function normalizeBoardTasks(rows) {
     if (id === '' || seen.has(id)) continue
     seen.add(id)
     const text = textOf(message.text)
+    const title = titleOf(message)
     const state = textOf(task.state).trim() || 'ready'
     const labels = labelsOf(message.labels)
     out.push({
       id,
-      title: clipTitle(text),
+      title: title || clipTitle(text),
       text,
       state,
       needs: needsOf(task.needs),

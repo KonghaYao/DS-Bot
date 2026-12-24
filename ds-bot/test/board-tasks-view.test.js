@@ -425,6 +425,50 @@ test('root chains render needs-human first, completed last, and newest first wit
   view.unmount()
 })
 
+test('task rows show the short title and details show the full description without repeating it', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow(
+        '157',
+        { state: 'ready', title: 'Short heading' },
+        {},
+        { text: 'Full description line\nSecond detail line' },
+      ),
+      boardRow(
+        '159',
+        { state: 'completed', needs: ['157'] },
+        {},
+        { text: 'Old first line\nOld detail line' },
+      ),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  assert.equal(textOf(byClass(row('157'), 'bt-cmap-row-title')[0]), 'Short heading')
+  assert.match(byClass(row('157'), 'bt-tchain-row-hit')[0].props['aria-label'], /^Task 157: Short heading/)
+  assert.equal(byClass(row('157'), 'bt-tchain-row-hit')[0].props.title, 'Full description line\nSecond detail line')
+
+  byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  const detail157 = byClass(view.tree, 'bt-tchain-detail')[0]
+  assert.ok(detail157)
+  assert.equal(textOf(byClass(detail157, 'bt-tchain-text')[0]), 'Full description line\nSecond detail line')
+  assert.equal(textOf(detail157).includes('Short heading'), false, 'detail does not repeat the title')
+
+  // Old tasks without a title keep the clipped first line as the row title and the full text in details.
+  const row159 = row('159')
+  assert.equal(textOf(byClass(row159, 'bt-cmap-row-title')[0]), 'Old first line')
+  byClass(row159, 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  const detail159 = byClass(view.tree, 'bt-tchain-detail')[0]
+  assert.equal(textOf(byClass(detail159, 'bt-tchain-text')[0]), 'Old first line\nOld detail line')
+  view.unmount()
+})
+
 test('root toggles fold and unfold the whole list, keep selection, and survive polling refreshes', async () => {
   resetHarness()
   const payload = {

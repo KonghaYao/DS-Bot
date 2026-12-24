@@ -28,7 +28,8 @@ window.__ModuleLoader__.load({
 .rsb .bar,.rsb .tools,.rsb footer,.rsb .tags {display:flex;align-items:center;gap:8px;min-width:0}
 .rsb .grow {flex:1;min-width:0}
 .rsb .cut {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.rsb .bar {padding:2px 14px 0;gap:5px;border-bottom:.5px solid var(--line);min-height:41px;flex-shrink:0}
+.rsb .bar {padding:2px 14px 0;gap:5px;border-bottom:.5px solid var(--line);min-height:41px;flex-shrink:0;overflow-x:auto;scrollbar-width:none}
+.rsb .bar::-webkit-scrollbar {display:none}
 .rsb .bar button,.rsb .bar select {white-space:nowrap;color:var(--muted);flex-shrink:0}
 .rsb .bar .active {color:var(--blue);font-weight:500;position:relative}
 .rsb .bar .active:after {content:"";position:absolute;height:2px;background:currentColor;bottom:-5px;left:6px;right:6px;border-radius:2px}
@@ -124,6 +125,37 @@ window.__ModuleLoader__.load({
 .rsb pre {line-height:1.6;margin:7px 0;padding:10px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;font-family:var(--ds-font-family-code,ui-monospace,monospace);background:var(--wash);border-radius:8px;user-select:text}
 .rsb footer {padding:8px 16px;gap:7px;flex-shrink:0;border-top:.5px solid var(--line);font-size:11px}
 .rsb footer button {padding:1px 3px;font-size:11px}
+.rsb .chips {display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:.5px solid var(--line);flex-shrink:0;min-width:0}
+.rsb .chip {background:var(--wash);border-radius:999px;padding:4px 9px;gap:5px;font-size:12px;line-height:18px;min-height:26px;max-width:190px;flex:0 1 auto}
+.rsb .chip[aria-pressed=true] {background:var(--blue);color:var(--dsw-alias-bg-base,Canvas)}
+.rsb .chip .face {width:18px;height:18px;font-size:9px;background:color-mix(in srgb,currentColor 14%,transparent)}
+.rsb .chip-count {font-size:11px;opacity:.8;font-variant-numeric:tabular-nums}
+.rsb .chip-role {font-size:11px;color:var(--muted);max-width:80px}
+.rsb .chip[aria-pressed=true] .chip-role {color:inherit;opacity:.85}
+.rsb .group-note {padding:8px 14px;font-size:11px;line-height:17px;color:var(--muted);border-bottom:.5px solid var(--line);flex-shrink:0;overflow-wrap:anywhere}
+.rsb .group-list {display:flex;flex-direction:column;min-width:0}
+.rsb .gthread {display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;padding:10px 14px;border-bottom:.5px solid var(--line);border-radius:0;justify-content:flex-start;background:transparent;cursor:pointer}
+.rsb .gthread:hover {background:var(--dsw-alias-interactive-bg-hover)}
+.rsb .gthread .face {margin-top:1px}
+.rsb .gthread-main {flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.rsb .gthread-head {display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.rsb .gthread-title {font-size:13px;line-height:20px;font-weight:550;color:var(--ink);overflow-wrap:anywhere}
+.rsb .gthread-sum {font-size:12px;line-height:18px;color:var(--muted);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rsb .gthread-meta {display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:11px;line-height:17px;color:var(--muted);min-width:0}
+.rsb .gmeta {display:inline-flex;align-items:center;gap:3px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.rsb .pill.kind-session {color:var(--dsw-alias-state-business-primary,var(--blue))}
+.rsb .pill.kind-task {color:var(--dsw-alias-state-warn-primary,var(--blue))}
+.rsb .pill.kind-discussion {color:var(--muted)}
+.rsb .thread-content .reply-pick {margin-top:6px;min-height:22px}
+.rsb .composer {display:flex;flex-direction:column;gap:6px;padding:10px 14px;border-top:.5px solid var(--line);flex-shrink:0;background:var(--dsw-alias-bg-base,Canvas)}
+.rsb .composer textarea {width:100%;min-height:54px;max-height:140px;resize:vertical;padding:8px 10px;border:0;border-radius:8px;background:var(--wash);color:var(--ink);font:inherit;line-height:1.5;outline:none}
+.rsb .composer textarea:focus {box-shadow:inset 0 0 0 1px var(--blue)}
+.rsb .composer-actions {display:flex;align-items:center;gap:8px;min-width:0}
+.rsb .composer-send {background:var(--blue);color:var(--dsw-alias-bg-base,Canvas);padding:5px 12px;border-radius:8px;font-weight:550;flex:none}
+.rsb .composer-send:hover:not(:disabled) {background:var(--blue);filter:brightness(1.05)}
+.rsb .composer-reply {flex:1;min-width:0;font-size:11px;line-height:17px;color:var(--muted)}
+.rsb .composer-error {font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary,light-dark(#aa450d,#ffc390));overflow-wrap:anywhere;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rsb .composer-error .grow {flex:1;min-width:0}
 @container (max-width:365px) {
  .rsb .bar {gap:0;padding-inline:6px}
  .rsb .bar button {padding-inline:5px}
@@ -154,12 +186,15 @@ window.__ModuleLoader__.load({
  .rsb .thread-table {--cols:104px minmax(0,1fr)}
  .rsb .thread-meta {gap:6px;padding:8px}
  .rsb .thread-content {padding:8px 10px}
+ .rsb .chips,.rsb .group-note,.rsb .composer {padding-inline:10px}
+ .rsb .gthread {padding:9px 10px;gap:8px}
+ .rsb .bar .pill {display:none}
 }`
     const views = {
       tasks: '任务',
       threads: '动态',
       inbox: '收件箱',
-      channels: '频道',
+      channels: '群组',
       members: '成员',
       follows: '关注',
       schedules: '定时消息',
@@ -301,6 +336,11 @@ window.__ModuleLoader__.load({
       const text = String(value ?? "").replace(/\s+/g, " ").trim()
       return text.length > max ? text.slice(0, max - 1) + "…" : text
     }
+    const titleOf = (m) => {
+      const taskTitle = typeof m?.task?.title === "string" ? m.task.title.trim() : ""
+      if (taskTitle) return taskTitle
+      return typeof m?.title === "string" ? m.title.trim() : ""
+    }
     const colorOf = (name) =>
       palette[Array.from(name).reduce((n, c) => n + c.codePointAt(0), 0) % palette.length]
     const face = (name, color) =>
@@ -351,9 +391,10 @@ window.__ModuleLoader__.load({
       const name = author(m)
       const files = m.attachments || []
       const end = row?.last
+      const heading = titleOf(m)
       const title = m.deleted
         ? "消息已删除"
-        : collapse(m.text) || (files.length ? files[0].name : "结构化消息")
+        : collapse(heading) || collapse(m.text) || (files.length ? files[0].name : "结构化消息")
       const pills = messagePills(m, row, { list: true, includeTask: false })
       if (end && end.id !== m.id) {
         pills.push(
@@ -384,7 +425,7 @@ window.__ModuleLoader__.load({
             { className: "title-line" },
             row?.unread > 0 &&
               h("span", { className: "dot", style: { color: "var(--blue)" }, title: "未读" }),
-            h("span", { className: "title cut", title: String(m.text || "") }, title),
+            h("span", { className: "title cut", title: heading || String(m.text || "") }, title),
           ),
           pills.length > 0 && h("span", { className: "sub" }, ...pills),
         ),
@@ -473,10 +514,12 @@ window.__ModuleLoader__.load({
       )
     }
 
-    function ThreadMessageRow({ message: m }) {
+    function ThreadMessageRow({ message: m, rootId = "", replyTarget = "", onReply = null }) {
       const name = author(m)
       const files = m.attachments || []
       const pills = messagePills(m, null)
+      const heading = titleOf(m)
+      const selected = Boolean(onReply) && (replyTarget ? replyTarget === m.id : m.id === rootId)
       return h(
         "div",
         { className: "thread-row" },
@@ -496,6 +539,7 @@ window.__ModuleLoader__.load({
         h(
           "span",
           { className: "td thread-content" },
+          heading && !m.deleted && h("span", { className: "title cut" }, heading),
           h("span", { className: "body" }, m.deleted ? "消息已删除" : m.text || (files.length ? "" : "结构化消息")),
           pills.length > 0 && h("span", { className: "tags" }, ...pills),
           files.map((file) => h(File, { file, key: file.id })),
@@ -517,12 +561,23 @@ window.__ModuleLoader__.load({
           (m.links || []).map((link, i) =>
             h("pre", { key: i }, typeof link === "string" ? link : JSON.stringify(link, null, 2)),
           ),
+          onReply &&
+            btn(
+              {
+                type: "button",
+                className: "link reply-pick",
+                "aria-pressed": selected,
+                onClick: () => onReply(m.id === rootId ? "" : m.id),
+              },
+              selected ? "已选回复" : "回复",
+            ),
           detail(m),
         ),
       )
     }
 
-    function ThreadTable({ messages }) {
+    function ThreadTable({ messages, replyTarget = "", onReply = null }) {
+      const rootId = messages[0]?.id || ""
       return h(
         "div",
         { className: "table thread-table" },
@@ -532,7 +587,171 @@ window.__ModuleLoader__.load({
           h("span", { className: "th" }, "作者"),
           h("span", { className: "th" }, "消息"),
         ),
-        messages.map((message) => h(ThreadMessageRow, { key: message.id, message })),
+        messages.map((message) =>
+          h(ThreadMessageRow, { key: message.id, message, rootId, replyTarget, onReply }),
+        ),
+      )
+    }
+
+    const threadKindNames = { task: "任务", session: "会话", discussion: "讨论" }
+    function threadKindOf(m) {
+      if (m?.task) return "task"
+      if (m?.labels?.kind === "dsh-session") return "session"
+      return "discussion"
+    }
+    function participantName(actor) {
+      return (actor && (actor.name || actor.handle)) || ""
+    }
+    function ParticipantChips({ participants, active, total, onPick }) {
+      return h(
+        "div",
+        { className: "chips", role: "group", "aria-label": "参与者" },
+        btn(
+          {
+            type: "button",
+            className: "chip",
+            "aria-pressed": active === "",
+            onClick: () => onPick(""),
+          },
+          "全部",
+          span("chip-count", String(total)),
+        ),
+        participants.map((p) => {
+          const name = p.name || p.handle || p.id
+          return btn(
+            {
+              key: p.id,
+              type: "button",
+              className: "chip",
+              "aria-pressed": active === p.id,
+              title:
+                name +
+                " · " +
+                (p.kind === "person" ? "用户" : "Agent") +
+                (p.role ? " · " + p.role : "") +
+                (p.handle ? " · @" + p.handle : ""),
+              onClick: () => onPick(active === p.id ? "" : p.id),
+            },
+            face(name, colorOf(name)),
+            span("chip-name cut", name),
+            p.role ? span("chip-role cut", p.role) : null,
+          )
+        }),
+      )
+    }
+    function GroupThreadRow({ thread: item, open }) {
+      const m = item.message || {}
+      const authorName = participantName(item.author) || author(m) || "未知"
+      const kind =
+        item.kind === "task" || item.kind === "session" || item.kind === "discussion"
+          ? item.kind
+          : threadKindOf(m)
+      const owner = item.assignee || item.claimant
+      const meta = [
+        h("span", { className: "gmeta", key: "author" }, "作者 " + authorName),
+      ]
+      if (owner) {
+        meta.push(
+          h(
+            "span",
+            { className: "gmeta", key: "owner" },
+            (item.assignee ? "负责人 " : "认领 ") + (participantName(owner) || owner.id),
+          ),
+        )
+      }
+      meta.push(
+        h(
+          "span",
+          { className: "gmeta", key: "replies" },
+          icon("comment", 12),
+          String(item.replies ?? 0),
+        ),
+      )
+      if (item.lastAt) meta.push(h("span", { className: "gmeta", key: "last" }, time(item.lastAt)))
+      if (m.task) meta.push(h("span", { className: "gmeta", key: "state" }, taskPill(m.task)))
+      if (arrayOf(item.needs).length) {
+        meta.push(
+          h(
+            "span",
+            { className: "gmeta", key: "needs" },
+            "依赖 " + item.needs.map((id) => "#" + id).join("、"),
+          ),
+        )
+      }
+      const summary = item.summary && item.summary !== item.title ? item.summary : ""
+      return h(
+        "button",
+        { type: "button", className: "gthread", onClick: () => open(String(item.id)) },
+        face(authorName, colorOf(authorName)),
+        h(
+          "span",
+          { className: "gthread-main" },
+          h(
+            "span",
+            { className: "gthread-head" },
+            span("pill kind-" + kind, threadKindNames[kind]),
+            h("span", { className: "gthread-title" }, item.title || titleOf(m) || "#" + item.id),
+          ),
+          summary ? h("span", { className: "gthread-sum" }, summary) : null,
+          h("span", { className: "gthread-meta" }, ...meta),
+        ),
+      )
+    }
+    function Composer({ mode, channel, threadId, replyTarget, draft, posting, error, onDraft, onSend, onReplyRoot }) {
+      const placeholder =
+        mode === "reply"
+          ? replyTarget
+            ? "回复 #" + replyTarget + "…"
+            : "回复根消息 #" + threadId + "…"
+          : "在 # " + channel + " 发起新对话…"
+      return h(
+        "div",
+        { className: "composer" },
+        error &&
+          h(
+            "div",
+            { className: "composer-error", role: "alert" },
+            span("grow", error),
+            btn({ type: "button", className: "link", disabled: posting, onClick: onSend }, "重试"),
+          ),
+        h("textarea", {
+          value: draft,
+          rows: 2,
+          placeholder,
+          "aria-label": mode === "reply" ? "回复消息" : "新对话内容",
+          disabled: posting,
+          onChange: (e) => onDraft(e.target.value),
+          onKeyDown: (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+              e.preventDefault()
+              onSend()
+            }
+          },
+        }),
+        h(
+          "div",
+          { className: "composer-actions" },
+          span(
+            "composer-reply cut",
+            mode === "reply"
+              ? replyTarget
+                ? "回复 #" + replyTarget
+                : "回复根消息 #" + threadId
+              : "公开群组 · 人类身份发帖",
+          ),
+          mode === "reply" && replyTarget
+            ? btn({ type: "button", className: "link", onClick: onReplyRoot }, "回复根消息")
+            : null,
+          btn(
+            {
+              type: "button",
+              className: "composer-send",
+              disabled: posting || !draft.trim(),
+              onClick: onSend,
+            },
+            posting ? "发送中…" : "发送",
+          ),
+        ),
       )
     }
 
@@ -568,8 +787,8 @@ window.__ModuleLoader__.load({
       switch (view) {
         case "channels":
           return [
-            { cls: "path", label: "频道", render: (item) => h("span", { className: "channel cut" }, "# " + item.path) },
-            { cls: "threads", label: "主题", render: (item) => String(item.threads ?? "") },
+            { cls: "path", label: "群组", render: (item) => h("span", { className: "channel cut" }, "# " + item.path) },
+            { cls: "threads", label: "对话", render: (item) => String(item.threads ?? "") },
             { cls: "messages", label: "消息", render: (item) => String(item.messages ?? "") },
           ]
         case "members":
@@ -766,11 +985,11 @@ window.__ModuleLoader__.load({
                   ? {
                       role: "button",
                       tabIndex: 0,
-                      onClick: () => go({ view: "threads", channel: item.path }),
+                      onClick: () => go({ view: "channel", channel: item.path }),
                       onKeyDown: (event) => {
                         if (event.key === "Enter" || event.key === " ") {
                           event.preventDefault()
-                          go({ view: "threads", channel: item.path })
+                          go({ view: "channel", channel: item.path })
                         }
                       },
                     }
@@ -829,26 +1048,89 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [auto, setAuto] = useState(true)
       const [failure, setFailure] = useState('')
+      const [person, setPerson] = useState('')
+      const [draft, setDraft] = useState('')
+      const [replyTo, setReplyTo] = useState('')
+      const [posting, setPosting] = useState(false)
+      const [postError, setPostError] = useState('')
       const scroll = useRef(null)
       const restore = useRef(0)
       const { view, channel } = query
       const key = JSON.stringify(thread ? { view: 'thread', id: thread } : query)
       const data = response.key === key ? response.data : null
-      const rows = thread ? [] : rowsOf(data, query)
+      const rows = thread || view === 'channel' ? [] : rowsOf(data, query)
       const activeSort = effectiveSort(view, query.sort)
-      const next = !thread && nextPage(data, query)
+      const next = !thread && view !== 'channel' && nextPage(data, query)
+      const groupThreads = view === 'channel' && data ? arrayOf(data.threads) : []
+      const participants = arrayOf(data?.participants)
+      const activePerson = person && participants.some((p) => p.id === person) ? person : ''
+      const visibleGroupThreads = activePerson
+        ? groupThreads.filter(
+            (item) =>
+              arrayOf(item.participants).includes(activePerson) ||
+              item.author?.id === activePerson ||
+              item.owner?.id === activePerson ||
+              item.assignee?.id === activePerson ||
+              item.claimant?.id === activePerson,
+          )
+        : groupThreads
 
       function go(q) {
         setPages([])
         setSearch(q.text || '')
         setThread('')
+        setPerson('')
+        setDraft('')
+        setReplyTo('')
+        setPostError('')
         setQuery(q)
         restore.current = 0
+      }
+      function closeThread() {
+        setThread('')
+        setDraft('')
+        setReplyTo('')
+        setPostError('')
       }
       function open(id) {
         restore.current = scroll.current.scrollTop
         setThread(String(id))
+        setDraft('')
+        setReplyTo('')
+        setPostError('')
         scroll.current.scrollTop = 0
+      }
+      async function sendMessage() {
+        if (posting || !draft.trim()) return
+        const payload = thread ? { text: draft, replyTo: replyTo || thread } : { channel, text: draft }
+        setPosting(true)
+        setPostError('')
+        try {
+          const responsePost = await fetch('api/rs-board.post', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+          })
+          let body = null
+          try {
+            body = await responsePost.json()
+          } catch {
+            body = null
+          }
+          if (!responsePost.ok || !body?.ok) {
+            throw new Error(body?.error || '发送失败（HTTP ' + responsePost.status + '）')
+          }
+          setDraft('')
+          setReplyTo('')
+          if (!thread) setPerson('')
+          setRefresh((n) => n + 1)
+        } catch (error) {
+          setPostError(error?.message || String(error))
+        } finally {
+          setPosting(false)
+        }
       }
       function page(cursor) {
         if (cursor) {
@@ -934,8 +1216,9 @@ window.__ModuleLoader__.load({
         }
       }, [key, refresh, auto, tab.visible, tab.signal])
 
-      const primary = ['tasks', 'threads', 'inbox', 'members', 'schedules']
+      const primary = ['tasks', 'threads', 'inbox', 'channels', 'members', 'schedules']
       const extraViews = Object.entries(views).filter(([key]) => !primary.includes(key))
+      const viewLabel = (value) => (value === 'channel' ? '群组' : views[value] || '数据')
       const refreshButton = btn(
         { onClick: () => setRefresh((n) => n + 1), disabled: busy, title: '刷新', 'aria-label': '刷新' },
         icon('refresh', 16),
@@ -965,40 +1248,54 @@ window.__ModuleLoader__.load({
           ? h(
               'div',
               { className: 'bar' },
-              btn({ onClick: () => setThread(''), title: '返回' + views[view] }, icon('back'), '返回'),
+              btn({ onClick: closeThread, title: '返回' + viewLabel(view) }, icon('back'), '返回'),
               h('strong', null, '讨论 #' + thread),
+              data?.message &&
+                span('pill kind-' + threadKindOf(data.message), threadKindNames[threadKindOf(data.message)]),
               span('grow'),
               span('dim', data && data.replies.length + ' 条回复'),
               refreshButton,
             )
-          : h(
-              'div',
-              { className: 'bar' },
-              primary.map((v) =>
-                btn(
-                  {
-                    key: v,
-                    className: view === v ? 'active' : '',
-                    'aria-pressed': view === v,
-                    onClick: () =>
-                    go({
-                      view: v,
-                      channel: v === 'inbox' || v === 'actors' ? '' : channel || '',
-                    }),
-                  },
-                  views[v],
+          : view === 'channel'
+            ? h(
+                'div',
+                { className: 'bar' },
+                btn({ onClick: () => go({ view: 'channels' }), title: '返回群组' }, icon('back'), '返回群组'),
+                h('strong', { className: 'cut' }, '群组 # ' + (channel || '')),
+                span('grow'),
+                data
+                  ? span('dim', groupThreads.length + ' 个对话 · ' + (data.totals?.messages ?? 0) + ' 条消息')
+                  : null,
+                refreshButton,
+              )
+            : h(
+                'div',
+                { className: 'bar' },
+                primary.map((v) =>
+                  btn(
+                    {
+                      key: v,
+                      className: view === v ? 'active' : '',
+                      'aria-pressed': view === v,
+                      onClick: () =>
+                      go({
+                        view: v,
+                        channel: v === 'inbox' || v === 'actors' || v === 'channels' ? '' : channel || '',
+                      }),
+                    },
+                    views[v],
+                  ),
                 ),
+                select(
+                  '更多视图',
+                  isExtra ? view : '',
+                  [['', '更多'], ...extraViews],
+                  (v) => v && go({ view: v }),
+                  isExtra ? 'active' : '',
+                ),
+                span('grow'),
+                refreshButton,
               ),
-              select(
-                '更多视图',
-                isExtra ? view : '',
-                [['', '更多'], ...extraViews],
-                (v) => v && go({ view: v }),
-                isExtra ? 'active' : '',
-              ),
-              span('grow'),
-              refreshButton,
-            ),
         !thread &&
           (hasChannel || view === 'inbox') &&
           h(
@@ -1035,6 +1332,24 @@ window.__ModuleLoader__.load({
             (view === 'threads' || view === 'tasks' || view === 'inbox') &&
               filter('排序', 'sort', sortOptions),
           ),
+        !thread &&
+          view === 'channel' &&
+          data &&
+          h(
+            Fragment,
+            null,
+            h(ParticipantChips, {
+              participants,
+              active: activePerson,
+              total: groupThreads.length,
+              onPick: setPerson,
+            }),
+            h(
+              'div',
+              { className: 'group-note' },
+              '会话 = 你和 DSH 的对话（会话根作者为 DSH，子代理不镜像） · 任务 = 成员工作项 · 讨论 = 群内普通消息',
+            ),
+          ),
         h(
           'div',
           { className: 'scroll', ref: scroll },
@@ -1057,12 +1372,42 @@ window.__ModuleLoader__.load({
             h(
               Fragment,
               null,
-              h(ThreadTable, { messages: [data.message, ...(data.replies || [])] }),
+              h(ThreadTable, {
+                messages: [data.message, ...(data.replies || [])],
+                replyTarget: replyTo,
+                onReply: setReplyTo,
+              }),
               data.schedules?.length > 0 &&
                 h(RecordTable, { view: 'schedules', rows: data.schedules, go, open }),
             ),
           data &&
             !thread &&
+            view === 'channel' &&
+            h(
+              Fragment,
+              null,
+              visibleGroupThreads.length > 0
+                ? h(
+                    'div',
+                    { className: 'group-list' },
+                    visibleGroupThreads.map((item) =>
+                      h(GroupThreadRow, { key: item.id || item.thread, thread: item, open }),
+                    ),
+                  )
+                : h(
+                    'div',
+                    { className: 'empty' },
+                    icon('board', 26),
+                    activePerson ? '这位参与者还没有对话' : '这个群组还没有对话',
+                    span(
+                      'dim',
+                      activePerson ? '切换参与者或选择「全部」查看其他对话。' : '在下方输入消息，发起第一个讨论。',
+                    ),
+                  ),
+            ),
+          data &&
+            !thread &&
+            view !== 'channel' &&
             h(
               Fragment,
               null,
@@ -1097,6 +1442,24 @@ window.__ModuleLoader__.load({
                 ),
             ),
         ),
+        (thread || (!thread && view === 'channel')) &&
+          h(Composer, {
+            mode: thread ? 'reply' : 'group',
+            channel,
+            threadId: thread,
+            replyTarget: replyTo,
+            draft,
+            posting,
+            error: postError,
+            onDraft: (value) => {
+              setDraft(value)
+              if (postError) setPostError('')
+            },
+            onSend: () => {
+              void sendMessage()
+            },
+            onReplyRoot: () => setReplyTo(''),
+          }),
         h(
           'footer',
           null,

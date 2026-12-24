@@ -7,7 +7,7 @@
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import z from '@deepseek-ai/schemastery'
 import { boardDomain } from './domain.js'
-import { BOARD_TABLES, boardTaskPrompt, createBoardStore, channelForCwd, textOfContent } from './native.js'
+import { BOARD_MAX_TEXT, BOARD_TABLES, boardTaskPrompt, createBoardStore, channelForCwd, textOfContent } from './native.js'
 
 export const inject = ['connection', 'storageDomain', 'tools', 'sessionController', 'subagents']
 export const Config = z.object({
@@ -24,6 +24,7 @@ const BOARD_VIEWS = [
   'tasks',
   'inbox',
   'channels',
+  'channel',
   'actors',
   'members',
   'follows',
@@ -92,6 +93,53 @@ export async function apply(ctx, config = {}) {
           return Response.json(store.read(query), { headers })
         } catch (error) {
           return Response.json({ error: error.message }, { status: 400, headers })
+        }
+      },
+    }),
+  )
+
+  // Human posts from the Board panel. Same-origin DSH connection auth only; never
+  // accepts forged agent/label/task fields and never dispatches or wakes an Agent.
+  ctx.effect(() =>
+    ctx.connection.fetch.register({
+      path: '/api/rs-board.post',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      async fetch(request) {
+        const headers = { 'cache-control': 'no-store' }
+        const fail = (status, error) => Response.json({ ok: false, error }, { status, headers })
+        if (request.method !== 'POST') return fail(405, 'Method not allowed')
+        let raw
+        try {
+          raw = await request.json()
+        } catch {
+          return fail(400, 'Invalid JSON body')
+        }
+        if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return fail(400, 'Body must be a JSON object')
+        const allowed = new Set(['channel', 'text', 'replyTo'])
+        const unexpected = Object.keys(raw).find((key) => !allowed.has(key))
+        if (unexpected !== undefined) return fail(400, `Unsupported field: ${unexpected}`)
+        if (typeof raw.text !== 'string' || raw.text.trim() === '') return fail(400, 'text must be a non-empty string')
+        if (raw.text.length > BOARD_MAX_TEXT) return fail(400, `text is too long (max ${BOARD_MAX_TEXT} characters)`)
+        let channel
+        if (raw.channel !== undefined && raw.channel !== null) {
+          if (typeof raw.channel !== 'string' || raw.channel.trim() === '') return fail(400, 'channel must be a non-empty string')
+          channel = raw.channel
+        }
+        let replyTo
+        if (raw.replyTo !== undefined && raw.replyTo !== null) {
+          if (typeof raw.replyTo !== 'string' || raw.replyTo.trim() === '') return fail(400, 'replyTo must be a non-empty string')
+          replyTo = raw.replyTo.trim()
+          if (!/^[A-Za-z0-9_-]+$/.test(replyTo)) return fail(400, 'Invalid replyTo message id')
+        }
+        if (!replyTo && !channel) return fail(400, 'channel or replyTo is required')
+        try {
+          const message = await store.postMessage({ channel, text: raw.text, replyTo })
+          return Response.json({ ok: true, message }, { headers })
+        } catch (error) {
+          const message = String(error?.message || error || 'Request failed')
+          const status = error?.statusCode || (/不存在/.test(message) ? 404 : 400)
+          return fail(status, message)
         }
       },
     }),
@@ -189,7 +237,7 @@ export async function apply(ctx, config = {}) {
         } else {
           const started = await ctx.subagents.startActivation({
             provider: subagentProvider,
-            label: `Board task #${row.message.id}: ${String(row.message.text || '').slice(0, 80)}`,
+            label: `Board task #${row.message.id}: ${String(row.message.task?.title || row.message.text || '').slice(0, 80)}`,
             name: member.handle,
             prompt: content,
             parent: root,
@@ -237,13 +285,14 @@ export async function apply(ctx, config = {}) {
     description:
       'Read the DSH Board, the local message/task/inbox board shared by the DSH user and agents. ' +
       'Start with view "threads" or "tasks", then open a thread with view "thread" and its id. ' +
-      'Use "inbox" for the local user inbox, "search" through the threads view text filter, and ' +
-      'the other views for channels, actors, members, follows, schedules, events, watchers, syncs, schemas, grants, me, status or an attachment. ' +
+      'Use "channels" for the group list and view "channel" with a channel name for one group\'s participants, threads and totals; ' +
+      'use "inbox" for the local user inbox, "search" through the threads view text filter, and ' +
+      'the other views for actors, members, follows, schedules, events, watchers, syncs, schemas, grants, me, status or an attachment. ' +
       'threads, tasks and inbox can be ordered by "time" or by task state with "status"/"status-desc"; the tasks view defaults to status.',
     parameters: {
       view: { type: 'string', required: true, enum: BOARD_VIEWS, description: 'Board view to read.' },
       id: { type: 'string', description: 'Thread root message id or attachment id.' },
-      channel: { type: 'string', description: 'Channel filter.' },
+      channel: { type: 'string', description: 'Channel filter, or the group name for view "channel".' },
       text: { type: 'string', description: 'Text filter for threads or events.' },
       state: { type: 'string', enum: ['all', 'open', ...TASK_STATES], description: 'Task state filter.' },
       kind: { type: 'string', description: 'inbox: all/unread/read/snoozed; events: latest/history.' },
@@ -316,7 +365,8 @@ export async function apply(ctx, config = {}) {
   registerTool({
     name: 'board_task',
     description:
-      'Create and work with tasks on the DSH Board. Create a task thread (optionally assigning it to a Board member; the Board auto-dispatches ready assigned tasks), claim it, complete it with ' +
+      'Create and work with tasks on the DSH Board. Create a task thread with an optional short title kept separate from the full description in text ' +
+      '(optionally assigning it to a Board member; the Board auto-dispatches ready assigned tasks), claim it, complete it with ' +
       'a result, block it with a reason, cancel it, release a claim, or change its dependency list. ' +
       'Task ids are Board message ids.',
     parameters: {
@@ -328,7 +378,11 @@ export async function apply(ctx, config = {}) {
       },
       id: { type: 'string', description: 'Task message id for non-create actions.' },
       channel: { type: 'string', description: 'Channel for a new task; defaults to the session channel.' },
-      text: { type: 'string', description: 'Task text when action is create.' },
+      title: {
+        type: 'string',
+        description: 'Optional short task title for action create, separate from the full description in text. Trimmed; at most 200 characters; omit or pass an empty string for no title.',
+      },
+      text: { type: 'string', description: 'Full task description when action is create (not the short title; use title for the task heading).' },
       needs: { type: 'array', items: { type: 'string' }, description: 'Dependency task ids.' },
       result: { type: 'string', description: 'Result when completing a task.' },
       reason: { type: 'string', description: 'Reason for block/cancel.' },
@@ -349,6 +403,7 @@ export async function apply(ctx, config = {}) {
       if (args.action === 'create') {
         const message = await store.createTask({
           channel: args.channel || context.info?.channel || context.channel,
+          title: args.title,
           text: args.text,
           as: args.as || context.agentName,
           tags: labelMap(args.labels),
@@ -362,6 +417,7 @@ export async function apply(ctx, config = {}) {
             id: message.id,
             thread: message.thread,
             state: message.task.state,
+            ...(message.task.title ? { title: message.task.title } : {}),
             task: message.task,
             ...(dispatch ? { dispatch } : {}),
           },
@@ -387,6 +443,7 @@ export async function apply(ctx, config = {}) {
           id: result.message.id,
           state: result.task.state,
           previous: result.previous,
+          ...(result.task.title ? { title: result.task.title } : {}),
           task: result.task,
           ...(dispatch ? { dispatch } : {}),
         },

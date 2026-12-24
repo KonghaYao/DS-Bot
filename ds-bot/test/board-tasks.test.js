@@ -156,6 +156,28 @@ test('normalizeBoardTasks reads task rows, strips board.task, and skips invalid 
   assert.deepEqual(second.labels, {})
 })
 
+test('normalizeBoardTasks reads a short title and keeps the full description in text', () => {
+  const tasks = normalizeBoardTasks([
+    row(1, { state: 'ready', title: '  Short heading  ' }, {}, { text: 'Full description line\nSecond detail line' }),
+    row(2, { state: 'ready', title: '   ' }, {}, { text: 'Fallback title\nMore detail' }),
+    row(3, { state: 'ready' }, {}, { text: 'No title line' }),
+    row(4, { state: 'ready' }, {}, { title: 'Message heading', text: 'Message description' }),
+    row(5, { state: 'ready', title: 123 }, {}, { text: 'Invalid title type' }),
+    row(6, { state: 'ready', title: 'T'.repeat(180) }, {}, { text: 'Long title description' }),
+  ])
+  assert.equal(tasks[0].title, 'Short heading')
+  assert.equal(tasks[0].text, 'Full description line\nSecond detail line')
+  assert.equal(tasks[1].title, 'Fallback title')
+  assert.equal(tasks[1].text, 'Fallback title\nMore detail')
+  assert.equal(tasks[2].title, 'No title line')
+  assert.equal(tasks[2].text, 'No title line')
+  assert.equal(tasks[3].title, 'Message heading')
+  assert.equal(tasks[3].text, 'Message description')
+  assert.equal(tasks[4].title, 'Invalid title type')
+  assert.equal(tasks[5].title, 'T'.repeat(180))
+  assert.equal(tasks[5].text, 'Long title description')
+})
+
 test('buildTaskChain draws needs edges from parent to child, handles multi-parent joins, and sorts stably', () => {
   const tasks = normalizeBoardTasks([
     row(159, { needs: ['157'], for: 'writer' }, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),

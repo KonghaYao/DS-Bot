@@ -101,6 +101,7 @@
 | [Bot 视图](2026-10-20-widget-views.md) | `show_view` 结构化蓝图组件（图表/表格/表单/公式）与沙箱 HTML 视图 |
 | [收件箱](2026-11-25-inbox.md) | 宿主派生一份「等你处理」清单（决定 / 修复 / 建议），侧栏标记、收件箱页、桌面通知、手机「需要你」与推送都读它 |
 | [待办 × 任务链视图融合](2026-12-24-todo-task-chain-links.md) | Thread map 待办用 `boardTaskId` 关联 Board task，任务链按 task 展示并勾选；新增只读 `chat-map-board-todos` 聚合接口 |
+| [频道 → 群组（Board 本地扩展 MVP）](2026-12-24-channel-groups.md) | Board 频道升级为群组：`channel` 聚合读、`POST /api/rs-board.post` 人类发帖、参与者筛选/对话列表/composer 的群组页与诚实语义说明 |
 | [侧边栏分组](2026-11-04-sidebar-sections.md) | 折叠分组、微缩角色簇与待处理状态透出、右键/拖拽归组与 88px 窄栏 |
 | [消息布局和宽度](2026-10-22-message-layout.md) | 气泡 / 平铺两种消息布局与百分比宽度滑块 |
 | [头像库](2026-10-23-avatar-library.md) | 按内容哈希去重的可复用自定义头像库与批量导入 |

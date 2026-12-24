@@ -124,6 +124,8 @@ test('Main Bot is told to orchestrate multi-stage work on the DSH Board', (t) =>
   assert.match(main, /board_read\(\{view:"members"\}\) first to learn the exact member handles/)
   assert.match(main, /board_read\(\{view:"tasks", state:"all"\}\)/)
   assert.match(main, /create a root task with board_task\(\{action:"create", text, labels\}\)/)
+  assert.match(main, /When calling board_task\(\{action:"create"\}\), pass a short title in title as the task title and put the full description in text; keep the task title separate from the description\./)
+  assert.doesNotMatch(worker, /pass a short title in title as the task title/)
   assert.match(main, /create child tasks with needs set to their prerequisite task ids/)
   assert.match(main, /Board auto-dispatches a ready task only when board_task create passes assignee set to a registered member handle \(lowercase\)/)
   assert.match(main, /a plain @name in the task text does NOT dispatch/)

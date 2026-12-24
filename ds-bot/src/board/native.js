@@ -31,7 +31,9 @@ const COLLECTION_TABLES = [
 ]
 
 const MAX_TEXT = 10_000
+export const BOARD_MAX_TEXT = MAX_TEXT
 const MAX_TITLE = 120
+const MAX_TASK_TITLE = 200
 const LEASE_MS = 15 * 60_000
 const OPEN_STATES = new Set(['ready', 'waiting', 'claimed', 'blocked'])
 const TERMINAL_STATES = new Set(['completed', 'failed', 'canceled'])
@@ -43,10 +45,15 @@ const MESSAGE_STATUS_RANK = 8
 const ISO = (value) => new Date(value).toISOString()
 const array = (value) => (Array.isArray(value) ? value : [])
 const object = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
-const cleanTitle = (value) =>
-  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE) : ''
+const cleanTitle = (value, max = MAX_TITLE) =>
+  typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max).trim() : ''
 const cleanChannel = (value) => (typeof value === 'string' ? value.trim().replace(/^#\s*/, '') : '')
 const cleanText = (value) => (typeof value === 'string' ? value : '')
+const titleOfMessage = (message) => {
+  const taskTitle = typeof message?.task?.title === 'string' ? message.task.title.trim() : ''
+  if (taskTitle) return taskTitle
+  return typeof message?.title === 'string' ? message.title.trim() : ''
+}
 const compareTime = (a, b) => Date.parse(a) - Date.parse(b)
 const normalizeSort = (view, sort) => {
   const value = String(sort || '')
@@ -133,12 +140,14 @@ export function boardTaskPrompt(message, member = {}) {
   const id = message?.id ?? task.id ?? ''
   const handle = member.handle || 'agent'
   const name = member.name || handle
+  const title = titleOfMessage(message)
   return [
     `你是 Board 成员「${name}」（DSH agent 名：${handle}）。`,
     member.role ? `角色：${member.role}` : '',
     member.instructions ? `成员说明：\n${member.instructions}` : '',
     '',
     `Board 任务 #${id} 已指派给你。`,
+    title ? `任务标题：${title}` : '',
     `任务内容：${message?.text || ''}`,
     '',
     '请使用 Board 工具执行：',
@@ -528,6 +537,164 @@ export function createBoardStore({
       .sort((a, b) => a.path.localeCompare(b.path))
   }
 
+  function messageActorId(message) {
+    const by = object(message?.by)
+    const author = object(message?.author)
+    if (typeof by.actor === 'string' && by.actor.trim()) return by.actor.trim()
+    if (author.kind === 'person' && typeof by.principal === 'string' && by.principal.trim()) return by.principal.trim()
+    if (typeof author.handle === 'string' && author.handle.trim()) return author.handle.trim()
+    if (typeof author.name === 'string' && author.name.trim()) return author.name.trim()
+    return ''
+  }
+
+  // Aggregate one channel (group) in a single pass over the message table: no per-thread
+  // table scans, no schema change, and old messages without task/title fields still work.
+  function channelSummary(channel) {
+    const target = typeof channel === 'string' ? channel.trim() : ''
+    if (!target) throw new Error('频道不能为空')
+    const membersByActor = new Map(memberList().map((member) => [memberActorId(member.handle), member]))
+    const descriptors = new Map()
+    const actorDescriptor = (id, hint = null) => {
+      const key = typeof id === 'string' ? id.trim() : ''
+      if (!key) return null
+      if (descriptors.has(key)) return descriptors.get(key)
+      const member = membersByActor.get(key) || null
+      const isMe = key === state.me.actor || key === state.me.principal
+      const profile = key.startsWith(`${state.me.principal}+`) ? key.slice(state.me.principal.length + 1) : ''
+      const contextAuthor = !isMe && profile ? actorFor(profile).author : null
+      const hintAuthor = hint && typeof hint === 'object' && !Array.isArray(hint) ? hint : null
+      const kindRaw = isMe ? state.me.kind : (contextAuthor?.kind || hintAuthor?.kind || 'agent')
+      const handle = member?.handle || contextAuthor?.handle || hintAuthor?.handle || (isMe ? state.me.handle : profile || key)
+      const name = member?.name || contextAuthor?.name || hintAuthor?.name || (isMe ? state.me.name || state.me.handle : profile || handle || key)
+      const descriptor = {
+        id: key,
+        kind: kindRaw === 'person' ? 'person' : 'agent',
+        handle: typeof handle === 'string' ? handle : '',
+        name: typeof name === 'string' && name ? name : key,
+        role: member?.role || '',
+      }
+      descriptors.set(key, descriptor)
+      return descriptor
+    }
+    const stats = new Map()
+    const statsFor = (id) => {
+      let entry = stats.get(id)
+      if (!entry) {
+        entry = { messages: 0, tasks: 0, threads: new Set() }
+        stats.set(id, entry)
+      }
+      return entry
+    }
+    const threads = new Map()
+    const threadParticipants = new Map()
+    const joinThread = (id, threadId) => {
+      if (!id) return
+      let set = threadParticipants.get(threadId)
+      if (!set) {
+        set = new Set()
+        threadParticipants.set(threadId, set)
+      }
+      set.add(id)
+      statsFor(id).threads.add(threadId)
+    }
+    let messagesTotal = 0
+    for (const [, message] of t.messages.entries()) {
+      if (!message || message.channel !== target) continue
+      messagesTotal += 1
+      const threadId = message.thread
+      let bucket = threads.get(threadId)
+      if (!bucket) {
+        bucket = { root: null, messages: [] }
+        threads.set(threadId, bucket)
+      }
+      bucket.messages.push(message)
+      if (!message.re) bucket.root = message
+      const authorId = messageActorId(message)
+      if (authorId) {
+        actorDescriptor(authorId, message.author)
+        statsFor(authorId).messages += 1
+        joinThread(authorId, threadId)
+      }
+      if (message.task) {
+        const taskActors = new Set([
+          typeof message.task.for === 'string' ? message.task.for : '',
+          typeof message.task.claim?.actor === 'string' ? message.task.claim.actor : '',
+        ].filter(Boolean))
+        for (const id of taskActors) {
+          actorDescriptor(id)
+          statsFor(id).tasks += 1
+          joinThread(id, threadId)
+        }
+      }
+    }
+    const threadRows = []
+    for (const [threadId, bucket] of threads) {
+      const rootRaw = bucket.root
+      if (!rootRaw || rootRaw.deleted) continue
+      const root = effectiveTaskMessage(rootRaw)
+      const sorted = bucket.messages.slice().sort((a, b) => {
+        if (a.id === root.id) return -1
+        if (b.id === root.id) return 1
+        return compareTime(a.createdAt, b.createdAt) || Number(a.id) - Number(b.id)
+      })
+      const replies = sorted.filter((message) => message.id !== root.id && !message.deleted)
+      const last = replies.at(-1) || null
+      const authorId = messageActorId(root)
+      const author = authorId ? actorDescriptor(authorId, root.author) : null
+      const assigneeId = typeof root.task?.for === 'string' ? root.task.for : ''
+      const claimantId = typeof root.task?.claim?.actor === 'string' ? root.task.claim.actor : ''
+      const assignee = assigneeId ? actorDescriptor(assigneeId) : null
+      const claimant = claimantId ? actorDescriptor(claimantId) : null
+      const kind = root.task ? 'task' : root.labels?.kind === 'dsh-session' ? 'session' : 'discussion'
+      const title = titleOfMessage(root) || cleanTitle(root.text, 120) || `#${root.id}`
+      const summary = cleanTitle(root.text, 240)
+      threadRows.push({
+        id: root.id,
+        thread: root.thread,
+        message: root,
+        kind,
+        title,
+        summary,
+        author,
+        owner: root.task ? (assignee || claimant || null) : author,
+        assignee,
+        claimant,
+        replies: replies.length,
+        last,
+        lastAt: last?.createdAt || root.createdAt || '',
+        participants: [...(threadParticipants.get(threadId) || [])].sort(),
+        taskState: root.task?.state || null,
+        needs: root.task ? array(root.task.needs) : [],
+        taskTitle: root.task?.title || '',
+      })
+    }
+    threadRows.sort((a, b) => (
+      (Date.parse(b.lastAt) || 0) - (Date.parse(a.lastAt) || 0)
+      || Number(b.id) - Number(a.id)
+    ))
+    const participantRows = [...stats.entries()].map(([id, entry]) => ({
+      ...actorDescriptor(id),
+      messages: entry.messages,
+      tasks: entry.tasks,
+      threads: entry.threads.size,
+    }))
+    participantRows.sort((a, b) => (
+      String(a.name || a.handle || '').localeCompare(String(b.name || b.handle || ''), 'zh-CN')
+      || String(a.handle || '').localeCompare(String(b.handle || ''))
+      || String(a.id).localeCompare(String(b.id))
+    ))
+    return {
+      channel: target,
+      totals: {
+        threads: threads.size,
+        messages: messagesTotal,
+        participants: participantRows.length,
+      },
+      participants: participantRows,
+      threads: threadRows,
+    }
+  }
+
   return {
     async init() {
       const existing = t.meta.get('state')
@@ -648,7 +815,7 @@ export function createBoardStore({
       })
     },
 
-    async createTask({ channel, text, as, tags, needs = [], assignee, notify = true, createdAt }) {
+    async createTask({ channel, text, title, as, tags, needs = [], assignee, notify = true, createdAt }) {
       return enqueue(async () => {
         const body = cleanText(text)
         if (!body.trim()) throw new Error('任务内容不能为空')
@@ -661,7 +828,9 @@ export function createBoardStore({
         }
         const assigneeContext = assigned ? actorFor(assigned) : null
         const id = nextMessageId()
+        const taskTitle = cleanTitle(title, MAX_TASK_TITLE)
         const task = {
+          ...(taskTitle ? { title: taskTitle } : {}),
           state: 'ready',
           owner: state.me.principal,
           by: context.by.actor,
@@ -1129,7 +1298,9 @@ export function createBoardStore({
               }
               if (!text) return true
               const messages = threadMessages(row.message)
-              return messages.some((message) => String(message.text || '').toLowerCase().includes(text))
+              return messages.some((message) => (
+                `${String(message.text || '')}\n${titleOfMessage(message)}`.toLowerCase().includes(text)
+              ))
             })
           sortBoardRows(roots, 'threads', query.sort)
           const offset = Math.max(0, Number(query.cursor) || 0)
@@ -1164,6 +1335,8 @@ export function createBoardStore({
           const page = rows.slice(offset, offset + limit)
           return { channels: page, next: offset + limit < rows.length ? String(offset + limit) : null }
         }
+        case 'channel':
+          return channelSummary(query.channel)
         case 'actors': {
           const rows = actorList().filter((actor) => actor.kind === 'agent')
           const offset = Math.max(0, Number(query.cursor) || 0)
@@ -1241,7 +1414,9 @@ export function createBoardStore({
             .filter((event) => {
               if (channel && event.message?.channel !== channel) return false
               if (!text) return true
-              return String(event.message?.text || event.payload?.text || '').toLowerCase().includes(text)
+              return `${String(event.message?.text || event.payload?.text || '')}\n${titleOfMessage(event.message)}`
+                .toLowerCase()
+                .includes(text)
             })
             .sort((a, b) => Number(a.cursor) - Number(b.cursor))
           if (String(query.kind || 'latest') === 'history') {

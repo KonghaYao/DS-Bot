@@ -108794,6 +108794,11 @@ function authorOf2(message) {
   if (typeof by === "string") return by.trim();
   return (textOf3(by?.name) || textOf3(by?.handle) || textOf3(by?.actor)).trim();
 }
+function titleOf3(message) {
+  const taskTitle = textOf3(message?.task?.title).trim();
+  if (taskTitle !== "") return taskTitle;
+  return textOf3(message?.title).trim();
+}
 function labelsOf(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return {};
   const labels2 = {};
@@ -108838,11 +108843,12 @@ function normalizeBoardTasks(rows2) {
     if (id === "" || seen.has(id)) continue;
     seen.add(id);
     const text = textOf3(message.text);
+    const title = titleOf3(message);
     const state = textOf3(task.state).trim() || "ready";
     const labels2 = labelsOf(message.labels);
     out.push({
       id,
-      title: clipTitle(text),
+      title: title || clipTitle(text),
       text,
       state,
       needs: needsOf(task.needs),
