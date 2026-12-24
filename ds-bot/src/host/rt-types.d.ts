@@ -143,6 +143,8 @@ export interface HostRuntime {
   /** @owner src/host/session-lifecycle.js */
   awaitSessionRelease: any
   /** @owner src/host/groups.js */
+  backfillBoardRooms: any
+  /** @owner src/host/groups.js */
   backfillGroupLog: any
   /** @owner src/host/appearance.js */
   backgroundAdd: any
@@ -408,6 +410,8 @@ export interface HostRuntime {
   createRoom: any
   /** @owner src/host/roster.js */
   createSession: any
+  /** @owner src/host/roster.js */
+  createTeamTemplate: any
   /** @owner src/host/board-work.js */
   createWorkBoardTask: any
   /** @owner index.js */

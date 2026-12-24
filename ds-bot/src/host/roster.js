@@ -10,6 +10,7 @@ import { currentColor, isColor, normalize, unquote } from './text.js'
 import { comparePinOrder, reorderIdList } from '../shared/conversation-order.js'
 import { nameProblem } from '../shared/mentions.js'
 import { cleanHerdrMeta } from './local-agents/herdr-sync.js'
+import { teamTemplateOf } from './team-templates.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -630,6 +631,78 @@ export function install(rt) {
     if (problem !== undefined) throw new Error(problem)
     if (botNameTaken(cleanName)) throw new Error(`A Bot named ${cleanName} already exists`)
     return holdName('bot', cleanName, () => buildBot(cleanName, options))
+  }
+
+  // One-click starter team: create every role whose name is still free and put
+  // the new Bots in the template's section. An existing Bot is skipped without
+  // being moved or rewritten; a failure for one role is reported and the rest go
+  // on. When no role is created, no empty section is left behind.
+  async function createTeamTemplate(templateId) {
+    const template = teamTemplateOf(templateId)
+    await rt.load()
+    const created = []
+    const skipped = []
+    const errors = []
+    const nonMainIds = []
+    const hadSection = (state.sections ?? []).some(entry => normalize(entry.name) === normalize(template.section))
+    const hasMain = () => state.mainBotIds.some(id => rt.botOf(id) !== undefined)
+    for (const spec of template.roles) {
+      const existing = rt.findBot(spec.name)
+      if (existing !== undefined) {
+        skipped.push({ name: spec.name, reason: 'A Bot with this name already exists', id: existing.id })
+        continue
+      }
+      const isMain = spec.main === true
+      if (isMain && hasMain()) {
+        skipped.push({ name: spec.name, reason: 'A Main Bot already exists' })
+        continue
+      }
+      try {
+        const bot = await rt.createBot({
+          name: spec.name,
+          role: spec.role,
+          instructions: spec.instructions,
+          color: spec.color,
+          brief: `你是「${template.name}」模板创建的 ${spec.name}（${spec.role}），请按团队分工和你的 instructions 开展工作。`,
+          ...(isMain ? { main: true } : { section: template.section }),
+        })
+        created.push({ id: bot.id, name: bot.name, role: bot.role })
+        if (!isMain) nonMainIds.push(bot.id)
+      } catch (error) {
+        errors.push({ name: spec.name, message: String(error?.message ?? error) })
+      }
+    }
+    let section = null
+    try {
+      if (nonMainIds.length > 0) {
+        // createBot resolves the section itself; this covers a create path that
+        // did not (a stubbed createBot, for one) so new Bots still land together.
+        let sec = (state.sections ?? []).find(entry => normalize(entry.name) === normalize(template.section))
+        if (sec === undefined) sec = await saveSection({ name: template.section })
+        const missing = nonMainIds.filter(id => state.bots[id] !== undefined && state.bots[id].sectionId !== sec.id)
+        if (missing.length > 0) {
+          await saveSection({ id: sec.id, add: missing })
+          sec = (state.sections ?? []).find(entry => entry.id === sec.id) ?? sec
+        }
+        section = { id: sec.id, name: sec.name }
+      } else {
+        let existing = (state.sections ?? []).find(entry => normalize(entry.name) === normalize(template.section))
+        // A create that failed after resolving the section must not leave an empty one behind.
+        if (existing !== undefined && !hadSection) {
+          const used = [...Object.values(state.bots ?? {}), ...Object.values(state.rooms ?? {}), ...Object.values(state.agents ?? {})]
+            .some(entry => entry?.sectionId === existing.id)
+          if (!used) {
+            state.sections = (state.sections ?? []).filter(entry => entry.id !== existing.id)
+            await rt.save()
+            existing = undefined
+          }
+        }
+        section = existing === undefined ? null : { id: existing.id, name: existing.name }
+      }
+    } catch (error) {
+      errors.push({ name: template.section, message: String(error?.message ?? error) })
+    }
+    return { ok: true, template: { id: template.id, name: template.name }, section, created, skipped, errors }
   }
 
   async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels, silent = false, herdr }) {
@@ -2273,7 +2346,7 @@ export function install(rt) {
     checkedPreset,
     // Reverse install order (side before BTW) matches the old delete wrappers.
     onBotDelete: hook => { botDeleteHooks.unshift(hook) },
-    ensureWorkspace, keepTeamFolder, createSession, createBot, duplicateBot, updateBot, setFlags,
+    ensureWorkspace, keepTeamFolder, createSession, createBot, createTeamTemplate, duplicateBot, updateBot, setFlags,
     agentPresetRows, agentPresetFits: presetFits, botPresetOf, resolveOwnedPreset, presetProblem,
     saveSection, reorderSections, reorderPinned, deleteSection,
     roomBusy, autoRoomName, retitleRoom, createRoom, updateRoom, deleteRoom, deletingRooms,
