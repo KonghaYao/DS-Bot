@@ -6153,6 +6153,13 @@ export function install(rt) {
   // the current part as one conversation.
   const EARLIER_PAGE = 60
   const stripRelayHeader = text => String(text ?? '').replace(/^\[[^\r\n]*\]\r?\n?/, '').trim()
+  // Mirrors the client's HEADER pattern for relay event summaries.
+  const RELAY_HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Question from|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/
+  const relaySummaryOf = text => String(text ?? '').replace(RELAY_HEADER, '').replace(/\s+/g, ' ').trim()
+  const relayPreviewOf = (text) => {
+    const body = relaySummaryOf(text)
+    return body.length > 120 ? `${body.slice(0, 120).trimEnd()}…` : body
+  }
   const cleanTaskBrief = (text) => stripRelayHeader(text)
     .replace(/\n\n\[Recent context from your own chat\][\s\S]*$/, '')
     .replace(/\n\nDo this work here\. The user does not chat directly in this task session;[\s\S]*$/, '')
@@ -6396,7 +6403,9 @@ export function install(rt) {
         const body = safeText(stripRelayHeader(textOf(event.data.content)))
         if (body !== '') stamp(event, { kind: 'task-brief', name: source.senderName ?? null, text: body, time: event.time })
       } else if (source?.kind === SOURCE_KIND && source.handoff !== true && source.deferred !== true && source.silent !== true && ['request', 'reply', 'report', 'stopped', 'ask_back', 'answer'].includes(source.role)) {
-        stamp(event, { kind: 'event', role: source.role, botId: source.senderSessionId ?? null, name: source.senderName ?? null, roomId: source.roomId ?? null, time: event.time })
+        const summary = relaySummaryOf(safeText(textOf(event.data.content)))
+        const preview = relayPreviewOf(summary)
+        stamp(event, { kind: 'event', role: source.role, botId: source.senderSessionId ?? null, name: source.senderName ?? null, roomId: source.roomId ?? null, ...(preview === '' ? {} : { text: summary, preview }), time: event.time })
       } else if (source?.kind === 'schedule') {
         const text = textOf(rt.projectScheduleContent(partId, event.data.content))
         const prompts = reminderPrompts(text)

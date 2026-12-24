@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { stripHeader } from '../src/client/text.js'
+import { relayPreview, relaySummary, stripHeader } from '../src/client/text.js'
 
 test('relay headers with brackets in a Bot or group name leave the body intact', () => {
   const body = 'Hello [team]\n[notes](https://example.test)\n[Keep this line]'
@@ -29,4 +29,37 @@ test('a header strip never reaches into a later body line or unrelated bracketed
   for (const text of ['[Message from Writer\n[Keep this line]', '[Someone else]\nHello', 'Hello\n[Message from Writer]']) {
     assert.equal(stripHeader(text), text)
   }
+})
+
+test('relay summaries drop generated headers and fold whitespace into one line', () => {
+  for (const header of [
+    '[Message from R]2]',
+    '[Reply from Writer · for the work Chief asked you for]',
+    '[Work #W97 from Chief · reply closes work; call ask_back if blocked]',
+    '[Work #W12 completed by Writer · closed]',
+    '[Stopped by Chief · no reply needed]',
+    '[Question from Chief · wait q1]',
+    '[Note from Chief · FYI only, no reply needed]',
+  ]) {
+    assert.equal(relaySummary(`${header}\nline one\n\n  line two\tline three  `), 'line one line two line three', header)
+  }
+  assert.equal(relaySummary('  single line  '), 'single line')
+  assert.equal(relaySummary('[Message from Writer]'), '')
+  assert.equal(relaySummary('[Reply from Writer] body [note]'), 'body [note]')
+  assert.equal(relaySummary(''), '')
+  assert.equal(relaySummary(undefined), '')
+  assert.equal(relayPreview(42), '')
+})
+
+test('relay previews cut long summaries with an ellipsis and keep the full summary', () => {
+  const full = relaySummary(`[Reply from Chief]\n${'word '.repeat(60)}end`)
+  assert.ok(full.length > 120)
+  assert.ok(full.endsWith('end'))
+  const preview = relayPreview(`[Reply from Chief]\n${'word '.repeat(60)}end`)
+  assert.equal(preview, `${full.slice(0, 120).trimEnd()}…`)
+  assert.ok(preview.length <= 121)
+  assert.ok(preview.endsWith('…'))
+  assert.equal(relayPreview(full, 10), `${full.slice(0, 10).trimEnd()}…`)
+  assert.equal(relayPreview('x'.repeat(120)), 'x'.repeat(120))
+  assert.equal(relayPreview(`${'x'.repeat(120)}y`), `${'x'.repeat(120)}…`)
 })

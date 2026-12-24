@@ -1791,6 +1791,7 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event-whole>span:first-child{margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-event:not(.dsb-tool)>span.bt-event-preview{flex:1 1 100%;min-width:0;max-width:100%;padding:0 8px;color:var(--bt-ink-3);font-size:11.5px;line-height:16px;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;box-sizing:border-box}
 /* Keep message tools outside paint containment; keep newest tail rows laid out at true height. */
 .bt-bubble,.bt-ububble{content-visibility:auto;contain-intrinsic-size:auto 160px}
 [data-bt-flow]>:nth-last-child(-n+12):not(.bt-earlier) :is(.bt-bubble,.bt-ububble){content-visibility:visible}

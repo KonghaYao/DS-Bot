@@ -386,3 +386,65 @@ test('earlierJumpStep steers paging until the target mounts or history ends', ()
   assert.equal(earlierJumpStep({ ...base, failed: true }, { messageId: 'line:42', pages: 1, retried: true }), 'error')
   assert.equal(earlierJumpStep(base, { messageId: 'line:42', pages: 20, retried: false }), 'capped')
 })
+
+test('earlier event rows show a relay summary, keep the full tooltip, and still open the exchange', () => {
+  const calls = []
+  const team = { byId: { b: { id: 'b', name: 'Writer' }, a: { id: 'a', name: 'Chief' } }, roomsById: {}, exchangeTurns: {}, prefs: {} }
+  const long = 'first line\n\n  second   line ' + 'x'.repeat(160)
+  const full = 'first line second line ' + 'x'.repeat(160)
+  const items = [
+    { kind: 'event', role: 'ask_back', botId: 'a', name: 'Chief', text: '[Work #W9 · Chief asks before continuing]\nWhich branch?\nUse dev.', preview: 'Which branch? Use dev.', time: 1 },
+    { kind: 'event', role: 'reply', botId: 'a', name: 'Chief', text: long, time: 2 },
+    { kind: 'event', role: 'request', botId: 'a', name: 'Chief', time: 3 },
+  ]
+  const rows = [...ChatRows({ items, sessionId: 'b', roster: team, actions: { openExchange: (...args) => calls.push(args) } })]
+  const drawn = rows.map(row => row.type(row.props))
+  const previews = drawn.map(node => node.children.find(child => child?.props?.className === 'bt-event-preview'))
+  assert.equal(previews[0].type, 'span')
+  assert.deepEqual(previews[0].children, ['Which branch? Use dev.'])
+  assert.equal(previews[0].props.title, 'Which branch? Use dev.')
+  assert.deepEqual(previews[1].children, [`${full.slice(0, 120).trimEnd()}…`])
+  assert.equal(previews[1].props.title, full)
+  assert.equal(drawn[0].children[0].props.title, 'Which branch? Use dev.')
+  assert.equal(previews[2], undefined)
+  assert.equal(drawn[2].children[0].props.title, 'Chief')
+  drawn[0].children[0].props.onClick()
+  assert.deepEqual(calls, [['b', 'a']])
+})
+
+test('a Bot relay trigger shows the current message summary, folded runs included', () => {
+  const opened = []
+  const team = (exchangeTurns = {}) => ({
+    bots: [{ id: 'a', name: 'Chief' }],
+    byId: { a: { id: 'a', name: 'Chief' }, b: { id: 'b', name: 'Writer' } },
+    roomsById: {},
+    exchangeTurns,
+  })
+  const draw = ({ content, exchangeTurns, turnClock = {} }) => {
+    const out = TriggerCell({
+      node: { data: { source: { kind: 'bot', role: 'request', senderSessionId: 'a', senderName: 'Chief' }, turn: 3, time: 5, content: [{ type: 'text', text: content }] }, location: { turn: { turn: 3 } } },
+      sessionId: 'b',
+      useRoster: pick => pick(team(exchangeTurns)),
+      useSessions: pick => pick({ projectionsBySession: { b: { values: { turnOutline: [{ turn: 1 }, { turn: 2 }, { turn: 3 }] } } } }),
+      useTurnClock: pick => pick(turnClock),
+      useUi: pick => pick({ visits: {} }),
+      actions: { openExchange: (...args) => opened.push(args), noteTurnPeer() {} },
+    })
+    return out.type(out.props)
+  }
+  const single = draw({ content: '[Message from Chief]\nPlease check\n\nthe build' })
+  const singlePreview = single.children.find(child => child?.props?.className === 'bt-event-preview')
+  assert.deepEqual(singlePreview.children, ['Please check the build'])
+  assert.equal(singlePreview.props.title, 'Please check the build')
+  assert.equal(single.children[0].props.title, 'Please check the build')
+  single.children[0].props.onClick()
+  assert.deepEqual(opened, [['b', 'a']])
+  const folded = draw({
+    content: '[Message from Chief]\nFollow up on the failing test',
+    exchangeTurns: { b: [3] },
+    turnClock: { b: { 3: { peer: 'a' } } },
+  })
+  assert.equal(folded.children[0].children[0].children.join(''), '2 messages with')
+  const foldedPreview = folded.children.find(child => child?.props?.className === 'bt-event-preview')
+  assert.deepEqual(foldedPreview.children, ['Follow up on the failing test'])
+})

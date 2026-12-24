@@ -9,7 +9,7 @@ import { SaveFileAction } from '../../../ds-bot/src/client/file-save.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { ChevronRightIcon, FolderIcon, LayersIcon } from '../../../ds-bot/src/client/icons.js'
 import { BotMark, RoomAvatar } from '../../../ds-bot/src/client/mark.js'
-import { clockLabel, messageClock } from '../../../ds-bot/src/client/text.js'
+import { clockLabel, messageClock, relayPreview, relaySummary } from '../../../ds-bot/src/client/text.js'
 import { FailureCell, failureText } from '../../../ds-bot/src/client/turn-error.js'
 import { DeepView, DeepViewFileRows } from '../../../ds-bot/src/client/ui/deep-view.js'
 import { DeliveredImage } from './delivered-image.js'
@@ -77,9 +77,13 @@ export const SessionEventRow = memo(function SessionEventRow({ row, selfId, rost
         answer: t('Answer from'),
         reply: t('Reply from'),
       }[row.eventKind] ?? t('Message from')
+      const raw = typeof row.text === 'string' ? row.text : ''
+      const summary = relaySummary(raw)
+      const preview = relayPreview(raw)
       return h('div', { className: 'bt-event' },
-        h('button', { type: 'button', className: 'bt-event-whole', title: sender.name, onClick: () => { if (selfId && sender.id) actions.openExchange(selfId, sender.id) } },
-          h('span', null, prefix), h(BotMark, { bot: sender, size: 16 }), h('span', { className: 'bt-event-name' }, sender.name)))
+        h('button', { type: 'button', className: 'bt-event-whole', title: summary || sender.name, onClick: () => { if (selfId && sender.id) actions.openExchange(selfId, sender.id) } },
+          h('span', null, prefix), h(BotMark, { bot: sender, size: 16 }), h('span', { className: 'bt-event-name' }, sender.name)),
+        preview ? h('span', { className: 'bt-event-preview', title: summary || preview }, preview) : null)
     }
     default: return null
   }
