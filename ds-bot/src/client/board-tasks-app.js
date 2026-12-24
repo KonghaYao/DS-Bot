@@ -179,6 +179,7 @@ function needsSummaryOf(node, nodeById) {
 function TaskRow({
   node,
   root = false,
+  toggle = null,
   selected,
   nodeById,
   childIds,
@@ -198,11 +199,18 @@ function TaskRow({
 
   return h('div', {
     role: root ? undefined : 'listitem',
-    className: ['bt-cmap-row', 'bt-tchain-row', root ? 'bt-tchain-root-body' : '', selected ? 'is-selected' : ''].filter(Boolean).join(' '),
+    className: [
+      'bt-cmap-row',
+      'bt-tchain-row',
+      root ? 'bt-tchain-root-body' : '',
+      root && toggle ? 'has-toggle' : '',
+      selected ? 'is-selected' : '',
+    ].filter(Boolean).join(' '),
     'data-task-id': node.id,
     'data-state': stateKey,
     ref: (el) => registerRow(node.id, el),
   },
+  toggle,
   h('button', {
     type: 'button',
     className: 'bt-cmap-row-hit bt-tchain-row-hit',
@@ -356,28 +364,29 @@ export function BoardTasksView({ visible }) {
     const itemsId = `task-chain-items-${rootId}`
     const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
     const toggleLabel = `${expanded ? t('Collapse task list') : t('Expand task list')} ${followingLabel}`
+    const toggle = descendants > 0
+      ? h('button', {
+          type: 'button',
+          className: 'bt-tchain-toggle',
+          'aria-expanded': expanded,
+          'aria-controls': itemsId,
+          'aria-label': toggleLabel,
+          title: toggleLabel,
+          onClick: () => toggleRoot(rootId),
+        },
+          h(ChevronRightIcon),
+          h('span', { className: 'bt-tchain-following' }, followingLabel))
+      : null
     return h('section', {
       key: rootId,
       className: 'bt-tchain-chain',
       'data-root-id': rootId,
     },
       h('div', { className: 'bt-tchain-root' },
-        descendants > 0
-          ? h('button', {
-              type: 'button',
-              className: 'bt-tchain-toggle',
-              'aria-expanded': expanded,
-              'aria-controls': itemsId,
-              'aria-label': toggleLabel,
-              title: toggleLabel,
-              onClick: () => toggleRoot(rootId),
-            },
-              h(ChevronRightIcon),
-              h('span', { className: 'bt-tchain-following' }, followingLabel))
-          : null,
         h(TaskRow, {
           node: root,
           root: true,
+          toggle,
           selected: selectedId === rootId,
           nodeById,
           childIds: chain.childrenOf.get(rootId) ?? [],

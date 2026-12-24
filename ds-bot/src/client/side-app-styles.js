@@ -437,13 +437,14 @@ export const SIDE_APP_CSS = `
 .bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
-.bt-tchain-toggle{display:inline-flex;align-items:center;gap:3px;align-self:flex-end;margin:4px 4px 0;height:24px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-toggle{position:absolute;top:5px;right:6px;display:inline-flex;align-items:center;gap:3px;height:22px;max-width:132px;padding:0 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);font:inherit;font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-toggle:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-tchain-toggle svg{flex:none;width:12px;height:12px;transition:transform .12s ease}
 .bt-tchain-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
-.bt-tchain-following{white-space:nowrap}
-.bt-tchain-root-body{background:transparent}
+.bt-tchain-following{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tchain-root-body{position:relative;background:transparent}
+.bt-tchain-root-body.has-toggle .bt-tchain-row-head{padding-right:144px}
 .bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
 .bt-tchain-items[hidden]{display:none}
 .bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px}

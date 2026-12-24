@@ -277,13 +277,27 @@ test('BoardTasksView renders root tasks with a flat list of descendants and expa
   const root157 = byClass(mainSection, 'bt-tchain-root-body')[0]
   assert.equal(root157.props['data-task-id'], '157')
   assert.equal(root157.props.role, undefined)
+  assert.ok(hasClass(root157, 'has-toggle'), 'the root row reserves space for its inline toggle')
+  assert.equal(byClass(root157, 'bt-tchain-toggle').length, 1, 'the toggle lives inside the root task row')
+  assert.equal(byClass(root157, 'bt-tchain-toggle')[0], mainToggle)
+  assert.equal(mainToggle.type, 'button')
+  const root157Hit = byClass(root157, 'bt-tchain-row-hit')[0]
+  assert.equal(root157Hit.type, 'button')
+  assert.equal(hasClass(root157Hit, 'bt-tchain-row-hit'), true)
+  assert.equal(root157.children[0], mainToggle, 'toggle is a sibling before the root row button')
+  assert.equal(root157.children[1], root157Hit)
+  assert.equal(byClass(root157Hit, 'bt-tchain-toggle').length, 0, 'toggle is not nested inside the root row button')
+  assert.equal(nodes(root157Hit, node => node.type === 'button' && node !== root157Hit).length, 0, 'the root row has no nested buttons')
   const childRows = nodes(items, node => node.props?.role === 'listitem')
   assert.deepEqual(childRows.map(row => row.props['data-task-id']), ['159', '160', '161'])
   // 160 is a grandchild in the DAG but sits flat in the same single list.
   assert.equal(childRows.find(row => row.props['data-task-id'] === '160').props['data-task-id'], '160')
   assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
   assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
-  assert.equal(byClass(lonelySection, 'bt-tchain-root-body')[0].props['data-task-id'], '170')
+  const lonelyRoot = byClass(lonelySection, 'bt-tchain-root-body')[0]
+  assert.equal(lonelyRoot.props['data-task-id'], '170')
+  assert.equal(hasClass(lonelyRoot, 'has-toggle'), false)
+  assert.equal(byClass(lonelyRoot, 'bt-tchain-toggle').length, 0)
 
   const rows = byClass(view.tree, 'bt-tchain-row')
   assert.deepEqual(rows.map(row => row.props['data-task-id']), ['157', '159', '160', '161', '170'])
