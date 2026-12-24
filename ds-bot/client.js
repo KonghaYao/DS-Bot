@@ -56800,6 +56800,7 @@ function herdrAgentsOf(view) {
     name: typeof entry.name === "string" && entry.name !== "" ? entry.name : `Herdr · ${entry.address ?? ""}`,
     herdr: true,
     address: typeof entry.address === "string" ? entry.address : "",
+    where: typeof entry?.where === "string" ? entry.where : "",
     cwd: typeof entry.cwd === "string" ? entry.cwd : "",
     status: typeof entry.status === "string" ? entry.status : null,
     turn: Number.isInteger(entry.turn) ? entry.turn : null,
@@ -70066,7 +70067,7 @@ function dropHalf(event) {
   return event.clientY < rect.top + rect.height / 2 ? "before" : "after";
 }
 var sameBotRow = (a, b2) => a.bot === b2.bot && a.wide === b2.wide && a.marked === b2.marked && a.actions === b2.actions && a.canDrag === b2.canDrag && a.dragging === b2.dragging && a.dropPos === b2.dropPos && a.onDragStart === b2.onDragStart && a.onDragOverRow === b2.onDragOverRow && a.onDropRow === b2.onDropRow && a.onKeyDownRow === b2.onKeyDownRow && a.useSessions === b2.useSessions && a.useBotCompletions === b2.useBotCompletions && a.useSessionStatus === b2.useSessionStatus && a.useSessionRetainInfo === b2.useSessionRetainInfo && a.useActivity === b2.useActivity && a.useWork === b2.useWork && a.roster.mainBotId === b2.roster.mainBotId && a.roster.mainBotIds === b2.roster.mainBotIds && a.roster.byId === b2.roster.byId && a.roster.roomsById === b2.roster.roomsById && a.roster.exchangeTurns === b2.roster.exchangeTurns && a.roster.botTails?.[a.bot.id]?.preview === b2.roster.botTails?.[b2.bot.id]?.preview && a.roster.secretRequests?.[a.bot.id] === b2.roster.secretRequests?.[b2.bot.id] && a.roster.inbox === b2.roster.inbox;
-var isHerdrBot = (bot) => String(bot?.model ?? bot?.appliedModel ?? "").split("/")[0].startsWith("local-herdr-");
+var isHerdrBot = (bot) => String(bot?.model ?? bot?.appliedModel).startsWith("local-herdr-");
 var isHerdrEntry = (entry) => entry.kind === "bot" && isHerdrBot(entry.item);
 function herdrMachineOf(bot) {
   const address = bot?.herdr?.address;
@@ -70117,6 +70118,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
   useMarkedUnread(id, active, marked2, actions);
   const main = isMainOf(roster, id);
   const tile = roster.mainBotId === id;
+  const dense = wide && isHerdrBot(bot);
   const asks = waitsOf(roster, { botId: id });
   const alert = asks.any;
   const doing = useActivity((map) => map[id]);
@@ -70178,8 +70180,8 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       bot.role ? (0, import_react60.createElement)("span", { className: "bt-chip" }, bot.role) : null
     ));
   }
-  const draggable = wide && !tile && (canDrag ?? Boolean(onDragStart)) && Boolean(onDragStart);
-  const canDropPin = wide && !tile && pinned && Boolean(onDragOverRow && onDropRow);
+  const draggable = wide && !tile && onDragStart && (canDrag ?? true);
+  const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow;
   return (0, import_react60.createElement)(
     "button",
     {
@@ -70188,7 +70190,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       "aria-label": label,
       "aria-current": active ? "page" : void 0,
       "data-bot-id": id,
-      title: wide ? void 0 : [bot.name, ...statusLines].join("\n"),
+      title: wide && !dense ? void 0 : [bot.name, ...statusLines].join("\n"),
       "data-status": wide && statusLines.length > 0 ? statusLines.join("\n") : void 0,
       "data-dragging": dragging ? "true" : void 0,
       "data-drop-pos": dropPos || void 0,
@@ -70197,17 +70199,17 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       onDragOver: canDropPin ? (event) => onDragOverRow(event, id) : void 0,
       onDrop: canDropPin ? (event) => onDropRow(event, id) : void 0,
       onKeyDown: canDropPin && onKeyDownRow ? (event) => onKeyDownRow(event, id) : void 0,
-      onMouseEnter: wide ? nameIfCut : void 0,
+      onMouseEnter: wide && !dense ? nameIfCut : void 0,
       onClick: () => actions.openSession(id),
       onContextMenu
     },
-    (0, import_react60.createElement)(BotAvatar, { bot, size: wide ? 36 : 44, state, main }),
+    (0, import_react60.createElement)(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main }),
     pinned && !wide ? (0, import_react60.createElement)(PinMark) : null,
     wide ? (0, import_react60.createElement)(
       "span",
       { className: "bt-row-body" },
-      (0, import_react60.createElement)("span", { className: "bt-row-name" }, (0, import_react60.createElement)("span", { className: "bt-row-title" }, bot.name), bot.engine ? (0, import_react60.createElement)(AgentBadge, { engine: bot.engine }) : null, pinned ? (0, import_react60.createElement)(PinMark) : null),
-      waitLine ? previewLine("bt-row-preview bt-row-preview-wait", waitLine, askTime) : runningLine ? (0, import_react60.createElement)("span", { className: "bt-row-preview" }, runningLine) : awayLine ? previewLine("bt-row-preview", (0, import_react60.createElement)(Shimmer, null, awayLine), awayTime) : deferredWaitLine ? previewLine("bt-row-preview bt-row-preview-wait", deferredWaitLine, askTime) : waitsFor ? previewLine("bt-row-preview", waitsFor, waitsTime) : preview ? (0, import_react60.createElement)("span", { className: "bt-row-preview" }, preview) : null
+      (0, import_react60.createElement)("span", { className: "bt-row-name" }, (0, import_react60.createElement)("span", { className: "bt-row-title" }, bot.name), bot.engine && !dense ? (0, import_react60.createElement)(AgentBadge, { engine: bot.engine }) : null, pinned ? (0, import_react60.createElement)(PinMark) : null),
+      dense ? null : waitLine ? previewLine("bt-row-preview bt-row-preview-wait", waitLine, askTime) : runningLine ? (0, import_react60.createElement)("span", { className: "bt-row-preview" }, runningLine) : awayLine ? previewLine("bt-row-preview", (0, import_react60.createElement)(Shimmer, null, awayLine), awayTime) : deferredWaitLine ? previewLine("bt-row-preview bt-row-preview-wait", deferredWaitLine, askTime) : waitsFor ? previewLine("bt-row-preview", waitsFor, waitsTime) : preview ? (0, import_react60.createElement)("span", { className: "bt-row-preview" }, preview) : null
     ) : null,
     wide && alert && !active ? (0, import_react60.createElement)("span", { className: "bt-unread bt-unread-wait", "aria-hidden": true }) : wide && unread && !active ? (0, import_react60.createElement)("span", { className: "bt-unread", "aria-hidden": true }) : !wide && !active && (alert || unread) ? (0, import_react60.createElement)("span", { className: `bt-dot${alert ? " bt-dot-wait" : ""}`, "aria-hidden": true }) : null
   );
@@ -70230,8 +70232,8 @@ var RoomRow = memo(function RoomRow2({ room: room2, roster, actions, useSessions
   if (room2.hidden && !active) return null;
   const pinned = room2.pinned === true;
   const label = [room2.name, pinned ? t("Pinned") : "", members.length > 0 ? t("Working") : "", waitLine ?? ""].filter(Boolean).join(", ");
-  const draggable = wide && (canDrag ?? Boolean(onDragStart)) && Boolean(onDragStart);
-  const canDropPin = wide && pinned && Boolean(onDragOverRow && onDropRow);
+  const draggable = wide && onDragStart && (canDrag ?? true);
+  const canDropPin = wide && pinned && onDragOverRow && onDropRow;
   return (0, import_react60.createElement)(
     "button",
     {
@@ -70358,8 +70360,8 @@ function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, 
   const label = ["DSH Agent", running ? t("Working") : "", unread ? t("Unread activity") : ""].filter(Boolean).join(", ");
   const open = active && wide;
   const pinned = agent.pinned === true;
-  const draggable = wide && (canDrag ?? Boolean(onDragStart)) && Boolean(onDragStart);
-  const canDropPin = wide && pinned && Boolean(onDragOverRow && onDropRow);
+  const draggable = wide && onDragStart && (canDrag ?? true);
+  const canDropPin = wide && pinned && onDragOverRow && onDropRow;
   return (0, import_react60.createElement)(
     "div",
     { className: "bt-agent" },
@@ -72429,6 +72431,10 @@ var SIDEBAR_CSS = `
 .bt-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-herdr-status[data-tone=ok]{color:var(--bt-ink-2)}
 .bt-herdr-status-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-3);font-size:11px}
+.bt-herdr .bt-row{min-height:30px;padding:3px 8px;gap:6px;border-radius:8px}
+.bt-herdr .bt-row-name{font-size:13px;line-height:20px;gap:4px}
+.bt-herdr .bt-row-preview,.bt-herdr .bt-row .bt-agent-badge{display:none}
+.bt-herdr .bt-unread{width:6px;height:6px}
 .bt-herdr-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
 .bt-herdr:not([data-open]) .bt-herdr-body{grid-template-rows:0fr}
 .bt-herdr-body-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;padding-left:10px;opacity:1;transition:opacity .16s ease}
@@ -78343,11 +78349,18 @@ function harnessOf(agent, address, terminal) {
   if (agentName === "" || agentName === address || agentName === terminal) return "herdr";
   return agentName;
 }
-function autoBaseName(agent) {
-  const address = cleanNamePart(agent?.address);
-  const terminal = herdrTerminalOf(address);
+function whereParts(where) {
+  const text = cleanNamePart(where);
+  if (text === "") return null;
+  const at2 = text.indexOf(" / ");
+  if (at2 === -1) return null;
+  const space = cleanNamePart(text.slice(0, at2));
+  const tab = cleanNamePart(text.slice(at2 + 3));
+  if (space === "" || tab === "") return null;
+  return { space, tab };
+}
+function terminalFirstBase(terminal, harness) {
   if (terminal === "") return "herdr";
-  const harness = harnessOf(agent, address, terminal);
   const maxTerminal = HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - 1;
   const shortTerminal = terminal.slice(0, Math.max(1, maxTerminal));
   const room2 = HERDR_NAME_BASE_MAX - shortTerminal.length - HERDR_NAME_SEP.length;
@@ -78355,6 +78368,26 @@ function autoBaseName(agent) {
   const base = `${shortTerminal}${HERDR_NAME_SEP}${shortHarness}`.slice(0, HERDR_NAME_BASE_MAX);
   if (nameProblem(base) === void 0) return base;
   return `${shortTerminal}${HERDR_NAME_SEP}herdr`.slice(0, HERDR_NAME_BASE_MAX);
+}
+function prefixedBase(prefix, harness) {
+  const cleanPrefix = cleanNamePart(prefix);
+  if (cleanPrefix === "") return "herdr";
+  const maxPrefix = HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - 1;
+  const shortPrefix = cleanPrefix.slice(0, Math.max(1, maxPrefix));
+  const room2 = HERDR_NAME_BASE_MAX - shortPrefix.length - HERDR_NAME_SEP.length;
+  const shortHarness = (cleanNamePart(harness) || "herdr").slice(0, Math.max(1, room2));
+  const base = `${shortPrefix}${HERDR_NAME_SEP}${shortHarness}`.slice(0, HERDR_NAME_BASE_MAX);
+  if (nameProblem(base) === void 0) return base;
+  const fallback = `${shortPrefix}${HERDR_NAME_SEP}herdr`.slice(0, HERDR_NAME_BASE_MAX);
+  return nameProblem(fallback) === void 0 ? fallback : "herdr";
+}
+function autoBaseName(agent) {
+  const address = cleanNamePart(agent?.address);
+  const terminal = herdrTerminalOf(address);
+  const harness = harnessOf(agent, address, terminal);
+  const parts = whereParts(agent?.where);
+  if (parts !== null) return prefixedBase(`${parts.space} ${parts.tab}`, harness);
+  return terminalFirstBase(terminal, harness);
 }
 function herdrBotName(roster, agent) {
   return freshBotName2(roster, autoBaseName(agent));
@@ -78371,11 +78404,14 @@ function legacyBaseFor(agent, handle) {
 }
 function herdrLegacyBaseNames(agent) {
   const address = cleanNamePart(agent?.address);
+  const terminal = herdrTerminalOf(address);
   const names = [];
-  for (const handle of [address, herdrTerminalOf(address)]) {
+  for (const handle of [address, terminal]) {
     const base = legacyBaseFor(agent, handle);
     if (!names.includes(base)) names.push(base);
   }
+  const terminalFirst = terminalFirstBase(terminal, harnessOf(agent, address, terminal));
+  if (!names.includes(terminalFirst)) names.push(terminalFirst);
   return names;
 }
 function herdrLegacyBaseName(agent) {

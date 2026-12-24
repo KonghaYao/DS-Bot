@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
@@ -86,6 +87,9 @@ function sidebar({
   wide = true,
   readOnly = false,
   actions = {},
+  statusMap = new Map(),
+  completions = {},
+  unread = {},
 } = {}) {
   slots.length = 0
   slotIndex = 0
@@ -123,12 +127,12 @@ function sidebar({
     actions: allActions,
     useSidebarPref: () => (wide ? 'open' : 'rail'),
     useRoster: pick => pick(roster),
-    useUi: pick => pick({ unread: {} }),
+    useUi: pick => pick({ unread }),
     useRegistry: pick => pick({}),
     useSessions: pick => pick({ ids: [], byId: {} }),
-    useBotCompletions: pick => pick({}),
+    useBotCompletions: pick => pick(completions),
     useUpdate: () => ({}),
-    useSessionStatus: pick => pick(new Map()),
+    useSessionStatus: pick => pick(statusMap),
     useSessionRetainInfo: (_id, pick) => pick({}),
     useActivity: pick => pick({}),
     useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
@@ -364,6 +368,10 @@ test('the rail Herdr icon unfolds the herdr Bots and the Sync button', async () 
   const [body] = walk(view.tree, node => hasClass(node, 'bt-rail-herdr-body'))
   assert.ok(body)
   assert.equal(walk(body, node => node.props?.['data-bot-id'] === 'peri').length, 1)
+  const railRow = walk(body, node => node.type === 'button' && node.props?.['data-bot-id'] === 'peri')[0]
+  const railMarks = walk(railRow, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)
+  assert.ok(railMarks.length > 0)
+  assert.ok(railMarks.every(node => node.props.style.width === 44 && node.props.style.height === 44), 'rail Herdr row keeps the 44px avatar')
   const sync = walk(body, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync'))[0]
   assert.ok(sync)
   assert.equal(sync.props['aria-label'], 'Sync Herdr')
@@ -538,4 +546,93 @@ test('Herdr, grouped, and ungrouped Bot rows drag with the agent mention MIME pa
   const writerEvent = dragEvent()
   writer.props.onDragStart(writerEvent)
   assert.deepEqual(JSON.parse(writerEvent.data['application/x-dsb-agent-mention']), { id: 'writer', name: 'Writer' })
+})
+
+test('wide Herdr rows are compact single-line rows while normal Bot rows keep their full row', () => {
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    { id: 'writer', name: 'Writer', createdAt: 2, model: 'ds/flash', engine: 'local-codex-cli' },
+    herd('peri', { name: 'code 2 · peri', engine: 'local-codex-cli' }),
+  ]
+  const view = sidebar({
+    bots,
+    rosterExtra: {
+      mainBotId: 'chief',
+      mainBotIds: ['chief'],
+      botTails: { writer: { preview: 'Draft preview' }, peri: { preview: 'Hidden herdr preview' } },
+    },
+    statusMap: new Map([['peri', { running: true }]]),
+    unread: { peri: true },
+  })
+  openWideHerdr(view)
+  const rowOf = id => walk(view.tree, node => node.type === 'button' && node.props?.['data-bot-id'] === id)[0]
+  const marksOf = row => walk(row, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)
+
+  const herdrRow = rowOf('peri')
+  assert.ok(herdrRow)
+  assert.ok(hasClass(herdrRow, 'bt-row'))
+  const herdrMarks = marksOf(herdrRow)
+  assert.ok(herdrMarks.length > 0)
+  assert.ok(herdrMarks.every(node => node.props.style.width === 20 && node.props.style.height === 20), 'Herdr row avatar is 20px')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-preview')).length, 0, 'Herdr row has no preview/status second line')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-agent-badge')).length, 0, 'Herdr row omits the engine badge')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-title')).length, 1)
+  assert.equal(herdrRow.props['aria-label'], 'code 2 · peri, Working, Unread activity')
+  assert.ok(herdrRow.props['data-status'])
+  assert.ok(herdrRow.props.title.startsWith('code 2 · peri\n'))
+  assert.ok(herdrRow.props.title.includes(herdrRow.props['data-status']), 'dense title keeps hover status')
+  assert.equal(herdrRow.props.onMouseEnter, undefined, 'dense title is not cleared by nameIfCut')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-badge-working')).length, 1)
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-unread')).length, 1)
+
+  // Click and drag-to-mention payload survive the dense row.
+  herdrRow.props.onClick()
+  assert.deepEqual(view.calls, [['openSession', 'peri']])
+  assert.equal(herdrRow.props.draggable, true)
+  const data = {}
+  herdrRow.props.onDragStart({
+    dataTransfer: { setData(k, v) { data[k] = v }, effectAllowed: '', dropEffect: '' },
+    currentTarget: { getBoundingClientRect: () => ({ top: 0, height: 30 }) },
+    preventDefault() {}, stopPropagation() {},
+  })
+  assert.equal(data['text/plain'], '@code 2 · peri ')
+  assert.deepEqual(JSON.parse(data['application/x-dsb-agent-mention']), { id: 'peri', name: 'code 2 · peri' })
+
+  // Normal Bot rows keep the 36px avatar, engine badge, preview line, and hover-title behavior.
+  const writerRow = rowOf('writer')
+  assert.ok(writerRow)
+  const writerMarks = marksOf(writerRow)
+  assert.ok(writerMarks.length > 0)
+  assert.ok(writerMarks.every(node => node.props.style.width === 36 && node.props.style.height === 36))
+  assert.equal(walk(writerRow, node => hasClass(node, 'bt-row-preview')).length, 1)
+  assert.equal(walk(writerRow, node => hasClass(node, 'bt-agent-badge')).length, 1)
+  assert.equal(writerRow.props.title, undefined)
+  assert.equal(typeof writerRow.props.onMouseEnter, 'function')
+})
+
+test('read-only and dense Herdr row CSS stay scoped away from rail rows', () => {
+  const view = sidebar({
+    bots: [
+      { id: 'chief', name: 'Chief', createdAt: 1 },
+      herd('peri', { name: 'code 2 · peri' }),
+    ],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+    readOnly: true,
+  })
+  openWideHerdr(view)
+  const herdrRow = walk(view.tree, node => node.type === 'button' && node.props?.['data-bot-id'] === 'peri')[0]
+  assert.ok(herdrRow)
+  assert.equal(herdrRow.props.draggable, undefined, 'read-only Herdr row is not draggable')
+  const mark = walk(herdrRow, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)[0]
+  assert.equal(mark.props.style.width, 20)
+  assert.ok(herdrRow.props['aria-label'].startsWith('code 2 · peri'))
+
+  const sidebarSrc = readFileSync(new URL('../src/client/sidebar.js', import.meta.url), 'utf8')
+  assert.match(sidebarSrc, /\.bt-herdr \.bt-row\{min-height:30px;padding:3px 8px;gap:6px;border-radius:8px\}/)
+  assert.match(sidebarSrc, /\.bt-herdr \.bt-row-name\{font-size:13px;line-height:20px;gap:4px\}/)
+  assert.match(sidebarSrc, /\.bt-herdr \.bt-row-preview,\.bt-herdr \.bt-row \.bt-agent-badge\{display:none\}/)
+  assert.match(sidebarSrc, /\.bt-herdr \.bt-unread\{width:6px;height:6px\}/)
+  assert.doesNotMatch(sidebarSrc, /\.bt-rail-herdr \.bt-row\{/)
+  const stylesSrc = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
+  assert.match(stylesSrc, /\.bt-rail \.bt-row\{[^}]*width:56px;height:56px/, 'rail rows keep the 56px box')
 })

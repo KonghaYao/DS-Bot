@@ -37,13 +37,26 @@ function harnessOf(agent, address, terminal) {
   return agentName
 }
 
+/**
+ * Split a herdr `where` label (`code / 2`, `~ / 1`, `cos-infer / cos infer`) into
+ * its space and tab parts. Anything else (empty, no ` / `, or one empty side) is
+ * not usable as a name prefix.
+ */
+export function whereParts(where) {
+  const text = cleanNamePart(where)
+  if (text === '') return null
+  const at = text.indexOf(' / ')
+  if (at === -1) return null
+  const space = cleanNamePart(text.slice(0, at))
+  const tab = cleanNamePart(text.slice(at + 3))
+  if (space === '' || tab === '') return null
+  return { space, tab }
+}
+
 // `<terminal> · <harness>`: the terminal is the unique handle, so it is kept whole
 // (as far as the budget allows) and a long harness name is what gets cut.
-function autoBaseName(agent) {
-  const address = cleanNamePart(agent?.address)
-  const terminal = herdrTerminalOf(address)
+function terminalFirstBase(terminal, harness) {
   if (terminal === '') return 'herdr'
-  const harness = harnessOf(agent, address, terminal)
   const maxTerminal = HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - 1
   const shortTerminal = terminal.slice(0, Math.max(1, maxTerminal))
   const room = HERDR_NAME_BASE_MAX - shortTerminal.length - HERDR_NAME_SEP.length
@@ -53,10 +66,34 @@ function autoBaseName(agent) {
   return `${shortTerminal}${HERDR_NAME_SEP}herdr`.slice(0, HERDR_NAME_BASE_MAX)
 }
 
+// `<space> <tab> · <harness>`: the herdr where label names the place, and the
+// whole prefix is kept while a long harness name is cut.
+function prefixedBase(prefix, harness) {
+  const cleanPrefix = cleanNamePart(prefix)
+  if (cleanPrefix === '') return 'herdr'
+  const maxPrefix = HERDR_NAME_BASE_MAX - HERDR_NAME_SEP.length - 1
+  const shortPrefix = cleanPrefix.slice(0, Math.max(1, maxPrefix))
+  const room = HERDR_NAME_BASE_MAX - shortPrefix.length - HERDR_NAME_SEP.length
+  const shortHarness = (cleanNamePart(harness) || 'herdr').slice(0, Math.max(1, room))
+  const base = `${shortPrefix}${HERDR_NAME_SEP}${shortHarness}`.slice(0, HERDR_NAME_BASE_MAX)
+  if (nameProblem(base) === undefined) return base
+  const fallback = `${shortPrefix}${HERDR_NAME_SEP}herdr`.slice(0, HERDR_NAME_BASE_MAX)
+  return nameProblem(fallback) === undefined ? fallback : 'herdr'
+}
+
+function autoBaseName(agent) {
+  const address = cleanNamePart(agent?.address)
+  const terminal = herdrTerminalOf(address)
+  const harness = harnessOf(agent, address, terminal)
+  const parts = whereParts(agent?.where)
+  if (parts !== null) return prefixedBase(`${parts.space} ${parts.tab}`, harness)
+  return terminalFirstBase(terminal, harness)
+}
+
 /**
- * The name a herdr terminal gives its new Bot: the terminal's own segment, then the
- * agent harness it runs, so the name reads as the terminal first without the machine
- * prefix.
+ * The name a herdr terminal gives its new Bot: the terminal's `where` label when it
+ * can be parsed (`code 2 · peri`), otherwise the terminal's own segment, then the
+ * agent harness it runs (`t4y · peri`), without the machine prefix.
  */
 export function herdrBotName(roster, agent) {
   return freshBotName(roster, autoBaseName(agent))
@@ -78,14 +115,21 @@ function legacyBaseFor(agent, handle) {
     : (handle === '' ? 'herdr' : `herdr${HERDR_NAME_SEP}${handle}`).slice(0, HERDR_NAME_BASE_MAX)
 }
 
-/** Both old automatic base names (full address, then terminal-only), deduplicated. */
+/**
+ * Every older automatic base name, in order: the two harness-first shapes (full
+ * address, then terminal-only) and the terminal-first shape before `where` became
+ * the prefix, deduplicated.
+ */
 export function herdrLegacyBaseNames(agent) {
   const address = cleanNamePart(agent?.address)
+  const terminal = herdrTerminalOf(address)
   const names = []
-  for (const handle of [address, herdrTerminalOf(address)]) {
+  for (const handle of [address, terminal]) {
     const base = legacyBaseFor(agent, handle)
     if (!names.includes(base)) names.push(base)
   }
+  const terminalFirst = terminalFirstBase(terminal, harnessOf(agent, address, terminal))
+  if (!names.includes(terminalFirst)) names.push(terminalFirst)
   return names
 }
 

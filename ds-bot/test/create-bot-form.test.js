@@ -301,17 +301,28 @@ test('on Herdr agent the form hides Model and preset, lists only terminals, and 
 })
 
 const HERDR_TERMINALS = [
-  { route: 'local-herdr-pclab2-t1n', name: 'Herdr · pclab2/t1n · peri', address: 'pclab2/t1n' },
-  { route: 'local-herdr-t4', name: 'Herdr · t4 · nico', address: 't4' },
+  { route: 'local-herdr-pclab2-t1n', name: 'Herdr · pclab2/t1n · peri', address: 'pclab2/t1n', where: 'herdr-compose / 1' },
+  { route: 'local-herdr-t4', name: 'Herdr · t4 · nico', address: 't4', where: 'math / 1' },
 ]
 const nameInput = () => collect(n => n.type === 'input' && n.props['aria-label'] === 'Name')[0]
 
-test('a herdr terminal names the Bot terminal first, then its harness, without the machine prefix', () => {
+test('a herdr terminal names the Bot from where as <space> <tab> · <harness>, falling back to terminal · harness', () => {
   const roster = { bots: [] }
-  assert.equal(herdrBotName(roster, HERDR_TERMINALS[0]), 't1n · peri')
-  assert.equal(herdrBotName(roster, HERDR_TERMINALS[1]), 't4 · nico')
+  assert.equal(herdrBotName(roster, HERDR_TERMINALS[0]), 'herdr-compose 1 · peri')
+  assert.equal(herdrBotName(roster, HERDR_TERMINALS[1]), 'math 1 · nico')
   // The same terminal name on another machine dedupes through the roster.
-  assert.equal(herdrBotName(roster, { name: 'Herdr · kk/t1n · peri', address: 'kk/t1n' }), 't1n · peri')
+  assert.equal(herdrBotName(roster, { name: 'Herdr · kk/t1n · peri', address: 'kk/t1n', where: 'herdr-compose / 1' }), 'herdr-compose 1 · peri')
+  // Where labels keep the chosen examples (`code / 2`, `agent-network / 1`, `~ / 1`, `peri / 2` codex).
+  assert.equal(herdrBotName(roster, { name: 'Herdr · t4y · peri', address: 't4y', where: 'code / 2' }), 'code 2 · peri')
+  assert.equal(herdrBotName(roster, { name: 'Herdr · local/1 · peri', address: 'local/1', where: 'math / 1' }), 'math 1 · peri')
+  assert.equal(herdrBotName(roster, { name: 'Herdr · kk/agent-network-1 · peri', address: 'kk/agent-network-1', where: 'agent-network / 1' }), 'agent-network 1 · peri')
+  assert.equal(herdrBotName(roster, { name: 'Herdr · ~/1 · peri', address: '~/1', where: '~ / 1' }), '~ 1 · peri')
+  assert.equal(herdrBotName(roster, { name: 'Herdr · pclab2/t4p · codex', address: 'pclab2/t4p', where: 'peri / 2' }), 'peri 2 · codex')
+  assert.equal(herdrBotName(roster, { name: '', address: '', where: 'code / 2' }), 'code 2 · herdr')
+  // Missing or invalid where falls back to terminal-first without the machine prefix.
+  for (const where of [undefined, '', '   ', 'code', 'code/2', 'code / ', ' / 2']) {
+    assert.equal(herdrBotName(roster, { name: 'Herdr · pclab2/t4y · peri', address: 'pclab2/t4y', where }), 't4y · peri')
+  }
   // A name without its own agent segment, or one repeating the terminal, stands in with herdr.
   assert.equal(herdrBotName(roster, { name: 'Herdr · t4', address: 't4' }), 't4 · herdr')
   assert.equal(herdrBotName(roster, { name: 'Herdr · pclab2/t1n', address: 'pclab2/t1n' }), 't1n · herdr')
@@ -324,30 +335,36 @@ test('a herdr terminal names the Bot terminal first, then its harness, without t
   const longRemote = herdrBotName(roster, { name: `Herdr · pclab2/t1n · ${'p'.repeat(60)}`, address: 'pclab2/t1n' })
   assert.ok(longRemote.length <= 40)
   assert.match(longRemote, /^t1n · p+$/, 'the machine prefix does not eat the name budget')
+  const longWhere = herdrBotName(roster, { name: `Herdr · pclab2/t4 · ${'p'.repeat(60)}`, address: 'pclab2/t4', where: 'code / 2' })
+  assert.ok(longWhere.length <= 40)
+  assert.match(longWhere, /^code 2 · p+$/, 'the where prefix survives while the long harness is cut')
   assert.equal(nameProblem(long), undefined)
+  assert.equal(nameProblem(longWhere), undefined)
   assert.equal(herdrBotName(roster, { name: 'Herdr · everyone' }), 'herdr')
   assert.equal(nameProblem(herdrBotName(roster, { name: 'Herdr · t4 · per@i`x', address: 't4' })), undefined)
 })
 
 test('a herdr name already on the roster is deduped', () => {
-  assert.equal(herdrBotName({ bots: [{ name: 't4 · nico' }] }, HERDR_TERMINALS[1]), 't4 · nico 2')
-  assert.equal(herdrBotName({ bots: [{ name: 't1n · peri' }] }, { name: 'Herdr · pclab2/t1n · peri', address: 'pclab2/t1n' }), 't1n · peri 2')
-  assert.equal(herdrBotName({ bots: [{ name: 't1n · peri' }, { name: 't1n · peri 2' }] }, { name: 'Herdr · kk/t1n · peri', address: 'kk/t1n' }), 't1n · peri 3')
-  render({ models: MODELS, bots: [{ id: 'b1', name: 't4 · nico' }] })
+  assert.equal(herdrBotName({ bots: [{ name: 'math 1 · nico' }] }, HERDR_TERMINALS[1]), 'math 1 · nico 2')
+  assert.equal(herdrBotName({ bots: [{ name: 'herdr-compose 1 · peri' }] }, HERDR_TERMINALS[0]), 'herdr-compose 1 · peri 2')
+  assert.equal(herdrBotName({ bots: [{ name: 'herdr-compose 1 · peri' }, { name: 'herdr-compose 1 · peri 2' }] }, { name: 'Herdr · kk/t1n · peri', address: 'kk/t1n', where: 'herdr-compose / 1' }), 'herdr-compose 1 · peri 3')
+  // Without where the terminal-first fallback still dedupes.
+  assert.equal(herdrBotName({ bots: [{ name: 't4 · nico' }] }, { name: 'Herdr · t4 · nico', address: 't4' }), 't4 · nico 2')
+  render({ models: MODELS, bots: [{ id: 'b1', name: 'math 1 · nico' }] })
   button('Herdr agent').props.onClick()
   cliListProps.onPick(HERDR_TERMINALS[1])
-  assert.equal(nameInput().props.value, 't4 · nico 2')
+  assert.equal(nameInput().props.value, 'math 1 · nico 2')
 })
 
 test('picking herdr terminals fills the Bot name until the user renames it', () => {
   render({ models: MODELS })
   button('Herdr agent').props.onClick()
   cliListProps.onPick(HERDR_TERMINALS[0])
-  assert.equal(nameInput().props.value, 't1n · peri')
+  assert.equal(nameInput().props.value, 'herdr-compose 1 · peri')
 
   // Another terminal replaces a name this form generated.
   cliListProps.onPick(HERDR_TERMINALS[1])
-  assert.equal(nameInput().props.value, 't4 · nico')
+  assert.equal(nameInput().props.value, 'math 1 · nico')
 
   // A name the user typed is never replaced.
   nameInput().props.onChange({ target: { value: 'My helper' } })
@@ -357,11 +374,11 @@ test('picking herdr terminals fills the Bot name until the user renames it', () 
   // Clearing it hands the name back to the terminal.
   nameInput().props.onChange({ target: { value: '' } })
   cliListProps.onPick(HERDR_TERMINALS[0])
-  assert.equal(nameInput().props.value, 't1n · peri')
+  assert.equal(nameInput().props.value, 'herdr-compose 1 · peri')
 
   // Switching engine columns leaves the name alone.
   button('Local agent').props.onClick()
-  assert.equal(nameInput().props.value, 't1n · peri')
+  assert.equal(nameInput().props.value, 'herdr-compose 1 · peri')
 })
 
 test('switching engine columns drops the pick that belongs to another column', () => {

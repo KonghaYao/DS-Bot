@@ -116,7 +116,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
 // the ungrouped list and sections, and keep their own activity order.
 // Keep the eager sidebar free of agent-routes.js, which pulls the whole agent logo
 // table into the first-load bundle. The route prefix is the only thing needed here.
-export const isHerdrBot = bot => String(bot?.model ?? bot?.appliedModel ?? '').split('/')[0].startsWith('local-herdr-')
+export const isHerdrBot = bot => String(bot?.model ?? bot?.appliedModel).startsWith('local-herdr-')
 const isHerdrEntry = entry => entry.kind === 'bot' && isHerdrBot(entry.item)
 
 // The machine a herdr Bot belongs to: the address before '/', '' for this machine,
@@ -184,6 +184,7 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
   useMarkedUnread(id, active, marked, actions)
   const main = isMainOf(roster, id)
   const tile = roster.mainBotId === id
+  const dense = wide && isHerdrBot(bot)
   // What stops this chat (an approval, a card, a hand-off) overrides what it is doing;
   // a background task's approval, a proposal or a fix shows only while it is idle.
   const asks = waitsOf(roster, { botId: id })
@@ -247,11 +248,11 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     h('span', { className: 'bt-tile-name' }, bot.name),
     bot.role ? h('span', { className: 'bt-chip' }, bot.role) : null))
   }
-  const draggable = wide && !tile && (canDrag ?? Boolean(onDragStart)) && Boolean(onDragStart)
-  const canDropPin = wide && !tile && pinned && Boolean(onDragOverRow && onDropRow)
+  const draggable = wide && !tile && onDragStart && (canDrag ?? true)
+  const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
-    'data-bot-id': id, title: wide ? undefined : [bot.name, ...statusLines].join('\n'),
+    'data-bot-id': id, title: wide && !dense ? undefined : [bot.name, ...statusLines].join('\n'),
     'data-status': wide && statusLines.length > 0 ? statusLines.join('\n') : undefined,
     'data-dragging': dragging ? 'true' : undefined,
     'data-drop-pos': dropPos || undefined,
@@ -260,13 +261,13 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     onDragOver: canDropPin ? event => onDragOverRow(event, id) : undefined,
     onDrop: canDropPin ? event => onDropRow(event, id) : undefined,
     onKeyDown: canDropPin && onKeyDownRow ? event => onKeyDownRow(event, id) : undefined,
-    onMouseEnter: wide ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
+    onMouseEnter: wide && !dense ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
   },
-  h(BotAvatar, { bot, size: wide ? 36 : 44, state, main }),
+  h(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main }),
   pinned && !wide ? h(PinMark) : null,
   wide ? h('span', { className: 'bt-row-body' },
-    h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine ? h(AgentBadge, { engine: bot.engine }) : null, pinned ? h(PinMark) : null),
-    waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
+    h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine && !dense ? h(AgentBadge, { engine: bot.engine }) : null, pinned ? h(PinMark) : null),
+    dense ? null : waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
       : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
         : awayLine ? previewLine('bt-row-preview', h(Shimmer, null, awayLine), awayTime)
           : deferredWaitLine ? previewLine('bt-row-preview bt-row-preview-wait', deferredWaitLine, askTime)
@@ -314,8 +315,8 @@ const RoomRow = memo(function RoomRow({ room, roster, actions, useSessions, useS
   if (room.hidden && !active) return null
   const pinned = room.pinned === true
   const label = [room.name, pinned ? t('Pinned') : '', members.length > 0 ? t('Working') : '', waitLine ?? ''].filter(Boolean).join(', ')
-  const draggable = wide && (canDrag ?? Boolean(onDragStart)) && Boolean(onDragStart)
-  const canDropPin = wide && pinned && Boolean(onDragOverRow && onDropRow)
+  const draggable = wide && onDragStart && (canDrag ?? true)
+  const canDropPin = wide && pinned && onDragOverRow && onDropRow
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
     'data-room-id': id, title: wide ? undefined : room.name,
@@ -424,8 +425,8 @@ function AgentRow({ agent, actions, useSessions, useSessionStatus, useUi, wide, 
   const label = ['DSH Agent', running ? t('Working') : '', unread ? t('Unread activity') : ''].filter(Boolean).join(', ')
   const open = active && wide
   const pinned = agent.pinned === true
-  const draggable = wide && (canDrag ?? Boolean(onDragStart)) && Boolean(onDragStart)
-  const canDropPin = wide && pinned && Boolean(onDragOverRow && onDropRow)
+  const draggable = wide && onDragStart && (canDrag ?? true)
+  const canDropPin = wide && pinned && onDragOverRow && onDropRow
   return h('div', { className: 'bt-agent' },
     h('button', {
       type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
@@ -2432,6 +2433,10 @@ export const SIDEBAR_CSS = `
 .bt-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-herdr-status[data-tone=ok]{color:var(--bt-ink-2)}
 .bt-herdr-status-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-3);font-size:11px}
+.bt-herdr .bt-row{min-height:30px;padding:3px 8px;gap:6px;border-radius:8px}
+.bt-herdr .bt-row-name{font-size:13px;line-height:20px;gap:4px}
+.bt-herdr .bt-row-preview,.bt-herdr .bt-row .bt-agent-badge{display:none}
+.bt-herdr .bt-unread{width:6px;height:6px}
 .bt-herdr-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
 .bt-herdr:not([data-open]) .bt-herdr-body{grid-template-rows:0fr}
 .bt-herdr-body-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;padding-left:10px;opacity:1;transition:opacity .16s ease}

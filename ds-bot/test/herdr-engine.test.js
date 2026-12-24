@@ -597,6 +597,7 @@ test('the local-agents list discovers live agent terminals and forgets gone ones
   assert.equal(t4.address, 't4')
   assert.equal(t4.name, 'Herdr · t4 · peri')
   assert.equal(t4.cwd, '/Users/me/work')
+  assert.equal(t4.where, 'peri / 1')
   const routes = llm.listProviders().map(provider => provider.id)
   assert.equal(routes.includes('local-herdr-t4'), true)
   assert.equal(routes.includes('local-herdr-kk-t1d'), true)
@@ -642,16 +643,19 @@ test('herdr agents join the local agent list with their folder', async () => {
   })
   const agents = module.exports.herdrAgentsOf({
     herdr: [
-      { route: 'local-herdr-t4', address: 't4', agent: 'peri', cwd: '/Users/me/work', name: 'Herdr · t4 · peri', status: 'done', turn: 3 },
+      { route: 'local-herdr-t4', address: 't4', agent: 'peri', cwd: '/Users/me/work', where: 'code / 2', name: 'Herdr · t4 · peri', status: 'done', turn: 3 },
+      { route: 'local-herdr-t4y', address: 't4y', agent: 'peri', name: 'Herdr · t4y · peri' },
       { route: '', address: 'bad' },
     ],
   })
-  assert.equal(agents.length, 1)
+  assert.equal(agents.length, 2)
   assert.equal(agents[0].route, 'local-herdr-t4')
   assert.equal(agents[0].name, 'Herdr · t4 · peri')
+  assert.equal(agents[0].where, 'code / 2', 'herdrAgentsOf preserves host where for create-bot naming')
   assert.equal(agents[0].cwd, '/Users/me/work')
   assert.equal(agents[0].herdr, true)
   assert.equal(agents[0].signedIn, null)
+  assert.equal(agents[1].where, '', 'missing where falls back to an empty string')
   assert.equal(module.exports.herdrAgentsOf({ herdr: [] }).length, 0)
   assert.equal(module.exports.herdrAgentsOf(null).length, 0)
 })

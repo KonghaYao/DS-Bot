@@ -102,7 +102,7 @@ export async function syncHerdrBots({ rt, state, terminals }) {
     if (!legacyAutoName(bot.name, meta)) return undefined
     return herdrBotName(
       { bots: bots().filter(other => other.id !== bot.id) },
-      { name: `Herdr · ${spec.address} · ${spec.agent}`, address: spec.address },
+      { name: `Herdr · ${spec.address} · ${spec.agent}`, address: spec.address, where: spec.where },
     )
   }
 
@@ -150,7 +150,7 @@ export async function syncHerdrBots({ rt, state, terminals }) {
         continue
       }
       const bot = await rt.createBot({
-        name: herdrBotName({ bots: bots() }, { name: `Herdr · ${spec.address} · ${spec.agent}`, address: spec.address }),
+        name: herdrBotName({ bots: bots() }, { name: `Herdr · ${spec.address} · ${spec.agent}`, address: spec.address, where: spec.where }),
         role: herdrRoleOf(spec.agent),
         instructions: herdrInstructionsOf(spec),
         model: `${spec.route}/default`,
@@ -186,7 +186,7 @@ export async function syncHerdrBots({ rt, state, terminals }) {
   for (const bot of offline) {
     const meta = cleanHerdrMeta(bot.herdr)
     try {
-      const nextName = migratedNameOf(bot, meta, { address: meta.address, agent: meta.agent })
+      const nextName = migratedNameOf(bot, meta, { address: meta.address, agent: meta.agent, where: meta.where })
       if (nextName === undefined || nextName === bot.name) continue
       await rt.updateBot(bot.id, { name: nextName })
       result.updated.push(nextName)

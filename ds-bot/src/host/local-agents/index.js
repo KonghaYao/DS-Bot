@@ -472,6 +472,7 @@ export function install(rt, {
     address: spec.address,
     agent: spec.agent,
     cwd: spec.cwd === '' ? null : spec.cwd,
+    where: spec.where ?? '',
     name: spec.name,
     status: spec.status === '' ? null : spec.status,
     turn: spec.turn,

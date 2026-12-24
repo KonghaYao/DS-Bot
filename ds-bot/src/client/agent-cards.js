@@ -71,6 +71,7 @@ export function herdrAgentsOf(view) {
       name: typeof entry.name === 'string' && entry.name !== '' ? entry.name : `Herdr · ${entry.address ?? ''}`,
       herdr: true,
       address: typeof entry.address === 'string' ? entry.address : '',
+      where: typeof entry?.where === 'string' ? entry.where : '',
       cwd: typeof entry.cwd === 'string' ? entry.cwd : '',
       status: typeof entry.status === 'string' ? entry.status : null,
       turn: Number.isInteger(entry.turn) ? entry.turn : null,
