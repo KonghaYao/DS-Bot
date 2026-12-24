@@ -506,7 +506,7 @@ export const ZH = {
   'Herdr agent': 'Herdr Agent',
   'Herdr agents': 'Herdr Agent',
   'Servers': '服务器',
-  'Sync servers': '同步服务器',
+  'Sync Herdr': '同步 Herdr',
   'Syncing…': '同步中…',
   'Synced {created} new, {updated} updated': '已同步：新增 {created}，更新 {updated}',
   'Synced {created} new, {updated} updated, {failed} failed': '已同步：新增 {created}，更新 {updated}，失败 {failed}',

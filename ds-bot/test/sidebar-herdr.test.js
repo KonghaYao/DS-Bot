@@ -226,9 +226,9 @@ test('the Herdr entry sits between the Main Bot and the ungrouped list, holding 
   assert.equal(herdrBody(view.tree).props['aria-hidden'], true)
   assert.equal(herdrBody(view.tree).props.inert, true)
   const [sync] = walk(herdr, node => node.type === 'button' && hasClass(node, 'bt-herdr-sync'))
-  assert.equal(sync.props['aria-label'], 'Sync servers')
+  assert.equal(sync.props['aria-label'], 'Sync Herdr')
   assert.equal(sync.props.disabled, false)
-  assert.equal(textOf(sync), 'Sync servers')
+  assert.equal(textOf(sync), 'Sync Herdr')
 
   toggle.props.onClick()
   assert.equal(herdrToggle(view.tree).props['aria-expanded'], true)
@@ -269,7 +269,7 @@ test('the Herdr entry folds and unfolds, and stays visible with no herdr Bots', 
   assert.equal(body().props.inert, true)
 })
 
-test('Sync servers calls actions.syncHerdr, shows busy, and reports the answer', async () => {
+test('Sync Herdr calls actions.syncHerdr, shows busy, and reports the answer', async () => {
   const pending = Promise.withResolvers()
   let syncCalls = 0
   const view = sidebar({
@@ -293,7 +293,7 @@ test('Sync servers calls actions.syncHerdr, shows busy, and reports the answer',
   pending.resolve({ ok: true, live: 2, created: ['a', 'b'], updated: ['c'], rebound: [], unchanged: 0, failed: [] })
   await settle()
   assert.equal(sync().props.disabled, false)
-  assert.equal(textOf(sync()), 'Sync servers')
+  assert.equal(textOf(sync()), 'Sync Herdr')
   const body = herdrBody(view.tree)
   assert.equal(walk(body, node => hasClass(node, 'bt-herdr-status')).length, 1, 'status line lives inside the collapsible body')
   const [status] = walk(view.tree, node => hasClass(node, 'bt-herdr-status'))
@@ -305,7 +305,7 @@ test('Sync servers calls actions.syncHerdr, shows busy, and reports the answer',
   assert.equal(walk(herdrBody(view.tree), node => hasClass(node, 'bt-herdr-status')).length, 1)
 })
 
-test('Sync servers shows the empty scan, partial failure, refusal, and thrown errors', async () => {
+test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown errors', async () => {
   const results = [
     { result: { ok: true, live: 0, created: [], updated: [], rebound: [], failed: [] }, role: 'status', text: 'No live server agents found' },
     { result: { ok: true, live: 2, created: ['a'], updated: [], rebound: [], failed: [{ address: 't4', error: 'no terminal' }] }, role: 'alert', text: 'Synced 1 new, 0 updated, 1 failed', detail: 't4: no terminal' },
@@ -331,7 +331,7 @@ test('Sync servers shows the empty scan, partial failure, refusal, and thrown er
   }
 })
 
-test('the read-only sidebar disables Sync servers', () => {
+test('the read-only sidebar disables Sync Herdr', () => {
   const view = sidebar({
     bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }],
     rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
@@ -374,7 +374,7 @@ test('the rail Herdr icon unfolds the herdr Bots and the Sync button', async () 
   assert.ok(railMarks.every(node => node.props.style.width === 44 && node.props.style.height === 44), 'rail Herdr row keeps the 44px avatar')
   const sync = walk(body, node => node.type === 'button' && hasClass(node, 'bt-rail-herdr-sync'))[0]
   assert.ok(sync)
-  assert.equal(sync.props['aria-label'], 'Sync servers')
+  assert.equal(sync.props['aria-label'], 'Sync Herdr')
   assert.equal(sync.props.disabled, false)
 
   sync.props.onClick()

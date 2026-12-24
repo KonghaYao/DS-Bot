@@ -647,7 +647,7 @@ export const ES = {
   'Herdr agent': 'Agente Herdr',
   'Herdr agents': 'Agentes Herdr',
   'Servers': 'Servidores',
-  'Sync servers': 'Sincronizar servidores',
+  'Sync Herdr': 'Sincronizar Herdr',
   'Syncing…': 'Sincronizando…',
   'Synced {created} new, {updated} updated': 'Sincronizado: {created} nuevos, {updated} actualizados',
   'Synced {created} new, {updated} updated, {failed} failed': 'Sincronizado: {created} nuevos, {updated} actualizados, {failed} con error',

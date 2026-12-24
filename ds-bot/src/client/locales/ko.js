@@ -647,7 +647,7 @@ export const KO = {
   'Herdr agent': 'Herdr Agent',
   'Herdr agents': 'Herdr Agent',
   'Servers': '서버',
-  'Sync servers': '서버 동기화',
+  'Sync Herdr': 'Herdr 동기화',
   'Syncing…': '동기화 중…',
   'Synced {created} new, {updated} updated': '동기화됨: 새로 {created}개, 업데이트 {updated}개',
   'Synced {created} new, {updated} updated, {failed} failed': '동기화됨: 새로 {created}개, 업데이트 {updated}개, 실패 {failed}개',

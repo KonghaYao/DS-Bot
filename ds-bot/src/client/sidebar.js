@@ -499,7 +499,7 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
       }, `${machine || t('Local')} (${list.length})`),
       shown && list.map(entry => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag)))
   })
-  const syncLabel = busy ? t('Syncing…') : t('Sync servers')
+  const syncLabel = busy ? t('Syncing…') : t('Sync Herdr')
   const syncTitle = readOnly ? t('Read-only') : syncLabel
   const statusLine = status === null
     ? null

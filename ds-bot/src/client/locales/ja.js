@@ -642,7 +642,7 @@ export const JA = {
   "Herdr agent": "Herdr エージェント",
   "Herdr agents": "Herdr エージェント",
   'Servers': 'サーバー',
-  'Sync servers': 'サーバーを同期',
+  'Sync Herdr': 'Herdr を同期',
   'Syncing…': '同期中…',
   'Synced {created} new, {updated} updated': '同期しました：新規 {created} 件、更新 {updated} 件',
   'Synced {created} new, {updated} updated, {failed} failed': '同期しました：新規 {created} 件、更新 {updated} 件、失敗 {failed} 件',

@@ -553,7 +553,7 @@ var init_zh = __esm({
       "Herdr agent": "Herdr Agent",
       "Herdr agents": "Herdr Agent",
       "Servers": "服务器",
-      "Sync servers": "同步服务器",
+      "Sync Herdr": "同步 Herdr",
       "Syncing…": "同步中…",
       "Synced {created} new, {updated} updated": "已同步：新增 {created}，更新 {updated}",
       "Synced {created} new, {updated} updated, {failed} failed": "已同步：新增 {created}，更新 {updated}，失败 {failed}",
@@ -4945,7 +4945,7 @@ var init_ja = __esm({
       "Herdr agent": "Herdr エージェント",
       "Herdr agents": "Herdr エージェント",
       "Servers": "サーバー",
-      "Sync servers": "サーバーを同期",
+      "Sync Herdr": "Herdr を同期",
       "Syncing…": "同期中…",
       "Synced {created} new, {updated} updated": "同期しました：新規 {created} 件、更新 {updated} 件",
       "Synced {created} new, {updated} updated, {failed} failed": "同期しました：新規 {created} 件、更新 {updated} 件、失敗 {failed} 件",
@@ -9637,7 +9637,7 @@ var init_ko = __esm({
       "Herdr agent": "Herdr Agent",
       "Herdr agents": "Herdr Agent",
       "Servers": "서버",
-      "Sync servers": "서버 동기화",
+      "Sync Herdr": "Herdr 동기화",
       "Syncing…": "동기화 중…",
       "Synced {created} new, {updated} updated": "동기화됨: 새로 {created}개, 업데이트 {updated}개",
       "Synced {created} new, {updated} updated, {failed} failed": "동기화됨: 새로 {created}개, 업데이트 {updated}개, 실패 {failed}개",
@@ -14370,7 +14370,7 @@ var init_es = __esm({
       "Herdr agent": "Agente Herdr",
       "Herdr agents": "Agentes Herdr",
       "Servers": "Servidores",
-      "Sync servers": "Sincronizar servidores",
+      "Sync Herdr": "Sincronizar Herdr",
       "Syncing…": "Sincronizando…",
       "Synced {created} new, {updated} updated": "Sincronizado: {created} nuevos, {updated} actualizados",
       "Synced {created} new, {updated} updated, {failed} failed": "Sincronizado: {created} nuevos, {updated} actualizados, {failed} con error",
@@ -19099,7 +19099,7 @@ var init_fr = __esm({
       "Herdr agent": "Agent Herdr",
       "Herdr agents": "Agents Herdr",
       "Servers": "Serveurs",
-      "Sync servers": "Synchroniser les serveurs",
+      "Sync Herdr": "Synchroniser Herdr",
       "Syncing…": "Synchronisation…",
       "Synced {created} new, {updated} updated": "Synchronisé : {created} nouveaux, {updated} mis à jour",
       "Synced {created} new, {updated} updated, {failed} failed": "Synchronisé : {created} nouveaux, {updated} mis à jour, {failed} en échec",
@@ -23791,7 +23791,7 @@ var init_de = __esm({
       "Herdr agent": "Herdr-Agent",
       "Herdr agents": "Herdr-Agenten",
       "Servers": "Server",
-      "Sync servers": "Server synchronisieren",
+      "Sync Herdr": "Herdr synchronisieren",
       "Syncing…": "Wird synchronisiert…",
       "Synced {created} new, {updated} updated": "Synchronisiert: {created} neu, {updated} aktualisiert",
       "Synced {created} new, {updated} updated, {failed} failed": "Synchronisiert: {created} neu, {updated} aktualisiert, {failed} fehlgeschlagen",
@@ -70456,7 +70456,7 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
       shown && list.map((entry) => renderSidebarEntry(entry, rowProps, markedUnread, rowDrag))
     );
   });
-  const syncLabel = busy ? t("Syncing…") : t("Sync servers");
+  const syncLabel = busy ? t("Syncing…") : t("Sync Herdr");
   const syncTitle = readOnly ? t("Read-only") : syncLabel;
   const statusLine = status === null ? null : (0, import_react60.createElement)(
     "div",

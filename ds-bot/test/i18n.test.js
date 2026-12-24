@@ -202,24 +202,25 @@ test('the group task board heading has its own key, apart from the drawer Tasks 
   }
 })
 
-test('the sidebar Servers section copy is localized without Herdr wording', async () => {
+test('the sidebar Servers section copy is localized while the sync button keeps Herdr wording', async () => {
   await loadAllLocales()
-  const keys = ['Servers', 'Sync servers', 'Server sync failed: {error}', 'No live server agents found', 'No server bots yet']
+  const keys = ['Servers', 'Server sync failed: {error}', 'No live server agents found', 'No server bots yet']
   for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
     for (const key of keys) {
       const value = DICTIONARY[loc]?.[key]
       assert.ok(typeof value === 'string' && value !== '' && value !== key, `${loc}: ${key}`)
       assert.doesNotMatch(value, /Herdr/, `${loc}: ${key}`)
     }
+    assert.match(DICTIONARY[loc]?.['Sync Herdr'] ?? '', /Herdr/, `${loc}: Sync Herdr`)
   }
   assert.equal(DICTIONARY.zh.Servers, '服务器')
-  assert.equal(DICTIONARY.zh['Sync servers'], '同步服务器')
+  assert.equal(DICTIONARY.zh['Sync Herdr'], '同步 Herdr')
   assert.equal(DICTIONARY.zh['Server sync failed: {error}'], '服务器同步失败：{error}')
   assert.equal(DICTIONARY.zh['No live server agents found'], '没有运行中的服务器 Agent')
   assert.equal(DICTIONARY.zh['No server bots yet'], '还没有服务器 Bot')
   assert.equal(DICTIONARY['zh-TW'].Servers, '服務器')
   assert.equal(t('Servers'), 'Servers')
-  assert.equal(t('Sync servers'), 'Sync servers')
+  assert.equal(t('Sync Herdr'), 'Sync Herdr')
 })
 
 test('copy follows the DSH language across all locales and stays English without a locale service', () => {
