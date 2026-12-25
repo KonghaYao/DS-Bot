@@ -13,6 +13,7 @@ import { fakeContext } from './fake-ctx.js'
 import { API_ACTOR } from '../src/host/roster.js'
 import { createApiRoutes } from '../src/host/api/routes.js'
 import { agentAvatar } from '../src/client/agent-routes.js'
+import { mimeOf } from '../src/host/avatar.js'
 
 // DSH's settings and credentials for a DeepSeek route that takes an API key. A key set
 // or removed is announced the way DSH announces it. `records` are the stored records
@@ -32,7 +33,7 @@ function keyed(ctx, stored, records) {
 // Enough of the dsh services for the roster to make Sessions; kickoff messages are dropped.
 // With `keys`, the models' route takes an API key and these are the ones set.
 let rt
-function start(team, { home: existingHome, keepHome = false, inflight, models = [], reasoning = {}, archiveError, keys, selection, lock, lost = new Set(), listed, schedules, flush } = {}) {
+function start(team, { home: existingHome, keepHome = false, inflight, models = [], reasoning = {}, archiveError, keys, selection, lock, lost = new Set(), listed, schedules, flush, config = {} } = {}) {
   const home = existingHome ?? mkdtempSync(join(tmpdir(), 'ds-bot-roster-'))
   if (team !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(team))
   if (inflight !== undefined) writeFileSync(join(home, 'inflight.json'), JSON.stringify(inflight))
@@ -128,7 +129,7 @@ function start(team, { home: existingHome, keepHome = false, inflight, models = 
     route = options
     return register(options)
   }
-  rt = createRuntime(ctx, { home })
+  rt = createRuntime(ctx, { home, ...config })
   const call = async (endpoint, payload) => {
     const response = await route.fetch(new Request('http://localhost/api/bot', { method: 'POST', body: JSON.stringify({ endpoint, payload }) }))
     return response.json()
@@ -455,15 +456,19 @@ test('a window holding live state gets fresh fields after the host restarts at t
   assert.equal(quiet.activity, undefined)
 })
 
-test('a new team starts with a DeepSeek-blue whale as its Main Bot', async (t) => {
+test('a new team starts with an AOS 公司 Main Bot carrying the built-in fenix avatar', async (t) => {
   const { call, stop } = start()
   t.after(stop)
   const team = (await call('state', {})).value
   assert.equal(team.mainBotIds.length, 1)
   const main = team.bots.find(bot => bot.id === team.mainBotId)
-  assert.equal(main.name, 'Chief')
+  assert.equal(main.name, '首席执行官')
+  assert.equal(main.role, '首席幕僚长')
   assert.equal(main.color, 'deepseek')
-  assert.deepEqual(main.avatar, { shape: 'whale' })
+  assert.equal(main.avatar?.shape, undefined)
+  assert.match(main.avatar.image, /^data:image\/webp;base64,/)
+  assert.equal(mimeOf(Buffer.from(main.avatar.image.split(',')[1], 'base64')), 'image/webp')
+  assert.ok(main.avatar.image.length > 10_000)
 
   // Other Bots keep no stored look, so the client picks one from the id.
   const writer = (await call('create-bot', { name: 'Writer', role: '写作' })).value
@@ -474,6 +479,17 @@ test('a new team starts with a DeepSeek-blue whale as its Main Bot', async (t) =
   const after = (await call('state', {})).value.bots.find(bot => bot.id === writer.id)
   assert.equal(after.color, undefined)
   assert.equal(after.avatar, undefined)
+})
+
+test('config.mainName and config.mainRole still override the Main Bot defaults', async (t) => {
+  const { call, stop } = start(undefined, { config: { mainName: 'Boss', mainRole: 'Lead' } })
+  t.after(stop)
+  const team = (await call('state', {})).value
+  const main = team.bots.find(bot => bot.id === team.mainBotId)
+  assert.equal(main.name, 'Boss')
+  assert.equal(main.role, 'Lead')
+  assert.equal(main.color, 'deepseek')
+  assert.match(main.avatar.image, /^data:image\/webp;base64,/)
 })
 
 const OLD_TEAM = {
@@ -512,13 +528,15 @@ test('a team from before the whale was stored gets it once, on its first Main Bo
 test('another Bot takes the Main Bot place in one step', async (t) => {
   const { call, stop } = start()
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
+  const initial = (await call('state', {})).value
+  const chief = initial.mainBotId
+  const chiefAvatar = initial.bots.find(bot => bot.id === chief).avatar
   const writer = (await call('create-bot', { name: 'Writer' })).value
   const team = (await call('set-main', { id: writer.id, main: true, replace: chief })).value
   assert.deepEqual(team.mainBotIds, [writer.id])
   assert.equal(team.mainBotId, writer.id)
-  // The whale stays with the Bot it was given to.
-  assert.deepEqual(team.bots.find(bot => bot.id === chief).avatar, { shape: 'whale' })
+  // The built-in avatar stays with the Bot it was given to.
+  assert.deepEqual(team.bots.find(bot => bot.id === chief).avatar, chiefAvatar)
   // The old Main Bot can now be deleted, and no new Chief is made in its place.
   assert.equal((await call('delete-bot', { id: chief })).ok, true)
   const after = (await call('state', {})).value
@@ -2141,11 +2159,12 @@ test('create_bot with a level but no resolvable model fails before a Session is 
 test('a non-Main Bot still cannot change another Bot\u2019s thinking level', async (t) => {
   const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'], reasoning: TOOL_REASONING })
   t.after(stop)
-  await call('state', {})
+  const team = (await call('state', {})).value
+  const mainName = team.bots.find(bot => bot.id === team.mainBotId).name
   const writer = (await call('create-bot', { name: 'Writer', model: 'deepseek/deepseek-v4-flash', effort: 'high' })).value
   await until(() => sent.some(entry => entry.sessionId === writer.id))
   const exec = { agent: { id: writer.id } }
-  assert.match(await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: 'Chief', effort: 'low' }, exec), /^Only a Main Bot can change another Bot/)
+  assert.match(await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: mainName, effort: 'low' }, exec), /^Only a Main Bot can change another Bot/)
   // Its own level it may change.
   assert.equal(await rt.teamTools.find(d => d.name === 'update_bot').execute({ effort: 'low' }, exec), 'Updated Writer.')
   assert.equal((await call('state', {})).value.bots.find(bot => bot.id === writer.id).effort, 'low')
@@ -2276,11 +2295,12 @@ test('a photo in the team\'s data is refused, and one in the team workspace ther
   const { ctx, call, stop, home } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
   const chief = (await call('state', {})).value.mainBotId
+  const beforeAvatar = (await call('state', {})).value.bots.find(bot => bot.id === chief).avatar
   const exec = { agent: { id: chief } }
   const tool = avatar => rt.teamTools.find(d => d.name === 'update_bot').execute({ avatar }, exec)
   writeFileSync(join(home, 'photo.png'), PNG_BYTES)
   assert.match(await tool(join(home, 'photo.png')), /is in DeepSeek Harness data, so it cannot be used as a photo/)
-  assert.equal((await call('state', {})).value.bots.find(bot => bot.id === chief).avatar?.image, undefined)
+  assert.deepEqual((await call('state', {})).value.bots.find(bot => bot.id === chief).avatar, beforeAvatar)
   // The default team workspace lies in the team's data, and the Bots' own files are there.
   const workspace = ctx.workspaceRegistry.get((await call('state', {})).value.workspaceId)?.path ?? join(home, 'workspace')
   mkdirSync(workspace, { recursive: true })
@@ -2292,7 +2312,10 @@ test('a photo in the team\'s data is refused, and one in the team workspace ther
 test('a photo that cannot be read changes nothing, and a non-Main Bot cannot set another Bot\'s', async (t) => {
   const { call, stop, sent } = start(undefined, { models: ['deepseek-v4-flash'] })
   t.after(stop)
-  const chief = (await call('state', {})).value.mainBotId
+  const team = (await call('state', {})).value
+  const chief = team.mainBotId
+  const mainName = team.bots.find(bot => bot.id === chief).name
+  const beforeAvatar = team.bots.find(bot => bot.id === chief).avatar
   const dir = tempAvatarDir(t)
   const notes = join(dir, 'notes.png')
   writeFileSync(notes, 'this is not an image')
@@ -2304,8 +2327,8 @@ test('a photo that cannot be read changes nothing, and a non-Main Bot cannot set
   await until(() => sent.some(entry => entry.sessionId === writer.id))
   const mine = { agent: { id: writer.id } }
   // Another Bot's photo is a Main Bot's to change, as its other settings are.
-  assert.match(await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: 'Chief', avatar: PNG_DATA_URL }, mine), /^Only a Main Bot can change another Bot/)
-  assert.equal((await call('state', {})).value.bots.find(bot => bot.id === chief).avatar?.image, undefined)
+  assert.match(await rt.teamTools.find(d => d.name === 'update_bot').execute({ bot: mainName, avatar: PNG_DATA_URL }, mine), /^Only a Main Bot can change another Bot/)
+  assert.deepEqual((await call('state', {})).value.bots.find(bot => bot.id === chief).avatar, beforeAvatar)
   // Its own it may set; a later bad photo leaves the good one alone.
   assert.equal(await rt.teamTools.find(d => d.name === 'update_bot').execute({ avatar: PNG_DATA_URL }, mine), 'Updated Writer.')
   assert.equal((await call('state', {})).value.bots.find(bot => bot.id === writer.id).avatar.image, PNG_DATA_URL)

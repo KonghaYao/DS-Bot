@@ -125,8 +125,8 @@ export function createRuntime(ctx, config = {}, codeMode) {
     // (steer.js) defer until host-level privacy/secrets wrappers have registered.
     installed: false,
     defaults: {
-      mainName: config.mainName ?? 'Chief',
-      mainRole: config.mainRole ?? 'Chief of Staff',
+      mainName: config.mainName ?? '首席执行官',
+      mainRole: config.mainRole ?? '首席幕僚长',
     },
   }
   for (const module of MODULES) module.install(rt)

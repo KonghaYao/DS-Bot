@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { COLORS } from '../src/host/constants.js'
+import { mimeOf } from '../src/host/avatar.js'
 import { AOS_TEAM_SECTION, DEFAULT_TEAM_TEMPLATE_ID, TEAM_TEMPLATES, teamTemplateOf } from '../src/host/team-templates.js'
 import { fakeContext } from './fake-ctx.js'
 
@@ -77,7 +78,7 @@ const baseTeam = () => ({
   version: 1,
   mainBotIds: ['chief'],
   bots: {
-    chief: { id: 'chief', sessionId: 'chief', name: 'Chief', role: 'Chief of Staff', instructions: '', createdAt: 1 },
+    chief: { id: 'chief', sessionId: 'chief', name: '首席执行官', role: '首席幕僚长', instructions: '', createdAt: 1 },
   },
   rooms: {},
 })
@@ -92,9 +93,9 @@ test('the default team template defines the six AOS company roles with usable in
   assert.equal(template.section, 'AOS 公司')
   // A missing or empty id means the default template.
   for (const id of [undefined, null, '', '  ', 'aos-default']) assert.equal(teamTemplateOf(id), template)
-  assert.deepEqual(template.roles.map(role => role.name), ['Chief', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
-  assert.deepEqual(template.roles.map(role => role.role), ['Chief of Staff', '探索与诊断', '代码实现', '前端与面板实现', '宿主与引擎实现', '验证与合并'])
-  assert.deepEqual(template.roles.filter(role => role.main === true).map(role => role.name), ['Chief'])
+  assert.deepEqual(template.roles.map(role => role.name), ['首席执行官', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
+  assert.deepEqual(template.roles.map(role => role.role), ['首席幕僚长', '探索与诊断', '代码实现', '前端与面板实现', '宿主与引擎实现', '验证与合并'])
+  assert.deepEqual(template.roles.filter(role => role.main === true).map(role => role.name), ['首席执行官'])
   assert.equal(new Set(template.roles.map(role => role.name)).size, template.roles.length)
   assert.equal(new Set(template.roles.map(role => role.color)).size, template.roles.length)
   for (const role of template.roles) {
@@ -107,7 +108,7 @@ test('the default team template defines the six AOS company roles with usable in
   assert.match(template.roles.find(role => role.name === 'Coder UI').instructions, /ui-architecture-guard/)
   assert.match(template.roles.find(role => role.name === 'Coder Core').instructions, /src\/host/)
   assert.match(template.roles.find(role => role.name === 'Deploy').instructions, /merge|合并/)
-  assert.match(template.roles.find(role => role.name === 'Chief').instructions, /board_task/)
+  assert.match(template.roles.find(role => role.name === '首席执行官').instructions, /board_task/)
   assert.throws(() => teamTemplateOf('nope'), (error) => {
     assert.equal(error.code, 'bot/invalid')
     assert.match(error.message, /Unknown team template: nope/)
@@ -126,19 +127,19 @@ test('create-team-template creates the missing roles in the AOS company section 
   assert.equal(result.ok, true)
   assert.deepEqual(result.template, { id: 'aos-default', name: 'AOS 公司研发团队' })
   assert.deepEqual(result.errors, [])
-  assert.deepEqual(result.skipped, [{ name: 'Chief', reason: 'A Bot with this name already exists', id: 'chief' }])
+  assert.deepEqual(result.skipped, [{ name: '首席执行官', reason: 'A Bot with this name already exists', id: 'chief' }])
   assert.deepEqual(result.created.map(bot => bot.name), ['Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
   assert.deepEqual(result.created.map(bot => bot.role), ['探索与诊断', '代码实现', '前端与面板实现', '宿主与引擎实现', '验证与合并'])
   assert.ok(result.section?.id)
   assert.equal(result.section.name, 'AOS 公司')
 
   const state = (await call('state', {})).value
-  assert.deepEqual(state.bots.map(bot => bot.name).sort(), ['Chief', 'Coder', 'Coder Core', 'Coder UI', 'Deploy', 'Explorer'])
+  assert.deepEqual(state.bots.map(bot => bot.name).sort(), ['Coder', 'Coder Core', 'Coder UI', 'Deploy', 'Explorer', '首席执行官'])
   assert.deepEqual(state.mainBotIds, ['chief'])
   assert.deepEqual(state.sections.map(section => section.name), ['AOS 公司'])
   const sectionId = state.sections[0].id
   assert.equal(result.section.id, sectionId)
-  assert.equal(state.bots.find(bot => bot.name === 'Chief').sectionId, undefined)
+  assert.equal(state.bots.find(bot => bot.name === '首席执行官').sectionId, undefined)
   for (const name of ['Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy']) {
     const bot = state.bots.find(entry => entry.name === name)
     assert.equal(bot.sectionId, sectionId, name)
@@ -165,7 +166,7 @@ test('create-team-template is idempotent: a second call skips every role and cre
   assert.equal(result.ok, true)
   assert.deepEqual(result.created, [])
   assert.deepEqual(result.errors, [])
-  assert.deepEqual(result.skipped.map(entry => entry.name), ['Chief', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
+  assert.deepEqual(result.skipped.map(entry => entry.name), ['首席执行官', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
   assert.deepEqual(result.section, first.section)
   for (const entry of result.skipped) {
     assert.ok(entry.reason.length > 0, entry.name)
@@ -185,13 +186,17 @@ test('create-team-template creates Chief as the Main Bot when the team has none'
   const result = response.value
   assert.deepEqual(result.skipped, [])
   assert.deepEqual(result.errors, [])
-  assert.deepEqual(result.created.map(bot => bot.name), ['Chief', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
-  assert.equal(result.created[0].role, 'Chief of Staff')
+  assert.deepEqual(result.created.map(bot => bot.name), ['首席执行官', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
+  assert.equal(result.created[0].role, '首席幕僚长')
   const state = (await call('state', {})).value
   assert.equal(state.mainBotIds.length, 1)
   const chief = state.bots.find(bot => bot.id === state.mainBotIds[0])
-  assert.equal(chief.name, 'Chief')
-  assert.equal(chief.role, 'Chief of Staff')
+  assert.equal(chief.name, '首席执行官')
+  assert.equal(chief.role, '首席幕僚长')
+  assert.equal(chief.color, 'deepseek')
+  assert.equal(chief.avatar?.shape, undefined)
+  assert.match(chief.avatar.image, /^data:image\/webp;base64,/)
+  assert.equal(mimeOf(Buffer.from(chief.avatar.image.split(',')[1], 'base64')), 'image/webp')
   assert.equal(chief.sectionId, undefined)
   assert.equal(state.sections.length, 1)
   const sectionId = state.sections[0].id
@@ -226,7 +231,7 @@ test('create-team-template skips existing names without moving or rewriting thei
   const response = await call('create-team-template', {})
   assert.equal(response.ok, true)
   const result = response.value
-  assert.deepEqual(result.skipped.find(entry => entry.name === 'Chief'), { name: 'Chief', reason: 'A Bot with this name already exists', id: 'chief' })
+  assert.deepEqual(result.skipped.find(entry => entry.name === '首席执行官'), { name: '首席执行官', reason: 'A Bot with this name already exists', id: 'chief' })
   assert.deepEqual(result.skipped.find(entry => entry.name === 'Explorer'), { name: 'Explorer', reason: 'A Bot with this name already exists', id: 'explorer' })
   assert.deepEqual(result.created.map(bot => bot.name), ['Coder', 'Coder UI', 'Coder Core', 'Deploy'])
   const state = (await call('state', {})).value
@@ -268,11 +273,11 @@ test('create-team-template skips Chief when another Bot is already the Main Bot'
   const { call, stop } = start(team)
   t.after(stop)
   const result = (await call('create-team-template', {})).value
-  assert.deepEqual(result.skipped, [{ name: 'Chief', reason: 'A Main Bot already exists' }])
+  assert.deepEqual(result.skipped, [{ name: '首席执行官', reason: 'A Main Bot already exists' }])
   assert.deepEqual(result.created.map(bot => bot.name), ['Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
   const state = (await call('state', {})).value
   assert.deepEqual(state.mainBotIds, ['boss'])
-  assert.equal(state.bots.some(bot => bot.name === 'Chief'), false)
+  assert.equal(state.bots.some(bot => bot.name === '首席执行官'), false)
   assert.equal(state.sections.length, 1)
   assert.equal(state.bots.find(bot => bot.name === 'Boss').sectionId, undefined)
 })
@@ -285,7 +290,7 @@ test('create-team-template rejects an unknown template with a bot/invalid error 
   assert.equal(response.error.code, 'bot/invalid')
   assert.match(response.error.message, /Unknown team template: not-a-template/)
   const state = (await call('state', {})).value
-  assert.deepEqual(state.bots.map(bot => bot.name), ['Chief'])
+  assert.deepEqual(state.bots.map(bot => bot.name), ['首席执行官'])
   assert.deepEqual(state.sections, [])
 })
 
@@ -302,7 +307,7 @@ test('create-team-template collects a per-role failure and still creates the oth
   assert.equal(response.ok, true)
   const result = response.value
   assert.deepEqual(result.errors, [{ name: 'Coder', message: 'session service is down' }])
-  assert.deepEqual(result.skipped, [{ name: 'Chief', reason: 'A Bot with this name already exists', id: 'chief' }])
+  assert.deepEqual(result.skipped, [{ name: '首席执行官', reason: 'A Bot with this name already exists', id: 'chief' }])
   assert.deepEqual(result.created.map(bot => bot.name), ['Explorer', 'Coder UI', 'Coder Core', 'Deploy'])
   const state = (await call('state', {})).value
   assert.equal(state.bots.some(bot => bot.name === 'Coder'), false)

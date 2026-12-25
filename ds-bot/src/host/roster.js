@@ -11,6 +11,7 @@ import { comparePinOrder, reorderIdList } from '../shared/conversation-order.js'
 import { nameProblem } from '../shared/mentions.js'
 import { cleanHerdrMeta } from './local-agents/herdr-sync.js'
 import { teamTemplateOf } from './team-templates.js'
+import { defaultMainBotAvatar } from './main-bot-avatar.js'
 
 const BROWSER_GRANT_KINDS = new Set(['post', 'upload', 'download', 'delete', '*'])
 export const API_ACTOR = Symbol('external API')
@@ -664,7 +665,7 @@ export function install(rt) {
           instructions: spec.instructions,
           color: spec.color,
           brief: `你是「${template.name}」模板创建的 ${spec.name}（${spec.role}），请按团队分工和你的 instructions 开展工作。`,
-          ...(isMain ? { main: true } : { section: template.section }),
+          ...(isMain ? { main: true, avatar: defaultMainBotAvatar() } : { section: template.section }),
         })
         created.push({ id: bot.id, name: bot.name, role: bot.role })
         if (!isMain) nonMainIds.push(bot.id)
@@ -2350,9 +2351,9 @@ export function install(rt) {
       const current = rt.currentReleaseVersion?.()
       if (current) state.lastSeenVersion = current
     }
-    // Only the team's first Main Bot is stored as the DeepSeek whale; other Bots get a
+    // Only the team's first Main Bot gets the built-in fenix avatar; other Bots get a
     // look from their id, and a Bot made Main Bot later keeps its own.
-    bootstrapping ??= createBot({ name: defaults.mainName, role: defaults.mainRole, main: true, color: 'deepseek', avatar: { shape: 'whale' }, pickModel: true })
+    bootstrapping ??= createBot({ name: defaults.mainName, role: defaults.mainRole, main: true, color: 'deepseek', avatar: defaultMainBotAvatar(), pickModel: true })
       .finally(() => { bootstrapping = null })
     await bootstrapping
   }
