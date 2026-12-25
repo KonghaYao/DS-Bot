@@ -338,7 +338,8 @@ export const stripHeader = text => text.replace(HEADER, '')
 // One line of a relayed message for an event line: its generated header dropped
 // and whitespace folded. Long text keeps its full line for the tooltip.
 export const relaySummary = text => (typeof text === 'string' ? stripHeader(text).replace(/\s+/g, ' ').trim() : '')
-export function relayPreview(text, max = 120) {
+// Event lines show only a short inline preview; the full summary stays in title.
+export function relayPreview(text, max = 24) {
   const body = relaySummary(text)
   return body.length > max ? `${body.slice(0, max).trimEnd()}…` : body
 }
