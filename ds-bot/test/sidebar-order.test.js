@@ -154,7 +154,7 @@ test('active worker Bots sort first in ungrouped and each section, keeping idle 
   ])
 })
 
-test('sorting keeps Room/Agent slots, Main tile and rail/Herdr rows unchanged', () => {
+test('sorting keeps Room/Agent slots, Main tile and rail rows while Herdr rows stay under Servers', () => {
   const bots = [
     { id: 'chief', name: 'Chief', createdAt: 99 },
     { id: 'idle-bot', name: 'Idle Bot', sectionId: 'sec-a', createdAt: 30 },
@@ -197,6 +197,10 @@ test('sorting keeps Room/Agent slots, Main tile and rail/Herdr rows unchanged', 
     useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
   }))
   assert.equal(entryIds(withHerdr).includes('herdr-bot'), true)
+  const herdrRow = walk(withHerdr, node => node.props?.['data-bot-id'] === 'herdr-bot' && hasClass(node, 'bt-row'))[0]
+  assert.ok(herdrRow)
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-status')).length, 1, 'wide Herdr rows use the lite status dot')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-mark')).length, 0, 'wide Herdr rows have no avatar')
 })
 
 test('pinned drag reorder still uses the saved order rather than the active-first display order', () => {

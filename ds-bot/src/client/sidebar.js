@@ -60,32 +60,33 @@ const useFalse = () => false
 const useEmptyArrayJson = () => '[]'
 const useNullJson = () => 'null'
 
-// Open Board tasks for the worker rows. The poller itself is a lazy chunk; this tiny
-// external store bridges its snapshots to React and stops it on unmount.
-let taskByBot = {}
-let taskNotify = null
-let taskStop = null
+// Open Board tasks and live herdr terminal status for the sidebar rows. The pollers
+// themselves live in a lazy chunk; this tiny external store bridges their snapshot to
+// React and stops them on unmount.
+let sidebarLive = [{}, {}]
+let sidebarLiveNotify = null
+let sidebarLiveStop = null
 let taskView = null
 const subscribeBotTasks = (notify) => {
-  taskNotify = notify
+  sidebarLiveNotify = notify
   let stopped = false
-  import('./sidebar-tasks.js').then(mod => {
+  import('./sidebar-live.js').then(mod => {
     if (stopped) return
     taskView = mod.renderSectionTasks
-    taskStop = mod.watchSidebarTasks((tasks) => {
-      taskByBot = tasks
-      taskNotify?.()
+    sidebarLiveStop = mod.watchSidebarLive((live) => {
+      sidebarLive = live
+      sidebarLiveNotify?.()
     })
   }).catch(() => {})
   return () => {
     stopped = true
-    taskStop?.()
-    taskStop = null
-    taskNotify = null
-    taskByBot = {}
+    sidebarLiveStop?.()
+    sidebarLiveStop = null
+    sidebarLiveNotify = null
+    sidebarLive = [{}, {}]
   }
 }
-const useBotTasks = () => useSyncExternalStore(subscribeBotTasks, () => taskByBot)
+const useSidebarLive = () => useSyncExternalStore(subscribeBotTasks, () => sidebarLive)
 
 // What waits for the user in a Bot's own chat or a group chat comes from the host's
 // one list (inbox.js), the same one the inbox page, the phone and the notifications
@@ -131,6 +132,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.useActivity === b.useActivity
   && a.useWork === b.useWork
   && a.botTasks === b.botTasks
+  && a.herdrLive === b.herdrLive
   && a.roster.mainBotId === b.roster.mainBotId
   && a.roster.mainBotIds === b.roster.mainBotIds
   && a.roster.byId === b.roster.byId
@@ -147,6 +149,8 @@ const sameBotRow = (a, b) => a.bot === b.bot
 export const isHerdrBot = bot => String(bot?.model ?? bot?.appliedModel).startsWith('local-herdr-')
 const isHerdrEntry = entry => entry.kind === 'bot' && isHerdrBot(entry.item)
 const taskOf = (botTasks, bot) => botTasks?.[bot.name?.trim().toLowerCase()]
+// The live herdr terminal kind for a Bot, matched by recorded address then model route.
+const herdrLiveKind = (bot, live) => live?.[bot.herdr?.address] ?? live?.[(bot.model ?? bot.appliedModel ?? '').split('/')[0]]
 
 // The machine a herdr Bot belongs to: the address before '/', '' for this machine,
 // falling back to the route slug (local-herdr-<machine>-<terminal>) for older Bots.
@@ -196,7 +200,7 @@ export function herdrSyncStatus(result) {
   return { tone: 'ok', text: t('Synced {created} new, {updated} updated', { created, updated }), detail: '' }
 }
 
-export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow, botTasks }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow, botTasks, herdrLive }) {
   const id = bot.id
   const part = currentPart(bot)
   const livePreview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
@@ -210,7 +214,8 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   useMarkedUnread(id, active, marked, actions)
   const main = isMainOf(roster, id)
   const tile = roster.mainBotId === id
-  const dense = wide && isHerdrBot(bot)
+  const liveKind = herdrLiveKind(bot, herdrLive)
+  const liveAlert = liveKind === 0
   // What stops this chat (an approval, a card, a hand-off) overrides what it is doing;
   // a background task's approval, a proposal or a fix shows only while it is idle.
   const asks = waitsOf(roster, { botId: id })
@@ -219,6 +224,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   // Work in a group runs in a Session of its own, so the Bot's chat stays idle meanwhile.
   const groups = useGroupWork(useWork, rooms => Object.entries(rooms).flatMap(([roomId, entries]) => entries.filter(entry => entry.botId === id).map(entry => ({ roomId, ...doingOf(entry) }))))
   const away = !running && groups.length > 0
+  const busy = running || away || liveKind === 1
   // Group approvals live on the group's row and header island, not on the Bot's
   // own DM avatar (#1623). Blocking DM approvals/questions/handoffs override 'working' so
   // a running turn paused on a card still wears the alert mark; any remaining
@@ -227,13 +233,13 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   const failed = lastTurnFailed(bot, useSessions(list => latestTurnOf(list, part)))
   const dmDoing = asks.blocking ? 'alert' : doing === 'alert' ? undefined : doing
   const markAlert = Boolean(asks.blocking) || (asks.deferred !== undefined && asks.deferred.kind !== 'blocked')
-  const state = botState(running || away, dmDoing, markAlert, {
+  const state = liveAlert ? 'alert' : botState(busy, dmDoing, markAlert, {
     failed,
     background: false,
     replied: finished,
   })
   const task = taskOf(botTasks, bot)
-  const indicator = alert || task?.blocked ? 'alert' : running || away || task?.state === 'claimed' ? 'working' : 'idle'
+  const indicator = alert || task?.blocked || liveAlert ? 'alert' : busy || task?.state === 'claimed' ? 'working' : 'idle'
   const taskText = task ? `${t('Task')} #${task.id} · ${task.title}` : ''
   const waitLine = waitLineOf(asks.blocking)
   const deferredWaitLine = waitLineOf(asks.deferred)
@@ -264,9 +270,9 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
     actions.openMenu({ kind: 'bot', id, x: event.clientX, y: event.clientY })
   }
   const pinned = bot.pinned === true && !tile
-  const label = [bot.name, main ? t('Main Bot') : '', pinned ? t('Pinned') : '', running || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : '', taskText].filter(Boolean).join(', ')
+  const label = [bot.name, main ? t('Main Bot') : '', pinned ? t('Pinned') : '', busy ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : '', taskText].filter(Boolean).join(', ')
   if (tile && wide) {
-    const kind = state === 'alert' ? 'alert' : running || away || indicator === 'working' ? 'working' : indicator
+    const kind = state === 'alert' ? 'alert' : busy || indicator === 'working' ? 'working' : indicator
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
       'data-bot-id': id, title: [bot.name, ...(statusLines.length > 0 ? statusLines : [preview])].filter(Boolean).join('\n'), onClick: () => actions.openSession(id), onContextMenu,
@@ -281,9 +287,9 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true)
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow
-  const lite = wide && !main && !dense && !tile
-  const avatar = lite ? null : h(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main })
-  const secondLine = !wide || dense ? null : task
+  const lite = wide && !main && !tile
+  const avatar = lite ? null : h(BotAvatar, { bot, size: wide ? 36 : 44, state, main })
+  const secondLine = !wide ? null : task
     ? h('span', { className: 'bt-row-preview bt-row-task', 'data-task': task.id, title: task.tooltip || task.title },
       h('span', { className: 'bt-row-task-id' }, `${t('Task')} #${task.id}`),
       ' ',
@@ -297,7 +303,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
     'data-bot-id': id,
-    title: wide && !dense ? undefined : [bot.name, ...statusLines].join('\n'),
+    title: wide ? undefined : [bot.name, ...statusLines].join('\n'),
     'data-status': wide && statusLines.length > 0 ? statusLines.join('\n') : undefined,
     'data-dragging': dragging ? 'true' : undefined,
     'data-drop-pos': dropPos || undefined,
@@ -306,7 +312,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
     onDragOver: canDropPin ? event => onDragOverRow(event, id) : undefined,
     onDrop: canDropPin ? event => onDropRow(event, id) : undefined,
     onKeyDown: canDropPin && onKeyDownRow ? event => onKeyDownRow(event, id) : undefined,
-    onMouseEnter: wide && !dense ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
+    onMouseEnter: wide ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
   },
   avatar,
   pinned && !wide ? h(PinMark) : null,
@@ -314,7 +320,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
     h('span', { className: 'bt-row-name' },
       lite ? h('span', { className: 'bt-row-status', 'data-kind': indicator, 'data-state': state, 'aria-hidden': true }) : null,
       h('span', { className: 'bt-row-title' }, bot.name),
-      bot.engine && !dense ? h(AgentBadge, { engine: bot.engine }) : null,
+      bot.engine ? h(AgentBadge, { engine: bot.engine }) : null,
       pinned ? h(PinMark) : null),
     secondLine) : null,
   wide && alert && !active ? h('span', { className: 'bt-unread bt-unread-wait', 'aria-hidden': true })
@@ -788,7 +794,7 @@ const SectionBlock = memo(function SectionBlock({ section, entries, rowProps, ma
               openSecMenu('section', rect.left, rect.bottom + 4)
             },
           }, h(DotsIcon)))),
-  section.collapsed && taskView ? taskView(h, botsInSec, roster, rowProps.botTasks, t, actions) : null,
+  section.collapsed && taskView?.(h, botsInSec, roster, rowProps.botTasks, t, actions),
   h('div', {
     className: 'bt-sec-body',
     inert: section.collapsed ? true : undefined,
@@ -961,7 +967,7 @@ export function TeamSidebar(props) {
   const listRef = useRef(null)
   const onListScroll = useAutoHideScrollbar()
   const roster = useRoster(value => value)
-  const botTasks = useBotTasks()
+  const [botTasks, herdrLive] = useSidebarLive()
   const markedUnread = useUi(value => value.unread)
   const leftDrawer = useUi(value => value.leftDrawer === true)
   const details = useUi(value => value.details ?? null)
@@ -1008,17 +1014,19 @@ export function TeamSidebar(props) {
   const [herdrEntries, order, viewOrder] = useMemo(() => {
     const stamps = JSON.parse(updated)
     const teamOrder = orderedTeamEntries(roster, id => stamps[id])
-    const herdrEntries = teamOrder.filter(isHerdrEntry)
-    const order = teamOrder.filter(entry => !isHerdrEntry(entry))
     const rank = (bot) => {
       const task = taskOf(botTasks, bot)
-      return waitsOf(roster, { botId: bot.id }).any || task?.blocked ? 0
-        : statusMap?.get?.(currentPart(bot))?.running || workIds.includes(bot.id) || task?.state === 'claimed' ? 1 : 2
+      const live = herdrLiveKind(bot, herdrLive)
+      return waitsOf(roster, { botId: bot.id }).any || task?.blocked || live === 0 ? 0
+        : statusMap?.get?.(currentPart(bot))?.running || workIds.includes(bot.id) || task?.state === 'claimed' || live === 1 ? 1 : 2
     }
-    const bots = order.filter(entry => entry.kind === 'bot').sort((a, b) => rank(a.item) - rank(b.item))
+    const byRank = (a, b) => rank(a.item) - rank(b.item)
+    const herdrEntries = teamOrder.filter(isHerdrEntry).sort(byRank)
+    const order = teamOrder.filter(entry => !isHerdrEntry(entry))
+    const bots = order.filter(entry => entry.kind === 'bot').sort(byRank)
     let index = 0
     return [herdrEntries, order, order.map(entry => (entry.kind === 'bot' ? bots[index++] : entry))]
-  }, [roster, updated, botTasks, statusMap, workIds])
+  }, [roster, updated, botTasks, herdrLive, statusMap, workIds])
   const sections = useMemo(() => {
     const sections = roster.sections ?? []
     return sectionFolds ? sections.map(section => {
@@ -1661,8 +1669,8 @@ export function TeamSidebar(props) {
   }, [actions])
   const useBotCompletions = props.useBotCompletions ?? useFalse
   const rowProps = useMemo(
-    () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent, botTasks }),
-    [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent, botTasks],
+    () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent, botTasks, herdrLive }),
+    [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent, botTasks, herdrLive],
   )
   const runHerdrSync = () => {
     if (herdrSyncRun.current || roster.readOnly) return
@@ -2490,10 +2498,6 @@ export const SIDEBAR_CSS = `
 .bt-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-herdr-status[data-tone=ok]{color:var(--bt-ink-2)}
 .bt-herdr-status-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-3);font-size:11px}
-.bt-herdr .bt-row{min-height:30px;padding:3px 8px;gap:6px;border-radius:8px}
-.bt-herdr .bt-row-name{font-size:13px;line-height:20px;gap:4px}
-.bt-herdr .bt-row-preview,.bt-herdr .bt-row .bt-agent-badge{display:none}
-.bt-herdr .bt-unread{width:6px;height:6px}
 .bt-herdr-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
 .bt-herdr:not([data-open]) .bt-herdr-body{grid-template-rows:0fr}
 .bt-herdr-body-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;padding-left:10px;opacity:1;transition:opacity .16s ease}

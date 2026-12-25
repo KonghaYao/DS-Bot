@@ -28747,6 +28747,364 @@ var init_i18n = __esm({
   }
 });
 
+// src/client/diagnostics.js
+function noteClientError(where, error) {
+  if (error !== null && typeof error === "object") {
+    if (noted.has(error)) return;
+    noted.add(error);
+  }
+  const message = String(error?.message ?? error ?? "error").slice(0, 300);
+  const code = typeof error?.code === "string" ? error.code : void 0;
+  const text2 = `${where}: ${message}`;
+  const now3 = Date.now();
+  const last = entries.at(-1);
+  if (last && last.text === text2 && now3 - last.time < REPEAT_MS) {
+    last.time = now3;
+    last.count = (last.count ?? 1) + 1;
+    return;
+  }
+  entries.push({ time: now3, level: "error", text: text2, ...code ? { code } : {} });
+  if (entries.length > MAX) entries.splice(0, entries.length - MAX);
+}
+function clientFacts() {
+  return {
+    surface: globalThis.dsBotApp ? `${BRAND_NAME} Desktop` : globalThis.dsBotPlugins ? `${BRAND_NAME} Web` : window.dshDesktop ? "DSH Desktop" : "DSH Web",
+    language: language(),
+    userAgent: navigator.userAgent
+  };
+}
+function isAuthLikeFailure(code, status) {
+  if (code === "AUTH" || code === "HTTP_401" || code === "HTTP_403") return true;
+  if (code === "CONTENT_POLICY" || code === "CONTENT_REFUSED") return false;
+  const numeric2 = Number(status);
+  return numeric2 === 401 || numeric2 === 403;
+}
+function extractProviderReason(raw, code, status) {
+  if (isAuthLikeFailure(code, status) || typeof raw !== "string") return "";
+  let text2 = raw.trim();
+  if (text2 === "") return "";
+  text2 = text2.replace(/^[A-Z][A-Z0-9_]{2,}(?:\s+\d{3})?\s*:\s*/, "");
+  text2 = text2.replace(/^(?:(?:HTTP\s*)?\d{3})(?::\s*|\s+)/i, "");
+  text2 = text2.replace(/^(?:BadRequestError|APIError|LlmError|Error)\s*:\s*/i, "").trim();
+  const jsonStart = text2.search(/[{[]/);
+  if (jsonStart >= 0 && (jsonStart === 0 || /[:\s]$/.test(text2.slice(0, jsonStart)))) {
+    const candidate = text2.slice(jsonStart);
+    try {
+      const parsed = JSON.parse(candidate);
+      const picked = pickJsonReason(parsed);
+      if (picked !== "") text2 = picked;
+    } catch {
+      const match = /"(?:message|msg|detail)"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(candidate);
+      if (match !== null) {
+        try {
+          text2 = JSON.parse(`"${match[1]}"`);
+        } catch {
+          text2 = match[1];
+        }
+      }
+    }
+  }
+  if (/^\s*<(?:!doctype|html|head|body)\b/i.test(text2)) {
+    const title = /<title[^>]*>([^<]+)<\/title>/i.exec(text2)?.[1]?.trim();
+    text2 = title || text2.replace(/<[^>]+>/g, " ");
+  }
+  text2 = text2.replace(/\s*[([]\s*(?:request[-_ ]?id|x-request-id)\s*[:=]\s*[^\])]+[)\]]\s*$/i, "");
+  text2 = text2.replace(/\s+/g, " ").trim();
+  if (text2 === "" || GENERIC_NOISE_MESSAGE.test(text2) || /^\d{3}\s+status\s+code\b(?:\s*\(no body\))?$/i.test(text2)) return "";
+  return text2.length > PROVIDER_REASON_MAX ? `${text2.slice(0, PROVIDER_REASON_MAX - 1).trimEnd()}…` : text2;
+}
+function shouldShowProviderReason(code, status) {
+  if (isAuthLikeFailure(code, status)) return false;
+  if (typeof code !== "string" || code === "") return true;
+  if (DETAIL_BEARING_CODES.has(code) || /^HTTP_\d{3}$/.test(code)) return true;
+  return !Object.hasOwn(FAILURES, code);
+}
+function failureLabel(code, message, status) {
+  if (isAuthLikeFailure(code, status)) return knownFailure("AUTH");
+  return knownFailure(code) ?? (message || code || t("Unknown error"));
+}
+function failureLabelWithStatus(code, status, message) {
+  const authLike = isAuthLikeFailure(code, status);
+  const base = authLike ? knownFailure("AUTH") : knownFailure(code) ?? (extractProviderReason(message, code, status) || message || code || t("Unknown error"));
+  if (status === void 0 || status === null || status === "") return base;
+  const codeText = String(status);
+  return base.includes(`(${codeText})`) ? base : `${base} (${codeText})`;
+}
+var MAX, REPEAT_MS, entries, noted, markNoted, quietly, clearClientErrors, clientErrors, FAILURES, DETAIL_BEARING_CODES, GENERIC_NOISE_MESSAGE, PROVIDER_REASON_MAX, pickJsonReason, knownFailure;
+var init_diagnostics = __esm({
+  "src/client/diagnostics.js"() {
+    init_i18n();
+    MAX = 30;
+    REPEAT_MS = 5 * 60 * 1e3;
+    entries = [];
+    noted = /* @__PURE__ */ new WeakSet();
+    markNoted = (error) => {
+      if (error !== null && typeof error === "object") noted.add(error);
+      return error;
+    };
+    quietly = (where) => (error) => noteClientError(where, error);
+    clearClientErrors = () => {
+      entries.length = 0;
+    };
+    clientErrors = () => entries.map((entry) => entry.count > 1 ? { ...entry, text: `${entry.text} (×${entry.count})` } : { ...entry });
+    FAILURES = {
+      MISSING_CREDENTIAL: "The model has no API key",
+      INVALID_CREDENTIAL: "The API key is not in the right format",
+      AUTH: "The API key was rejected",
+      CONTENT_POLICY: "The model service blocked the content",
+      CONTENT_REFUSED: "The model service refused the content",
+      INPUT_CONTENT_BLOCKED: "The model service blocked this input",
+      QUOTA: "The account is out of quota",
+      ACCOUNT_QUOTA: "The account is out of quota",
+      ACCOUNT_SIGN_IN_REQUIRED: "The DeepSeek account needs a sign-in",
+      ACCOUNT_SIGNED_OUT: "The DeepSeek account is signed out",
+      ACCOUNT_TOKEN_INVALID: "The DeepSeek account sign-in has expired",
+      RATE_LIMIT: "Too many requests to the model",
+      CONTEXT_WINDOW_EXCEEDED: "The conversation is too long for the model",
+      REQUEST_TOO_LARGE: "The request is too large for the model service",
+      TOOL_HISTORY_INVALID: "The conversation history has an incomplete tool call",
+      LOCAL_AGENT_SESSION_LOST: "The local agent session could not be resumed",
+      LOCAL_AGENT_MISSING: "The local agent is not available",
+      LOCAL_AGENT_SIGNIN: "The local agent needs a sign-in",
+      LOCAL_AGENT_QUOTA: "The local agent is out of quota",
+      LOCAL_AGENT_BUSY: "The local agent is busy right now",
+      LOCAL_AGENT_EXIT: "The local agent closed unexpectedly",
+      LOCAL_AGENT_ERROR: "The local agent failed",
+      LOCAL_AGENT_MODEL: "The local agent could not switch to that model",
+      LOCAL_AGENT_MODE: "The local agent could not switch permission mode",
+      INVALID_REQUEST: "The model service refused the request",
+      BAD_REQUEST: "The model service refused the request",
+      SERVER: "The model service failed",
+      NO_ADAPTER: "The model service this Bot is set to no longer exists",
+      UNKNOWN_MODEL: "This model is unavailable or not found",
+      MODEL_UNSUPPORTED: "This model is not supported by the provider",
+      UNSUPPORTED_CONTENT: "This model does not support part of the message",
+      UNSUPPORTED_OPTION: "This model does not support one of the request settings",
+      UNSUPPORTED_REASONING_EFFORT: "This model does not support the chosen thinking level",
+      EMPTY_RESPONSE: "The model returned an empty reply",
+      STREAM_CLOSED: "The connection closed before the model finished",
+      INVALID_TOOL_ARGUMENTS: "The model returned an unreadable reply",
+      MALFORMED_RESPONSE: "The model returned an unreadable reply",
+      INVALID_REPLAY_STATE: "The conversation history could not be replayed",
+      INVALID_CONFIG: "The model configuration is invalid",
+      CLIENT_UPGRADE_REQUIRED: `${BRAND_NAME} needs to be updated to use this model service`,
+      TIMEOUT: "The model took too long to answer",
+      TRANSPORT: "Could not reach the model service",
+      INTERRUPTED: "DeepSeek Harness stopped before this turn finished",
+      MODEL_SWITCH_COMPACTION_FAILED: "The conversation could not be compacted for the model switch",
+      TURN_PAUSED_LOOP: "Paused to prevent a repeating loop",
+      TURN_PAUSED_SWITCH_LIMIT: "Paused after repeated automatic part switches",
+      COORDINATION: "The team coordination service hit an error",
+      SESSION: "Its group conversation could not open",
+      SESSION_RESET: "Its group conversation could not open, so it starts a new one next time"
+    };
+    DETAIL_BEARING_CODES = /* @__PURE__ */ new Set([
+      "INVALID_REQUEST",
+      "BAD_REQUEST",
+      "PI_AI_ERROR",
+      "UNKNOWN",
+      "SERVER",
+      "UNSUPPORTED_CONTENT",
+      "UNSUPPORTED_OPTION",
+      "UNSUPPORTED_REASONING_EFFORT",
+      "INVALID_CONFIG",
+      "INVALID_REPLAY_STATE",
+      "LOCAL_AGENT_ERROR",
+      "LOCAL_AGENT_EXIT",
+      "LOCAL_AGENT_MODEL",
+      "LOCAL_AGENT_MODE",
+      "COORDINATION",
+      "SESSION",
+      "SESSION_RESET"
+    ]);
+    GENERIC_NOISE_MESSAGE = /^(?:(?:http\s*)?\d{3}(?:\s*[:\-–]\s*|\s+)?)?(?:bad request|invalid request|payload too large|request entity too large|content too large|internal server error|bad gateway|service unavailable|gateway timeout|forbidden|unauthorized|not found|too many requests|status code(?:\s*\(no body\))?|request failed|the model call failed|unknown error|error)\.?$/i;
+    PROVIDER_REASON_MAX = 180;
+    pickJsonReason = (value, depth = 0) => {
+      if (depth > 4 || value === null || value === void 0) return "";
+      if (typeof value === "string") return value.trim();
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          const picked = pickJsonReason(item, depth + 1);
+          if (picked !== "") return picked;
+        }
+        return "";
+      }
+      if (typeof value !== "object") return "";
+      if (value.error !== void 0) {
+        const nested = pickJsonReason(value.error, depth + 1);
+        if (nested !== "") return nested;
+      }
+      if (Array.isArray(value.errors)) {
+        const nested = pickJsonReason(value.errors, depth + 1);
+        if (nested !== "") return nested;
+      }
+      for (const key of ["message", "msg", "detail", "error_description", "reason"]) {
+        if (typeof value[key] === "string" && value[key].trim() !== "") return value[key].trim();
+      }
+      const code = typeof value.code === "string" ? value.code.trim() : "";
+      const type = typeof value.type === "string" ? value.type.trim() : "";
+      if (code !== "" && !/^invalid_request_error$/i.test(code)) return code;
+      if (type !== "" && !/^(?:error|invalid_request_error)$/i.test(type)) return type;
+      return "";
+    };
+    knownFailure = (code) => Object.hasOwn(FAILURES, code ?? "") ? t(FAILURES[code]) : void 0;
+  }
+});
+
+// src/client/rpc-error.js
+function isAbortError(error) {
+  return Boolean(error && error.name === "AbortError");
+}
+function isTransportFailure(error) {
+  if (!error || isAbortError(error)) return false;
+  if (error.transport === true) return true;
+  const code = typeof error.code === "string" ? error.code : "";
+  return TRANSPORT_ERROR_CODES.has(code) || SERVER_HTTP_ERROR_CODE.test(code);
+}
+function deliveryPhaseOf(error) {
+  if (isAbortError(error)) return DELIVERY_PHASE.NOT_DELIVERED;
+  if (error?.phase === DELIVERY_PHASE.NOT_DELIVERED || error?.phase === DELIVERY_PHASE.DELIVERED_UNKNOWN) {
+    return error.phase;
+  }
+  if (error?.code === "bot/unavailable" || error?.code === "bot/internal") return DELIVERY_PHASE.DELIVERED_UNKNOWN;
+  if (isTransportFailure(error)) return DELIVERY_PHASE.DELIVERED_UNKNOWN;
+  return DELIVERY_PHASE.NOT_DELIVERED;
+}
+function classifyRpcFailure(error) {
+  if (isAbortError(error)) {
+    return { code: null, transport: false, phase: DELIVERY_PHASE.NOT_DELIVERED, aborted: true };
+  }
+  const code = typeof error?.code === "string" && error.code !== "" ? error.code : null;
+  const transport = isTransportFailure(error);
+  const phase = deliveryPhaseOf(error);
+  return { code, transport, phase };
+}
+var DELIVERY_PHASE, TRANSPORT_ERROR_CODES, SERVER_HTTP_ERROR_CODE;
+var init_rpc_error = __esm({
+  "src/client/rpc-error.js"() {
+    DELIVERY_PHASE = Object.freeze({
+      NOT_DELIVERED: "not-delivered",
+      DELIVERED_UNKNOWN: "delivered-unknown"
+    });
+    TRANSPORT_ERROR_CODES = /* @__PURE__ */ new Set([
+      "NETWORK",
+      "HTTP_408",
+      "HTTP_500",
+      "HTTP_502",
+      "HTTP_503",
+      "HTTP_504",
+      "gateway/internal",
+      "gateway/timeout",
+      "gateway/unavailable",
+      "bot/network"
+    ]);
+    SERVER_HTTP_ERROR_CODE = /^HTTP_5\d\d$/;
+  }
+});
+
+// src/client/api.js
+function callKeepalive(endpoint, payload) {
+  try {
+    if (typeof fetch !== "function") return;
+    void fetch(ROUTE, {
+      method: "POST",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ endpoint, payload: payload ?? null }),
+      keepalive: true
+    }).catch(() => {
+    });
+  } catch {
+  }
+}
+var ROUTE, REFUSALS, GATEWAY_TRANSPORT_CODES, call;
+var init_api = __esm({
+  "src/client/api.js"() {
+    init_i18n();
+    init_diagnostics();
+    init_rpc_error();
+    ROUTE = "api/bot";
+    REFUSALS = /* @__PURE__ */ new Set([
+      "bot/refused",
+      "bot/invalid",
+      "bot/read-only",
+      "bot/not-found",
+      "bot/stale",
+      "bot/browser-off",
+      "bot/forbidden"
+    ]);
+    GATEWAY_TRANSPORT_CODES = /* @__PURE__ */ new Set(["gateway/internal", "gateway/timeout", "gateway/unavailable"]);
+    call = async (endpoint, payload, signal) => {
+      const offlineBeforeSend = typeof navigator !== "undefined" && navigator.onLine === false;
+      let response;
+      try {
+        response = await fetch(ROUTE, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ endpoint, payload: payload ?? null }),
+          signal
+        });
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        const phase = offlineBeforeSend ? DELIVERY_PHASE.NOT_DELIVERED : DELIVERY_PHASE.DELIVERED_UNKNOWN;
+        noteClientError(endpoint, Object.assign(new Error(`network error: ${error?.message ?? error}`), { code: "NETWORK", transport: true, phase }));
+        throw markNoted(Object.assign(new Error(t("Could not reach DSH. Check that it is still running.")), { code: "NETWORK", transport: true, phase, cause: error }));
+      }
+      if (!response.ok) {
+        const status = response.status;
+        const transport = status >= 500 || status === 408;
+        const phase = transport ? DELIVERY_PHASE.DELIVERED_UNKNOWN : DELIVERY_PHASE.NOT_DELIVERED;
+        const error = Object.assign(new Error(hostText(`HTTP ${status}`)), {
+          code: `HTTP_${status}`,
+          status,
+          transport,
+          phase
+        });
+        noteClientError(endpoint, error);
+        throw error;
+      }
+      let result;
+      try {
+        result = await response.json();
+      } catch (error) {
+        if (error?.name === "AbortError") throw error;
+        const phase = DELIVERY_PHASE.DELIVERED_UNKNOWN;
+        noteClientError(endpoint, Object.assign(new Error(`invalid response: ${error?.message ?? error}`), { code: "NETWORK", transport: true, phase }));
+        throw markNoted(Object.assign(new Error(t("Lost connection while waiting for a response.")), { code: "NETWORK", transport: true, phase, cause: error }));
+      }
+      const hasStructuredError = result?.error !== null && typeof result?.error === "object" && !Array.isArray(result.error) && typeof result.error.code === "string" && result.error.code !== "";
+      if (result === null || typeof result !== "object" || Array.isArray(result) || typeof result.ok !== "boolean" || result.ok === false && !hasStructuredError || result.ok === true && endpoint === "send" && result.value !== true) {
+        const phase = DELIVERY_PHASE.DELIVERED_UNKNOWN;
+        const error = Object.assign(new Error(t("Lost connection while waiting for a response.")), { code: "NETWORK", transport: true, phase });
+        noteClientError(endpoint, error);
+        throw markNoted(error);
+      }
+      if (!result.ok) {
+        const code = result.error.code;
+        const message = hostText(result.error.message ?? "Request failed");
+        const transport = GATEWAY_TRANSPORT_CODES.has(code);
+        const phase = REFUSALS.has(code) ? DELIVERY_PHASE.NOT_DELIVERED : DELIVERY_PHASE.DELIVERED_UNKNOWN;
+        const error = Object.assign(
+          new Error(code === "bot/internal" ? `${message} ${t("Settings → Feedback has the details.")}` : message),
+          {
+            code,
+            ...transport ? { transport: true } : {},
+            phase,
+            ...result.error.details !== void 0 ? { details: result.error.details } : {}
+          }
+        );
+        if (!REFUSALS.has(code)) {
+          noteClientError(endpoint, Object.assign(new Error(result.error.message ?? "Request failed"), { code }));
+          markNoted(error);
+        }
+        throw error;
+      }
+      return result.value;
+    };
+  }
+});
+
 // src/client/sources.js
 function createSource(initial) {
   let value = initial;
@@ -31285,22 +31643,6 @@ var init_dialog = __esm({
 });
 
 // src/client/sidebar-tasks.js
-var sidebar_tasks_exports = {};
-__export(sidebar_tasks_exports, {
-  TASK_OPEN_LIMIT: () => TASK_OPEN_LIMIT,
-  TASK_POLL_MS: () => TASK_POLL_MS,
-  TASK_ROUTE: () => TASK_ROUTE,
-  TASK_SHORT_TITLE_MAX: () => TASK_SHORT_TITLE_MAX,
-  fetchOpenBoardTasks: () => fetchOpenBoardTasks,
-  mapOpenTasksByBot: () => mapOpenTasksByBot,
-  normalizeOpenTasks: () => normalizeOpenTasks,
-  renderSectionTasks: () => renderSectionTasks,
-  selectTaskForBot: () => selectTaskForBot,
-  taskActorName: () => taskActorName,
-  taskLine: () => taskLine,
-  taskPriority: () => taskPriority,
-  watchSidebarTasks: () => watchSidebarTasks
-});
 function taskActorName(value) {
   const raw = text(value).trim();
   if (raw === "") return "";
@@ -31539,6 +31881,136 @@ var init_sidebar_tasks = __esm({
       }
       return 0;
     };
+  }
+});
+
+// src/client/sidebar-herdr-live.js
+function herdrStatusKind(status) {
+  const text2 = typeof status === "string" ? status.trim().toLowerCase() : "";
+  if (text2 === "working") return "working";
+  if (ALERT_STATUSES.has(text2)) return "alert";
+  return "idle";
+}
+function normalizeHerdrLive(value) {
+  const out = {};
+  for (const terminal of Array.isArray(value?.terminals) ? value.terminals : []) {
+    const rank = kindRank(herdrStatusKind(terminal?.status));
+    for (const key of [terminal?.route, terminal?.address]) {
+      const text2 = typeof key === "string" ? key.trim() : "";
+      if (text2 !== "") out[text2] = rank;
+    }
+  }
+  return out;
+}
+async function fetchHerdrLive(signal, callImpl = call) {
+  return normalizeHerdrLive(await callImpl("herdr-live", void 0, signal));
+}
+function watchHerdrLive(listener, options = {}) {
+  const fetchLive = options.fetchLive ?? fetchHerdrLive;
+  const intervalMs = options.intervalMs ?? HERDR_LIVE_POLL_MS;
+  const doc = options.document ?? (typeof document === "undefined" ? null : document);
+  const setTimer = options.setInterval ?? (typeof setInterval === "function" ? setInterval : null);
+  const clearTimer = options.clearInterval ?? (typeof clearInterval === "function" ? clearInterval : null);
+  const Abort = options.AbortController ?? (typeof AbortController === "function" ? AbortController : null);
+  let stopped = false;
+  let loading = false;
+  let controller = null;
+  let timer3 = null;
+  let generation = 0;
+  let current2 = {};
+  const refresh = async () => {
+    if (stopped || loading || doc?.hidden === true) return;
+    loading = true;
+    const own = ++generation;
+    const ctrl = Abort ? new Abort() : null;
+    controller = ctrl;
+    try {
+      const next = await fetchLive(ctrl?.signal);
+      if (stopped || own !== generation) return;
+      if (JSON.stringify(next) !== JSON.stringify(current2)) {
+        current2 = next;
+        listener(current2);
+      }
+    } catch {
+    } finally {
+      if (own === generation) {
+        loading = false;
+        controller = null;
+      }
+    }
+  };
+  const onVisibility2 = () => {
+    if (stopped) return;
+    if (doc?.hidden === true) {
+      generation += 1;
+      loading = false;
+      controller?.abort?.();
+      controller = null;
+    } else {
+      void refresh();
+    }
+  };
+  if (typeof doc?.addEventListener === "function") doc.addEventListener("visibilitychange", onVisibility2);
+  if (setTimer) timer3 = setTimer(() => {
+    if (doc?.hidden !== true) void refresh();
+  }, intervalMs);
+  void refresh();
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    generation += 1;
+    loading = false;
+    controller?.abort?.();
+    controller = null;
+    if (timer3 !== null && clearTimer) clearTimer(timer3);
+    if (typeof doc?.removeEventListener === "function") doc.removeEventListener("visibilitychange", onVisibility2);
+  };
+}
+var HERDR_LIVE_POLL_MS, ALERT_STATUSES, kindRank;
+var init_sidebar_herdr_live = __esm({
+  "src/client/sidebar-herdr-live.js"() {
+    init_api();
+    HERDR_LIVE_POLL_MS = 5e3;
+    ALERT_STATUSES = /* @__PURE__ */ new Set(["blocked", "error", "failed", "cancelled", "canceled"]);
+    kindRank = (kind) => kind === "alert" ? 0 : kind === "working" ? 1 : 2;
+  }
+});
+
+// src/client/sidebar-live.js
+var sidebar_live_exports = {};
+__export(sidebar_live_exports, {
+  renderSectionTasks: () => renderSectionTasks,
+  watchSidebarLive: () => watchSidebarLive
+});
+function watchSidebarLive(listener, options = {}) {
+  let tasks = {};
+  let herdr = {};
+  let last = "";
+  const emit = () => {
+    const snapshot = [tasks, herdr];
+    const key = JSON.stringify(snapshot);
+    if (key === last) return;
+    last = key;
+    listener(snapshot);
+  };
+  const stopTasks = watchSidebarTasks((next) => {
+    tasks = next;
+    emit();
+  }, options.tasks ?? options);
+  const stopHerdr = watchHerdrLive((next) => {
+    herdr = next;
+    emit();
+  }, options.herdr ?? options);
+  return () => {
+    stopTasks();
+    stopHerdr();
+  };
+}
+var init_sidebar_live = __esm({
+  "src/client/sidebar-live.js"() {
+    init_sidebar_tasks();
+    init_sidebar_herdr_live();
+    init_sidebar_tasks();
   }
 });
 
@@ -33417,347 +33889,6 @@ __export(index_exports, {
   inject: () => inject
 });
 module.exports = __toCommonJS(index_exports);
-
-// src/client/diagnostics.js
-init_i18n();
-var MAX = 30;
-var REPEAT_MS = 5 * 60 * 1e3;
-var entries = [];
-var noted = /* @__PURE__ */ new WeakSet();
-var markNoted = (error) => {
-  if (error !== null && typeof error === "object") noted.add(error);
-  return error;
-};
-function noteClientError(where, error) {
-  if (error !== null && typeof error === "object") {
-    if (noted.has(error)) return;
-    noted.add(error);
-  }
-  const message = String(error?.message ?? error ?? "error").slice(0, 300);
-  const code = typeof error?.code === "string" ? error.code : void 0;
-  const text2 = `${where}: ${message}`;
-  const now3 = Date.now();
-  const last = entries.at(-1);
-  if (last && last.text === text2 && now3 - last.time < REPEAT_MS) {
-    last.time = now3;
-    last.count = (last.count ?? 1) + 1;
-    return;
-  }
-  entries.push({ time: now3, level: "error", text: text2, ...code ? { code } : {} });
-  if (entries.length > MAX) entries.splice(0, entries.length - MAX);
-}
-var quietly = (where) => (error) => noteClientError(where, error);
-var clearClientErrors = () => {
-  entries.length = 0;
-};
-var clientErrors = () => entries.map((entry) => entry.count > 1 ? { ...entry, text: `${entry.text} (×${entry.count})` } : { ...entry });
-function clientFacts() {
-  return {
-    surface: globalThis.dsBotApp ? `${BRAND_NAME} Desktop` : globalThis.dsBotPlugins ? `${BRAND_NAME} Web` : window.dshDesktop ? "DSH Desktop" : "DSH Web",
-    language: language(),
-    userAgent: navigator.userAgent
-  };
-}
-var FAILURES = {
-  MISSING_CREDENTIAL: "The model has no API key",
-  INVALID_CREDENTIAL: "The API key is not in the right format",
-  AUTH: "The API key was rejected",
-  CONTENT_POLICY: "The model service blocked the content",
-  CONTENT_REFUSED: "The model service refused the content",
-  INPUT_CONTENT_BLOCKED: "The model service blocked this input",
-  QUOTA: "The account is out of quota",
-  ACCOUNT_QUOTA: "The account is out of quota",
-  ACCOUNT_SIGN_IN_REQUIRED: "The DeepSeek account needs a sign-in",
-  ACCOUNT_SIGNED_OUT: "The DeepSeek account is signed out",
-  ACCOUNT_TOKEN_INVALID: "The DeepSeek account sign-in has expired",
-  RATE_LIMIT: "Too many requests to the model",
-  CONTEXT_WINDOW_EXCEEDED: "The conversation is too long for the model",
-  REQUEST_TOO_LARGE: "The request is too large for the model service",
-  TOOL_HISTORY_INVALID: "The conversation history has an incomplete tool call",
-  LOCAL_AGENT_SESSION_LOST: "The local agent session could not be resumed",
-  LOCAL_AGENT_MISSING: "The local agent is not available",
-  LOCAL_AGENT_SIGNIN: "The local agent needs a sign-in",
-  LOCAL_AGENT_QUOTA: "The local agent is out of quota",
-  LOCAL_AGENT_BUSY: "The local agent is busy right now",
-  LOCAL_AGENT_EXIT: "The local agent closed unexpectedly",
-  LOCAL_AGENT_ERROR: "The local agent failed",
-  LOCAL_AGENT_MODEL: "The local agent could not switch to that model",
-  LOCAL_AGENT_MODE: "The local agent could not switch permission mode",
-  INVALID_REQUEST: "The model service refused the request",
-  BAD_REQUEST: "The model service refused the request",
-  SERVER: "The model service failed",
-  NO_ADAPTER: "The model service this Bot is set to no longer exists",
-  UNKNOWN_MODEL: "This model is unavailable or not found",
-  MODEL_UNSUPPORTED: "This model is not supported by the provider",
-  UNSUPPORTED_CONTENT: "This model does not support part of the message",
-  UNSUPPORTED_OPTION: "This model does not support one of the request settings",
-  UNSUPPORTED_REASONING_EFFORT: "This model does not support the chosen thinking level",
-  EMPTY_RESPONSE: "The model returned an empty reply",
-  STREAM_CLOSED: "The connection closed before the model finished",
-  INVALID_TOOL_ARGUMENTS: "The model returned an unreadable reply",
-  MALFORMED_RESPONSE: "The model returned an unreadable reply",
-  INVALID_REPLAY_STATE: "The conversation history could not be replayed",
-  INVALID_CONFIG: "The model configuration is invalid",
-  CLIENT_UPGRADE_REQUIRED: `${BRAND_NAME} needs to be updated to use this model service`,
-  TIMEOUT: "The model took too long to answer",
-  TRANSPORT: "Could not reach the model service",
-  INTERRUPTED: "DeepSeek Harness stopped before this turn finished",
-  MODEL_SWITCH_COMPACTION_FAILED: "The conversation could not be compacted for the model switch",
-  TURN_PAUSED_LOOP: "Paused to prevent a repeating loop",
-  TURN_PAUSED_SWITCH_LIMIT: "Paused after repeated automatic part switches",
-  COORDINATION: "The team coordination service hit an error",
-  SESSION: "Its group conversation could not open",
-  SESSION_RESET: "Its group conversation could not open, so it starts a new one next time"
-};
-var DETAIL_BEARING_CODES = /* @__PURE__ */ new Set([
-  "INVALID_REQUEST",
-  "BAD_REQUEST",
-  "PI_AI_ERROR",
-  "UNKNOWN",
-  "SERVER",
-  "UNSUPPORTED_CONTENT",
-  "UNSUPPORTED_OPTION",
-  "UNSUPPORTED_REASONING_EFFORT",
-  "INVALID_CONFIG",
-  "INVALID_REPLAY_STATE",
-  "LOCAL_AGENT_ERROR",
-  "LOCAL_AGENT_EXIT",
-  "LOCAL_AGENT_MODEL",
-  "LOCAL_AGENT_MODE",
-  "COORDINATION",
-  "SESSION",
-  "SESSION_RESET"
-]);
-var GENERIC_NOISE_MESSAGE = /^(?:(?:http\s*)?\d{3}(?:\s*[:\-–]\s*|\s+)?)?(?:bad request|invalid request|payload too large|request entity too large|content too large|internal server error|bad gateway|service unavailable|gateway timeout|forbidden|unauthorized|not found|too many requests|status code(?:\s*\(no body\))?|request failed|the model call failed|unknown error|error)\.?$/i;
-var PROVIDER_REASON_MAX = 180;
-var pickJsonReason = (value, depth = 0) => {
-  if (depth > 4 || value === null || value === void 0) return "";
-  if (typeof value === "string") return value.trim();
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const picked = pickJsonReason(item, depth + 1);
-      if (picked !== "") return picked;
-    }
-    return "";
-  }
-  if (typeof value !== "object") return "";
-  if (value.error !== void 0) {
-    const nested = pickJsonReason(value.error, depth + 1);
-    if (nested !== "") return nested;
-  }
-  if (Array.isArray(value.errors)) {
-    const nested = pickJsonReason(value.errors, depth + 1);
-    if (nested !== "") return nested;
-  }
-  for (const key of ["message", "msg", "detail", "error_description", "reason"]) {
-    if (typeof value[key] === "string" && value[key].trim() !== "") return value[key].trim();
-  }
-  const code = typeof value.code === "string" ? value.code.trim() : "";
-  const type = typeof value.type === "string" ? value.type.trim() : "";
-  if (code !== "" && !/^invalid_request_error$/i.test(code)) return code;
-  if (type !== "" && !/^(?:error|invalid_request_error)$/i.test(type)) return type;
-  return "";
-};
-function isAuthLikeFailure(code, status) {
-  if (code === "AUTH" || code === "HTTP_401" || code === "HTTP_403") return true;
-  if (code === "CONTENT_POLICY" || code === "CONTENT_REFUSED") return false;
-  const numeric2 = Number(status);
-  return numeric2 === 401 || numeric2 === 403;
-}
-function extractProviderReason(raw, code, status) {
-  if (isAuthLikeFailure(code, status) || typeof raw !== "string") return "";
-  let text2 = raw.trim();
-  if (text2 === "") return "";
-  text2 = text2.replace(/^[A-Z][A-Z0-9_]{2,}(?:\s+\d{3})?\s*:\s*/, "");
-  text2 = text2.replace(/^(?:(?:HTTP\s*)?\d{3})(?::\s*|\s+)/i, "");
-  text2 = text2.replace(/^(?:BadRequestError|APIError|LlmError|Error)\s*:\s*/i, "").trim();
-  const jsonStart = text2.search(/[{[]/);
-  if (jsonStart >= 0 && (jsonStart === 0 || /[:\s]$/.test(text2.slice(0, jsonStart)))) {
-    const candidate = text2.slice(jsonStart);
-    try {
-      const parsed = JSON.parse(candidate);
-      const picked = pickJsonReason(parsed);
-      if (picked !== "") text2 = picked;
-    } catch {
-      const match = /"(?:message|msg|detail)"\s*:\s*"((?:[^"\\]|\\.)+)"/.exec(candidate);
-      if (match !== null) {
-        try {
-          text2 = JSON.parse(`"${match[1]}"`);
-        } catch {
-          text2 = match[1];
-        }
-      }
-    }
-  }
-  if (/^\s*<(?:!doctype|html|head|body)\b/i.test(text2)) {
-    const title = /<title[^>]*>([^<]+)<\/title>/i.exec(text2)?.[1]?.trim();
-    text2 = title || text2.replace(/<[^>]+>/g, " ");
-  }
-  text2 = text2.replace(/\s*[([]\s*(?:request[-_ ]?id|x-request-id)\s*[:=]\s*[^\])]+[)\]]\s*$/i, "");
-  text2 = text2.replace(/\s+/g, " ").trim();
-  if (text2 === "" || GENERIC_NOISE_MESSAGE.test(text2) || /^\d{3}\s+status\s+code\b(?:\s*\(no body\))?$/i.test(text2)) return "";
-  return text2.length > PROVIDER_REASON_MAX ? `${text2.slice(0, PROVIDER_REASON_MAX - 1).trimEnd()}…` : text2;
-}
-function shouldShowProviderReason(code, status) {
-  if (isAuthLikeFailure(code, status)) return false;
-  if (typeof code !== "string" || code === "") return true;
-  if (DETAIL_BEARING_CODES.has(code) || /^HTTP_\d{3}$/.test(code)) return true;
-  return !Object.hasOwn(FAILURES, code);
-}
-var knownFailure = (code) => Object.hasOwn(FAILURES, code ?? "") ? t(FAILURES[code]) : void 0;
-function failureLabel(code, message, status) {
-  if (isAuthLikeFailure(code, status)) return knownFailure("AUTH");
-  return knownFailure(code) ?? (message || code || t("Unknown error"));
-}
-function failureLabelWithStatus(code, status, message) {
-  const authLike = isAuthLikeFailure(code, status);
-  const base = authLike ? knownFailure("AUTH") : knownFailure(code) ?? (extractProviderReason(message, code, status) || message || code || t("Unknown error"));
-  if (status === void 0 || status === null || status === "") return base;
-  const codeText = String(status);
-  return base.includes(`(${codeText})`) ? base : `${base} (${codeText})`;
-}
-
-// src/client/rpc-error.js
-var DELIVERY_PHASE = Object.freeze({
-  NOT_DELIVERED: "not-delivered",
-  DELIVERED_UNKNOWN: "delivered-unknown"
-});
-var TRANSPORT_ERROR_CODES = /* @__PURE__ */ new Set([
-  "NETWORK",
-  "HTTP_408",
-  "HTTP_500",
-  "HTTP_502",
-  "HTTP_503",
-  "HTTP_504",
-  "gateway/internal",
-  "gateway/timeout",
-  "gateway/unavailable",
-  "bot/network"
-]);
-var SERVER_HTTP_ERROR_CODE = /^HTTP_5\d\d$/;
-function isAbortError(error) {
-  return Boolean(error && error.name === "AbortError");
-}
-function isTransportFailure(error) {
-  if (!error || isAbortError(error)) return false;
-  if (error.transport === true) return true;
-  const code = typeof error.code === "string" ? error.code : "";
-  return TRANSPORT_ERROR_CODES.has(code) || SERVER_HTTP_ERROR_CODE.test(code);
-}
-function deliveryPhaseOf(error) {
-  if (isAbortError(error)) return DELIVERY_PHASE.NOT_DELIVERED;
-  if (error?.phase === DELIVERY_PHASE.NOT_DELIVERED || error?.phase === DELIVERY_PHASE.DELIVERED_UNKNOWN) {
-    return error.phase;
-  }
-  if (error?.code === "bot/unavailable" || error?.code === "bot/internal") return DELIVERY_PHASE.DELIVERED_UNKNOWN;
-  if (isTransportFailure(error)) return DELIVERY_PHASE.DELIVERED_UNKNOWN;
-  return DELIVERY_PHASE.NOT_DELIVERED;
-}
-function classifyRpcFailure(error) {
-  if (isAbortError(error)) {
-    return { code: null, transport: false, phase: DELIVERY_PHASE.NOT_DELIVERED, aborted: true };
-  }
-  const code = typeof error?.code === "string" && error.code !== "" ? error.code : null;
-  const transport = isTransportFailure(error);
-  const phase = deliveryPhaseOf(error);
-  return { code, transport, phase };
-}
-
-// src/client/api.js
-init_i18n();
-var ROUTE = "api/bot";
-var REFUSALS = /* @__PURE__ */ new Set([
-  "bot/refused",
-  "bot/invalid",
-  "bot/read-only",
-  "bot/not-found",
-  "bot/stale",
-  "bot/browser-off",
-  "bot/forbidden"
-]);
-var GATEWAY_TRANSPORT_CODES = /* @__PURE__ */ new Set(["gateway/internal", "gateway/timeout", "gateway/unavailable"]);
-var call = async (endpoint, payload, signal) => {
-  const offlineBeforeSend = typeof navigator !== "undefined" && navigator.onLine === false;
-  let response;
-  try {
-    response = await fetch(ROUTE, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ endpoint, payload: payload ?? null }),
-      signal
-    });
-  } catch (error) {
-    if (error?.name === "AbortError") throw error;
-    const phase = offlineBeforeSend ? DELIVERY_PHASE.NOT_DELIVERED : DELIVERY_PHASE.DELIVERED_UNKNOWN;
-    noteClientError(endpoint, Object.assign(new Error(`network error: ${error?.message ?? error}`), { code: "NETWORK", transport: true, phase }));
-    throw markNoted(Object.assign(new Error(t("Could not reach DSH. Check that it is still running.")), { code: "NETWORK", transport: true, phase, cause: error }));
-  }
-  if (!response.ok) {
-    const status = response.status;
-    const transport = status >= 500 || status === 408;
-    const phase = transport ? DELIVERY_PHASE.DELIVERED_UNKNOWN : DELIVERY_PHASE.NOT_DELIVERED;
-    const error = Object.assign(new Error(hostText(`HTTP ${status}`)), {
-      code: `HTTP_${status}`,
-      status,
-      transport,
-      phase
-    });
-    noteClientError(endpoint, error);
-    throw error;
-  }
-  let result;
-  try {
-    result = await response.json();
-  } catch (error) {
-    if (error?.name === "AbortError") throw error;
-    const phase = DELIVERY_PHASE.DELIVERED_UNKNOWN;
-    noteClientError(endpoint, Object.assign(new Error(`invalid response: ${error?.message ?? error}`), { code: "NETWORK", transport: true, phase }));
-    throw markNoted(Object.assign(new Error(t("Lost connection while waiting for a response.")), { code: "NETWORK", transport: true, phase, cause: error }));
-  }
-  const hasStructuredError = result?.error !== null && typeof result?.error === "object" && !Array.isArray(result.error) && typeof result.error.code === "string" && result.error.code !== "";
-  if (result === null || typeof result !== "object" || Array.isArray(result) || typeof result.ok !== "boolean" || result.ok === false && !hasStructuredError || result.ok === true && endpoint === "send" && result.value !== true) {
-    const phase = DELIVERY_PHASE.DELIVERED_UNKNOWN;
-    const error = Object.assign(new Error(t("Lost connection while waiting for a response.")), { code: "NETWORK", transport: true, phase });
-    noteClientError(endpoint, error);
-    throw markNoted(error);
-  }
-  if (!result.ok) {
-    const code = result.error.code;
-    const message = hostText(result.error.message ?? "Request failed");
-    const transport = GATEWAY_TRANSPORT_CODES.has(code);
-    const phase = REFUSALS.has(code) ? DELIVERY_PHASE.NOT_DELIVERED : DELIVERY_PHASE.DELIVERED_UNKNOWN;
-    const error = Object.assign(
-      new Error(code === "bot/internal" ? `${message} ${t("Settings → Feedback has the details.")}` : message),
-      {
-        code,
-        ...transport ? { transport: true } : {},
-        phase,
-        ...result.error.details !== void 0 ? { details: result.error.details } : {}
-      }
-    );
-    if (!REFUSALS.has(code)) {
-      noteClientError(endpoint, Object.assign(new Error(result.error.message ?? "Request failed"), { code }));
-      markNoted(error);
-    }
-    throw error;
-  }
-  return result.value;
-};
-function callKeepalive(endpoint, payload) {
-  try {
-    if (typeof fetch !== "function") return;
-    void fetch(ROUTE, {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ endpoint, payload: payload ?? null }),
-      keepalive: true
-    }).catch(() => {
-    });
-  } catch {
-  }
-}
 
 // src/shared/inks.js
 var INKS = {
@@ -41615,6 +41746,7 @@ function requestWindowReload({ reload, onBlocked, onCancel } = {}) {
 }
 
 // src/client/team-core/drafts.js
+init_rpc_error();
 var pendingFailedByChat = /* @__PURE__ */ new Map();
 var heldFailedUrls = /* @__PURE__ */ new Set();
 var inFlightUrls = /* @__PURE__ */ new Set();
@@ -43820,7 +43952,9 @@ function dropSession(tabKey, sessionId) {
 }
 
 // src/client/team-core/actions.js
+init_diagnostics();
 init_i18n();
+init_rpc_error();
 init_sources();
 init_text();
 function sectionFoldWrites() {
@@ -57744,6 +57878,7 @@ setBlueprintRenderer(BlueprintCard);
 
 // src/client/error-boundary.js
 var import_react33 = require("react");
+init_diagnostics();
 init_i18n();
 var HAS_COMPONENT = typeof import_react33.Component === "function";
 var BaseComponent = HAS_COMPONENT ? import_react33.Component : class {
@@ -59140,6 +59275,7 @@ function runModeNotes({ bot, roster, target, agent }) {
 
 // src/client/agent-cards.js
 var import_react37 = require("react");
+init_api();
 init_icons();
 init_motion();
 init_i18n();
@@ -63860,6 +63996,7 @@ function parseVscodeTheme(text2, fallbackLabel = "VS Code theme") {
 var import_react46 = require("react");
 var import_react_dom10 = require("react-dom");
 init_icons();
+init_api();
 init_motion();
 init_popup_ownership();
 init_overlay_hooks();
@@ -65707,6 +65844,7 @@ init_sources();
 init_i18n();
 init_icons();
 init_overlay_hooks();
+init_diagnostics();
 var TOKEN_URL = "https://github.com/settings/personal-access-tokens/new";
 function ConnectorMark({ connector }) {
   const Mark = MARKS[connector.id];
@@ -66950,6 +67088,7 @@ function isConsecutiveRecoverableCode(code, status) {
 var import_react52 = require("react");
 init_text();
 init_icons();
+init_diagnostics();
 init_i18n();
 var OFFICIAL = "deepseek-official";
 var ACCOUNT = "deepseek-account";
@@ -68025,6 +68164,7 @@ function useFold(text2, { limit = FOLD_AT, whole: whole2, live = false, markdown
 
 // src/client/session-mentions.js
 var import_react54 = require("react");
+init_api();
 var batches = /* @__PURE__ */ new Map();
 function request(sessionId, seq2) {
   let batch = batches.get(sessionId);
@@ -68977,6 +69117,7 @@ async function* fileChunks(call2, target, options = {}) {
 // src/client/user-message.js
 var import_react57 = require("react");
 init_mentions();
+init_api();
 init_icons();
 init_i18n();
 init_motion();
@@ -69538,6 +69679,8 @@ var import_react_dom12 = require("react-dom");
 init_text();
 init_icons();
 init_i18n();
+init_api();
+init_diagnostics();
 init_motion();
 init_overlay_hooks();
 init_popup_ownership();
@@ -72018,6 +72161,7 @@ function ToolCell({ node, sessionId, openFile, useRoster, useUi, useWork, useHel
 // src/client/activity-row.js
 var import_react59 = require("react");
 var import_react_dom13 = require("react-dom");
+init_diagnostics();
 init_motion();
 init_text();
 init_i18n();
@@ -72477,6 +72621,8 @@ init_text();
 init_icons();
 init_motion();
 init_i18n();
+init_diagnostics();
+init_diagnostics();
 init_overlay_hooks();
 init_dialog();
 var AGENT_MENTION_MIME = "application/x-dsb-agent-mention";
@@ -72498,31 +72644,31 @@ ${status}` : name.textContent;
 var useFalse2 = () => false;
 var useEmptyArrayJson = () => "[]";
 var useNullJson = () => "null";
-var taskByBot = {};
-var taskNotify = null;
-var taskStop = null;
+var sidebarLive = [{}, {}];
+var sidebarLiveNotify = null;
+var sidebarLiveStop = null;
 var taskView = null;
 var subscribeBotTasks = (notify2) => {
-  taskNotify = notify2;
+  sidebarLiveNotify = notify2;
   let stopped = false;
-  Promise.resolve().then(() => (init_sidebar_tasks(), sidebar_tasks_exports)).then((mod) => {
+  Promise.resolve().then(() => (init_sidebar_live(), sidebar_live_exports)).then((mod) => {
     if (stopped) return;
     taskView = mod.renderSectionTasks;
-    taskStop = mod.watchSidebarTasks((tasks) => {
-      taskByBot = tasks;
-      taskNotify?.();
+    sidebarLiveStop = mod.watchSidebarLive((live) => {
+      sidebarLive = live;
+      sidebarLiveNotify?.();
     });
   }).catch(() => {
   });
   return () => {
     stopped = true;
-    taskStop?.();
-    taskStop = null;
-    taskNotify = null;
-    taskByBot = {};
+    sidebarLiveStop?.();
+    sidebarLiveStop = null;
+    sidebarLiveNotify = null;
+    sidebarLive = [{}, {}];
   };
 };
-var useBotTasks = () => (0, import_react62.useSyncExternalStore)(subscribeBotTasks, () => taskByBot);
+var useSidebarLive = () => (0, import_react62.useSyncExternalStore)(subscribeBotTasks, () => sidebarLive);
 var useGroupWork = (useWork, pick2) => {
   const useReadWork = useWork ?? useEmptyArrayJson;
   const raw = useReadWork((work) => JSON.stringify(pick2(work.rooms ?? {})));
@@ -72538,10 +72684,11 @@ function dropHalf(event) {
   if (!rect || rect.height <= 0 || typeof event.clientY !== "number") return "before";
   return event.clientY < rect.top + rect.height / 2 ? "before" : "after";
 }
-var sameBotRow = (a, b2) => a.bot === b2.bot && a.wide === b2.wide && a.marked === b2.marked && a.actions === b2.actions && a.canDrag === b2.canDrag && a.dragging === b2.dragging && a.dropPos === b2.dropPos && a.onDragStart === b2.onDragStart && a.onDragOverRow === b2.onDragOverRow && a.onDropRow === b2.onDropRow && a.onKeyDownRow === b2.onKeyDownRow && a.useSessions === b2.useSessions && a.useBotCompletions === b2.useBotCompletions && a.useSessionStatus === b2.useSessionStatus && a.useSessionRetainInfo === b2.useSessionRetainInfo && a.useActivity === b2.useActivity && a.useWork === b2.useWork && a.botTasks === b2.botTasks && a.roster.mainBotId === b2.roster.mainBotId && a.roster.mainBotIds === b2.roster.mainBotIds && a.roster.byId === b2.roster.byId && a.roster.roomsById === b2.roster.roomsById && a.roster.exchangeTurns === b2.roster.exchangeTurns && a.roster.botTails?.[a.bot.id]?.preview === b2.roster.botTails?.[b2.bot.id]?.preview && a.roster.secretRequests?.[a.bot.id] === b2.roster.secretRequests?.[b2.bot.id] && a.roster.inbox === b2.roster.inbox;
+var sameBotRow = (a, b2) => a.bot === b2.bot && a.wide === b2.wide && a.marked === b2.marked && a.actions === b2.actions && a.canDrag === b2.canDrag && a.dragging === b2.dragging && a.dropPos === b2.dropPos && a.onDragStart === b2.onDragStart && a.onDragOverRow === b2.onDragOverRow && a.onDropRow === b2.onDropRow && a.onKeyDownRow === b2.onKeyDownRow && a.useSessions === b2.useSessions && a.useBotCompletions === b2.useBotCompletions && a.useSessionStatus === b2.useSessionStatus && a.useSessionRetainInfo === b2.useSessionRetainInfo && a.useActivity === b2.useActivity && a.useWork === b2.useWork && a.botTasks === b2.botTasks && a.herdrLive === b2.herdrLive && a.roster.mainBotId === b2.roster.mainBotId && a.roster.mainBotIds === b2.roster.mainBotIds && a.roster.byId === b2.roster.byId && a.roster.roomsById === b2.roster.roomsById && a.roster.exchangeTurns === b2.roster.exchangeTurns && a.roster.botTails?.[a.bot.id]?.preview === b2.roster.botTails?.[b2.bot.id]?.preview && a.roster.secretRequests?.[a.bot.id] === b2.roster.secretRequests?.[b2.bot.id] && a.roster.inbox === b2.roster.inbox;
 var isHerdrBot = (bot) => String(bot?.model ?? bot?.appliedModel).startsWith("local-herdr-");
 var isHerdrEntry = (entry) => entry.kind === "bot" && isHerdrBot(entry.item);
 var taskOf = (botTasks, bot) => botTasks?.[bot.name?.trim().toLowerCase()];
+var herdrLiveKind = (bot, live) => live?.[bot.herdr?.address] ?? live?.[(bot.model ?? bot.appliedModel ?? "").split("/")[0]];
 function herdrMachineOf(bot) {
   const address = bot?.herdr?.address;
   if (address) {
@@ -72577,7 +72724,7 @@ function herdrSyncStatus(result) {
   if (live === 0 && created === 0 && updated === 0) return { tone: "idle", text: t("No live server agents found"), detail: "" };
   return { tone: "ok", text: t("Synced {created} new, {updated} updated", { created, updated }), detail: "" };
 }
-var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked: marked2, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow, botTasks }) {
+var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked: marked2, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow, botTasks, herdrLive }) {
   const id = bot.id;
   const part = currentPart(bot);
   const livePreview = useSessions((list) => previewOf(list, part, roster.exchangeTurns[part]));
@@ -72591,22 +72738,24 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
   useMarkedUnread(id, active, marked2, actions);
   const main = isMainOf(roster, id);
   const tile = roster.mainBotId === id;
-  const dense = wide && isHerdrBot(bot);
+  const liveKind = herdrLiveKind(bot, herdrLive);
+  const liveAlert = liveKind === 0;
   const asks = waitsOf(roster, { botId: id });
   const alert = asks.any;
   const doing = useActivity((map) => map[id]);
   const groups = useGroupWork(useWork, (rooms) => Object.entries(rooms).flatMap(([roomId, entries2]) => entries2.filter((entry) => entry.botId === id).map((entry) => ({ roomId, ...doingOf(entry) }))));
   const away = !running && groups.length > 0;
+  const busy = running || away || liveKind === 1;
   const failed = lastTurnFailed(bot, useSessions((list) => latestTurnOf(list, part)));
   const dmDoing = asks.blocking ? "alert" : doing === "alert" ? void 0 : doing;
   const markAlert = Boolean(asks.blocking) || asks.deferred !== void 0 && asks.deferred.kind !== "blocked";
-  const state = botState(running || away, dmDoing, markAlert, {
+  const state = liveAlert ? "alert" : botState(busy, dmDoing, markAlert, {
     failed,
     background: false,
     replied: finished
   });
   const task = taskOf(botTasks, bot);
-  const indicator = alert || task?.blocked ? "alert" : running || away || task?.state === "claimed" ? "working" : "idle";
+  const indicator = alert || task?.blocked || liveAlert ? "alert" : busy || task?.state === "claimed" ? "working" : "idle";
   const taskText = task ? `${t("Task")} #${task.id} · ${task.title}` : "";
   const waitLine = waitLineOf(asks.blocking);
   const deferredWaitLine = waitLineOf(asks.deferred);
@@ -72634,9 +72783,9 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
     actions.openMenu({ kind: "bot", id, x: event.clientX, y: event.clientY });
   };
   const pinned = bot.pinned === true && !tile;
-  const label = [bot.name, main ? t("Main Bot") : "", pinned ? t("Pinned") : "", running || away ? t("Working") : "", waitsFor, waitLine || deferredWaitLine || "", unread ? t("Unread activity") : "", taskText].filter(Boolean).join(", ");
+  const label = [bot.name, main ? t("Main Bot") : "", pinned ? t("Pinned") : "", busy ? t("Working") : "", waitsFor, waitLine || deferredWaitLine || "", unread ? t("Unread activity") : "", taskText].filter(Boolean).join(", ");
   if (tile && wide) {
-    const kind = state === "alert" ? "alert" : running || away || indicator === "working" ? "working" : indicator;
+    const kind = state === "alert" ? "alert" : busy || indicator === "working" ? "working" : indicator;
     return (0, import_react62.createElement)("div", { className: "bt-tile-wrap" }, (0, import_react62.createElement)(
       "button",
       {
@@ -72663,9 +72812,9 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true);
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow;
-  const lite = wide && !main && !dense && !tile;
-  const avatar = lite ? null : (0, import_react62.createElement)(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main });
-  const secondLine = !wide || dense ? null : task ? (0, import_react62.createElement)(
+  const lite = wide && !main && !tile;
+  const avatar = lite ? null : (0, import_react62.createElement)(BotAvatar, { bot, size: wide ? 36 : 44, state, main });
+  const secondLine = !wide ? null : task ? (0, import_react62.createElement)(
     "span",
     { className: "bt-row-preview bt-row-task", "data-task": task.id, title: task.tooltip || task.title },
     (0, import_react62.createElement)("span", { className: "bt-row-task-id" }, `${t("Task")} #${task.id}`),
@@ -72680,7 +72829,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       "aria-label": label,
       "aria-current": active ? "page" : void 0,
       "data-bot-id": id,
-      title: wide && !dense ? void 0 : [bot.name, ...statusLines].join("\n"),
+      title: wide ? void 0 : [bot.name, ...statusLines].join("\n"),
       "data-status": wide && statusLines.length > 0 ? statusLines.join("\n") : void 0,
       "data-dragging": dragging ? "true" : void 0,
       "data-drop-pos": dropPos || void 0,
@@ -72689,7 +72838,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       onDragOver: canDropPin ? (event) => onDragOverRow(event, id) : void 0,
       onDrop: canDropPin ? (event) => onDropRow(event, id) : void 0,
       onKeyDown: canDropPin && onKeyDownRow ? (event) => onKeyDownRow(event, id) : void 0,
-      onMouseEnter: wide && !dense ? nameIfCut : void 0,
+      onMouseEnter: wide ? nameIfCut : void 0,
       onClick: () => actions.openSession(id),
       onContextMenu
     },
@@ -72703,7 +72852,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
         { className: "bt-row-name" },
         lite ? (0, import_react62.createElement)("span", { className: "bt-row-status", "data-kind": indicator, "data-state": state, "aria-hidden": true }) : null,
         (0, import_react62.createElement)("span", { className: "bt-row-title" }, bot.name),
-        bot.engine && !dense ? (0, import_react62.createElement)(AgentBadge, { engine: bot.engine }) : null,
+        bot.engine ? (0, import_react62.createElement)(AgentBadge, { engine: bot.engine }) : null,
         pinned ? (0, import_react62.createElement)(PinMark) : null
       ),
       secondLine
@@ -73280,7 +73429,7 @@ var SectionBlock = memo(function SectionBlock2({ section, entries: entries2, row
         }, (0, import_react62.createElement)(DotsIcon))
       )
     ),
-    section.collapsed && taskView ? taskView(import_react62.createElement, botsInSec, roster, rowProps.botTasks, t, actions) : null,
+    section.collapsed && taskView?.(import_react62.createElement, botsInSec, roster, rowProps.botTasks, t, actions),
     (0, import_react62.createElement)(
       "div",
       {
@@ -73440,7 +73589,7 @@ function TeamSidebar(props) {
   const listRef = (0, import_react62.useRef)(null);
   const onListScroll = useAutoHideScrollbar();
   const roster = useRoster((value) => value);
-  const botTasks = useBotTasks();
+  const [botTasks, herdrLive] = useSidebarLive();
   const markedUnread = useUi((value) => value.unread);
   const leftDrawer = useUi((value) => value.leftDrawer === true);
   const details = useUi((value) => value.details ?? null);
@@ -73485,16 +73634,18 @@ function TeamSidebar(props) {
   const [herdrEntries, order, viewOrder] = (0, import_react62.useMemo)(() => {
     const stamps = JSON.parse(updated);
     const teamOrder = orderedTeamEntries(roster, (id) => stamps[id]);
-    const herdrEntries2 = teamOrder.filter(isHerdrEntry);
-    const order2 = teamOrder.filter((entry) => !isHerdrEntry(entry));
     const rank = (bot) => {
       const task = taskOf(botTasks, bot);
-      return waitsOf(roster, { botId: bot.id }).any || task?.blocked ? 0 : statusMap?.get?.(currentPart(bot))?.running || workIds.includes(bot.id) || task?.state === "claimed" ? 1 : 2;
+      const live = herdrLiveKind(bot, herdrLive);
+      return waitsOf(roster, { botId: bot.id }).any || task?.blocked || live === 0 ? 0 : statusMap?.get?.(currentPart(bot))?.running || workIds.includes(bot.id) || task?.state === "claimed" || live === 1 ? 1 : 2;
     };
-    const bots = order2.filter((entry) => entry.kind === "bot").sort((a, b2) => rank(a.item) - rank(b2.item));
+    const byRank = (a, b2) => rank(a.item) - rank(b2.item);
+    const herdrEntries2 = teamOrder.filter(isHerdrEntry).sort(byRank);
+    const order2 = teamOrder.filter((entry) => !isHerdrEntry(entry));
+    const bots = order2.filter((entry) => entry.kind === "bot").sort(byRank);
     let index = 0;
     return [herdrEntries2, order2, order2.map((entry) => entry.kind === "bot" ? bots[index++] : entry)];
-  }, [roster, updated, botTasks, statusMap, workIds]);
+  }, [roster, updated, botTasks, herdrLive, statusMap, workIds]);
   const sections = (0, import_react62.useMemo)(() => {
     const sections2 = roster.sections ?? [];
     return sectionFolds ? sections2.map((section) => {
@@ -74110,8 +74261,8 @@ function TeamSidebar(props) {
   }, [actions]);
   const useBotCompletions = props.useBotCompletions ?? useFalse2;
   const rowProps = (0, import_react62.useMemo)(
-    () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent, botTasks }),
-    [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent, botTasks]
+    () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent, botTasks, herdrLive }),
+    [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent, botTasks, herdrLive]
   );
   const runHerdrSync = () => {
     if (herdrSyncRun.current || roster.readOnly) return;
@@ -74940,10 +75091,6 @@ var SIDEBAR_CSS = `
 .bt-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-herdr-status[data-tone=ok]{color:var(--bt-ink-2)}
 .bt-herdr-status-detail{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-3);font-size:11px}
-.bt-herdr .bt-row{min-height:30px;padding:3px 8px;gap:6px;border-radius:8px}
-.bt-herdr .bt-row-name{font-size:13px;line-height:20px;gap:4px}
-.bt-herdr .bt-row-preview,.bt-herdr .bt-row .bt-agent-badge{display:none}
-.bt-herdr .bt-unread{width:6px;height:6px}
 .bt-herdr-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
 .bt-herdr:not([data-open]) .bt-herdr-body{grid-template-rows:0fr}
 .bt-herdr-body-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:3px;padding-left:10px;opacity:1;transition:opacity .16s ease}
@@ -75363,6 +75510,7 @@ function ErrorToast({ useUi, actions }) {
 
 // src/client/feedback.js
 var import_react65 = require("react");
+init_diagnostics();
 init_i18n();
 init_motion();
 var FeedbackIcon = () => (0, import_react65.createElement)(
@@ -77037,6 +77185,7 @@ function visibleClassicSessions(roster, sessionsById = {}) {
 // src/client/quota-strip.js
 var import_react68 = require("react");
 var import_react_dom16 = require("react-dom");
+init_api();
 init_i18n();
 init_icons();
 init_overlay_hooks();
@@ -84058,6 +84207,7 @@ function KeptPrivateSection({ roster, actions, run: run2, Section: Section2, Row
 // src/client/local-agent-accounts.js
 var import_react81 = require("react");
 init_icons();
+init_api();
 init_i18n();
 var LOOPBACK = /* @__PURE__ */ new Set(["localhost", "127.0.0.1", "[::1]"]);
 function safeAuthUrl(value) {
@@ -84547,6 +84697,7 @@ function AccountRow({ account: account2, readOnly = false, quotaAction = null, a
 // src/client/local-agents-page.js
 var import_react82 = require("react");
 init_icons();
+init_api();
 init_i18n();
 function AgentForm({ initial, submit, close }) {
   const [name, setName] = (0, import_react82.useState)(initial?.name ?? "");
@@ -95185,6 +95336,7 @@ init_icons();
 init_overlay_hooks();
 init_dialog();
 init_motion();
+init_diagnostics();
 init_i18n();
 var isMac2 = () => typeof navigator !== "undefined" && /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? navigator.userAgent ?? "");
 var NAV_GROUPS = [
@@ -97825,6 +97977,7 @@ function ReleaseNotesDialog({
 
 // src/client/overlay-boundary.js
 var import_react101 = require("react");
+init_diagnostics();
 init_i18n();
 var OverlayBoundary = class extends import_react101.Component {
   state = { failed: false, wasActive: this.props.active !== false, reset: this.props.reset };
@@ -100264,6 +100417,7 @@ var LEARNING_CSS = `
 
 // src/client/task-board.js
 var import_react108 = require("react");
+init_diagnostics();
 init_text();
 init_i18n();
 var OPEN = ["active", "review", "blocked"];
@@ -102940,6 +103094,7 @@ function drawerMenuKeys({ bot, room: room2, canBrowse, canTerminal, canFiles }) 
 
 // src/client/side-chat.js
 var import_react113 = require("react");
+init_api();
 init_i18n();
 init_icons();
 function SideEntry({ chatId, sessionId, entry, actions }) {
@@ -104267,6 +104422,7 @@ function presentedFileTarget(actionUrl) {
 
 // src/client/file-save.js
 var import_react116 = require("react");
+init_api();
 init_i18n();
 function SaveFileAction({ actionUrl, available = true, pending: pending2 = false }) {
   const [busy, setBusy] = (0, import_react116.useState)(false);
@@ -104586,6 +104742,7 @@ ${shown}`, { axis: "y", ...QUICK_EDGES });
 
 // src/client/group-search.js
 var import_react118 = require("react");
+init_api();
 init_i18n();
 init_icons();
 init_dialog();
@@ -104810,6 +104967,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
 
 // src/client/group-activity.js
 var import_react119 = require("react");
+init_api();
 init_i18n();
 init_text();
 init_dialog();
@@ -108641,6 +108799,7 @@ function openerBeforeOpen({ panel, active }) {
 
 // src/client/side-file-source.js
 var import_react131 = require("react");
+init_api();
 var POLL_MS3 = 2e3;
 var BACKOFF_MAX_MS = 3e4;
 var MERGE_MS = 400;
@@ -109343,6 +109502,7 @@ function CanvasView({ tab, mode, onMode, visible }) {
 
 // src/client/live-preview-app.js
 var import_react134 = require("react");
+init_api();
 init_icons();
 init_i18n();
 var LIVE_PREVIEW_SANDBOX = "allow-scripts allow-forms";
@@ -112936,6 +113096,7 @@ function countBranchSizes(nodes = []) {
 
 // src/client/chat-map-app.js
 var import_react137 = require("react");
+init_api();
 init_i18n();
 init_icons();
 init_text();
@@ -114427,6 +114588,7 @@ function resetTaskChainFocusForTests() {
 
 // src/client/board-tasks-app.js
 var import_react138 = require("react");
+init_api();
 init_i18n();
 init_icons();
 init_dialog();
@@ -116768,6 +116930,7 @@ var OPENING_CSS = `
 
 // src/client/side-app-opens.js
 var import_react141 = require("react");
+init_api();
 function opensToClaim({ opens, current: current2, hidden, claimed }) {
   if (hidden || current2 === null || opens === null || typeof opens !== "object") return [];
   const entry = opens[current2];
@@ -117648,6 +117811,7 @@ registerLocalePack("fr", { dict: FR, hostErrors: HOST_ERRORS_FR, dsh: DSH_FR });
 registerLocalePack("de", { dict: DE, hostErrors: HOST_ERRORS_DE, dsh: DSH_DE });
 
 // src/client/command-actions.js
+init_diagnostics();
 init_icons();
 init_i18n();
 init_new_part_syntax();
@@ -121969,8 +122133,10 @@ function createQuestPlugin() {
 
 // src/client/index.js
 var import_react146 = require("react");
+init_api();
 init_text();
 init_i18n();
+init_diagnostics();
 var inject = ["sessions", "uiWorkspace", "uiConversation", "uiSession", "slots", "theme", "layout"];
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || String(globalThis.navigator?.platform ?? "").startsWith("Win");
 var SuppressTakeover = () => (0, import_react146.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });

@@ -47,11 +47,14 @@ const react = {
   },
   useId: () => 'id',
 }
+let fetchMock = async () => ({ ok: true, json: async () => ({ tasks: [] }) })
 const module = { exports: {} }
 runInNewContext(outputFiles[0].text, {
   module, exports: module.exports, console, setTimeout, clearTimeout,
   window: { innerWidth: 1280, addEventListener() {}, removeEventListener() {} },
   document: { body: {}, documentElement: { hasAttribute: () => false }, querySelector: () => null, addEventListener() {}, removeEventListener() {} },
+  fetch: (...args) => fetchMock(...args),
+  URLSearchParams, AbortController, navigator: { onLine: true },
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
 const { TeamSidebar, herdrSyncStatus, isHerdrBot, herdrMachineOf } = module.exports
@@ -331,11 +334,12 @@ test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown erro
   }
 })
 
-test('active-first sorting leaves Herdr Bot order unchanged', () => {
+test('Herdr machine groups sort alert > working > idle with stable ties', () => {
   const h1 = herd('h1', { createdAt: 20 })
   const h2 = herd('h2', { createdAt: 10 })
+  const h3 = herd('h3', { createdAt: 5 })
   const view = sidebar({
-    bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }, h1, h2],
+    bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }, h1, h2, h3],
     rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
     statusMap: new Map([['h2', { running: true }]]),
   })
@@ -343,7 +347,131 @@ test('active-first sorting leaves Herdr Bot order unchanged', () => {
   const body = herdrBody(view.tree)
   const ids = walk(body, node => node.type === 'button' && node.props?.['data-bot-id'] !== undefined && hasClass(node, 'bt-row'))
     .map(node => node.props['data-bot-id'])
-  assert.deepEqual(ids, ['h1', 'h2'], 'Herdr keeps its own activity order even when a later row is running')
+  assert.deepEqual(ids, ['h2', 'h1', 'h3'], 'a running Herdr Bot moves above idle ones and ties keep their order')
+})
+
+test('herdr-live drives live Servers status dots and machine-group sorting', async () => {
+  const originalSubscribe = react.useSyncExternalStore
+  const originalFetch = fetchMock
+  let unsubscribe = null
+  react.useSyncExternalStore = (subscribe, getSnapshot) => {
+    if (subscribe.name === 'subscribeBotTasks' && unsubscribe === null) unsubscribe = subscribe(() => {})
+    return getSnapshot()
+  }
+  const live = {
+    available: true,
+    machines: [{ name: '', state: 'ready' }],
+    terminals: [
+      { route: 'local-herdr-t1', address: 't1', agent: 'peri', where: '', cwd: '/w', status: 'idle', turn: 1, name: 't1' },
+      { route: 'local-herdr-t2', address: 't2', agent: 'peri', where: '', cwd: '/w', status: 'working', turn: 1, name: 't2' },
+      { route: 'local-herdr-t3', address: 't3', agent: 'peri', where: '', cwd: '/w', status: 'blocked', turn: 1, name: 't3' },
+    ],
+  }
+  const endpoints = []
+  fetchMock = async (url, init) => {
+    if (url === 'api/bot') {
+      const body = JSON.parse(init?.body ?? '{}')
+      endpoints.push(body.endpoint)
+      if (body.endpoint === 'herdr-live') return { ok: true, json: async () => ({ ok: true, value: live }) }
+    }
+    return { ok: true, json: async () => ({ tasks: [] }) }
+  }
+  try {
+    const bots = [
+      { id: 'chief', name: 'Chief', createdAt: 1 },
+      herd('t1-bot', { createdAt: 5, herdr: { agent: 'peri', address: 't1', route: 'local-herdr-t1', cwd: '/w', where: '' } }),
+      herd('t2-bot', { createdAt: 4, herdr: { agent: 'peri', address: 't2', route: 'local-herdr-t2', cwd: '/w', where: '' } }),
+      herd('t3-bot', { createdAt: 3, herdr: { agent: 'peri', address: 't3', route: 'local-herdr-t3', cwd: '/w', where: '' } }),
+    ]
+    const view = sidebar({ bots, rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] } })
+    openWideHerdr(view)
+    for (let i = 0; i < 8; i += 1) await settle()
+    view.rerender()
+    assert.ok(endpoints.includes('herdr-live'), 'the sidebar polls herdr-live')
+    const body = herdrBody(view.tree)
+    const rows = walk(body, node => node.type === 'button' && hasClass(node, 'bt-row') && node.props?.['data-bot-id'] !== undefined)
+    assert.deepEqual(rows.map(node => node.props['data-bot-id']), ['t3-bot', 't2-bot', 't1-bot'])
+    const kindOf = id => walk(rows.find(node => node.props['data-bot-id'] === id), node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind']
+    assert.equal(kindOf('t3-bot'), 'alert')
+    assert.equal(kindOf('t2-bot'), 'working')
+    assert.equal(kindOf('t1-bot'), 'idle')
+    assert.equal(walk(rows.find(node => node.props['data-bot-id'] === 't2-bot'), node => hasClass(node, 'bt-mark')).length, 0, 'wide Herdr row keeps no avatar')
+    assert.match(rows.find(node => node.props['data-bot-id'] === 't2-bot').props['aria-label'], /Working/)
+  } finally {
+    unsubscribe?.()
+    unsubscribe = null
+    react.useSyncExternalStore = originalSubscribe
+    fetchMock = originalFetch
+  }
+})
+
+test('herdr-live merges with Bot status, falls back to address, and degrades silently when absent', async () => {
+  const originalSubscribe = react.useSyncExternalStore
+  const originalFetch = fetchMock
+  let unsubscribe = null
+  react.useSyncExternalStore = (subscribe, getSnapshot) => {
+    if (subscribe.name === 'subscribeBotTasks' && unsubscribe === null) unsubscribe = subscribe(() => {})
+    return getSnapshot()
+  }
+  const bots = [
+    { id: 'chief', name: 'Chief', createdAt: 1 },
+    herd('by-address', { createdAt: 5, model: 'local-herdr-other/default', herdr: { agent: 'peri', address: 't1', route: 'local-herdr-t1', cwd: '/w', where: '' } }),
+    herd('alerted', { createdAt: 4, model: 'local-herdr-t2/default', herdr: { agent: 'peri', address: 't2', route: 'local-herdr-t2', cwd: '/w', where: '' } }),
+  ]
+  const live = {
+    available: true,
+    machines: [],
+    terminals: [
+      { route: 'local-herdr-t1', address: 't1', status: 'working' },
+      { route: 'local-herdr-t2', address: 't2', status: 'error' },
+    ],
+  }
+  let mode = 'ok'
+  fetchMock = async (url, init) => {
+    if (url === 'api/bot') {
+      const body = JSON.parse(init?.body ?? '{}')
+      if (body.endpoint === 'herdr-live') {
+        if (mode === 'missing') return { ok: true, json: async () => ({ ok: false, error: { code: 'bot/not-found', message: 'unknown endpoint' } }) }
+        return { ok: true, json: async () => ({ ok: true, value: live }) }
+      }
+    }
+    return { ok: true, json: async () => ({ tasks: [] }) }
+  }
+  try {
+    let view = sidebar({
+      bots,
+      rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+      statusMap: new Map([['alerted', { running: true }]]),
+    })
+    openWideHerdr(view)
+    for (let i = 0; i < 8; i += 1) await settle()
+    view.rerender()
+    const kindOf = (v, id) => walk(herdrBody(v.tree), node => node.type === 'button' && node.props?.['data-bot-id'] === id)
+      .flatMap(row => walk(row, child => hasClass(child, 'bt-row-status')))[0]?.props['data-kind']
+    assert.equal(kindOf(view, 'by-address'), 'working', 'address matching works when the model route differs')
+    assert.equal(kindOf(view, 'alerted'), 'alert', 'a blocked terminal wins over a running DS-Bot session')
+
+    // Unsubscribe resets the live snapshot, then a missing endpoint (host not restarted yet)
+    // stays silent and falls back to the Bot's own DS-Bot status.
+    unsubscribe?.()
+    unsubscribe = null
+    mode = 'missing'
+    view = sidebar({
+      bots,
+      rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+      statusMap: new Map([['alerted', { running: true }]]),
+    })
+    openWideHerdr(view)
+    for (let i = 0; i < 8; i += 1) await settle()
+    view.rerender()
+    assert.equal(kindOf(view, 'by-address'), 'idle', 'without herdr-live an idle Herdr Bot stays idle')
+    assert.equal(kindOf(view, 'alerted'), 'working', 'DS-Bot running still shows when herdr-live is absent')
+  } finally {
+    unsubscribe?.()
+    unsubscribe = null
+    react.useSyncExternalStore = originalSubscribe
+    fetchMock = originalFetch
+  }
 })
 
 test('the read-only sidebar disables Sync Herdr', () => {
@@ -565,7 +693,7 @@ test('Herdr, grouped, and ungrouped Bot rows drag with the agent mention MIME pa
   assert.deepEqual(JSON.parse(writerEvent.data['application/x-dsb-agent-mention']), { id: 'writer', name: 'Writer' })
 })
 
-test('wide Herdr rows are compact single-line rows while normal Bot rows keep their full row', () => {
+test('wide Herdr rows use the same lite status row as worker rows', () => {
   const bots = [
     { id: 'chief', name: 'Chief', createdAt: 1 },
     { id: 'writer', name: 'Writer', createdAt: 2, model: 'ds/flash', engine: 'local-codex-cli' },
@@ -576,7 +704,7 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
     rosterExtra: {
       mainBotId: 'chief',
       mainBotIds: ['chief'],
-      botTails: { writer: { preview: 'Draft preview' }, peri: { preview: 'Hidden herdr preview' } },
+      botTails: { writer: { preview: 'Draft preview' }, peri: { preview: 'Herdr preview' } },
     },
     statusMap: new Map([['peri', { running: true }]]),
     unread: { peri: true },
@@ -588,21 +716,22 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
   const herdrRow = rowOf('peri')
   assert.ok(herdrRow)
   assert.ok(hasClass(herdrRow, 'bt-row'))
-  const herdrMarks = marksOf(herdrRow)
-  assert.ok(herdrMarks.length > 0)
-  assert.ok(herdrMarks.every(node => node.props.style.width === 20 && node.props.style.height === 20), 'Herdr row avatar is 20px')
-  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-preview')).length, 0, 'Herdr row has no preview/status second line')
-  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-agent-badge')).length, 0, 'Herdr row omits the engine badge')
+  assert.equal(marksOf(herdrRow).length, 0, 'wide Herdr row has no Bot avatar')
+  const herdrStatus = walk(herdrRow, node => hasClass(node, 'bt-row-status'))
+  assert.equal(herdrStatus.length, 1)
+  assert.equal(herdrStatus[0].props['data-kind'], 'working')
+  assert.equal(walk(walk(herdrRow, node => hasClass(node, 'bt-row-name'))[0], node => hasClass(node, 'bt-row-status')).length, 1, 'status dot sits on the title line')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-preview')).length, 1, 'Herdr rows keep the unified preview/status second line')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-agent-badge')).length, 1, 'Herdr rows keep the engine badge like workers')
   assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-title')).length, 1)
   assert.equal(herdrRow.props['aria-label'], 'code 2 · peri, Working, Unread activity')
   assert.ok(herdrRow.props['data-status'])
-  assert.ok(herdrRow.props.title.startsWith('code 2 · peri\n'))
-  assert.ok(herdrRow.props.title.includes(herdrRow.props['data-status']), 'dense title keeps hover status')
-  assert.equal(herdrRow.props.onMouseEnter, undefined, 'dense title is not cleared by nameIfCut')
-  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-badge-working')).length, 1)
+  assert.equal(herdrRow.props.title, undefined, 'wide rows use hover nameIfCut like worker rows')
+  assert.equal(typeof herdrRow.props.onMouseEnter, 'function')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-badge-working')).length, 0, 'no avatar working badge on the lite row')
   assert.equal(walk(herdrRow, node => hasClass(node, 'bt-unread')).length, 1)
 
-  // Click and drag-to-mention payload survive the dense row.
+  // Click and drag-to-mention payload survive the unified row.
   herdrRow.props.onClick()
   assert.deepEqual(view.calls, [['openSession', 'peri']])
   assert.equal(herdrRow.props.draggable, true)
@@ -615,7 +744,7 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
   assert.equal(data['text/plain'], '@code 2 · peri ')
   assert.deepEqual(JSON.parse(data['application/x-dsb-agent-mention']), { id: 'peri', name: 'code 2 · peri' })
 
-  // Normal worker rows show a status dot instead of the avatar, keep the engine badge and preview line.
+  // Normal worker rows keep the same lite structure.
   const writerRow = rowOf('writer')
   assert.ok(writerRow)
   assert.equal(marksOf(writerRow).length, 0, 'ordinary wide worker rows replace the Bot avatar with a status dot')
@@ -629,7 +758,7 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
   assert.equal(typeof writerRow.props.onMouseEnter, 'function')
 })
 
-test('read-only and dense Herdr row CSS stay scoped away from rail rows', () => {
+test('read-only Herdr rows use lite CSS and the old Herdr overrides are gone', () => {
   const view = sidebar({
     bots: [
       { id: 'chief', name: 'Chief', createdAt: 1 },
@@ -642,15 +771,18 @@ test('read-only and dense Herdr row CSS stay scoped away from rail rows', () => 
   const herdrRow = walk(view.tree, node => node.type === 'button' && node.props?.['data-bot-id'] === 'peri')[0]
   assert.ok(herdrRow)
   assert.equal(herdrRow.props.draggable, undefined, 'read-only Herdr row is not draggable')
-  const mark = walk(herdrRow, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)[0]
-  assert.equal(mark.props.style.width, 20)
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-mark')).length, 0, 'read-only Herdr row also has no avatar')
+  assert.equal(walk(herdrRow, node => hasClass(node, 'bt-row-status')).length, 1)
   assert.ok(herdrRow.props['aria-label'].startsWith('code 2 · peri'))
 
   const sidebarSrc = readFileSync(new URL('../src/client/sidebar.js', import.meta.url), 'utf8')
-  assert.match(sidebarSrc, /\.bt-herdr \.bt-row\{min-height:30px;padding:3px 8px;gap:6px;border-radius:8px\}/)
-  assert.match(sidebarSrc, /\.bt-herdr \.bt-row-name\{font-size:13px;line-height:20px;gap:4px\}/)
-  assert.match(sidebarSrc, /\.bt-herdr \.bt-row-preview,\.bt-herdr \.bt-row \.bt-agent-badge\{display:none\}/)
-  assert.match(sidebarSrc, /\.bt-herdr \.bt-unread\{width:6px;height:6px\}/)
+  assert.doesNotMatch(sidebarSrc, /\.bt-herdr \.bt-row\{/)
+  assert.doesNotMatch(sidebarSrc, /\.bt-herdr \.bt-row-name\{/)
+  assert.doesNotMatch(sidebarSrc, /\.bt-herdr \.bt-row-preview/)
+  assert.doesNotMatch(sidebarSrc, /\.bt-herdr \.bt-unread\{/)
+  assert.doesNotMatch(sidebarSrc, /\.bt-herdr \.bt-row \.bt-agent-badge/)
+  assert.match(sidebarSrc, /\.bt-herdr-group\{/)
+  assert.match(sidebarSrc, /\.bt-herdr-group-head\{/)
   assert.doesNotMatch(sidebarSrc, /\.bt-rail-herdr \.bt-row\{/)
   const stylesSrc = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
   assert.match(stylesSrc, /\.bt-rail \.bt-row\{[^}]*width:56px;height:56px/, 'rail rows keep the 56px box')
