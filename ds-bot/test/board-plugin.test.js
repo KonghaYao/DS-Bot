@@ -739,6 +739,185 @@ test('the Board plugin exposes the narrow dsBoardMirror bridge for room threads'
   }
 })
 
+test('board_read task-timeline aggregates a root task chain and its subtask comments through the tool and read route', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const { ctx, routes, tools, disposers } = context()
+  await apply(ctx, { autoDispatch: false })
+  try {
+    const boardTask = tools.get('board_task')
+    const boardPost = tools.get('board_post')
+    const root = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Root task', text: 'Root body', as: 'lead',
+    }, {}))
+    const child = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Child task', text: 'Child body', needs: [root.id], as: 'lead',
+    }, {}))
+    const grandchild = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Grandchild task', text: 'Grand body', needs: [child.id], as: 'lead',
+    }, {}))
+    const other = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Other task', text: 'Other body', as: 'lead',
+    }, {}))
+    await boardPost.execute({ reply_to: root.id, text: 'root progress', as: 'lead' }, {})
+    await boardPost.execute({ reply_to: child.id, text: 'child progress', as: 'coder' }, {})
+    await boardPost.execute({ reply_to: grandchild.id, text: 'grandchild progress', as: 'coder' }, {})
+    await boardPost.execute({ reply_to: other.id, text: 'other progress', as: 'qa' }, {})
+
+    const postRoute = routes.get('/api/rs-board.post')
+    const response = await postRoute.fetch(new Request('http://localhost/api/rs-board.post', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ replyTo: child.id, text: 'human child comment' }),
+    }))
+    assert.equal(response.status, 200)
+    const human = await response.json()
+    assert.equal(human.message.thread, child.thread)
+
+    const viaTool = JSON.parse(await tools.get('board_read').execute({ view: 'task-timeline', id: grandchild.id }, {}))
+    assert.equal(viaTool.rootId, root.id)
+    assert.equal(viaTool.requestedId, grandchild.id)
+    assert.equal(viaTool.message.id, root.id)
+    assert.equal(viaTool.root.id, root.id)
+    assert.deepEqual(viaTool.tasks.map((task) => task.id), [root.id, child.id, grandchild.id])
+    assert.deepEqual(viaTool.tasks.map((task) => task.depth), [0, 1, 2])
+    assert.deepEqual(viaTool.tasks.map((task) => task.isSubtask), [false, true, true])
+    assert.deepEqual(viaTool.replies.map((reply) => [reply.text, reply.taskId, reply.isSubtask, reply.depth]), [
+      ['root progress', root.id, false, 0],
+      ['child progress', child.id, true, 1],
+      ['grandchild progress', grandchild.id, true, 2],
+      ['human child comment', child.id, true, 1],
+    ])
+    assert.equal(viaTool.events.some((event) => event.type === 'task.created' && event.taskId === root.id), true)
+    assert.equal(viaTool.events.some((event) => event.type === 'message.posted' && event.taskId === child.id), true)
+    assert.equal(viaTool.events.some((event) => event.taskId === other.id), false)
+    assert.equal(viaTool.events.some((event) => event.payload?.text === 'other progress'), false)
+    assert.equal(viaTool.events.some((event) => event.taskId === grandchild.id && event.type === 'message.posted'), true)
+    assert.deepEqual(viaTool.subagentSessions, [])
+
+    const readRoute = routes.get('/api/rs-board.read')
+    const routeRes = await readRoute.fetch(new Request(`http://localhost/api/rs-board.read?view=task-timeline&id=${child.id}`))
+    assert.equal(routeRes.status, 200)
+    const viaRoute = await routeRes.json()
+    assert.equal(viaRoute.rootId, root.id)
+    assert.equal(viaRoute.requestedId, child.id)
+    assert.deepEqual(viaRoute.replies, viaTool.replies)
+    assert.deepEqual(viaRoute.tasks, viaTool.tasks)
+    assert.equal(tools.get('board_read').parameters.properties.view.enum.includes('task-timeline'), true)
+    assert.match(tools.get('board_read').description, /task-timeline/)
+    assert.match(tools.get('board_post').description, /reply_to/)
+    assert.match(tools.get('board_task').description, /progress comments/i)
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
+test('subagent session events add idempotent task.subagent nodes to the root task timeline without mirroring messages', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const roster = {
+    sessionOwner(sessionId) {
+      if (sessionId === 'coder-chat') return { botId: 'bot-coder', name: 'Coder' }
+      if (sessionId === 'room-chat') return { botId: 'bot-coder', name: 'Coder', roomId: 'room-1' }
+      return undefined
+    },
+  }
+  const { ctx, tools, disposers, listeners } = context({ roster })
+  let activation = null
+  ctx.subagents.rootOf = (agent) => agent
+  ctx.subagents.getProvider = () => ({ capabilities: { agentPreset: true, agentOptions: true } })
+  ctx.subagents.listDescendants = async () => []
+  ctx.subagents.startActivation = async (spec) => {
+    activation = spec
+    return { childId: 'sub-dispatched', messageId: 'msg-dispatched' }
+  }
+  await apply(ctx, { autoDispatch: true })
+  try {
+    const emit = (session, event) => {
+      for (const listener of listeners.get('session/event') || []) listener(session, event)
+    }
+    const emitEnd = (info) => {
+      for (const listener of listeners.get('subagent/end') || []) listener(info)
+    }
+    const boardTask = tools.get('board_task')
+    await tools.get('board_member').execute({
+      action: 'create', handle: 'coder', name: 'Coder', role: '代码实现', as: 'lead',
+    }, {})
+    const exec = { agent: { id: 'root-session', session: { header: { cwd: '/work/DS-Bot' } } } }
+    const root = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Root timeline task', text: 'Root body', as: 'lead',
+    }, exec))
+    const dispatched = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Dispatched child', text: 'Child body', needs: [root.id], as: 'lead', assignee: 'coder',
+    }, exec))
+    assert.equal(dispatched.task.state, 'waiting')
+    await boardTask.execute({ action: 'claim', id: root.id, as: 'lead' }, exec)
+    await boardTask.execute({ action: 'complete', id: root.id, as: 'lead', result: 'root done' }, exec)
+    assert.ok(activation, 'the assigned child auto-dispatched when its dependency completed')
+    const rosterTask = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Coder self task', text: 'Self body', needs: [root.id], as: 'lead', labels: { bot: 'Coder' },
+    }, {}))
+
+    emit({
+      id: 'sub-dispatched',
+      header: { origin: 'subagent', parentSession: 'root-session', label: 'Board task #child: Dispatched child', name: 'coder' },
+    }, { type: 'assistant/message', seq: 1, time: Date.parse('2026-12-25T10:00:01.000Z'), data: { message: { content: [{ type: 'text', text: 'sub output' }] } } })
+    emit({
+      id: 'sub-dispatched',
+      header: { origin: 'subagent', parentSession: 'root-session', label: 'Board task #child: Dispatched child', name: 'coder' },
+    }, { type: 'assistant/message', seq: 2, time: Date.parse('2026-12-25T10:00:02.000Z'), data: { message: { content: [{ type: 'text', text: 'sub output 2' }] } } })
+    emit({
+      id: 'sub-roster',
+      header: { origin: 'subagent', parentSession: 'coder-chat', label: 'Coder helper' },
+    }, { type: 'assistant/message', seq: 1, time: Date.parse('2026-12-25T10:00:03.000Z'), data: { message: { content: [{ type: 'text', text: 'roster output' }] } } })
+    // A child of the roster-resolved subagent inherits its task through the parent chain.
+    emit({
+      id: 'sub-roster-child',
+      header: { origin: 'subagent', parentSession: 'sub-roster', name: 'helper' },
+    }, { type: 'assistant/message', seq: 1, time: Date.parse('2026-12-25T10:00:04.000Z'), data: { message: { content: [{ type: 'text', text: 'nested helper output' }] } } })
+    emit({
+      id: 'sub-unknown',
+      header: { origin: 'subagent', parentSession: 'unknown-session' },
+    }, { type: 'assistant/message', seq: 1, time: Date.parse('2026-12-25T10:00:05.000Z'), data: { message: { content: [{ type: 'text', text: 'unknown output' }] } } })
+    emit({
+      id: 'sub-room',
+      header: { origin: 'subagent', parentSession: 'room-chat' },
+    }, { type: 'assistant/message', seq: 1, time: Date.parse('2026-12-25T10:00:06.000Z'), data: { message: { content: [{ type: 'text', text: 'room output' }] } } })
+
+    await until(async () => {
+      const value = JSON.parse(await tools.get('board_read').execute({ view: 'task-timeline', id: root.id }, {}))
+      return value.subagentSessions.length === 3 ? value : null
+    })
+    await waitTicks()
+    const after = JSON.parse(await tools.get('board_read').execute({ view: 'task-timeline', id: root.id }, {}))
+    assert.deepEqual(after.subagentSessions.map((node) => [node.sessionId, node.taskId, node.taskTitle, node.isSubtask, node.depth, node.state]), [
+      ['sub-dispatched', dispatched.id, 'Dispatched child', true, 1, 'started'],
+      ['sub-roster', rosterTask.id, 'Coder self task', true, 1, 'started'],
+      ['sub-roster-child', rosterTask.id, 'Coder self task', true, 1, 'started'],
+    ])
+    assert.equal(after.subagentSessions[0].parentSessionId, 'root-session')
+    assert.equal(after.subagentSessions[0].label, 'Board task #child: Dispatched child')
+    assert.equal(after.subagentSessions[0].name, 'coder')
+    assert.equal(after.events.filter((event) => event.type === 'task.subagent' && event.payload?.sessionId === 'sub-dispatched').length, 1)
+    assert.equal(after.events.some((event) => event.payload?.sessionId === 'sub-unknown' || event.payload?.sessionId === 'sub-room'), false)
+    assert.equal(after.events.some((event) => event.type === 'task.dispatched' && event.taskId === dispatched.id), true)
+    assert.equal(after.events.some((event) => event.type === 'task.created' && event.taskId === rosterTask.id), true)
+
+    // Subagent messages are not mirrored as ordinary Board threads.
+    const threads = JSON.parse(await tools.get('board_read').execute({ view: 'threads' }, {})).threads
+    assert.equal(threads.some((row) => row.message.channel === 'dsh/DS-Bot'), false)
+
+    emitEnd({ id: 'sub-dispatched', parentSessionId: 'root-session' })
+    const ended = await until(async () => {
+      const value = JSON.parse(await tools.get('board_read').execute({ view: 'task-timeline', id: root.id }, {}))
+      const node = value.subagentSessions.find((item) => item.sessionId === 'sub-dispatched')
+      return node?.state === 'ended' ? value : null
+    })
+    assert.ok(ended.subagentSessions.find((node) => node.sessionId === 'sub-dispatched').endedAt)
+    assert.equal(ended.events.filter((event) => event.type === 'task.subagent' && event.payload?.sessionId === 'sub-dispatched').length, 1)
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
 // --- Board client behavior (caching, prefetch, poll debounce, visibility) ---
 
 const flush = async () => {

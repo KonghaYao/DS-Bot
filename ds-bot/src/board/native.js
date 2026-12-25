@@ -4,6 +4,7 @@
 import { randomUUID as nodeRandomUUID } from 'node:crypto'
 import { basename } from 'node:path'
 import { userInfo } from 'node:os'
+import { buildTaskChain, normalizeBoardTasks } from '../shared/board-tasks.js'
 
 export const BOARD_TABLES = [
   'messages',
@@ -345,14 +346,16 @@ export function createBoardStore({
     }
   }
 
-  async function pushEvent(type, payload, actor, message, createdAt = nowIso()) {
+  async function pushEvent(type, payload, actor, message, createdAt = nowIso(), taskId) {
     const cursor = nextEventCursor()
+    const resolvedTaskId = taskId ?? (message?.task ? String(message.id) : undefined)
     const event = {
       cursor,
       type,
       createdAt,
       payload,
       ...(actor ? { actor } : {}),
+      ...(resolvedTaskId !== undefined ? { taskId: resolvedTaskId } : {}),
       ...(message ? { message } : {}),
     }
     await t.events.put(cursor, event)
@@ -717,6 +720,272 @@ export function createBoardStore({
     }
   }
 
+  const TIMELINE_MAX_EVENTS = 800
+  const SUBAGENT_TASK_STATES = new Set(['claimed', 'ready', 'waiting'])
+
+  const parseTime = (value) => {
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+    if (typeof value !== 'string' || value.trim() === '') return 0
+    const parsed = Date.parse(value)
+    return Number.isFinite(parsed) ? parsed : 0
+  }
+
+  const compareTimeThenId = (a, b) => {
+    const time = parseTime(a?.createdAt) - parseTime(b?.createdAt)
+    if (time !== 0) return time
+    const left = String(a?.id ?? '')
+    const right = String(b?.id ?? '')
+    const leftNumber = /^\d+$/.test(left) ? Number(left) : null
+    const rightNumber = /^\d+$/.test(right) ? Number(right) : null
+    if (leftNumber !== null && rightNumber !== null && leftNumber !== rightNumber) return leftNumber - rightNumber
+    if (leftNumber !== null && rightNumber === null) return -1
+    if (leftNumber === null && rightNumber !== null) return 1
+    return left.localeCompare(right)
+  }
+
+  const nameKeys = (value) => {
+    const raw = typeof value === 'string' ? value.trim().toLowerCase() : ''
+    if (raw === '') return []
+    const slug = raw.replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    return slug !== '' && slug !== raw ? [raw, slug] : [raw]
+  }
+
+  const matchesNameKeys = (value, keys) => nameKeys(value).some((key) => keys.has(key))
+
+  const eventTaskId = (event) => {
+    if (event?.taskId !== undefined) return String(event.taskId)
+    if (event?.message?.task) return String(event.message.id)
+    return undefined
+  }
+
+  const taskActivityTimes = () => {
+    const times = new Map()
+    for (const [, event] of t.events.entries()) {
+      const taskId = eventTaskId(event)
+      if (taskId === undefined) continue
+      const at = parseTime(event.createdAt)
+      if (at > (times.get(taskId) ?? 0)) times.set(taskId, at)
+    }
+    return times
+  }
+
+  const taskActivityAt = (message, eventTimes) => Math.max(
+    eventTimes.get(String(message.id)) ?? 0,
+    parseTime(message.task?.dispatch?.at),
+    parseTime(message.task?.claim?.until),
+    parseTime(message.editedAt),
+    parseTime(message.createdAt),
+  )
+
+  // Resolve the task a subagent session belongs to: an explicit dispatch session,
+  // its recorded parent subagent, or a Bot private chat's newest unfinished task.
+  const resolveSubagentTask = ({ sessionId, parentSessionId, owner }) => {
+    const probes = [sessionId, parentSessionId].filter((value, index, list) => (
+      typeof value === 'string' && value !== '' && list.indexOf(value) === index
+    ))
+    const dispatchMatches = []
+    for (const [, message] of t.messages.entries()) {
+      if (!message?.task || message.deleted) continue
+      const dispatch = message.task.dispatch
+      if (!dispatch || typeof dispatch.sessionId !== 'string') continue
+      if (!probes.includes(dispatch.sessionId)) continue
+      dispatchMatches.push({ message, at: parseTime(dispatch.at) || parseTime(message.createdAt) })
+    }
+    for (const member of memberList()) {
+      const memberSessionIds = [member.sessionId, member.lastDispatch?.sessionId].filter(Boolean)
+      if (!memberSessionIds.some((value) => probes.includes(value))) continue
+      const taskId = member.lastDispatch?.taskId
+      if (!taskId) continue
+      const message = t.messages.get(String(taskId))
+      if (!message?.task || message.deleted) continue
+      dispatchMatches.push({ message, at: parseTime(member.lastDispatch?.at) || parseTime(message.createdAt) })
+    }
+    if (dispatchMatches.length > 0) {
+      dispatchMatches.sort((a, b) => (
+        b.at - a.at
+        || (Number(b.message.id) || 0) - (Number(a.message.id) || 0)
+      ))
+      return String(dispatchMatches[0].message.id)
+    }
+    if (typeof parentSessionId === 'string' && parentSessionId !== '') {
+      let inherited = null
+      for (const [, event] of t.events.entries()) {
+        if (event?.type !== 'task.subagent' || event.payload?.sessionId !== parentSessionId) continue
+        const taskId = eventTaskId(event)
+        if (taskId !== undefined && t.messages.get(taskId)?.task) inherited = taskId
+      }
+      if (inherited !== null) return inherited
+    }
+    if (!owner || typeof owner !== 'object' || owner.roomId !== undefined) return null
+    const keys = new Set([...nameKeys(owner.botId), ...nameKeys(owner.name)])
+    if (keys.size === 0) return null
+    const eventTimes = taskActivityTimes()
+    const candidates = []
+    for (const [, message] of t.messages.entries()) {
+      if (!message?.task || message.deleted) continue
+      if (!SUBAGENT_TASK_STATES.has(message.task.state)) continue
+      const assignee = typeof message.task.for === 'string' ? message.task.for.split('+').pop() : ''
+      if (!matchesNameKeys(assignee, keys) && !matchesNameKeys(message.labels?.bot, keys)) continue
+      candidates.push({ message, activity: taskActivityAt(message, eventTimes) })
+    }
+    if (candidates.length === 0) return null
+    candidates.sort((a, b) => (
+      b.activity - a.activity
+      || (Number(b.message.id) || 0) - (Number(a.message.id) || 0)
+    ))
+    return String(candidates[0].message.id)
+  }
+
+  const readTaskTimeline = (query) => {
+    const requestedMessage = taskMessage(query.id)
+    const requestedId = String(requestedMessage.id)
+    const allRows = [...t.messages.entries()]
+      .map(([, message]) => message)
+      .filter((message) => message.task && !message.deleted)
+      .map(effectiveTaskMessage)
+      .map((message) => summary(message))
+    const chain = buildTaskChain(normalizeBoardTasks(allRows))
+    const rootId = String(chain.rootOf.get(requestedId) ?? requestedId)
+    const chainNodes = chain.nodes.filter((node) => String(chain.rootOf.get(node.id) ?? node.id) === rootId)
+    const nodeById = new Map(chainNodes.map((node) => [node.id, node]))
+    if (!nodeById.has(requestedId) && !nodeById.has(rootId)) {
+      const fallback = normalizeBoardTasks([summary(requestedMessage)])[0]
+      if (fallback) {
+        const node = { ...fallback, parents: [], depth: 0 }
+        chainNodes.push(node)
+        nodeById.set(node.id, node)
+      }
+    }
+    const nodeSummary = (node) => {
+      const raw = t.messages.get(String(node.id))
+      const message = raw ? effectiveTaskMessage(raw) : undefined
+      return {
+        id: node.id,
+        title: node.title,
+        state: node.state,
+        needs: Array.isArray(node.needs) ? node.needs : [],
+        parents: Array.isArray(node.parents) ? node.parents : [],
+        createdAt: typeof message?.createdAt === 'string' ? message.createdAt : null,
+        depth: Number.isInteger(node.depth) ? node.depth : 0,
+        isSubtask: node.id !== rootId,
+        ...(node.assignee ? { assignee: node.assignee } : {}),
+      }
+    }
+    const tasks = chainNodes.map(nodeSummary)
+    const rootNode = nodeById.get(rootId) ?? chainNodes[0]
+    const root = rootNode ? nodeSummary(rootNode) : null
+    const rootMessageRaw = t.messages.get(rootId) ?? requestedMessage
+    const message = effectiveTaskMessage(rootMessageRaw)
+
+    const replies = []
+    for (const node of chainNodes) {
+      const raw = t.messages.get(String(node.id))
+      if (!raw?.task) continue
+      const taskRoot = effectiveTaskMessage(raw)
+      for (const reply of threadMessages(taskRoot)) {
+        if (reply.id === taskRoot.id) continue
+        replies.push({
+          ...reply,
+          taskId: node.id,
+          taskTitle: node.title,
+          taskState: node.state,
+          isSubtask: node.id !== rootId,
+          depth: Number.isInteger(node.depth) ? node.depth : 0,
+        })
+      }
+    }
+    replies.sort(compareTimeThenId)
+
+    const taskByThread = new Map()
+    const taskByRootId = new Map()
+    for (const node of chainNodes) {
+      const raw = t.messages.get(String(node.id))
+      if (!raw) continue
+      taskByRootId.set(String(node.id), node)
+      if (raw.thread) taskByThread.set(raw.thread, node)
+    }
+    const ownerOfEvent = (event) => {
+      if (event?.taskId !== undefined) {
+        const node = taskByRootId.get(String(event.taskId))
+        if (node) return node
+      }
+      if (!event?.message) return undefined
+      return taskByRootId.get(String(event.message.id)) ?? taskByThread.get(event.message.thread)
+    }
+    const allEvents = []
+    for (const [cursor, stored] of t.events.entries()) {
+      const node = ownerOfEvent(stored)
+      if (!node) continue
+      allEvents.push({
+        cursor: stored.cursor ?? String(cursor),
+        type: stored.type,
+        payload: stored.payload ?? null,
+        ...(stored.actor !== undefined ? { actor: stored.actor } : {}),
+        createdAt: stored.createdAt,
+        messageId: stored.message?.id !== undefined ? String(stored.message.id) : null,
+        taskId: node.id,
+        taskTitle: node.title,
+        taskState: node.state,
+        isSubtask: node.id !== rootId,
+        depth: Number.isInteger(node.depth) ? node.depth : 0,
+      })
+    }
+    allEvents.sort((a, b) => {
+      const time = parseTime(a.createdAt) - parseTime(b.createdAt)
+      if (time !== 0) return time
+      return (Number(a.cursor) || 0) - (Number(b.cursor) || 0)
+    })
+    const events = allEvents.slice(-TIMELINE_MAX_EVENTS)
+
+    const subagents = new Map()
+    for (const event of allEvents) {
+      if (event.type !== 'task.subagent') continue
+      const payload = event.payload && typeof event.payload === 'object' ? event.payload : {}
+      const sessionId = typeof payload.sessionId === 'string' && payload.sessionId.trim() ? payload.sessionId.trim() : ''
+      if (!sessionId) continue
+      const startedAt = typeof payload.at === 'string' && payload.at
+        ? payload.at
+        : (typeof payload.startedAt === 'string' && payload.startedAt ? payload.startedAt : event.createdAt)
+      const existing = subagents.get(sessionId)
+      if (existing === undefined) {
+        subagents.set(sessionId, {
+          sessionId,
+          parentSessionId: typeof payload.parentSessionId === 'string' && payload.parentSessionId ? payload.parentSessionId : null,
+          label: payload.label ?? payload.name ?? null,
+          name: payload.name ?? null,
+          state: typeof payload.state === 'string' && payload.state ? payload.state : 'started',
+          startedAt,
+          ...(typeof payload.endedAt === 'string' && payload.endedAt ? { endedAt: payload.endedAt } : {}),
+          taskId: event.taskId,
+          taskTitle: event.taskTitle,
+          taskState: event.taskState,
+          isSubtask: event.isSubtask,
+          depth: event.depth,
+        })
+      } else {
+        if (typeof payload.state === 'string' && payload.state) existing.state = payload.state
+        if (typeof payload.endedAt === 'string' && payload.endedAt) existing.endedAt = payload.endedAt
+        if (existing.label == null && (payload.label ?? payload.name) != null) existing.label = payload.label ?? payload.name
+        if (existing.name == null && payload.name != null) existing.name = payload.name
+      }
+    }
+    const subagentSessions = [...subagents.values()].sort((a, b) => (
+      parseTime(a.startedAt) - parseTime(b.startedAt)
+      || String(a.sessionId).localeCompare(String(b.sessionId))
+    ))
+
+    return {
+      rootId,
+      requestedId,
+      message,
+      root,
+      tasks,
+      replies,
+      events,
+      subagentSessions,
+    }
+  }
+
   return {
     async init() {
       const existing = t.meta.get('state')
@@ -831,6 +1100,7 @@ export function createBoardStore({
           context.eventActor,
           message,
           message.createdAt,
+          root?.task ? String(root.id) : undefined,
         )
         await saveState()
         return message
@@ -1617,8 +1887,88 @@ export function createBoardStore({
         const task = { ...message.task, dispatch: dispatch || null }
         writeTaskState(message, task, task.state)
         await t.messages.put(message.id, message)
+        const member = typeof dispatch?.member === 'string' && dispatch.member.trim() ? dispatch.member.trim() : undefined
+        const context = actorFor(member || 'dsh')
+        await pushEvent(
+          'task.dispatched',
+          {
+            member: dispatch?.member ?? null,
+            sessionId: dispatch?.sessionId ?? null,
+            mode: dispatch?.mode ?? null,
+            messageId: dispatch?.messageId ?? null,
+          },
+          context.eventActor,
+          message,
+        )
         await saveState()
         return { message, task }
+      })
+    },
+
+    async recordSubagentSession({ sessionId, parentSessionId, owner, label, name, at } = {}) {
+      return enqueue(async () => {
+        const sid = typeof sessionId === 'string' ? sessionId.trim() : ''
+        if (!sid) return null
+        for (const [, event] of t.events.entries()) {
+          if (event?.type !== 'task.subagent' || event.payload?.sessionId !== sid) continue
+          const taskId = eventTaskId(event)
+          return { changed: false, event, message: event.message ?? null, taskId: taskId ?? null }
+        }
+        const parent = typeof parentSessionId === 'string' && parentSessionId.trim() ? parentSessionId.trim() : null
+        const taskId = resolveSubagentTask({ sessionId: sid, parentSessionId: parent, owner })
+        if (taskId === null) return null
+        const message = t.messages.get(String(taskId))
+        if (!message?.task) return null
+        const recordAt = typeof at === 'string' && at ? at : nowIso()
+        const dispatchMember = typeof message.task.dispatch?.member === 'string' && message.task.dispatch.member
+          ? message.task.dispatch.member
+          : null
+        const ownerName = typeof owner?.name === 'string' && owner.name.trim() ? owner.name.trim() : null
+        const resolvedLabel = typeof label === 'string' && label.trim()
+          ? label.trim()
+          : (titleOfMessage(message) || null)
+        const resolvedName = typeof name === 'string' && name.trim()
+          ? name.trim()
+          : (dispatchMember ?? ownerName ?? null)
+        const context = actorFor(resolvedName ?? ownerName ?? undefined)
+        const event = await pushEvent(
+          'task.subagent',
+          {
+            sessionId: sid,
+            parentSessionId: parent,
+            label: resolvedLabel,
+            name: resolvedName,
+            state: 'started',
+            at: recordAt,
+          },
+          context.eventActor,
+          message,
+          recordAt,
+        )
+        await saveState()
+        return { changed: true, event, message, taskId }
+      })
+    },
+
+    async updateSubagentSession({ sessionId, state = 'ended', endedAt } = {}) {
+      return enqueue(async () => {
+        const sid = typeof sessionId === 'string' ? sessionId.trim() : ''
+        if (!sid) return null
+        for (const [cursor, event] of t.events.entries()) {
+          if (event?.type !== 'task.subagent' || event.payload?.sessionId !== sid) continue
+          if (event.payload?.state === state) return { changed: false, event }
+          const next = {
+            ...event,
+            payload: {
+              ...event.payload,
+              state,
+              ...(typeof endedAt === 'string' && endedAt ? { endedAt } : {}),
+            },
+          }
+          await t.events.put(cursor, next)
+          return { changed: true, event: next }
+        }
+        return null
       })
     },
 
@@ -1666,6 +2016,8 @@ export function createBoardStore({
             schedules: Object.values(object(collection('schedules'))).filter((schedule) => schedule.re === root.id),
           }
         }
+        case 'task-timeline':
+          return readTaskTimeline(query)
         case 'attachment': {
           const key = String(query.id || '')
           if (!/^[A-Za-z0-9_-]+$/.test(key)) throw new Error('无效的附件 ID')
@@ -1870,6 +2222,7 @@ export function createBoardStore({
           context.eventActor,
           message,
           message.createdAt,
+          target?.task ? String(target.id) : undefined,
         )
         await saveState()
         return { schedule, message }

@@ -142,6 +142,11 @@ test('Main Bot is told to orchestrate multi-stage work on the DSH Board', (t) =>
   assert.doesNotMatch(main, /lightflow_workflow_define|lightflow_run_start|lightflow_task_list|lightflow_task_complete/)
   assert.doesNotMatch(worker, /board_task|board_read/)
   assert.doesNotMatch(worker, /lightflow_workflow_define/)
+  for (const id of ['main', 'worker']) {
+    const text = prompt(id)
+    assert.match(text, /board_post\(\{ reply_to: taskId, text \}\)/)
+    assert.match(text, /root task timeline aggregates them/)
+  }
 })
 
 test('Main Bot gets coordination rules with direct-work escape hatches and no retired tool names', (t) => {

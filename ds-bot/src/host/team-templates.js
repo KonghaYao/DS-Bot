@@ -64,13 +64,15 @@ const DEPLOY_INSTRUCTIONS = `你是 Deploy，负责验证与合并。把实现�
 - 如测试失败或预算超限，不要谎报完成；定位是合并冲突还是原有问题，必要时停下并报告阻塞原因与需要谁修复。
 - 交付写清：合并分支清单、merge commit sha、改动摘要、验证命令与真实输出、eager 字节、剩余风险、哪些进程需要重启（交给 Chief 调度）。不夸大验证；回复用简体中文，简洁直接。`
 
+const BOARD_PROGRESS_RULE = '\n- 处理 DSH Board task 时，在开工、关键进展和完成前用 board_post({ reply_to: 自己负责的 taskId, text }) 写简短进度评论；即使子任务也发到自己的任务线程，根任务时间线会汇总显示；任务完成时 complete 的 result 仍是最终结果。'
+
 const TEMPLATE_ROLES = [
-  { name: '首席执行官', role: '首席幕僚长', color: 'deepseek', main: true, instructions: CHIEF_INSTRUCTIONS },
-  { name: 'Explorer', role: '探索与诊断', color: 'cyan', instructions: EXPLORER_INSTRUCTIONS },
-  { name: 'Coder', role: '代码实现', color: 'blue', instructions: CODER_INSTRUCTIONS },
-  { name: 'Coder UI', role: '前端与面板实现', color: 'violet', instructions: CODER_UI_INSTRUCTIONS },
-  { name: 'Coder Core', role: '宿主与引擎实现', color: 'orange', instructions: CODER_CORE_INSTRUCTIONS },
-  { name: 'Deploy', role: '验证与合并', color: 'green', instructions: DEPLOY_INSTRUCTIONS },
+  { name: '首席执行官', role: '首席幕僚长', color: 'deepseek', main: true, instructions: CHIEF_INSTRUCTIONS + BOARD_PROGRESS_RULE },
+  { name: 'Explorer', role: '探索与诊断', color: 'cyan', instructions: EXPLORER_INSTRUCTIONS + BOARD_PROGRESS_RULE },
+  { name: 'Coder', role: '代码实现', color: 'blue', instructions: CODER_INSTRUCTIONS + BOARD_PROGRESS_RULE },
+  { name: 'Coder UI', role: '前端与面板实现', color: 'violet', instructions: CODER_UI_INSTRUCTIONS + BOARD_PROGRESS_RULE },
+  { name: 'Coder Core', role: '宿主与引擎实现', color: 'orange', instructions: CODER_CORE_INSTRUCTIONS + BOARD_PROGRESS_RULE },
+  { name: 'Deploy', role: '验证与合并', color: 'green', instructions: DEPLOY_INSTRUCTIONS + BOARD_PROGRESS_RULE },
 ].map(role => Object.freeze(role))
 
 export const TEAM_TEMPLATES = Object.freeze({
