@@ -4175,6 +4175,14 @@ var init_zh = __esm({
       "{count} replies": "{count} 条回复"
     });
     Object.assign(ZH, {
+      "Group tasks by": "分组方式",
+      "By status": "按状态",
+      "By agent": "按智能体",
+      "Unassigned": "未分配",
+      "Big task #{id}": "大任务 #{id}",
+      "Parent #{id}": "父任务 #{id}"
+    });
+    Object.assign(ZH, {
       "Collapse task list": "折叠后续任务",
       "Expand task list": "展开后续任务",
       "1 following task": "1 个后续任务",
@@ -9112,6 +9120,14 @@ var init_ja = __esm({
       "{count} replies": "返信 {count} 件"
     });
     Object.assign(JA, {
+      "Group tasks by": "タスクのグループ化",
+      "By status": "ステータス別",
+      "By agent": "エージェント別",
+      "Unassigned": "未割り当て",
+      "Big task #{id}": "大タスク #{id}",
+      "Parent #{id}": "親タスク #{id}"
+    });
+    Object.assign(JA, {
       "Collapse task list": "後続タスクを折りたたむ",
       "Expand task list": "後続タスクを展開",
       "1 following task": "後続タスク 1 件",
@@ -13954,6 +13970,14 @@ var init_ko = __esm({
       "Labels": "라벨",
       "1 reply": "답글 1개",
       "{count} replies": "답글 {count}개"
+    });
+    Object.assign(KO, {
+      "Group tasks by": "작업 그룹화",
+      "By status": "상태별",
+      "By agent": "에이전트별",
+      "Unassigned": "미할당",
+      "Big task #{id}": "큰 작업 #{id}",
+      "Parent #{id}": "상위 작업 #{id}"
     });
     Object.assign(KO, {
       "Collapse task list": "후속 작업 접기",
@@ -18800,6 +18824,14 @@ var init_es = __esm({
       "{count} replies": "{count} respuestas"
     });
     Object.assign(ES, {
+      "Group tasks by": "Agrupar tareas por",
+      "By status": "Por estado",
+      "By agent": "Por agente",
+      "Unassigned": "Sin asignar",
+      "Big task #{id}": "Tarea principal #{id}",
+      "Parent #{id}": "Tarea padre #{id}"
+    });
+    Object.assign(ES, {
       "Collapse task list": "Contraer lista de tareas",
       "Expand task list": "Expandir lista de tareas",
       "1 following task": "1 tarea siguiente",
@@ -23597,6 +23629,14 @@ var init_fr = __esm({
       "Labels": "Étiquettes",
       "1 reply": "1 réponse",
       "{count} replies": "{count} réponses"
+    });
+    Object.assign(FR, {
+      "Group tasks by": "Grouper les tâches par",
+      "By status": "Par statut",
+      "By agent": "Par agent",
+      "Unassigned": "Non attribuées",
+      "Big task #{id}": "Grande tâche #{id}",
+      "Parent #{id}": "Tâche parente #{id}"
     });
     Object.assign(FR, {
       "Collapse task list": "Réduire la liste des tâches",
@@ -28441,6 +28481,14 @@ var init_de = __esm({
       "Labels": "Labels",
       "1 reply": "1 Antwort",
       "{count} replies": "{count} Antworten"
+    });
+    Object.assign(DE, {
+      "Group tasks by": "Aufgaben gruppieren nach",
+      "By status": "Nach Status",
+      "By agent": "Nach Agent",
+      "Unassigned": "Nicht zugewiesen",
+      "Big task #{id}": "Großaufgabe #{id}",
+      "Parent #{id}": "Elternaufgabe #{id}"
     });
     Object.assign(DE, {
       "Collapse task list": "Aufgabenliste einklappen",
@@ -103947,6 +103995,29 @@ var SIDE_APP_CSS = `
 .bt-tchain-judgment{grid-column:1/-1;margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-judgment-label{font-weight:600}
 .bt-tchain-judgment-reason{overflow-wrap:anywhere}
+.bt-tchain-seg{flex:none}
+.bt-tchain-agent-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt-tchain-agent-head{display:flex;align-items:flex-start;gap:6px;width:100%;min-width:0;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;text-align:left;cursor:pointer}
+.bt-tchain-agent-head:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-agent-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-agent-head[aria-expanded=true] .bt-tchain-group-chevron svg{transform:rotate(90deg)}
+.bt-tchain-agent-main{display:flex;flex-direction:column;gap:2px;flex:1 1 auto;min-width:0}
+.bt-tchain-agent-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;min-width:0}
+.bt-tchain-agent-name{min-width:0;font-size:12.5px;line-height:18px;font-weight:600;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tchain-agent-role{min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tchain-agent-progress{flex:none;display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-3);font-size:10.5px;line-height:16px;font-weight:500;white-space:nowrap}
+.bt-tchain-agent-dot{flex:none;width:6px;height:6px;border-radius:50%;background:currentColor}
+.bt-tchain-agent-progress[data-progress=working]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-tchain-agent-progress[data-progress=waiting]{background:color-mix(in srgb,var(--bt-accent) 12%,transparent);color:var(--bt-accent)}
+.bt-tchain-agent-progress[data-progress=blocked]{background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink))}
+.bt-tchain-agent-progress[data-progress=failed]{background:var(--bt-danger-soft);color:var(--bt-danger)}
+.bt-tchain-agent-progress[data-progress=completed]{background:color-mix(in srgb,var(--bt-green) 15%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-tchain-agent-progress[data-progress=idle]{background:var(--bt-hover);color:var(--bt-ink-3)}
+.bt-tchain-agent-count{flex:none;margin-left:auto;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-tchain-agent-current{min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tchain-agent-body{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
+.bt-tchain-agent-body[hidden]{display:none}
+.bt-tchain-bigtask,.bt-tchain-parenttask{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 5px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-3);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-tchain-dialog .bt-ui-dialog-head{padding:14px 18px 0}
 .bt-tchain-dialog .bt-ui-dialog-title{min-width:0;font-size:15px;line-height:21px;overflow-wrap:anywhere}
 .bt-tchain-dialog-body{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;padding:12px 18px 18px;box-sizing:border-box;font-size:12.5px;line-height:18px;color:var(--bt-ink)}
@@ -114978,6 +115049,120 @@ var stateLabelOf = (state) => {
   if (key !== "") return t(TASK_STATE_KEY[key]);
   return String(state ?? "").trim() || t("Ready");
 };
+var AGENT_PROGRESS_KEY = {
+  working: "Working",
+  blocked: "Blocked",
+  failed: "Failed",
+  waiting: "Waiting",
+  completed: "Completed",
+  idle: "Idle"
+};
+var AGENT_STATE_PRIORITY = {
+  claimed: 0,
+  blocked: 1,
+  failed: 2,
+  waiting: 3,
+  ready: 4,
+  completed: 5,
+  canceled: 6,
+  archived: 7
+};
+var UNASSIGNED_GROUP_KEY = "unassigned";
+function rosterBotsOf(roster) {
+  const listed = Array.isArray(roster?.bots) ? roster.bots.filter((bot) => bot && typeof bot === "object") : [];
+  if (listed.length > 0) return listed;
+  const byId = roster?.byId && typeof roster.byId === "object" ? Object.values(roster.byId) : [];
+  return byId.filter((bot) => bot && typeof bot === "object");
+}
+function compareAgentTaskIdsDesc(left, right) {
+  const a = /^\d+$/.test(left) ? Number(left) : null;
+  const b2 = /^\d+$/.test(right) ? Number(right) : null;
+  if (a !== null && b2 !== null && a !== b2) return b2 - a;
+  if (a !== null && b2 === null) return -1;
+  if (a === null && b2 !== null) return 1;
+  return String(right).localeCompare(String(left));
+}
+function compareAgentTasks(left, right) {
+  const leftState = stateKeyOf(left?.state) || "";
+  const rightState = stateKeyOf(right?.state) || "";
+  const leftPriority = Object.hasOwn(AGENT_STATE_PRIORITY, leftState) ? AGENT_STATE_PRIORITY[leftState] : 8;
+  const rightPriority = Object.hasOwn(AGENT_STATE_PRIORITY, rightState) ? AGENT_STATE_PRIORITY[rightState] : 8;
+  if (leftPriority !== rightPriority) return leftPriority - rightPriority;
+  const leftTime = Number.isFinite(left?.createdAt) ? left.createdAt : 0;
+  const rightTime = Number.isFinite(right?.createdAt) ? right.createdAt : 0;
+  if (leftTime !== rightTime) return rightTime - leftTime;
+  return compareAgentTaskIdsDesc(String(left?.id ?? ""), String(right?.id ?? ""));
+}
+function agentProgressOf(tasks, bot) {
+  const states = new Set(tasks.map((task) => stateKeyOf(task?.state) || ""));
+  if (states.has("claimed")) return { key: "working", labelKey: AGENT_PROGRESS_KEY.working };
+  if (states.has("blocked") || Boolean(bot?.blocked)) return { key: "blocked", labelKey: AGENT_PROGRESS_KEY.blocked };
+  if (states.has("failed")) return { key: "failed", labelKey: AGENT_PROGRESS_KEY.failed };
+  if (states.has("waiting") || states.has("ready") || bot?.waiting === true) {
+    return { key: "waiting", labelKey: AGENT_PROGRESS_KEY.waiting };
+  }
+  if (states.has("completed")) return { key: "completed", labelKey: AGENT_PROGRESS_KEY.completed };
+  return { key: "idle", labelKey: AGENT_PROGRESS_KEY.idle };
+}
+function groupTasksByAgent(tasks, roster = null) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const bots = rosterBotsOf(roster);
+  const groups = [];
+  const byKey = /* @__PURE__ */ new Map();
+  const byBot = /* @__PURE__ */ new Map();
+  for (const bot of bots) {
+    const identity = String(bot.id ?? bot.name ?? bot.handle ?? "").trim();
+    if (identity === "") continue;
+    const key = `bot:${assigneeKey(identity)}`;
+    if (byKey.has(key)) continue;
+    const group = {
+      key,
+      kind: "bot",
+      bot,
+      name: String(bot.name ?? bot.handle ?? bot.id ?? "").trim() || identity,
+      role: typeof bot.role === "string" ? bot.role.trim() : "",
+      assignee: "",
+      tasks: []
+    };
+    groups.push(group);
+    byKey.set(key, group);
+    byBot.set(bot, group);
+  }
+  const extra = /* @__PURE__ */ new Map();
+  const unassigned = [];
+  for (const task of list) {
+    if (!task || typeof task !== "object") continue;
+    if (typeof task.id !== "string" || task.id.trim() === "") continue;
+    const assignee = typeof task.assignee === "string" ? task.assignee.trim() : "";
+    if (assignee === "") {
+      unassigned.push(task);
+      continue;
+    }
+    const bot = assigneeBotOf(assignee, roster);
+    const matched = bot ? byBot.get(bot) : void 0;
+    if (matched) {
+      matched.tasks.push(task);
+      continue;
+    }
+    const key = `assignee:${assigneeKey(assignee)}`;
+    let group = extra.get(key);
+    if (!group) {
+      group = { key, kind: "assignee", bot: null, name: assignee, role: "", assignee, tasks: [] };
+      extra.set(key, group);
+    }
+    group.tasks.push(task);
+  }
+  for (const group of extra.values()) groups.push(group);
+  if (unassigned.length > 0) {
+    groups.push({ key: UNASSIGNED_GROUP_KEY, kind: "unassigned", bot: null, name: "", role: "", assignee: "", tasks: unassigned });
+  }
+  for (const group of groups) {
+    group.tasks.sort(compareAgentTasks);
+    group.progress = agentProgressOf(group.tasks, group.bot);
+    group.currentTask = group.progress.key === "working" ? group.tasks.find((task) => stateKeyOf(task.state) === "claimed") ?? null : null;
+  }
+  return groups;
+}
 function errorMessageOf(error) {
   if (error && typeof error.message === "string" && error.message.trim() !== "") return error.message.trim();
   return String(error ?? "Request failed");
@@ -115231,6 +115416,10 @@ function judgmentOf(node, stateKey, root) {
 function TaskRow4({
   node,
   root = false,
+  rootTask = false,
+  rootRef = "",
+  bigTask = null,
+  parentTask = "",
   depth = 0,
   parentId = null,
   expanded = false,
@@ -115258,7 +115447,7 @@ function TaskRow4({
   const missingLabel = node.missingNeeds.length > 0 ? t("Missing: {ids}", { ids: node.missingNeeds.map((id) => `#${id}`).join(", ") }) : "";
   const needsSummary = needsSummaryOf(node, nodeById);
   const todoLabel = linkedTodos.length === 1 ? t("1 to-do") : linkedTodos.length > 0 ? t("{count} to-dos", { count: linkedTodos.length }) : "";
-  const judgment = judgmentOf(node, stateKey, root);
+  const judgment = judgmentOf(node, stateKey, root || rootTask);
   const tone = stateKey === "completed" || stateKey === "claimed" ? "normal" : "muted";
   const isCompleted = stateKey === "completed";
   const chevron = hasChildren ? (0, import_react138.createElement)("button", {
@@ -115308,7 +115497,8 @@ function TaskRow4({
       "data-depth": depth,
       "data-parent-id": parentId ?? void 0,
       "data-parent-task": node.parent ? node.parent : void 0,
-      "data-root-task": root ? "true" : void 0,
+      "data-root-task": root || rootTask ? "true" : void 0,
+      "data-root-id": rootRef !== "" ? rootRef : void 0,
       "data-has-children": root ? hasChildren ? "true" : "false" : void 0,
       "data-state": stateKey,
       "data-tone": tone,
@@ -115341,9 +115531,11 @@ function TaskRow4({
         replyLabel !== "" ? (0, import_react138.createElement)("span", { className: "bt-tchain-replies" }, replyLabel) : null
       ),
       (0, import_react138.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title),
-      node.assignee !== "" || followingLabel !== "" || needsSummary !== null || missingLabel !== "" || node.cycle || todoLabel !== "" ? (0, import_react138.createElement)(
+      node.assignee !== "" || followingLabel !== "" || bigTask !== null || parentTask !== "" || needsSummary !== null || missingLabel !== "" || node.cycle || todoLabel !== "" ? (0, import_react138.createElement)(
         "span",
         { className: "bt-tchain-meta" },
+        bigTask !== null ? (0, import_react138.createElement)("span", { className: "bt-tchain-bigtask", "data-big-task": bigTask.id, title: bigTask.title }, t("Big task #{id}", { id: bigTask.id })) : null,
+        parentTask !== "" ? (0, import_react138.createElement)("span", { className: "bt-tchain-parenttask", "data-parent-ref": parentTask }, t("Parent #{id}", { id: parentTask })) : null,
         node.assignee !== "" ? (0, import_react138.createElement)("span", { className: "bt-tchain-assignee" }, `@${node.assignee}`) : null,
         followingLabel !== "" ? (0, import_react138.createElement)("span", { className: "bt-tchain-following" }, followingLabel) : null,
         todoLabel !== "" ? (0, import_react138.createElement)("span", { className: "bt-cmap-tag bt-tchain-todo-flag" }, todoLabel) : null,
@@ -115371,6 +115563,8 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   const copyTimerRef = (0, import_react138.useRef)(null);
   const [collapsedNodes, setCollapsedNodes] = (0, import_react138.useState)(() => /* @__PURE__ */ new Set());
   const [expandedGroups, setExpandedGroups] = (0, import_react138.useState)(() => /* @__PURE__ */ new Set([CLAIMED_GROUP]));
+  const [groupMode, setGroupMode] = (0, import_react138.useState)("status");
+  const [collapsedAgents, setCollapsedAgents] = (0, import_react138.useState)(() => /* @__PURE__ */ new Set());
   const [focusRequest, setFocusRequest] = (0, import_react138.useState)(() => peekTaskChainFocus());
   const appliedFocusRef = (0, import_react138.useRef)(0);
   const loadRef = (0, import_react138.useRef)(null);
@@ -115388,6 +115582,13 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   }, [taskGroups]);
   const nodeById = (0, import_react138.useMemo)(() => new Map(chain.nodes.map((node) => [node.id, node])), [chain]);
   const todosByTaskId = (0, import_react138.useMemo)(() => groupTodosByTask(linkedTodos), [linkedTodos]);
+  const agentGroups = (0, import_react138.useMemo)(() => groupTasksByAgent(chain.nodes, roster), [chain, roster]);
+  const agentGroupByTaskId = (0, import_react138.useMemo)(() => {
+    const map = /* @__PURE__ */ new Map();
+    for (const group of agentGroups) for (const task of group.tasks) map.set(task.id, group.key);
+    return map;
+  }, [agentGroups]);
+  const descendantsByRootId = (0, import_react138.useMemo)(() => new Map(chain.chains.map((entry) => [entry.rootId, entry.descendants])), [chain]);
   const registerRow = (0, import_react138.useCallback)((id, el) => {
     if (el) rowRefs.current.set(id, el);
     else rowRefs.current.delete(id);
@@ -115518,8 +115719,27 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       return next;
     });
   };
+  const toggleAgentGroup = (groupKey) => {
+    setCollapsedAgents((previous) => {
+      const next = new Set(previous);
+      if (next.has(groupKey)) next.delete(groupKey);
+      else next.add(groupKey);
+      return next;
+    });
+  };
   const locateTask = (id) => {
     pendingScrollRef.current = id;
+    if (groupMode === "agent") {
+      const agentKey = agentGroupByTaskId.get(id);
+      if (agentKey !== void 0) {
+        setCollapsedAgents((previous) => {
+          if (!previous.has(agentKey)) return previous;
+          const next = new Set(previous);
+          next.delete(agentKey);
+          return next;
+        });
+      }
+    }
     const rootId = chain.rootOf.get(id);
     if (rootId !== void 0) {
       const groupKey = groupByRootId.get(rootId);
@@ -115766,14 +115986,142 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       }, chains.map(renderChain))
     );
   });
+  const renderAgentRow = (node) => {
+    const rootId = chain.rootOf.get(node.id) ?? node.id;
+    const rootNode = nodeById.get(rootId);
+    const isRootTask = rootId === node.id;
+    const parentId = chainTree.parentOf.get(node.id) ?? null;
+    const bigTask = !isRootTask && rootNode ? { id: rootId, title: rootNode.title || `#${rootId}` } : null;
+    const parentTask = parentId !== null && parentId !== rootId ? parentId : "";
+    const descendants = descendantsByRootId.get(rootId) ?? 0;
+    const followingLabel = isRootTask && descendants > 0 ? descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants }) : "";
+    const opensTimeline = typeof actions?.openTaskTimeline === "function";
+    const detailsButton = detailsButtonFor(node, true);
+    const chatButton = chatButtonFor(node, true);
+    const row = (0, import_react138.createElement)(TaskRow4, {
+      node,
+      root: false,
+      rootTask: isRootTask,
+      rootRef: rootId,
+      bigTask,
+      parentTask,
+      depth: node.depth ?? 0,
+      parentId,
+      hasChildren: false,
+      togglesList: false,
+      opensTimeline,
+      detailsButton,
+      chatButton,
+      followingLabel,
+      current: selectedId === node.id,
+      nodeById,
+      linkedTodos: todosFor(node.id),
+      onActivate: () => {
+        if (opensTimeline) {
+          if (sessionId) actions.openTaskTimeline(node.id, sessionId);
+          else actions.openTaskTimeline(node.id);
+          return;
+        }
+        openDetail(node.id);
+      },
+      onToggle: null,
+      registerRow,
+      acknowledge: archivingIds.has(node.id),
+      onAcknowledge: archiveTask
+    });
+    return (0, import_react138.createElement)("div", {
+      key: node.id,
+      className: "bt-tchain-node bt-tchain-agent-node",
+      role: "listitem",
+      "data-node-id": node.id,
+      "data-parent-task": node.parent ? node.parent : void 0
+    }, row);
+  };
+  const agentSections = agentGroups.map((group, index) => {
+    const expanded = !collapsedAgents.has(group.key);
+    const bodyId = `task-chain-agent-${index}`;
+    const groupName = group.kind === "unassigned" ? t("Unassigned") : group.name;
+    const progress = group.progress ?? agentProgressOf(group.tasks, group.bot);
+    const progressLabel = t(progress.labelKey);
+    const currentTask = group.currentTask ?? null;
+    const currentLabel = currentTask !== null ? t("Task {id}: {title}", { id: `#${currentTask.id}`, title: currentTask.title || `#${currentTask.id}` }) : "";
+    return (0, import_react138.createElement)(
+      "section",
+      {
+        key: group.key,
+        className: "bt-tchain-agent-group",
+        "data-agent-group": group.key,
+        "data-agent-kind": group.kind,
+        "data-progress": progress.key,
+        "data-bot-id": group.bot?.id !== void 0 ? String(group.bot.id) : void 0,
+        "data-assignee": group.assignee !== "" ? group.assignee : void 0
+      },
+      (0, import_react138.createElement)(
+        "button",
+        {
+          type: "button",
+          className: "bt-tchain-agent-head",
+          "aria-expanded": expanded,
+          "aria-controls": bodyId,
+          "data-progress": progress.key,
+          onClick: () => toggleAgentGroup(group.key)
+        },
+        (0, import_react138.createElement)("span", { className: "bt-tchain-group-chevron", "aria-hidden": true }, (0, import_react138.createElement)(ChevronRightIcon)),
+        (0, import_react138.createElement)(
+          "span",
+          { className: "bt-tchain-agent-main" },
+          (0, import_react138.createElement)(
+            "span",
+            { className: "bt-tchain-agent-line" },
+            (0, import_react138.createElement)("span", { className: "bt-tchain-agent-name" }, groupName),
+            group.role !== "" ? (0, import_react138.createElement)("span", { className: "bt-tchain-agent-role" }, group.role) : null,
+            (0, import_react138.createElement)(
+              "span",
+              { className: "bt-tchain-agent-progress", "data-progress": progress.key },
+              (0, import_react138.createElement)("span", { className: "bt-tchain-agent-dot", "aria-hidden": true }),
+              (0, import_react138.createElement)("span", null, progressLabel)
+            ),
+            (0, import_react138.createElement)("span", { className: "bt-tchain-agent-count" }, group.tasks.length === 1 ? t("1 task") : t("{count} tasks", { count: group.tasks.length }))
+          ),
+          currentTask !== null ? (0, import_react138.createElement)("span", { className: "bt-tchain-agent-current", title: currentLabel }, currentLabel) : null
+        )
+      ),
+      (0, import_react138.createElement)("div", {
+        id: bodyId,
+        className: "bt-tchain-agent-body",
+        role: "list",
+        hidden: !expanded
+      }, group.tasks.map(renderAgentRow))
+    );
+  });
   return (0, import_react138.createElement)(
     "div",
-    { className: "bt-sapp bt-cmap bt-tchain" },
+    { className: "bt-sapp bt-cmap bt-tchain", "data-mode": groupMode },
     (0, import_react138.createElement)(
       "div",
       { className: "bt-sapp-bar bt-cmap-bar bt-tchain-bar" },
       (0, import_react138.createElement)("span", { className: "bt-tchain-heading" }, t("Task chain")),
       (0, import_react138.createElement)("span", { className: "bt-tchain-count" }, countLabel),
+      (0, import_react138.createElement)(
+        Segmented,
+        {
+          className: "bt-sapp-seg bt-tchain-seg",
+          label: t("Group tasks by"),
+          value: groupMode
+        },
+        (0, import_react138.createElement)("button", {
+          key: "status",
+          type: "button",
+          "aria-pressed": groupMode === "status",
+          onClick: () => setGroupMode("status")
+        }, t("By status")),
+        (0, import_react138.createElement)("button", {
+          key: "agent",
+          type: "button",
+          "aria-pressed": groupMode === "agent",
+          onClick: () => setGroupMode("agent")
+        }, t("By agent"))
+      ),
       (0, import_react138.createElement)(
         "div",
         { className: "bt-cmap-bar-end" },
@@ -115828,8 +116176,8 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       (0, import_react138.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => loadRef.current?.() }, t("Retry"))
     ) : showFlow ? (0, import_react138.createElement)(
       "div",
-      { className: "bt-cmap-scroll bt-tchain-scroll" },
-      (0, import_react138.createElement)("div", { className: "bt-tchain-chains" }, groupSections)
+      { className: "bt-cmap-scroll bt-tchain-scroll", "data-mode": groupMode },
+      (0, import_react138.createElement)("div", { className: "bt-tchain-chains", "data-mode": groupMode }, groupMode === "agent" ? agentSections : groupSections)
     ) : (0, import_react138.createElement)(
       "div",
       { className: "bt-sapp-empty bt-tchain-empty" },

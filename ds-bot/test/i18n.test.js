@@ -746,3 +746,23 @@ test('message jump notices are translated in every supported locale', async () =
     off()
   }
 })
+
+test('task chain agent grouping copy is translated in every supported locale', async () => {
+  await loadAllLocales()
+  const keys = ['Group tasks by', 'By status', 'By agent', 'Unassigned', 'Big task #{id}', 'Parent #{id}']
+  for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    for (const key of keys) {
+      const value = DICTIONARY[loc]?.[key]
+      assert.ok(typeof value === 'string' && value !== '' && value !== key, `${loc}: ${key}`)
+    }
+  }
+  assert.equal(DICTIONARY.zh['Group tasks by'], '分组方式')
+  assert.equal(DICTIONARY.zh['By status'], '按状态')
+  assert.equal(DICTIONARY.zh['By agent'], '按智能体')
+  assert.equal(DICTIONARY.zh['Unassigned'], '未分配')
+  assert.equal(DICTIONARY.zh['Big task #{id}'], '大任务 #{id}')
+  assert.equal(DICTIONARY.zh['Parent #{id}'], '父任务 #{id}')
+  assert.equal(DICTIONARY['zh-TW']['Unassigned'], '未分配')
+  assert.equal(DICTIONARY.de['Unassigned'], 'Nicht zugewiesen')
+  assert.equal(DICTIONARY.ja['By agent'], 'エージェント別')
+})

@@ -1,16 +1,19 @@
-// Task chain Side App: read-only status groups of root dependency trees. It reads
-// the Board plugin's same-origin read route, nests descendants under their primary
-// dependency parent with per-node collapse, opens task details in the canonical
-// Dialog, and lists Thread Map to-dos attached to each task with inline checkboxes.
+// Task chain Side App: status groups of root dependency trees, plus an assignee mode
+// that buckets tasks by roster Bot, unmatched assignee, or unassigned with each
+// agent's derived progress. It reads the Board plugin's same-origin read route, nests
+// descendants under their primary dependency parent with per-node collapse, opens task
+// details in the canonical Dialog, and lists Thread Map to-dos attached to each task
+// with inline checkboxes.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api.js'
 import { MarkdownText, writeClipboard } from './dsh-primitives.js'
 import { dateLocale, mdLabels, t } from './i18n.js'
 import { CheckIcon, ChevronRightIcon, CopyIcon, RefreshIcon } from './icons.js'
 import { Dialog } from './ui/dialog.js'
+import { Segmented } from './ui/controls.js'
 import { TaskChainIcon } from './side-app-icons.js'
 import { buildTaskChain, buildTaskChainTree, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
-import { assigneeBotOf } from './board-assignee.js'
+import { assigneeBotOf, assigneeKey } from './board-assignee.js'
 import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
 import { consumeTaskChainFocus, peekTaskChainFocus, subscribeTaskChainFocus } from './task-chain-focus.js'
 
@@ -49,6 +52,133 @@ const stateLabelOf = (state) => {
   const key = stateKeyOf(state)
   if (key !== '') return t(TASK_STATE_KEY[key])
   return String(state ?? '').trim() || t('Ready')
+}
+
+const AGENT_PROGRESS_KEY = {
+  working: 'Working',
+  blocked: 'Blocked',
+  failed: 'Failed',
+  waiting: 'Waiting',
+  completed: 'Completed',
+  idle: 'Idle',
+}
+const AGENT_STATE_PRIORITY = {
+  claimed: 0,
+  blocked: 1,
+  failed: 2,
+  waiting: 3,
+  ready: 4,
+  completed: 5,
+  canceled: 6,
+  archived: 7,
+}
+const UNASSIGNED_GROUP_KEY = 'unassigned'
+
+function rosterBotsOf(roster) {
+  const listed = Array.isArray(roster?.bots) ? roster.bots.filter(bot => bot && typeof bot === 'object') : []
+  if (listed.length > 0) return listed
+  const byId = roster?.byId && typeof roster.byId === 'object' ? Object.values(roster.byId) : []
+  return byId.filter(bot => bot && typeof bot === 'object')
+}
+
+function compareAgentTaskIdsDesc(left, right) {
+  const a = /^\d+$/.test(left) ? Number(left) : null
+  const b = /^\d+$/.test(right) ? Number(right) : null
+  if (a !== null && b !== null && a !== b) return b - a
+  if (a !== null && b === null) return -1
+  if (a === null && b !== null) return 1
+  return String(right).localeCompare(String(left))
+}
+
+function compareAgentTasks(left, right) {
+  const leftState = stateKeyOf(left?.state) || ''
+  const rightState = stateKeyOf(right?.state) || ''
+  const leftPriority = Object.hasOwn(AGENT_STATE_PRIORITY, leftState) ? AGENT_STATE_PRIORITY[leftState] : 8
+  const rightPriority = Object.hasOwn(AGENT_STATE_PRIORITY, rightState) ? AGENT_STATE_PRIORITY[rightState] : 8
+  if (leftPriority !== rightPriority) return leftPriority - rightPriority
+  const leftTime = Number.isFinite(left?.createdAt) ? left.createdAt : 0
+  const rightTime = Number.isFinite(right?.createdAt) ? right.createdAt : 0
+  if (leftTime !== rightTime) return rightTime - leftTime
+  return compareAgentTaskIdsDesc(String(left?.id ?? ''), String(right?.id ?? ''))
+}
+
+function agentProgressOf(tasks, bot) {
+  const states = new Set(tasks.map(task => stateKeyOf(task?.state) || ''))
+  if (states.has('claimed')) return { key: 'working', labelKey: AGENT_PROGRESS_KEY.working }
+  if (states.has('blocked') || Boolean(bot?.blocked)) return { key: 'blocked', labelKey: AGENT_PROGRESS_KEY.blocked }
+  if (states.has('failed')) return { key: 'failed', labelKey: AGENT_PROGRESS_KEY.failed }
+  if (states.has('waiting') || states.has('ready') || bot?.waiting === true) {
+    return { key: 'waiting', labelKey: AGENT_PROGRESS_KEY.waiting }
+  }
+  if (states.has('completed')) return { key: 'completed', labelKey: AGENT_PROGRESS_KEY.completed }
+  return { key: 'idle', labelKey: AGENT_PROGRESS_KEY.idle }
+}
+
+/**
+ * Bucket normalized tasks by assignee: every roster Bot (including idle ones with no
+ * tasks), any assignee that matches no roster Bot, and the unassigned tasks last.
+ * Tasks keep a deterministic priority order and each group derives its progress state.
+ */
+export function groupTasksByAgent(tasks, roster = null) {
+  const list = Array.isArray(tasks) ? tasks : []
+  const bots = rosterBotsOf(roster)
+  const groups = []
+  const byKey = new Map()
+  const byBot = new Map()
+  for (const bot of bots) {
+    const identity = String(bot.id ?? bot.name ?? bot.handle ?? '').trim()
+    if (identity === '') continue
+    const key = `bot:${assigneeKey(identity)}`
+    if (byKey.has(key)) continue
+    const group = {
+      key,
+      kind: 'bot',
+      bot,
+      name: String(bot.name ?? bot.handle ?? bot.id ?? '').trim() || identity,
+      role: typeof bot.role === 'string' ? bot.role.trim() : '',
+      assignee: '',
+      tasks: [],
+    }
+    groups.push(group)
+    byKey.set(key, group)
+    byBot.set(bot, group)
+  }
+  const extra = new Map()
+  const unassigned = []
+  for (const task of list) {
+    if (!task || typeof task !== 'object') continue
+    if (typeof task.id !== 'string' || task.id.trim() === '') continue
+    const assignee = typeof task.assignee === 'string' ? task.assignee.trim() : ''
+    if (assignee === '') {
+      unassigned.push(task)
+      continue
+    }
+    const bot = assigneeBotOf(assignee, roster)
+    const matched = bot ? byBot.get(bot) : undefined
+    if (matched) {
+      matched.tasks.push(task)
+      continue
+    }
+    const key = `assignee:${assigneeKey(assignee)}`
+    let group = extra.get(key)
+    if (!group) {
+      group = { key, kind: 'assignee', bot: null, name: assignee, role: '', assignee, tasks: [] }
+      extra.set(key, group)
+    }
+    group.tasks.push(task)
+  }
+  for (const group of extra.values()) groups.push(group)
+  if (unassigned.length > 0) {
+    groups.push({ key: UNASSIGNED_GROUP_KEY, kind: 'unassigned', bot: null, name: '', role: '', assignee: '', tasks: unassigned })
+  }
+  for (const group of groups) {
+    group.tasks.sort(compareAgentTasks)
+    group.progress = agentProgressOf(group.tasks, group.bot)
+    group.currentTask = group.progress.key === 'working'
+      ? group.tasks.find(task => stateKeyOf(task.state) === 'claimed') ?? null
+      : null
+  }
+  return groups
 }
 
 function errorMessageOf(error) {
@@ -263,6 +393,10 @@ function judgmentOf(node, stateKey, root) {
 function TaskRow({
   node,
   root = false,
+  rootTask = false,
+  rootRef = '',
+  bigTask = null,
+  parentTask = '',
   depth = 0,
   parentId = null,
   expanded = false,
@@ -294,7 +428,7 @@ function TaskRow({
   const todoLabel = linkedTodos.length === 1
     ? t('1 to-do')
     : linkedTodos.length > 0 ? t('{count} to-dos', { count: linkedTodos.length }) : ''
-  const judgment = judgmentOf(node, stateKey, root)
+  const judgment = judgmentOf(node, stateKey, root || rootTask)
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
   const isCompleted = stateKey === 'completed'
   const chevron = hasChildren
@@ -346,7 +480,8 @@ function TaskRow({
     'data-depth': depth,
     'data-parent-id': parentId ?? undefined,
     'data-parent-task': node.parent ? node.parent : undefined,
-    'data-root-task': root ? 'true' : undefined,
+    'data-root-task': root || rootTask ? 'true' : undefined,
+    'data-root-id': rootRef !== '' ? rootRef : undefined,
     'data-has-children': root ? (hasChildren ? 'true' : 'false') : undefined,
     'data-state': stateKey,
     'data-tone': tone,
@@ -371,8 +506,14 @@ function TaskRow({
         h('span', null, stateLabel)),
       replyLabel !== '' ? h('span', { className: 'bt-tchain-replies' }, replyLabel) : null),
     h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
-    node.assignee !== '' || followingLabel !== '' || needsSummary !== null || missingLabel !== '' || node.cycle || todoLabel !== ''
+    node.assignee !== '' || followingLabel !== '' || bigTask !== null || parentTask !== '' || needsSummary !== null || missingLabel !== '' || node.cycle || todoLabel !== ''
       ? h('span', { className: 'bt-tchain-meta' },
+          bigTask !== null
+            ? h('span', { className: 'bt-tchain-bigtask', 'data-big-task': bigTask.id, title: bigTask.title }, t('Big task #{id}', { id: bigTask.id }))
+            : null,
+          parentTask !== ''
+            ? h('span', { className: 'bt-tchain-parenttask', 'data-parent-ref': parentTask }, t('Parent #{id}', { id: parentTask }))
+            : null,
           node.assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${node.assignee}`) : null,
           followingLabel !== '' ? h('span', { className: 'bt-tchain-following' }, followingLabel) : null,
           todoLabel !== '' ? h('span', { className: 'bt-cmap-tag bt-tchain-todo-flag' }, todoLabel) : null,
@@ -399,6 +540,8 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const copyTimerRef = useRef(null)
   const [collapsedNodes, setCollapsedNodes] = useState(() => new Set())
   const [expandedGroups, setExpandedGroups] = useState(() => new Set([CLAIMED_GROUP]))
+  const [groupMode, setGroupMode] = useState('status')
+  const [collapsedAgents, setCollapsedAgents] = useState(() => new Set())
   const [focusRequest, setFocusRequest] = useState(() => peekTaskChainFocus())
   const appliedFocusRef = useRef(0)
   const loadRef = useRef(null)
@@ -417,6 +560,13 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   }, [taskGroups])
   const nodeById = useMemo(() => new Map(chain.nodes.map(node => [node.id, node])), [chain])
   const todosByTaskId = useMemo(() => groupTodosByTask(linkedTodos), [linkedTodos])
+  const agentGroups = useMemo(() => groupTasksByAgent(chain.nodes, roster), [chain, roster])
+  const agentGroupByTaskId = useMemo(() => {
+    const map = new Map()
+    for (const group of agentGroups) for (const task of group.tasks) map.set(task.id, group.key)
+    return map
+  }, [agentGroups])
+  const descendantsByRootId = useMemo(() => new Map(chain.chains.map(entry => [entry.rootId, entry.descendants])), [chain])
 
   const registerRow = useCallback((id, el) => {
     if (el) rowRefs.current.set(id, el)
@@ -554,8 +704,27 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       return next
     })
   }
+  const toggleAgentGroup = (groupKey) => {
+    setCollapsedAgents((previous) => {
+      const next = new Set(previous)
+      if (next.has(groupKey)) next.delete(groupKey)
+      else next.add(groupKey)
+      return next
+    })
+  }
   const locateTask = (id) => {
     pendingScrollRef.current = id
+    if (groupMode === 'agent') {
+      const agentKey = agentGroupByTaskId.get(id)
+      if (agentKey !== undefined) {
+        setCollapsedAgents((previous) => {
+          if (!previous.has(agentKey)) return previous
+          const next = new Set(previous)
+          next.delete(agentKey)
+          return next
+        })
+      }
+    }
     const rootId = chain.rootOf.get(id)
     if (rootId !== undefined) {
       const groupKey = groupByRootId.get(rootId)
@@ -810,10 +979,132 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       }, chains.map(renderChain)))
   })
 
-  return h('div', { className: 'bt-sapp bt-cmap bt-tchain' },
+  const renderAgentRow = (node) => {
+    const rootId = chain.rootOf.get(node.id) ?? node.id
+    const rootNode = nodeById.get(rootId)
+    const isRootTask = rootId === node.id
+    const parentId = chainTree.parentOf.get(node.id) ?? null
+    const bigTask = !isRootTask && rootNode
+      ? { id: rootId, title: rootNode.title || `#${rootId}` }
+      : null
+    const parentTask = parentId !== null && parentId !== rootId ? parentId : ''
+    const descendants = descendantsByRootId.get(rootId) ?? 0
+    const followingLabel = isRootTask && descendants > 0
+      ? (descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants }))
+      : ''
+    const opensTimeline = typeof actions?.openTaskTimeline === 'function'
+    const detailsButton = detailsButtonFor(node, true)
+    const chatButton = chatButtonFor(node, true)
+    const row = h(TaskRow, {
+      node,
+      root: false,
+      rootTask: isRootTask,
+      rootRef: rootId,
+      bigTask,
+      parentTask,
+      depth: node.depth ?? 0,
+      parentId,
+      hasChildren: false,
+      togglesList: false,
+      opensTimeline,
+      detailsButton,
+      chatButton,
+      followingLabel,
+      current: selectedId === node.id,
+      nodeById,
+      linkedTodos: todosFor(node.id),
+      onActivate: () => {
+        if (opensTimeline) {
+          if (sessionId) actions.openTaskTimeline(node.id, sessionId)
+          else actions.openTaskTimeline(node.id)
+          return
+        }
+        openDetail(node.id)
+      },
+      onToggle: null,
+      registerRow,
+      acknowledge: archivingIds.has(node.id),
+      onAcknowledge: archiveTask,
+    })
+    return h('div', {
+      key: node.id,
+      className: 'bt-tchain-node bt-tchain-agent-node',
+      role: 'listitem',
+      'data-node-id': node.id,
+      'data-parent-task': node.parent ? node.parent : undefined,
+    }, row)
+  }
+
+  const agentSections = agentGroups.map((group, index) => {
+    const expanded = !collapsedAgents.has(group.key)
+    const bodyId = `task-chain-agent-${index}`
+    const groupName = group.kind === 'unassigned' ? t('Unassigned') : group.name
+    const progress = group.progress ?? agentProgressOf(group.tasks, group.bot)
+    const progressLabel = t(progress.labelKey)
+    const currentTask = group.currentTask ?? null
+    const currentLabel = currentTask !== null
+      ? t('Task {id}: {title}', { id: `#${currentTask.id}`, title: currentTask.title || `#${currentTask.id}` })
+      : ''
+    return h('section', {
+      key: group.key,
+      className: 'bt-tchain-agent-group',
+      'data-agent-group': group.key,
+      'data-agent-kind': group.kind,
+      'data-progress': progress.key,
+      'data-bot-id': group.bot?.id !== undefined ? String(group.bot.id) : undefined,
+      'data-assignee': group.assignee !== '' ? group.assignee : undefined,
+    },
+      h('button', {
+        type: 'button',
+        className: 'bt-tchain-agent-head',
+        'aria-expanded': expanded,
+        'aria-controls': bodyId,
+        'data-progress': progress.key,
+        onClick: () => toggleAgentGroup(group.key),
+      },
+        h('span', { className: 'bt-tchain-group-chevron', 'aria-hidden': true }, h(ChevronRightIcon)),
+        h('span', { className: 'bt-tchain-agent-main' },
+          h('span', { className: 'bt-tchain-agent-line' },
+            h('span', { className: 'bt-tchain-agent-name' }, groupName),
+            group.role !== '' ? h('span', { className: 'bt-tchain-agent-role' }, group.role) : null,
+            h('span', { className: 'bt-tchain-agent-progress', 'data-progress': progress.key },
+              h('span', { className: 'bt-tchain-agent-dot', 'aria-hidden': true }),
+              h('span', null, progressLabel)),
+            h('span', { className: 'bt-tchain-agent-count' }, group.tasks.length === 1
+              ? t('1 task')
+              : t('{count} tasks', { count: group.tasks.length }))),
+          currentTask !== null
+            ? h('span', { className: 'bt-tchain-agent-current', title: currentLabel }, currentLabel)
+            : null)),
+      h('div', {
+        id: bodyId,
+        className: 'bt-tchain-agent-body',
+        role: 'list',
+        hidden: !expanded,
+      }, group.tasks.map(renderAgentRow)))
+  })
+
+  return h('div', { className: 'bt-sapp bt-cmap bt-tchain', 'data-mode': groupMode },
     h('div', { className: 'bt-sapp-bar bt-cmap-bar bt-tchain-bar' },
       h('span', { className: 'bt-tchain-heading' }, t('Task chain')),
       h('span', { className: 'bt-tchain-count' }, countLabel),
+      h(Segmented, {
+        className: 'bt-sapp-seg bt-tchain-seg',
+        label: t('Group tasks by'),
+        value: groupMode,
+      },
+        h('button', {
+          key: 'status',
+          type: 'button',
+          'aria-pressed': groupMode === 'status',
+          onClick: () => setGroupMode('status'),
+        }, t('By status')),
+        h('button', {
+          key: 'agent',
+          type: 'button',
+          'aria-pressed': groupMode === 'agent',
+          onClick: () => setGroupMode('agent'),
+        }, t('By agent'))),
       h('div', { className: 'bt-cmap-bar-end' },
         h('button', {
           type: 'button',
@@ -856,8 +1147,8 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
             h('div', { className: 'bt-sapp-empty-note' }, error),
             h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => loadRef.current?.() }, t('Retry')))
         : showFlow
-          ? h('div', { className: 'bt-cmap-scroll bt-tchain-scroll' },
-              h('div', { className: 'bt-tchain-chains' }, groupSections))
+          ? h('div', { className: 'bt-cmap-scroll bt-tchain-scroll', 'data-mode': groupMode },
+              h('div', { className: 'bt-tchain-chains', 'data-mode': groupMode }, groupMode === 'agent' ? agentSections : groupSections))
           : h('div', { className: 'bt-sapp-empty bt-tchain-empty' },
               h('span', { className: 'bt-cmap-empty-mark', 'aria-hidden': true }, h(TaskChainIcon)),
               h('div', { className: 'bt-sapp-empty-title' }, t('No Board tasks yet'))),

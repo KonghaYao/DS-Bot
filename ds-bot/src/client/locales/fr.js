@@ -4705,6 +4705,16 @@ Object.assign(FR, {
   '{count} replies': '{count} réponses',
 })
 
+// Task chain agent grouping
+Object.assign(FR, {
+  'Group tasks by': 'Grouper les tâches par',
+  'By status': 'Par statut',
+  'By agent': 'Par agent',
+  'Unassigned': 'Non attribuées',
+  'Big task #{id}': 'Grande tâche #{id}',
+  'Parent #{id}': 'Tâche parente #{id}',
+})
+
 // Task chain collapsible list
 Object.assign(FR, {
   'Collapse task list': 'Réduire la liste des tâches',
