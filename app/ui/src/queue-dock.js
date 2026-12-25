@@ -1,9 +1,10 @@
 // Desktop adapter over DS Bot's shared `QueueDockPresenter` (`ds-bot/src/client/queue-dock.js`).
 // Adapts live `sessionQueues` + `/api/bot` image preview + withdraw-to-composer into the
 // same presenter used by DSH Web plugin mode so defaults, labels, and Escape handling stay aligned.
-import { createElement as h, useCallback, useMemo } from 'react'
+import { createElement as h, Fragment, useCallback, useMemo } from 'react'
 import { call } from '../../../ds-bot/src/client/api.js'
 import { OWN_QUEUE_KINDS, QueueDockPresenter, queueRowText } from '../../../ds-bot/src/client/queue-dock.js'
+import { TaskChainDock } from './task-chain-dock.js'
 import { UserMessageText } from './user-text.js'
 
 export { queueRowText }
@@ -67,17 +68,20 @@ export function DesktopQueueDock({
     })
   }, [])
 
-  return h(QueueDockPresenter, {
-    queue,
-    pendingQueue,
-    running,
-    queueMutable: !readOnly,
-    updateQueue,
-    loadImage,
-    renderFactorySlot,
-    actions,
-    onWithdraw,
-    className: classic ? 'bt-queue-dock dsb-queue-dock dsb-queue-classic' : 'bt-queue-dock dsb-queue-dock',
-    actionsClassName: 'bt-queue-actions dsb-queue-actions',
-  })
+  return h(Fragment, null,
+    // Sits above the queue dock and the composer; Classic keeps the queue alone.
+    !classic ? h(TaskChainDock, { sessionId, actions }) : null,
+    h(QueueDockPresenter, {
+      queue,
+      pendingQueue,
+      running,
+      queueMutable: !readOnly,
+      updateQueue,
+      loadImage,
+      renderFactorySlot,
+      actions,
+      onWithdraw,
+      className: classic ? 'bt-queue-dock dsb-queue-dock dsb-queue-classic' : 'bt-queue-dock dsb-queue-dock',
+      actionsClassName: 'bt-queue-actions dsb-queue-actions',
+    }))
 }

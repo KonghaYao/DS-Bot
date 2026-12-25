@@ -4725,6 +4725,7 @@ Object.assign(DE, {
   '1 task': '1 Aufgabe',
   'Task {id}: {title}': 'Aufgabe {id}: {title}',
   'Claimed': 'Übernommen',
+  'Claimed {count}': 'Übernommen {count}',
   'Missing: {ids}': 'Fehlt: {ids}',
   'Cycle': 'Zyklus',
   'Needs': 'Voraussetzungen',

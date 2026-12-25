@@ -4691,6 +4691,7 @@ Object.assign(JA, {
   '1 task': '1 件のタスク',
   'Task {id}: {title}': 'タスク {id}：{title}',
   'Claimed': '担当中',
+  'Claimed {count}': '担当中 {count}',
   'Missing: {ids}': '不足している前提：{ids}',
   'Cycle': '循環',
   'Needs': '前提',

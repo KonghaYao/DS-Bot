@@ -4114,6 +4114,7 @@ Object.assign(ZH, {
   '1 task': '1 个任务',
   'Task {id}: {title}': '任务 {id}：{title}',
   'Claimed': '已认领',
+  'Claimed {count}': '已认领 {count}',
   'Missing: {ids}': '缺失前置：{ids}',
   'Cycle': '环',
   'Needs': '前置',
