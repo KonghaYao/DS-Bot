@@ -874,6 +874,12 @@ test('W6 PR D: desktop SessionEventRow shows the relay summary under its title a
   assert.equal(eventNodes.length, 5)
   assert.equal(eventNodes[4].props.children.filter(Boolean).length, 1, 'a header-only relay adds no summary line')
   assert.equal(eventNodes[4].props.children[0].props.title, 'Writer')
+  assert.match(textOf(eventNodes[0]), /Message from/)
+  assert.doesNotMatch(textOf(eventNodes[1]), /Reply from|收到回复/, 'a reply row drops its prefix')
+  assert.match(textOf(eventNodes[1]), /Writer/)
+  const replyButton = eventNodes[1].props.children[0]
+  assert.equal(all(replyButton, node => node.type === 'span' && node.props?.children === 'Reply from').length, 0)
   eventNodes[0].props.children[0].props.onClick()
-  assert.deepEqual(opened, [['b1', 'b2']])
+  replyButton.props.onClick()
+  assert.deepEqual(opened, [['b1', 'b2'], ['b1', 'b2']])
 })

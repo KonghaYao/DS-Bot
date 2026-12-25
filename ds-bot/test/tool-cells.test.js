@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
 import { ES } from '../src/client/locales/es.js'
+import { relayPreview, relaySummary } from '../src/client/text.js'
 
 // The tool cells and the card docks, bundled once and rendered with a minimal React:
 // components run as plain functions, effects are collected and run on demand.
@@ -286,6 +287,7 @@ const shown = (root, options) => text(show(root, options))
 const BRANCHES = [
   ['message_bot', { args: { to: 'Writer' } }, /Messaged.*Writer/],
   ['stop_bot', { args: { bot: 'Writer' } }, /Stopped.*Writer/],
+  ['delegate_work', { args: { to: 'Writer', goal: 'Ship it' } }, /Writer.*Ship it/],
   ['create_bot', { args: { name: 'Writer' } }, /Created.*Writer/],
   ['update_bot', { args: { name: 'Writer' }, content: 'Updated Writer.' }, /Updated.*Writer/],
   ['group_relay', { content: { replies: [{ botId: 'writer', text: 'Relay reply.' }] } }, /Writer.*Relay reply\./],
@@ -305,7 +307,7 @@ const BRANCHES = [
 const rosterFor = callId => team({ questions: { chief: question(callId) }, secretRequests: { chief: [request(callId)] } })
 
 test('every call ToolCell draws shows the same nested in a PTC program as on its own', () => {
-  assert.equal(BRANCHES.length, 17)
+  assert.equal(BRANCHES.length, 18)
   for (const [name, options, expected] of BRANCHES) {
     const native = shown(call(name, 'direct', options), { roster: rosterFor('direct') })
     assert.match(native, expected, `${name} on its own`)
@@ -365,6 +367,53 @@ test('each sub-call shows its own state, not its program\'s', () => {
   const refused = call('post_to_group', 'program:ptc:1', { content: 'No group is called "Nope".', isError: true })
   const posted = call('post_to_group', 'program:ptc:2', { content: 'Posted in "Ops".' })
   assert.match(shown(program([refused, posted])), /Couldn't post in the group.*Posted in.*Ops/)
+})
+
+test('delegate_work rows show the target and a title/goal summary without a prefix', () => {
+  const opened = []
+  const actions = { openExchange: (...args) => opened.push(args) }
+  const title = 'Implement   the sidebar task status and polling with extra detail'
+  const normalized = relaySummary(title)
+  const withTitle = show(call('delegate_work', 'd-title', { args: { to: 'Writer', goal: 'Goal text must not win', title } }), { actions })
+  const titleEvent = find(withTitle, node => node.props?.className === 'bt-event')
+  const titlePreview = find(titleEvent, node => node.props?.className === 'bt-event-preview')
+  assert.ok(titleEvent, 'delegate_work renders an event row')
+  assert.doesNotMatch(text(titleEvent), /Delegated to|Paused delegation/)
+  assert.match(text(titleEvent), /Writer/)
+  assert.equal(text(titlePreview), relayPreview(title))
+  assert.equal(titlePreview.props.title, normalized)
+  const titleButton = find(titleEvent, node => node.props?.className === 'bt-event-whole')
+  assert.equal(titleButton.props.title, normalized)
+  titleButton.props.onClick()
+  assert.deepEqual(opened, [['chief', 'writer']])
+
+  const goal = show(call('delegate_work', 'd-goal', { args: { to: 'Writer', title: '   ', goal: '  Ship   the release\nplease  ' } }), { actions })
+  const goalEvent = find(goal, node => node.props?.className === 'bt-event')
+  const goalPreview = find(goalEvent, node => node.props?.className === 'bt-event-preview')
+  assert.equal(text(goalPreview), 'Ship the release please')
+  assert.equal(goalPreview.props.title, 'Ship the release please')
+  assert.doesNotMatch(text(goalEvent), /Delegated to/)
+
+  const running = show(call('delegate_work', 'd-run', { args: { to: 'Writer', goal: 'Run it now' }, running: true }), { actions })
+  const runningEvent = find(running, node => node.props?.className === 'bt-event')
+  assert.match(text(runningEvent), /Writer/)
+  assert.equal(text(find(runningEvent, node => node.props?.className === 'bt-event-preview')), 'Run it now')
+
+  const paused = show(call('delegate_work', 'd-paused', { args: { to: 'Writer', goal: 'Queued work' }, content: 'Paused work #W1.' }), { actions })
+  const pausedEvent = find(paused, node => node.props?.className === 'bt-event')
+  assert.doesNotMatch(text(pausedEvent), /Paused delegation/)
+  assert.equal(text(find(pausedEvent, node => node.props?.className === 'bt-event-preview')), 'Queued work')
+
+  const empty = show(call('delegate_work', 'd-empty', { args: { to: 'Writer' } }), { actions })
+  const emptyEvent = find(empty, node => node.props?.className === 'bt-event')
+  assert.match(text(emptyEvent), /Writer/)
+  assert.equal(find(emptyEvent, node => node.props?.className === 'bt-event-preview'), undefined)
+  assert.equal(find(emptyEvent, node => node.props?.className === 'bt-event-whole').props.title, 'Writer')
+
+  const failed = show(call('delegate_work', 'd-fail', { args: { to: 'Writer', goal: 'Fail me' }, isError: true }), { actions })
+  const failedEvent = find(failed, node => node.props?.className === 'bt-event')
+  assert.match(text(failedEvent), /Couldn't delegate to Writer/)
+  assert.equal(find(failedEvent, node => node.props?.className === 'bt-event-preview'), undefined)
 })
 
 test('a program with no known sub-call draws nothing, as before', () => {

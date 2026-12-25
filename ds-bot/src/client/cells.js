@@ -569,7 +569,7 @@ export function AssistantCell({ node, groupPart, sessionId, openFile, fileMentio
             : source.role === 'note' ? t('Note from')
               : source.role === 'ask_back' ? t('Question from')
                 : source.role === 'answer' ? t('Answer from')
-                  : source.role === 'reply' ? t('Reply from') : t('Message from'),
+                  : source.role === 'reply' ? '' : t('Message from'),
         bots: [sender],
         onOpen: () => { if (sender.id) actions.openExchange(selfId, sender.id) },
         whole: true,
@@ -626,14 +626,15 @@ const activityParts = line => line.split('`').map((part, index) => (index % 2 ==
 
 function EventLine({ prefix, bots, joiner = t('and'), onOpen, whole = false, preview, full }) {
   const summary = preview ? h('span', { className: 'bt-event-preview', title: full || preview }, preview) : null
+  const lead = prefix ? h('span', null, prefix) : null
   if (whole && bots.length === 1) {
     return h('div', { className: 'bt-event' },
       h('button', { type: 'button', className: 'bt-event-whole', title: full || bots[0].name, onClick: () => onOpen?.(bots[0]) },
-        h('span', null, prefix), h(BotMark, { bot: bots[0], size: 16 }), h('span', { className: 'bt-event-name' }, bots[0].name)),
+        lead, h(BotMark, { bot: bots[0], size: 16 }), h('span', { className: 'bt-event-name' }, bots[0].name)),
       summary)
   }
   const parts = []
-  parts.push(h('span', { key: 'p' }, prefix))
+  if (prefix) parts.push(h('span', { key: 'p' }, prefix))
   bots.forEach((bot, index) => {
     if (index > 0) parts.push(h('span', { key: `j${index}` }, joiner))
     parts.push(h('button', { key: bot.id ?? index, type: 'button', onClick: () => onOpen?.(bot) },
@@ -1490,7 +1491,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
         note: t('Note from'),
         ask_back: t('Question from'),
         answer: t('Answer from'),
-        reply: t('Reply from'),
+        reply: '',
       }[row.role] ?? t('Message from')
       const raw = typeof row.text === 'string' ? row.text : ''
       const full = relaySummary(raw)
@@ -1782,7 +1783,8 @@ export function TriggerCell({ node, sessionId, openFile, useRoster, useSessions,
         prefix: source.role === 'stopped' ? t('Stopped by')
           : source.role === 'ask_back' ? t('Question from')
             : source.role === 'answer' ? t('Answer from')
-              : count > 1 ? t('{count} messages with', { count }) : t('Message from'),
+              : source.role === 'reply' ? ''
+                : count > 1 ? t('{count} messages with', { count }) : t('Message from'),
         bots,
         onOpen: bot => actions.openExchange(selfId, bot.id),
         whole: true,
@@ -2478,9 +2480,8 @@ function renderCall(call, { sessionId, roster, actions, useRoster, useUi, useWor
     case 'delegate_work': {
       const target = findBot(arg('to')) ?? { name: arg('to') ?? '…', color: 'gray' }
       if (done && call.isError) return h('div', { className: 'bt-event' }, t("Couldn't delegate to {name}", { name: target.name }))
-      const result = done ? contentText(call.content) : ''
-      const paused = /^Paused work\b/.test(result)
-      return h(EventLine, { prefix: paused ? t('Paused delegation to') : t('Delegated to'), bots: [target], onOpen: bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true })
+      const summary = relaySummary((arg('title') ?? '').trim() || (arg('goal') ?? '').trim())
+      return h(EventLine, { bots: [target], onOpen: bot => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true, preview: relayPreview(summary), full: summary })
     }
     case 'note_bot': {
       const target = findBot(arg('to')) ?? { name: arg('to') ?? '…', color: 'gray' }
