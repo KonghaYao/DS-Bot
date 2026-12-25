@@ -3155,7 +3155,6 @@ export const ComposerArea = memo(function ComposerArea({
       actions,
       classic: isClassic,
       onWithdraw,
-      roster,
     })) : null,
     subagentReadOnly
       ? h(MemoSubagentReadOnlyBar, { onBack: popSubagent })

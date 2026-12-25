@@ -1,19 +1,12 @@
 // Desktop adapter over DS Bot's shared `QueueDockPresenter` (`ds-bot/src/client/queue-dock.js`).
 // Adapts live `sessionQueues` + `/api/bot` image preview + withdraw-to-composer into the
 // same presenter used by DSH Web plugin mode so defaults, labels, and Escape handling stay aligned.
-import { createElement as h, Fragment, useCallback, useMemo } from 'react'
+import { createElement as h, useCallback, useMemo } from 'react'
 import { call } from '../../../ds-bot/src/client/api.js'
 import { OWN_QUEUE_KINDS, QueueDockPresenter, queueRowText } from '../../../ds-bot/src/client/queue-dock.js'
-import { installStyles } from '../../../ds-bot/src/client/style-install.js'
-import { TaskChainDock, TASK_CHAIN_DOCK_CSS } from '../../../ds-bot/src/client/task-chain-dock.js'
 import { UserMessageText } from './user-text.js'
 
 export { queueRowText }
-
-// The shared Task chain dock CSS loads with this lazy queue-dock chunk (never eager).
-if (typeof document !== 'undefined' && typeof document.createElement === 'function' && document.head?.appendChild) {
-  installStyles(TASK_CHAIN_DOCK_CSS, 'task-chain-dock')
-}
 
 const isRowHidden = (row, ids) => Boolean(
   ids && row && ((typeof row.id === 'string' && ids.has(row.id)) || (row.source?.rpcId && ids.has(row.source.rpcId))),
@@ -38,7 +31,6 @@ export function DesktopQueueDock({
   actions,
   onWithdraw,
   classic = false,
-  roster = null,
 }) {
   const rawQueue = useSessionQueues?.(map => map?.[sessionId] ?? EMPTY_ROWS) ?? EMPTY_ROWS
   const queue = useMemo(
@@ -75,20 +67,17 @@ export function DesktopQueueDock({
     })
   }, [])
 
-  return h(Fragment, null,
-    // Sits above the queue dock and the composer; Classic keeps the queue alone.
-    !classic ? h(TaskChainDock, { actions, sessionId, roster }) : null,
-    h(QueueDockPresenter, {
-      queue,
-      pendingQueue,
-      running,
-      queueMutable: !readOnly,
-      updateQueue,
-      loadImage,
-      renderFactorySlot,
-      actions,
-      onWithdraw,
-      className: classic ? 'bt-queue-dock dsb-queue-dock dsb-queue-classic' : 'bt-queue-dock dsb-queue-dock',
-      actionsClassName: 'bt-queue-actions dsb-queue-actions',
-    }))
+  return h(QueueDockPresenter, {
+    queue,
+    pendingQueue,
+    running,
+    queueMutable: !readOnly,
+    updateQueue,
+    loadImage,
+    renderFactorySlot,
+    actions,
+    onWithdraw,
+    className: classic ? 'bt-queue-dock dsb-queue-dock dsb-queue-classic' : 'bt-queue-dock dsb-queue-dock',
+    actionsClassName: 'bt-queue-actions dsb-queue-actions',
+  })
 }

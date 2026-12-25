@@ -5,12 +5,12 @@ import { TASK_CHAIN_DOCK_CSS } from '../src/client/task-chain-dock-styles.js'
 
 const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
-test('the plugin conversation face installs the shared Task chain dock CSS and registers bot-task-chain', () => {
+test('the plugin conversation face hides the Task chain dock while keeping its reusable source files', () => {
   const index = source('../src/client/index.js')
-  assert.match(index, /import \{ TaskChainDock, TASK_CHAIN_DOCK_CSS \} from '\.\/task-chain-dock\.js'/)
-  assert.match(index, /installCompiledStyles\(TASK_CHAIN_DOCK_CSS, 'task-chain-dock'\)/)
-  assert.match(index, /shadow\('conversation\.input\.dock', \{ id: 'bot-task-chain', order: 10, priority: BOT_PRIORITY, inject: face \}, TaskChainDock\)/)
-  assert.doesNotMatch(index, /id: 'bot-task-chain'[^\n]*id: '(?:queue|todo)'/, 'bot-task-chain keeps its own dock id')
+  assert.doesNotMatch(index, /TaskChainDock|TASK_CHAIN_DOCK_CSS|task-chain-dock\.js/, 'the plugin no longer imports the Task chain dock')
+  assert.doesNotMatch(index, /task-chain-dock|bot-task-chain/, 'the plugin no longer installs the dock CSS or registers bot-task-chain')
+  assert.match(index, /shadow\('conversation\.input\.dock', \{ id: 'bot-tail', order: -100, priority: BOT_PRIORITY, inject: face \}, PluginTail\)/)
+  assert.match(index, /shadow\('conversation\.input\.dock', \{ id: 'queue', order: 20, priority: BOT_PRIORITY, inject: queueFace \}, SessionQueueDock\)/)
   const dock = source('../src/client/task-chain-dock.js')
   assert.match(dock, /export \{ TASK_CHAIN_DOCK_CSS \} from '\.\/task-chain-dock-styles\.js'/)
   assert.match(dock, /roster = null, useRoster/)
@@ -46,11 +46,10 @@ test('the shared Task chain dock stylesheet keeps tree, state and More rules on 
   assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\[class\*="_/, 'shared dock CSS does not depend on DSH private class names')
 })
 
-test('the built plugin client bundle carries the Task chain dock and its live registration', () => {
+test('the built plugin client bundle drops the hidden Task chain dock registration and styles', () => {
   const client = source('../client.js')
-  assert.match(client, /data-task-chain-dock/)
-  assert.match(client, /bt-tcd/)
-  assert.match(client, /bot-task-chain/)
-  assert.match(client, /installCompiledStyles\(TASK_CHAIN_DOCK_CSS|task-chain-dock/)
-  assert.match(client, /TASK_CHAIN_DOCK_CSS/)
+  assert.doesNotMatch(client, /data-task-chain-dock|bot-task-chain|TASK_CHAIN_DOCK_CSS/)
+  assert.doesNotMatch(client, /bt-tcd-/)
+  assert.match(source('../src/client/task-chain-dock.js'), /export function TaskChainDock\(/)
+  assert.match(source('../src/client/task-chain-dock-styles.js'), /export const TASK_CHAIN_DOCK_CSS/)
 })
