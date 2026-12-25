@@ -918,6 +918,127 @@ test('subagent session events add idempotent task.subagent nodes to the root tas
   }
 })
 
+test('board_task parent hierarchy validates, re-parents canceled tasks, and aggregates the big-task timeline', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const { ctx, routes, tools, disposers } = context()
+  await apply(ctx, { autoDispatch: false })
+  try {
+    const boardTask = tools.get('board_task')
+    const boardPost = tools.get('board_post')
+    const big = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Big requirement', text: 'Big body', as: 'lead',
+    }, {}))
+    const child = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Child', text: 'Child body', parent: big.id, as: 'lead',
+    }, {}))
+    const grand = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Grandchild', text: 'Grand body', parent: child.id, as: 'lead',
+    }, {}))
+    const canceled = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Canceled child', text: 'old', parent: big.id, as: 'lead',
+    }, {}))
+    assert.equal(child.task.parent, big.id)
+    assert.equal(child.task.state, 'ready')
+    assert.equal(grand.task.parent, child.id)
+
+    await boardTask.execute({ action: 'cancel', id: canceled.id, reason: 'replaced', as: 'lead' }, {})
+    const reattached = JSON.parse(await boardTask.execute({
+      action: 'parent', id: canceled.id, parent: grand.id, as: 'lead',
+    }, {}))
+    assert.equal(reattached.task.parent, grand.id)
+    assert.equal(reattached.task.state, 'canceled')
+    assert.equal(reattached.previous, 'canceled')
+    await boardPost.execute({ reply_to: canceled.id, text: 'kept note', as: 'coder' }, {})
+    await boardPost.execute({ reply_to: grand.id, text: 'grand progress', as: 'coder' }, {})
+
+    await assert.rejects(
+      boardTask.execute({ action: 'create', channel: 'work', text: 'bad parent', parent: '9999', as: 'lead' }, {}),
+      /父任务 9999 不存在/,
+    )
+    await assert.rejects(
+      boardTask.execute({ action: 'parent', id: big.id, parent: grand.id, as: 'lead' }, {}),
+      /父子关系不能成环/,
+    )
+    await assert.rejects(
+      boardTask.execute({ action: 'parent', id: big.id, parent: big.id, as: 'lead' }, {}),
+      /父任务不能是任务自身/,
+    )
+
+    const thread = JSON.parse(await tools.get('board_read').execute({ view: 'thread', id: grand.id }, {}))
+    assert.equal(thread.message.task.parent, child.id)
+    const tasks = JSON.parse(await tools.get('board_read').execute({ view: 'tasks', state: 'all' }, {})).tasks
+    assert.equal(tasks.find(row => row.message.id === canceled.id).message.task.parent, grand.id)
+    assert.equal(tasks.find(row => row.message.id === big.id).message.task.parent, undefined)
+
+    const viaTool = JSON.parse(await tools.get('board_read').execute({ view: 'task-timeline', id: grand.id }, {}))
+    assert.equal(viaTool.rootId, big.id)
+    assert.equal(viaTool.requestedId, grand.id)
+    assert.deepEqual(viaTool.tasks.map(task => [task.id, task.parent, task.depth]), [
+      [big.id, null, 0],
+      [child.id, big.id, 1],
+      [grand.id, child.id, 2],
+      [canceled.id, grand.id, 3],
+    ])
+    assert.deepEqual(viaTool.replies.map(reply => [reply.text, reply.taskId, reply.parent, reply.depth]), [
+      ['kept note', canceled.id, grand.id, 3],
+      ['grand progress', grand.id, child.id, 2],
+    ])
+    assert.equal(
+      viaTool.events.some(event => event.type === 'task.parent_changed' && event.taskId === canceled.id && event.payload?.parent === grand.id),
+      true,
+    )
+    assert.equal(viaTool.subagentSessions.length, 0)
+
+    const readRoute = routes.get('/api/rs-board.read')
+    const routeRes = await readRoute.fetch(new Request(`http://localhost/api/rs-board.read?view=task-timeline&id=${canceled.id}`))
+    assert.equal(routeRes.status, 200)
+    const viaRoute = await routeRes.json()
+    assert.equal(viaRoute.rootId, big.id)
+    assert.equal(viaRoute.requestedId, canceled.id)
+    assert.deepEqual(viaRoute.tasks, viaTool.tasks)
+    assert.deepEqual(viaRoute.replies, viaTool.replies)
+
+    const cleared = JSON.parse(await boardTask.execute({ action: 'parent', id: canceled.id, as: 'lead' }, {}))
+    assert.equal(Object.hasOwn(cleared.task, 'parent'), false)
+    assert.equal(cleared.task.state, 'canceled')
+
+    // Completed tasks accept a parent; archived tasks reject parent changes.
+    const done = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Done', text: 'done', as: 'lead',
+    }, {}))
+    await boardTask.execute({ action: 'claim', id: done.id, as: 'lead' }, {})
+    await boardTask.execute({ action: 'complete', id: done.id, result: 'ok', as: 'lead' }, {})
+    const movedDone = JSON.parse(await boardTask.execute({
+      action: 'parent', id: done.id, parent: big.id, as: 'lead',
+    }, {}))
+    assert.equal(movedDone.task.parent, big.id)
+    assert.equal(movedDone.task.state, 'completed')
+    const archiveRes = await routes.get('/api/rs-board.archive').fetch(new Request('http://localhost/api/rs-board.archive', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: done.id }),
+    }))
+    assert.equal(archiveRes.status, 200)
+    await assert.rejects(
+      boardTask.execute({ action: 'parent', id: done.id, parent: big.id, as: 'lead' }, {}),
+      /已归档的任务不能修改父任务/,
+    )
+
+    // The delegated task service forwards parent on create and bind.
+    const service = ctx.get('dsBotBoard')
+    const delegated = await service.createDelegatedTask({
+      sessionId: 'sess', cwd: '/work/DS-Bot', from: 'lead', assignee: 'Writer', title: 'Delegated', text: 'body', workRef: 'W1', parent: big.id,
+    })
+    assert.equal(delegated.parent, big.id)
+    const bound = await service.bindDelegatedTask({
+      taskId: delegated.id, from: 'lead', assignee: 'Writer', workRef: 'W1', parent: child.id,
+    })
+    assert.equal(bound.parent, child.id)
+    assert.equal(tools.get('board_task').parameters.properties.parent.type, 'string')
+    assert.equal(tools.get('board_task').parameters.properties.action.enum.includes('parent'), true)
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
 // --- Board client behavior (caching, prefetch, poll debounce, visibility) ---
 
 const flush = async () => {

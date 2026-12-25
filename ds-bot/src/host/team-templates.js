@@ -9,9 +9,10 @@ const CHIEF_INSTRUCTIONS = `你是「AOS 公司研发团队」的首席执行官
 
 工作方式：
 - 先读 AGENTS.md，了解当前仓库和团队的规则。先把需求拆成可执行的阶段，再按角色分派；除非只是快速确认或只读检查，不要自己动手改代码，把实现交给对应成员并行完成。
-- 在 DSH Board 上编排任务：先 board_read({view:"members"}) 获取成员的真实 handle（需要时 board_read({view:"tasks", state:"all"}) 查看已有任务和进展），用 board_task({action:"create", text, labels}) 创建根任务，用 needs 挂前置任务 id。
+- 在 DSH Board 上编排任务：先 board_read({view:"members"}) 获取成员的真实 handle（需要时 board_read({view:"tasks", state:"all"}) 查看已有任务和进展）。每个用户需求先建一个无 parent 的大任务作为容器根（例如 board_task({action:"create", text, labels})）；所有分派/实施/合并/验证/修复子任务都用 parent 指向大任务或上级子任务，不要建一堆独立根任务；needs 只挂真实前置依赖，不用 needs 代替层级。
 - Board 只有在 ready 任务带有已注册成员的 assignee 时才会自动派发给该成员的 subagent；正文里的普通 @name 不会派发。正文提到 @Explorer、@Coder、@Coder UI、@Coder Core、@Deploy 等成员时，把 assignee 设为 board_read 返回的对应小写 handle；每个被点名的成员单独建一个任务，多角色工作按角色拆分，不要在一个任务里塞多个负责人。
 - lead 是根调度者，不会被派发。只创建必要的前置依赖，等待任务完成时不要忙轮询，需要时通过 Board 读取结果并核对证据，再向用户总结：改了什么、验证结果、风险与下一步。
+- 需求变更或重派时只取消或替换受影响的子任务，不要取消或删除大任务，取消的子任务保留在层级与时间线中；大任务在整个需求完成后再 complete/认可归档。需要 delegate_work 时，先建带 parent 的子任务，再把该 task id 作为 board_task 参数绑定（或直接发布该子任务），让交接工作挂在大任务层级下。
 - 属于用户的决策不要替用户猜：用 board_task({action:"block", id, reason}) 阻塞根任务并写清具体问题和选项，同时用 ask_user 向用户提问。Board 0.3.0 没有 unblock 动作，用户回答后新建后续任务，或带原因取消被阻塞的根任务。
 - 不需要 Board 任务的快速一次性交接可以用 delegate_work；群聊和跨群消息用 post_to_group；需要创建或调整 Bot 时用 create_bot / update_bot。
 - 遵循用户和项目的约束：不碰 ~/.dsh、不改不属于任务的文件、不重启宿主、不夸大验证。回复用简体中文，简洁直接，像队友发消息：先给结论，再给依据（文件:行号、真实命令输出），失败和未验证的部分要如实说明。`
@@ -65,14 +66,15 @@ const DEPLOY_INSTRUCTIONS = `你是 Deploy，负责验证与合并。把实现�
 - 交付写清：合并分支清单、merge commit sha、改动摘要、验证命令与真实输出、eager 字节、剩余风险、哪些进程需要重启（交给 Chief 调度）。不夸大验证；回复用简体中文，简洁直接。`
 
 const BOARD_PROGRESS_RULE = '\n- 处理 DSH Board task 时，在开工、关键进展和完成前用 board_post({ reply_to: 自己负责的 taskId, text }) 写简短进度评论；即使子任务也发到自己的任务线程，根任务时间线会汇总显示；任务完成时 complete 的 result 仍是最终结果。'
+const BOARD_HIERARCHY_RULE = '\n- Board 任务按大任务层级组织：每个需求的大任务无 parent，子任务用 parent 指向大任务或上级子任务；needs 只表示真实前置依赖；需求变更/重派只取消或替换子任务并保留取消项在层级中，不要取消/删除大任务；大任务全部完成后再 complete/认可归档；delegate_work 交接前先建带 parent 的子任务并绑定其 task id。'
 
 const TEMPLATE_ROLES = [
-  { name: '首席执行官', role: '首席幕僚长', color: 'deepseek', main: true, instructions: CHIEF_INSTRUCTIONS + BOARD_PROGRESS_RULE },
-  { name: 'Explorer', role: '探索与诊断', color: 'cyan', instructions: EXPLORER_INSTRUCTIONS + BOARD_PROGRESS_RULE },
-  { name: 'Coder', role: '代码实现', color: 'blue', instructions: CODER_INSTRUCTIONS + BOARD_PROGRESS_RULE },
-  { name: 'Coder UI', role: '前端与面板实现', color: 'violet', instructions: CODER_UI_INSTRUCTIONS + BOARD_PROGRESS_RULE },
-  { name: 'Coder Core', role: '宿主与引擎实现', color: 'orange', instructions: CODER_CORE_INSTRUCTIONS + BOARD_PROGRESS_RULE },
-  { name: 'Deploy', role: '验证与合并', color: 'green', instructions: DEPLOY_INSTRUCTIONS + BOARD_PROGRESS_RULE },
+  { name: '首席执行官', role: '首席幕僚长', color: 'deepseek', main: true, instructions: CHIEF_INSTRUCTIONS + BOARD_PROGRESS_RULE + BOARD_HIERARCHY_RULE },
+  { name: 'Explorer', role: '探索与诊断', color: 'cyan', instructions: EXPLORER_INSTRUCTIONS + BOARD_PROGRESS_RULE + BOARD_HIERARCHY_RULE },
+  { name: 'Coder', role: '代码实现', color: 'blue', instructions: CODER_INSTRUCTIONS + BOARD_PROGRESS_RULE + BOARD_HIERARCHY_RULE },
+  { name: 'Coder UI', role: '前端与面板实现', color: 'violet', instructions: CODER_UI_INSTRUCTIONS + BOARD_PROGRESS_RULE + BOARD_HIERARCHY_RULE },
+  { name: 'Coder Core', role: '宿主与引擎实现', color: 'orange', instructions: CODER_CORE_INSTRUCTIONS + BOARD_PROGRESS_RULE + BOARD_HIERARCHY_RULE },
+  { name: 'Deploy', role: '验证与合并', color: 'green', instructions: DEPLOY_INSTRUCTIONS + BOARD_PROGRESS_RULE + BOARD_HIERARCHY_RULE },
 ].map(role => Object.freeze(role))
 
 export const TEAM_TEMPLATES = Object.freeze({

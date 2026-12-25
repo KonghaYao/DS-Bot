@@ -146,7 +146,13 @@ test('Main Bot is told to orchestrate multi-stage work on the DSH Board', (t) =>
     const text = prompt(id)
     assert.match(text, /board_post\(\{ reply_to: taskId, text \}\)/)
     assert.match(text, /root task timeline aggregates them/)
+    assert.match(text, /one root big task \(no parent\)/)
+    assert.match(text, /canceled subtasks stay in the hierarchy/)
+    assert.match(text, /parent marks hierarchy/)
   }
+  assert.match(main, /For each user requirement, create one root big Board task \(no parent\) as its container first/)
+  assert.match(main, /parent set to the big task or an upper subtask/)
+  assert.match(main, /complete or archive the big task only after the whole requirement is done/)
 })
 
 test('Main Bot gets coordination rules with direct-work escape hatches and no retired tool names', (t) => {

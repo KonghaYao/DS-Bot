@@ -45,7 +45,7 @@ const BOARD_VIEWS = [
   'attachment',
 ]
 const TASK_STATES = ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'failed', 'canceled', 'archived']
-const TASK_ACTIONS = ['claim', 'complete', 'block', 'cancel', 'release', 'needs']
+const TASK_ACTIONS = ['claim', 'complete', 'block', 'cancel', 'release', 'needs', 'parent']
 const INBOX_ACTIONS = ['list', 'add', 'remove', 'mark', 'unread', 'snooze', 'unsnooze', 'follow', 'unfollow']
 
 const iso = (value) => new Date(value).toISOString()
@@ -91,6 +91,7 @@ export async function apply(ctx, config = {}) {
         channel: message.channel,
         title: message.task?.title ?? '',
         state: message.task?.state ?? null,
+        parent: message.task?.parent ?? null,
       })
   const delegatedTaskLabels = ({ from, assignee, workRef, labels } = {}) => ({
     ...(labels && typeof labels === 'object' && !Array.isArray(labels) ? labels : {}),
@@ -100,7 +101,7 @@ export async function apply(ctx, config = {}) {
     ...(from ? { from } : {}),
   })
   const delegatedTaskService = Object.freeze({
-    async createDelegatedTask({ sessionId, cwd, from, assignee, title, text, workRef, labels } = {}) {
+    async createDelegatedTask({ sessionId, cwd, from, assignee, title, text, workRef, labels, parent } = {}) {
       const channel = store.sessionInfo(sessionId)?.channel || channelForCwd(cwd) || 'dsh'
       const message = await store.createDelegatedTask({
         channel,
@@ -109,15 +110,17 @@ export async function apply(ctx, config = {}) {
         as: from,
         assignee,
         tags: delegatedTaskLabels({ from, assignee, workRef, labels }),
+        parent,
       })
       return delegatedTaskView(message)
     },
-    async bindDelegatedTask({ taskId, from, assignee, workRef, labels } = {}) {
+    async bindDelegatedTask({ taskId, from, assignee, workRef, labels, parent } = {}) {
       const result = await store.bindDelegatedTask({
         id: taskId,
         assignee,
         tags: delegatedTaskLabels({ from, assignee, workRef, labels }),
         workRef,
+        parent,
       })
       return delegatedTaskView(result.message)
     },
@@ -458,6 +461,7 @@ export async function apply(ctx, config = {}) {
       'Start with view "threads" or "tasks", then open a thread with view "thread" and its id. ' +
       'Use view "task-timeline" with a task id (root or subtask) for its root task timeline: root message, chain tasks, ' +
       'aggregated replies, status/dispatch/subagent events and subagentSessions; requesting any task in a chain returns the same root timeline. ' +
+      'Tasks carry an optional parent (the big-task container); a parent chain aggregates all descendants, including parent-only and canceled subtasks, under the root task. ' +
       'Use "channels" for the group list and view "channel" with a channel name for one group\'s participants, threads and totals; ' +
       'use "inbox" for the local user inbox, "search" through the threads view text filter, and ' +
       'the other views for actors, members, follows, schedules, events, watchers, syncs, schemas, grants, me, status or an attachment. ' +
@@ -543,8 +547,10 @@ export async function apply(ctx, config = {}) {
     description:
       'Create and work with tasks on the DSH Board. Create a task thread with an optional short title kept separate from the full description in text ' +
       '(optionally assigning it to a Board member; the Board auto-dispatches ready assigned tasks), claim it, complete it with ' +
-      'a result, block it with a reason, cancel it, release a claim, or change its dependency list. ' +
+      'a result, block it with a reason, cancel it, release a claim, change its dependency list, or set/clear its parent task. ' +
       'Task ids are Board message ids (from board_read, the delegated task prompt, or the task reference). ' +
+      'Use one root big task (no parent) per user requirement as the container; create every dispatch/implementation/merge/verification/fix task with parent set to the big task or an upper subtask instead of more root tasks. ' +
+      'needs only marks real prerequisites; parent marks hierarchy. When scope changes or work is reassigned, cancel or replace only the affected subtask (canceled subtasks stay in the hierarchy) and never cancel or delete the big task; complete the big task only when the whole requirement is done. ' +
       'While working a task, post short progress comments with board_post({reply_to: your task id, text}) at start, key milestones, and before completing; ' +
       'subtasks comment on their own task thread and the root task timeline aggregates them. The complete result stays the final result.',
     parameters: {
@@ -561,7 +567,11 @@ export async function apply(ctx, config = {}) {
         description: 'Optional short task title for action create, separate from the full description in text. Trimmed; at most 200 characters; omit or pass an empty string for no title.',
       },
       text: { type: 'string', description: 'Full task description when action is create (not the short title; use title for the task heading).' },
-      needs: { type: 'array', items: { type: 'string' }, description: 'Dependency task ids.' },
+      needs: { type: 'array', items: { type: 'string' }, description: 'Real prerequisite task ids only (needs expresses dependency, not hierarchy).' },
+      parent: {
+        type: 'string',
+        description: 'Optional parent task id for action create (the big-task container); for action parent, the new parent task id, or an empty string/omitted value to clear the parent.',
+      },
       result: { type: 'string', description: 'Result when completing a task.' },
       reason: { type: 'string', description: 'Reason for block/cancel.' },
       labels: { type: 'json', description: 'Optional task labels.' },
@@ -587,6 +597,7 @@ export async function apply(ctx, config = {}) {
           tags: labelMap(args.labels),
           needs: args.needs || [],
           assignee: args.assignee,
+          parent: args.parent,
         })
         const dispatch = autoDispatch ? await dispatchReadyTasks(exec, { onlyId: message.id }) : null
         return JSON.stringify(
@@ -610,6 +621,7 @@ export async function apply(ctx, config = {}) {
         result: args.result,
         reason: args.reason,
         needs: args.needs,
+        parent: args.parent,
       })
       const dispatch =
         autoDispatch && ['complete', 'release', 'needs'].includes(args.action)

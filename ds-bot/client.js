@@ -111668,6 +111668,9 @@ function blockedReasonOf2(task) {
   }
   return "";
 }
+function parentOf(task) {
+  return textOf3(task?.parent).trim();
+}
 function normalizeBoardTasks(rows2) {
   const list = Array.isArray(rows2) ? rows2 : [];
   const seen = /* @__PURE__ */ new Set();
@@ -111690,6 +111693,7 @@ function normalizeBoardTasks(rows2) {
       title: title || clipTitle(text2),
       text: text2,
       state,
+      parent: parentOf(task),
       needs: needsOf(task.needs),
       assignee: assigneeOf(task.for),
       author: authorOf2(message),
@@ -111862,57 +111866,107 @@ function buildTaskChain(tasks) {
   kept.sort(byPosition);
   broken.sort(byPosition);
   const parentsOf = new Map(order.map((id) => [id, []]));
-  const childrenOf = new Map(order.map((id) => [id, []]));
-  for (const edge of kept) {
-    parentsOf.get(edge.to).push(edge.from);
-    childrenOf.get(edge.from).push(edge.to);
-  }
-  const depths = /* @__PURE__ */ new Map();
+  for (const edge of kept) parentsOf.get(edge.to).push(edge.from);
+  const rawParentById = new Map(base.map((node) => [node.id, textOf3(node.parent).trim()]));
+  const parentOf2 = /* @__PURE__ */ new Map();
   for (const id of order) {
-    let depth = 0;
-    for (const parent of parentsOf.get(id)) depth = Math.max(depth, (depths.get(parent) ?? 0) + 1);
-    depths.set(id, depth);
+    const rawParent = rawParentById.get(id) ?? "";
+    if (rawParent === "" || rawParent === id || !baseById.has(rawParent)) continue;
+    parentOf2.set(id, rawParent);
   }
+  const brokenParentEdges = [];
+  for (const start of Array.from(parentOf2.keys()).sort(compare)) {
+    if (!parentOf2.has(start)) continue;
+    const seen = /* @__PURE__ */ new Set();
+    let current2 = start;
+    while (current2 !== void 0 && current2 !== null) {
+      if (seen.has(current2)) {
+        const brokenChild = current2;
+        const brokenParent = parentOf2.get(brokenChild);
+        parentOf2.delete(brokenChild);
+        brokenParentEdges.push({ id: `${brokenParent}->${brokenChild}`, from: brokenParent, to: brokenChild });
+        break;
+      }
+      seen.add(current2);
+      current2 = parentOf2.get(current2);
+    }
+  }
+  const depthMemo = /* @__PURE__ */ new Map();
+  const depthOfNode = (id, stack) => {
+    if (depthMemo.has(id)) return depthMemo.get(id);
+    if (stack.has(id)) return 0;
+    stack.add(id);
+    let depth = 0;
+    const hierarchyParent = parentOf2.get(id);
+    if (hierarchyParent !== void 0) {
+      depth = depthOfNode(hierarchyParent, stack) + 1;
+    } else {
+      for (const parent of parentsOf.get(id) ?? []) {
+        depth = Math.max(depth, depthOfNode(parent, stack) + 1);
+      }
+    }
+    stack.delete(id);
+    depthMemo.set(id, depth);
+    return depth;
+  };
   const nodes = order.map((id) => {
     const node = baseById.get(id);
     return {
       ...node,
+      parent: rawParentById.get(id) ?? "",
       needs: cleanNeeds.get(id) ?? [],
       missingNeeds: missingByNode.get(id) ?? [],
       parents: parentsOf.get(id),
-      depth: depths.get(id) ?? 0,
+      depth: depthOfNode(id, /* @__PURE__ */ new Set()),
       cycle: remainingSet.has(id)
     };
   });
-  const roots = order.filter((id) => parentsOf.get(id).length === 0).sort(compare);
-  const rootIndex = new Map(roots.map((id, index) => [id, index]));
-  const rootOf = /* @__PURE__ */ new Map();
-  const rootsOf = /* @__PURE__ */ new Map();
-  for (const id of order) {
-    const parents = parentsOf.get(id);
-    if (parents.length === 0) {
-      rootsOf.set(id, /* @__PURE__ */ new Set([id]));
-      rootOf.set(id, id);
-      continue;
-    }
-    const reachable = /* @__PURE__ */ new Set();
-    for (const parent of parents) {
-      for (const rootId of rootsOf.get(parent) ?? []) reachable.add(rootId);
-    }
-    if (reachable.size === 0) {
-      reachable.add(id);
-      rootsOf.set(id, reachable);
-      rootOf.set(id, id);
-      continue;
-    }
-    let primary = null;
-    for (const rootId of reachable) {
-      if (primary === null || (rootIndex.get(rootId) ?? Number.MAX_SAFE_INTEGER) < (rootIndex.get(primary) ?? Number.MAX_SAFE_INTEGER)) {
-        primary = rootId;
+  const rootMemo = /* @__PURE__ */ new Map();
+  const rootOfNode = (id, stack) => {
+    if (rootMemo.has(id)) return rootMemo.get(id);
+    if (stack.has(id)) return id;
+    stack.add(id);
+    let root;
+    const hierarchyParent = parentOf2.get(id);
+    if (hierarchyParent !== void 0) {
+      const parentRoot = rootOfNode(hierarchyParent, stack);
+      root = parentRoot ?? hierarchyParent;
+    } else {
+      const parents = parentsOf.get(id) ?? [];
+      if (parents.length === 0) {
+        root = id;
+      } else {
+        const reachable = /* @__PURE__ */ new Set();
+        for (const parent of parents) {
+          const parentRoot = rootOfNode(parent, stack);
+          if (parentRoot !== null && parentRoot !== void 0) reachable.add(parentRoot);
+        }
+        if (reachable.size === 0) {
+          root = id;
+        } else {
+          let primary = null;
+          for (const candidate of reachable) {
+            if (primary === null || compare(candidate, primary) < 0) primary = candidate;
+          }
+          root = primary ?? id;
+        }
       }
     }
-    rootsOf.set(id, reachable);
-    rootOf.set(id, primary ?? id);
+    stack.delete(id);
+    rootMemo.set(id, root);
+    return root;
+  };
+  const rootOf = /* @__PURE__ */ new Map();
+  for (const id of order) rootOf.set(id, String(rootOfNode(id, /* @__PURE__ */ new Set())));
+  const roots = order.filter((id) => rootOf.get(id) === id).sort(compare);
+  const childrenOf = new Map(order.map((id) => [id, []]));
+  for (const edge of kept) childrenOf.get(edge.from).push(edge.to);
+  for (const [childId, parentId] of parentOf2) {
+    const children = childrenOf.get(parentId);
+    if (children && !children.includes(childId)) children.push(childId);
+  }
+  for (const children of childrenOf.values()) {
+    children.sort((left, right) => (position.get(left) ?? 0) - (position.get(right) ?? 0) || compare(left, right));
   }
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const chains = roots.map((rootId) => {
@@ -111920,6 +111974,7 @@ function buildTaskChain(tasks) {
     const items = nodes.filter((node) => node.id !== rootId && rootOf.get(node.id) === rootId);
     return { rootId, root, items, descendants: items.length };
   });
+  const brokenEdges = [...broken, ...brokenParentEdges];
   return {
     nodes,
     edges: kept,
@@ -111928,8 +111983,8 @@ function buildTaskChain(tasks) {
     chains,
     childrenOf,
     missingNeeds: [...missingAll].sort(compareIds),
-    hasCycle: remaining.length > 0 || broken.length > 0,
-    brokenEdges: broken
+    hasCycle: remaining.length > 0 || brokenEdges.length > 0,
+    brokenEdges
   };
 }
 function buildTaskChainTree(chain) {
@@ -111948,14 +112003,36 @@ function buildTaskChainTree(chain) {
     return mapped !== "" && nodeById.has(mapped) ? mapped : id;
   };
   const depthOf = (node) => Number.isFinite(node?.depth) ? node.depth : 0;
-  const parentOf = /* @__PURE__ */ new Map();
+  const parentOf2 = /* @__PURE__ */ new Map();
   const childrenByParent = new Map([...nodeById.keys()].map((id) => [id, []]));
+  const explicitParent = /* @__PURE__ */ new Map();
   for (const [id, node] of nodeById) {
-    const rootId = rootOf(id);
-    if (rootId === id) {
-      parentOf.set(id, null);
-      continue;
+    if (rootOf(id) === id) continue;
+    const wanted = textOf3(node.parent).trim();
+    if (wanted === "" || wanted === id || !nodeById.has(wanted)) continue;
+    if (rootOf(wanted) !== rootOf(id)) continue;
+    explicitParent.set(id, wanted);
+  }
+  for (const start of Array.from(explicitParent.keys())) {
+    if (!explicitParent.has(start)) continue;
+    const seen = /* @__PURE__ */ new Set();
+    let current2 = start;
+    while (current2 !== void 0 && current2 !== null) {
+      if (seen.has(current2)) {
+        explicitParent.delete(current2);
+        break;
+      }
+      seen.add(current2);
+      current2 = explicitParent.get(current2);
     }
+  }
+  for (const id of nodeById.keys()) {
+    if (rootOf(id) === id) parentOf2.set(id, null);
+    else if (explicitParent.has(id)) parentOf2.set(id, explicitParent.get(id));
+  }
+  for (const [id, node] of nodeById) {
+    if (parentOf2.has(id)) continue;
+    const rootId = rootOf(id);
     let primary = null;
     let bestDepth = -Infinity;
     for (const rawParent of Array.isArray(node.parents) ? node.parents : []) {
@@ -111970,8 +112047,11 @@ function buildTaskChainTree(chain) {
       }
     }
     if (primary === null) primary = rootId;
-    parentOf.set(id, primary);
-    childrenByParent.get(primary)?.push(id);
+    parentOf2.set(id, primary);
+  }
+  for (const id of nodeById.keys()) {
+    const parentId = parentOf2.get(id);
+    if (parentId !== null && parentId !== void 0) childrenByParent.get(parentId)?.push(id);
   }
   const childrenOf = new Map([...childrenByParent].map(([id, kids]) => [id, [...kids]]));
   const placed = /* @__PURE__ */ new Set();
@@ -111982,7 +112062,7 @@ function buildTaskChainTree(chain) {
     for (const kid of childrenByParent.get(id) ?? []) {
       if (!placed.has(kid)) children.push(buildTreeNode(kid, rootId, depth + 1));
     }
-    return { id, node, parentId: parentOf.get(id) ?? null, rootId, depth, children };
+    return { id, node, parentId: parentOf2.get(id) ?? null, rootId, depth, children };
   };
   const rootOrder = [];
   if (Array.isArray(chain?.roots)) {
@@ -112001,7 +112081,7 @@ function buildTaskChainTree(chain) {
   for (const id of nodeById.keys()) {
     if (!placed.has(id)) trees.set(id, buildTreeNode(id, id, 0));
   }
-  return { trees, parentOf, childrenOf, nodeById };
+  return { trees, parentOf: parentOf2, childrenOf, nodeById };
 }
 var TASK_CHAIN_GROUP_ORDER = ["needs-human", "claimed", "ready", "waiting", "failed", "unknown", "canceled", "archived"];
 var GROUP_PRIORITY = new Map(TASK_CHAIN_GROUP_ORDER.map((key, index) => [key, index]));

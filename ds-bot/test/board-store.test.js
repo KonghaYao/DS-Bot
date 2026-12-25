@@ -1089,6 +1089,7 @@ test('task-timeline aggregates the root task chain replies, events and subagent 
     taskId: child.id,
     taskTitle: 'Child task',
     taskState: 'claimed',
+    parent: null,
     isSubtask: true,
     depth: 1,
   }])
@@ -1263,4 +1264,215 @@ test('subagent timeline nodes resolve by dispatch, parent inheritance and roster
   assert.equal(node.state, 'ended')
   assert.equal(node.endedAt, '2026-12-18T07:20:00.000Z')
   assert.equal(await store.updateSubagentSession({ sessionId: 'sub-unknown', state: 'ended' }), null)
+})
+
+test('createTask validates parent and read views carry task.parent', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const big = await store.createTask({ channel: 'work', title: 'Big task', text: 'big', as: 'lead' })
+  const child = await store.createTask({ channel: 'work', title: 'Child task', text: 'child', parent: big.id, as: 'lead' })
+  assert.equal(child.task.parent, big.id)
+  assert.equal(child.task.state, 'ready', 'parent does not make a task waiting')
+
+  assert.equal(store.read({ view: 'thread', id: child.id }).message.task.parent, big.id)
+  assert.equal(store.read({ view: 'tasks', state: 'all' }).tasks.find(row => row.message.id === child.id).message.task.parent, big.id)
+  assert.equal(store.read({ view: 'threads' }).threads.find(row => row.message.id === child.id).message.task.parent, big.id)
+  const channelRow = store.read({ view: 'channel', channel: 'work' }).threads.find(row => row.id === child.id)
+  assert.equal(channelRow.parent, big.id)
+  const timeline = store.read({ view: 'task-timeline', id: child.id })
+  assert.equal(timeline.rootId, big.id)
+  assert.equal(timeline.requestedId, child.id)
+  assert.equal(timeline.tasks.find(task => task.id === child.id).parent, big.id)
+  assert.equal(timeline.root.parent, null)
+
+  await assert.rejects(
+    store.createTask({ channel: 'work', text: 'missing parent', parent: '9999', as: 'lead' }),
+    /父任务 9999 不存在/,
+  )
+  await assert.rejects(
+    store.createTask({ channel: 'work', text: 'bad parent', parent: 'bad id', as: 'lead' }),
+    /无效的父任务 ID/,
+  )
+  const post = await store.postMessage({ channel: 'work', text: 'not a task', as: 'lead' })
+  await assert.rejects(
+    store.createTask({ channel: 'work', text: 'non-task parent', parent: post.id, as: 'lead' }),
+    /父任务 .* 不是任务/,
+  )
+  const orphan = await store.createTask({ channel: 'work', text: 'orphan', parent: '  ', as: 'lead' })
+  assert.equal(Object.hasOwn(orphan.task, 'parent'), false)
+})
+
+test('taskAction parent sets, changes and clears a parent without changing state or needs', async () => {
+  let clock = Date.UTC(2026, 11, 18, 8, 0, 0)
+  const { store } = makeStore(() => new Date(clock))
+  await store.init()
+  const big = await store.createTask({ channel: 'work', title: 'Big', text: 'big', as: 'lead' })
+  const other = await store.createTask({ channel: 'work', title: 'Other', text: 'other', as: 'lead' })
+  const done = await store.createTask({ channel: 'work', title: 'Done', text: 'done', as: 'lead' })
+  const canceled = await store.createTask({ channel: 'work', title: 'Canceled', text: 'cancel', as: 'lead' })
+  const waiting = await store.createTask({ channel: 'work', title: 'Waiting', text: 'wait', needs: [big.id], as: 'lead' })
+
+  await store.taskAction({ action: 'claim', id: done.id, as: 'lead' })
+  await store.taskAction({ action: 'complete', id: done.id, as: 'lead', result: 'done' })
+  await store.taskAction({ action: 'cancel', id: canceled.id, as: 'lead', reason: 'replaced' })
+  const beforeDone = store.read({ view: 'thread', id: done.id }).message
+  const versionBefore = beforeDone.version
+  const revisionBefore = beforeDone.revision
+
+  const linked = await store.taskAction({ action: 'parent', id: canceled.id, parent: big.id, as: 'lead' })
+  assert.equal(linked.task.parent, big.id)
+  assert.equal(linked.task.state, 'canceled')
+  assert.equal(linked.task.reason, 'replaced')
+  const doneLinked = await store.taskAction({ action: 'parent', id: done.id, parent: big.id, as: 'lead' })
+  assert.equal(doneLinked.task.parent, big.id)
+  assert.equal(doneLinked.task.state, 'completed')
+  assert.equal(doneLinked.task.result, 'done')
+  assert.equal(doneLinked.message.version, versionBefore + 1)
+  assert.equal(doneLinked.message.revision, revisionBefore + 1)
+  assert.equal(doneLinked.message.labels['board.task'], 'completed')
+
+  const waitingLinked = await store.taskAction({ action: 'parent', id: waiting.id, parent: big.id, as: 'lead' })
+  assert.equal(waitingLinked.task.parent, big.id)
+  assert.equal(waitingLinked.task.state, 'waiting', 'parent does not change needs waiting state')
+  assert.deepEqual(waitingLinked.task.needs, [big.id])
+
+  // Changing the parent keeps the task state.
+  const moved = await store.taskAction({ action: 'parent', id: canceled.id, parent: other.id, as: 'lead' })
+  assert.equal(moved.task.parent, other.id)
+  assert.equal(moved.task.state, 'canceled')
+
+  let events = store.read({ view: 'events' }).events
+  const parentEvents = () => events.filter(event => event.type === 'task.parent_changed')
+  assert.ok(parentEvents().some(event => event.message?.id === canceled.id && event.payload?.parent === other.id && event.taskId === canceled.id))
+  assert.ok(parentEvents().some(event => event.message?.id === waiting.id && event.payload?.parent === big.id))
+
+  // Clearing with an empty string deletes the parent and records null.
+  const cleared = await store.taskAction({ action: 'parent', id: canceled.id, parent: '', as: 'lead' })
+  assert.equal(Object.hasOwn(cleared.task, 'parent'), false)
+  assert.equal(cleared.task.state, 'canceled')
+  events = store.read({ view: 'events' }).events
+  assert.ok(events.some(event => event.type === 'task.parent_changed' && event.message?.id === canceled.id && event.payload?.parent === null))
+
+  // Validation: self, missing, non-task and cycles are rejected.
+  await assert.rejects(
+    store.taskAction({ action: 'parent', id: big.id, parent: big.id, as: 'lead' }),
+    /父任务不能是任务自身|父子关系不能成环/,
+  )
+  await assert.rejects(
+    store.taskAction({ action: 'parent', id: big.id, parent: '9999', as: 'lead' }),
+    /父任务 9999 不存在/,
+  )
+  await store.taskAction({ action: 'parent', id: done.id, parent: other.id, as: 'lead' })
+  await assert.rejects(
+    store.taskAction({ action: 'parent', id: other.id, parent: done.id, as: 'lead' }),
+    /父子关系不能成环/,
+  )
+
+  // A parent change never expires a claimed task's claim or changes its state.
+  const claimed = await store.createTask({ channel: 'work', title: 'Claimed', text: 'claimed', as: 'lead' })
+  const claimedNow = await store.taskAction({ action: 'claim', id: claimed.id, as: 'lead' })
+  assert.equal(claimedNow.task.state, 'claimed')
+  clock += 20 * 60_000
+  const claimedLinked = await store.taskAction({ action: 'parent', id: claimed.id, parent: big.id, as: 'lead' })
+  assert.equal(claimedLinked.task.state, 'claimed')
+  assert.equal(claimedLinked.task.claim?.actor, claimedNow.task.claim.actor)
+  assert.equal(store.read({ view: 'events' }).events.some(event => event.type === 'task.expired' && event.message?.id === claimed.id), false)
+
+  // Archived tasks reject parent changes; completed tasks can still be linked before archiving.
+  await store.archiveTask(done.id)
+  await assert.rejects(
+    store.taskAction({ action: 'parent', id: done.id, parent: big.id, as: 'lead' }),
+    /已归档的任务不能修改父任务/,
+  )
+})
+
+test('delegated tasks support optional parent on create and bind', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const big = await store.createTask({ channel: 'work', title: 'Big', text: 'big', as: 'lead' })
+  const other = await store.createTask({ channel: 'work', title: 'Other', text: 'other', as: 'lead' })
+  const delegated = await store.createDelegatedTask({
+    channel: 'work', title: 'Child', text: 'work', as: 'lead', assignee: 'Coder', parent: big.id, tags: { bot: 'Coder' },
+  })
+  assert.equal(delegated.task.parent, big.id)
+  assert.equal(delegated.task.state, 'claimed')
+  await assert.rejects(
+    store.createDelegatedTask({ channel: 'work', text: 'x', as: 'lead', assignee: 'Coder', parent: '9999' }),
+    /父任务 9999 不存在/,
+  )
+
+  const ready = await store.createTask({ channel: 'work', title: 'Bind me', text: 'bind', as: 'lead' })
+  const bound = await store.bindDelegatedTask({
+    id: ready.id, assignee: 'Coder', tags: { bot: 'Coder' }, workRef: 'W9', parent: big.id,
+  })
+  assert.equal(bound.changed, true)
+  assert.equal(bound.task.parent, big.id)
+  assert.equal(bound.task.state, 'claimed')
+  assert.equal(store.read({ view: 'task-timeline', id: ready.id }).rootId, big.id)
+  assert.ok(store.read({ view: 'events' }).events.some(event => (
+    event.type === 'task.parent_changed' && event.message?.id === ready.id && event.payload?.parent === big.id
+  )))
+
+  const rebound = await store.bindDelegatedTask({ id: ready.id, assignee: 'Coder', tags: {}, workRef: 'W9', parent: other.id })
+  assert.equal(rebound.task.parent, other.id)
+  assert.equal(rebound.task.state, 'claimed')
+  const cleared = await store.bindDelegatedTask({ id: ready.id, assignee: 'Coder', tags: {}, workRef: 'W9', parent: '' })
+  assert.equal(Object.hasOwn(cleared.task, 'parent'), false)
+  const unchanged = await store.bindDelegatedTask({ id: delegated.id, assignee: 'Coder', tags: {}, workRef: 'W10' })
+  assert.equal(unchanged.task.parent, big.id)
+})
+
+test('task-timeline aggregates parent-only and canceled subtasks under the big task root', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const big = await store.createTask({ channel: 'work', title: 'Big requirement', text: 'big', as: 'lead' })
+  const child = await store.createTask({ channel: 'work', title: 'Child no needs', text: 'child', parent: big.id, as: 'lead' })
+  const grandchild = await store.createTask({ channel: 'work', title: 'Grandchild', text: 'grand', parent: child.id, as: 'lead' })
+  const canceled = await store.createTask({ channel: 'work', title: 'Canceled child', text: 'canceled', parent: big.id, as: 'lead' })
+  await store.taskAction({ action: 'cancel', id: canceled.id, as: 'lead', reason: 'replaced' })
+  await store.postMessage({ replyTo: child.id, text: 'child progress', as: 'coder' })
+  await store.postMessage({ replyTo: canceled.id, text: 'canceled note', as: 'coder' })
+  await store.recordTaskDispatch({
+    id: canceled.id,
+    dispatch: { at: '2026-12-18T07:59:00.000Z', member: 'coder', sessionId: 'sub-canceled', mode: 'started', messageId: 'm-c' },
+  })
+  const sub = await store.recordSubagentSession({
+    sessionId: 'sub-canceled',
+    parentSessionId: 'root',
+    label: 'Canceled helper',
+    name: 'coder',
+    at: '2026-12-18T08:00:00.000Z',
+  })
+  assert.equal(sub.taskId, canceled.id)
+
+  for (const id of [big.id, child.id, grandchild.id, canceled.id]) {
+    const timeline = store.read({ view: 'task-timeline', id })
+    assert.equal(timeline.rootId, big.id)
+    assert.equal(timeline.requestedId, id)
+    assert.deepEqual(timeline.tasks.map(task => task.id), [big.id, child.id, grandchild.id, canceled.id])
+    const byId = Object.fromEntries(timeline.tasks.map(task => [task.id, task]))
+    assert.equal(byId[big.id].parent, null)
+    assert.equal(byId[big.id].depth, 0)
+    assert.equal(byId[child.id].parent, big.id)
+    assert.equal(byId[child.id].depth, 1)
+    assert.equal(byId[grandchild.id].parent, child.id)
+    assert.equal(byId[grandchild.id].depth, 2)
+    assert.equal(byId[canceled.id].state, 'canceled')
+    assert.equal(byId[canceled.id].parent, big.id)
+    assert.equal(byId[canceled.id].isSubtask, true)
+    assert.deepEqual(timeline.replies.map(reply => [reply.text, reply.taskId, reply.parent]), [
+      ['child progress', child.id, big.id],
+      ['canceled note', canceled.id, big.id],
+    ])
+    assert.equal(timeline.events.some(event => event.type === 'task.canceled' && event.taskId === canceled.id), true)
+    assert.equal(timeline.events.some(event => event.type === 'task.dispatched' && event.taskId === canceled.id), true)
+    assert.equal(timeline.events.some(event => event.type === 'task.subagent' && event.taskId === canceled.id), true)
+    assert.equal(timeline.events.some(event => event.parent === big.id), true)
+    assert.equal(timeline.subagentSessions.length, 1)
+    assert.equal(timeline.subagentSessions[0].taskId, canceled.id)
+    assert.equal(timeline.subagentSessions[0].parent, big.id)
+    assert.equal(timeline.subagentSessions[0].isSubtask, true)
+    assert.equal(timeline.subagentSessions[0].depth, 1)
+    assert.equal(timeline.root.parent, null)
+  }
 })
