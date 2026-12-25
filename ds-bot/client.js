@@ -101966,9 +101966,10 @@ var SIDE_APP_CSS = `
 .bt-tchain-bar{padding:6px 10px;gap:6px}
 .bt-tchain-heading{font-size:12.5px;line-height:18px;font-weight:600;color:var(--bt-ink);white-space:nowrap}
 .bt-tchain-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-tchain-scroll{padding-top:10px}
-.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-top:10px}
+.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0;flex:1 0 auto;min-height:100%;box-sizing:border-box}
 .bt-tchain-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt-tchain-group[data-group=claimed]{flex:1 0 auto}
 .bt-tchain-group-head{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:18px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-group-head:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-group-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -112634,6 +112635,7 @@ var TASK_STATE_KEY = {
   failed: "Failed",
   canceled: "Canceled"
 };
+var CLAIMED_GROUP = "claimed";
 var TASK_GROUP_LABEL_KEY = {
   "needs-human": "Needs your decision",
   claimed: "Claimed",
@@ -112960,7 +112962,7 @@ function BoardTasksView({ visible, actions }) {
   const [todoPending, setTodoPending] = (0, import_react136.useState)(0);
   const [selectedId, setSelectedId] = (0, import_react136.useState)(null);
   const [collapsedRoots, setCollapsedRoots] = (0, import_react136.useState)(() => /* @__PURE__ */ new Set());
-  const [expandedGroups, setExpandedGroups] = (0, import_react136.useState)(() => /* @__PURE__ */ new Set(["claimed"]));
+  const [expandedGroups, setExpandedGroups] = (0, import_react136.useState)(() => /* @__PURE__ */ new Set([CLAIMED_GROUP]));
   const loadRef = (0, import_react136.useRef)(null);
   const rowRefs = (0, import_react136.useRef)(/* @__PURE__ */ new Map());
   const pendingScrollRef = (0, import_react136.useRef)(null);
@@ -113080,7 +113082,9 @@ function BoardTasksView({ visible, actions }) {
       return next;
     });
   };
+  const isGroupExpanded = (groupKey) => groupKey === CLAIMED_GROUP || expandedGroups.has(groupKey);
   const toggleGroup = (groupKey) => {
+    if (groupKey === CLAIMED_GROUP) return;
     setExpandedGroups((previous) => {
       const next = new Set(previous);
       if (next.has(groupKey)) next.delete(groupKey);
@@ -113093,7 +113097,7 @@ function BoardTasksView({ visible, actions }) {
     const rootId = chain.rootOf.get(id);
     if (rootId !== void 0) {
       const groupKey = groupByRootId.get(rootId);
-      if (groupKey !== void 0 && !expandedGroups.has(groupKey)) {
+      if (groupKey !== void 0 && !isGroupExpanded(groupKey)) {
         setExpandedGroups((previous) => {
           if (previous.has(groupKey)) return previous;
           const next = new Set(previous);
@@ -113204,7 +113208,7 @@ function BoardTasksView({ visible, actions }) {
     );
   };
   const groupSections = taskGroups.map(({ key, chains }) => {
-    const expanded = expandedGroups.has(key);
+    const expanded = isGroupExpanded(key);
     const bodyId = `task-chain-group-${key}`;
     const groupLabel = t(TASK_GROUP_LABEL_KEY[key] || "Other");
     return (0, import_react136.createElement)(

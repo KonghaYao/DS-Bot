@@ -588,14 +588,12 @@ test('root chains render under status groups in priority order with only claimed
   await settle()
   assert.equal(headOf('ready')().props['aria-expanded'], true)
   assert.equal(bodyOf('ready')().props.hidden, false)
+  // Claimed is pinned open: clicking its header is a no-op.
   assert.equal(headOf('claimed')().props['aria-expanded'], true)
   assert.equal(bodyOf('claimed')().props.hidden, false)
   headOf('claimed')().props.onClick()
   await settle()
-  assert.equal(headOf('claimed')().props['aria-expanded'], false)
-  assert.equal(bodyOf('claimed')().props.hidden, true)
-  headOf('claimed')().props.onClick()
-  await settle()
+  assert.equal(headOf('claimed')().props['aria-expanded'], true)
   assert.equal(bodyOf('claimed')().props.hidden, false)
 
   // Inside a group the #287 root-row / details / child dialog interactions still work.
@@ -623,7 +621,7 @@ test('root chains render under status groups in priority order with only claimed
   view.unmount()
 })
 
-test('group toggles survive polling and new groups use the claimed-only default', async () => {
+test('claimed stays pinned open across polling while other group toggles survive', async () => {
   resetHarness()
   let board = {
     tasks: [
@@ -643,12 +641,13 @@ test('group toggles survive polling and new groups use the claimed-only default'
   assert.equal(bodyOf('claimed')().props.hidden, false)
   assert.equal(bodyOf('ready')().props.hidden, true, 'non-claimed groups start folded')
 
-  // Manual state: collapse claimed, expand ready.
+  // Manual state: claimed ignores collapse; expand ready.
   headOf('claimed')().props.onClick()
   await settle()
   headOf('ready')().props.onClick()
   await settle()
-  assert.equal(bodyOf('claimed')().props.hidden, true)
+  assert.equal(headOf('claimed')().props['aria-expanded'], true)
+  assert.equal(bodyOf('claimed')().props.hidden, false)
   assert.equal(bodyOf('ready')().props.hidden, false)
 
   // A poll adds waiting and failed groups: they initialize folded; manual states survive.
@@ -665,8 +664,8 @@ test('group toggles survive polling and new groups use the claimed-only default'
   intervals[0].fn()
   await settle()
   assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(item => item.props['data-group']), ['claimed', 'ready', 'waiting', 'failed'])
-  assert.equal(headOf('claimed')().props['aria-expanded'], false)
-  assert.equal(bodyOf('claimed')().props.hidden, true, 'manual claimed fold survives polling')
+  assert.equal(headOf('claimed')().props['aria-expanded'], true)
+  assert.equal(bodyOf('claimed')().props.hidden, false, 'claimed stays expanded across polling')
   assert.equal(headOf('ready')().props['aria-expanded'], true)
   assert.equal(bodyOf('ready')().props.hidden, false, 'manual ready expand survives polling')
   assert.equal(headOf('waiting')().props['aria-expanded'], false)
@@ -679,6 +678,21 @@ test('group toggles survive polling and new groups use the claimed-only default'
   intervals[0].fn()
   await settle()
   assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(item => item.props['data-group']), ['waiting'])
+
+  // A claimed group that disappeared and came back is still expanded.
+  board = {
+    tasks: [
+      boardRow('410', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:15.000Z' }),
+      boardRow('600', { state: 'waiting' }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+    ],
+    cursor: null,
+  }
+  intervals[0].fn()
+  await settle()
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(item => item.props['data-group']), ['claimed', 'waiting'])
+  assert.equal(headOf('claimed')().props['aria-expanded'], true)
+  assert.equal(bodyOf('claimed')().props.hidden, false, 'a claimed group that reappears is expanded')
+  assert.equal(bodyOf('waiting')().props.hidden, true)
   view.unmount()
 })
 
@@ -1411,5 +1425,8 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(css.includes('.bt-tchain-group-head{'))
   assert.ok(css.includes('.bt-tchain-group-body[hidden]{display:none}'))
   assert.ok(css.includes('.bt-tchain-group-head[aria-expanded=true] .bt-tchain-group-chevron svg{transform:rotate(90deg)}'))
+  assert.ok(css.includes('.bt-tchain-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-top:10px}'))
+  assert.match(css, /\.bt-tchain-chains\{[^}]*flex:1 0 auto[^}]*min-height:100%[^}]*box-sizing:border-box\}/)
+  assert.ok(css.includes('.bt-tchain-group[data-group=claimed]{flex:1 0 auto}'))
   assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-disclosure svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
 })
