@@ -264,7 +264,7 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.equal(document.body.textContent.includes('Ready'), false, 'hidden groups do not appear as tabs before opening More')
     assert.equal(menu(), null)
 
-    assert.deepEqual(rowIds(), ['107', '101', '103', '100'])
+    assert.deepEqual(rowIds(), ['107', '101', '104', '103', '100'])
     const completedRow = document.body.querySelector('[data-task-id="107"]')
     assert.equal(completedRow.querySelector('.bt-tcd-state')?.textContent, 'Completed')
     const firstRow = document.body.querySelector('[data-task-id="101"]')
@@ -276,7 +276,14 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.match(firstHit.getAttribute('aria-label'), /^Task #101: Task 101 title · Claimed & completed$/)
     assert.equal(firstRow.querySelector('.bt-tcd-assignee')?.textContent, '@Chief')
     assert.equal(firstRow.querySelector('.bt-tcd-following')?.textContent, '1 following task')
-    assert.equal(firstRow.querySelectorAll('button').length, 1, 'unmatched rows keep the single row button')
+    assert.equal(firstRow.querySelectorAll('button').length, 2, 'rows with children add the tree chevron button')
+    assert.ok(firstRow.querySelector('.bt-tcd-chevron'), 'the root with a child dependency shows a chevron')
+    assert.equal(firstRow.querySelector('.bt-tcd-chevron').getAttribute('aria-expanded'), 'true')
+    const child104 = document.body.querySelector('[data-task-id="104"]')
+    assert.equal(child104.getAttribute('data-depth'), '1')
+    assert.equal(child104.getAttribute('data-parent-id'), '101')
+    assert.equal(child104.querySelector('.bt-tcd-needs')?.textContent, 'Needs: #101')
+    assert.equal(byClass('bt-tcd-row').length, 5, 'child 104 renders inside root 101\'s tree')
     assert.equal(completedRow.querySelector('.bt-tcd-ack')?.textContent, 'Acknowledge')
     assert.equal(completedRow.querySelectorAll('button').length, 2, 'completed row adds only the acknowledge button')
 
@@ -289,7 +296,7 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     await click(tabOf('failed'))
     assert.deepEqual(rowIds(), ['106'])
     await click(tabOf('claimed'))
-    assert.deepEqual(rowIds(), ['107', '101', '103', '100'])
+    assert.deepEqual(rowIds(), ['107', '101', '104', '103', '100'])
     assert.equal(tabOf('completed'), undefined, 'completed has no separate tab')
     assert.equal(toggle().getAttribute('aria-expanded'), 'true')
     assert.equal(intervals.length, intervalCount, 'switching tabs does not restart polling')
@@ -547,7 +554,7 @@ test('clicking rows opens the local Markdown TaskDialog without calling the righ
     await settle()
     assert.equal(dialogRoot(), null)
     assert.equal(body().getAttribute('data-group'), 'claimed')
-    assert.deepEqual(rowIds(), ['101'])
+    assert.deepEqual(rowIds(), ['101', '104'])
 
     // Reopening the same task works; Escape and backdrop click also close it.
     await click(rowHit('101'))
@@ -693,6 +700,124 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
   }
 })
 
+test('TaskChainDock renders nested dependency trees with per-node folding, multi-parent needs, and child actions', async () => {
+  resetHarness()
+  let archived103 = false
+  const archiveCalls = []
+  const chatCalls = []
+  const actions = { openAgentChat: (...args) => chatCalls.push(args) }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' }] }
+  const view = await mountDock({ actions, sessionId: 'sess-tree', roster }, async (url, init = {}) => {
+    if (String(url).startsWith('api/rs-board.read')) {
+      return jsonResponse({
+        tasks: [
+          boardRow('100', { state: 'claimed', title: 'Root', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:01.000Z' }),
+          boardRow('101', { state: 'claimed', title: 'Branch', needs: ['100'], for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:02.000Z' }),
+          boardRow('102', { state: 'claimed', title: 'Other branch', needs: ['100'] }, { createdAt: '2026-12-24T00:00:03.000Z' }),
+          boardRow('103', { state: archived103 ? 'archived' : 'completed', title: 'Join', needs: ['101', '102'], for: 'local:user:konghayao+deploy' }, { createdAt: '2026-12-24T00:00:04.000Z' }),
+          boardRow('104', { state: 'claimed', title: 'Leaf', needs: ['103'], for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:05.000Z' }),
+        ],
+        cursor: null,
+      })
+    }
+    if (String(url) === 'api/rs-board.archive') {
+      archiveCalls.push({ url: String(url), init, body: JSON.parse(init.body ?? '{}') })
+      archived103 = true
+      return jsonResponse({ ok: true, message: 'Archived' })
+    }
+    throw new Error(`unexpected fetch: ${String(url)}`)
+  })
+  try {
+    const row = id => document.body.querySelector(`[data-task-id="${id}"]`)
+    assert.deepEqual(
+      rowIds().map(id => [id, row(id).getAttribute('data-depth'), row(id).getAttribute('data-parent-id')]),
+      [['100', '0', null], ['101', '1', '100'], ['103', '2', '101'], ['104', '3', '103'], ['102', '1', '100']],
+    )
+    assert.equal(all('.bt-tcd-row').filter(el => el.getAttribute('data-task-id') === '103').length, 1, 'join renders once')
+    assert.equal(row('103').querySelector('.bt-tcd-needs')?.textContent, 'Needs: #101, #102', 'multi-parent dependency stays visible')
+    assert.equal(row('102').querySelector('.bt-tcd-chevron'), null, 'leaf rows have no chevron')
+    assert.ok(row('101').querySelector('.bt-tcd-chevron'))
+    assert.ok(row('103').querySelector('.bt-tcd-chevron'))
+
+    const chevron101 = () => row('101').querySelector('.bt-tcd-chevron')
+    const chevron103 = () => row('103').querySelector('.bt-tcd-chevron')
+    const childrenOf = id => all('.bt-tcd-children').find(el => el.id === row(id).querySelector('.bt-tcd-chevron')?.getAttribute('aria-controls'))
+    assert.equal(chevron101().getAttribute('aria-expanded'), 'true')
+    assert.equal(chevron101().getAttribute('aria-label'), 'Collapse task list')
+    const children101 = childrenOf('101')
+    assert.ok(children101, 'parent controls its nested children list')
+    assert.deepEqual(Array.from(children101.querySelectorAll('.bt-tcd-row'), el => el.getAttribute('data-task-id')), ['103', '104'])
+    assert.equal(childrenOf('102'), undefined, 'secondary parent has no duplicate branch')
+
+    await click(chevron101())
+    await settle()
+    assert.equal(chevron101().getAttribute('aria-expanded'), 'false')
+    assert.equal(children101.hasAttribute('hidden'), true)
+    assert.equal(childrenOf('103').hasAttribute('hidden'), false, 'child collapse state is independent')
+    assert.deepEqual(chatCalls, [], 'chevron click does not open Agent chat')
+    assert.equal(dialogRoot(), null, 'chevron click does not open the dialog')
+
+    // Row click on a matched child still opens Agent chat and does not toggle the chevron.
+    await click(row('101').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(chatCalls, [['bot-chief', 'sess-tree']])
+    assert.equal(children101.hasAttribute('hidden'), true)
+    assert.equal(dialogRoot(), null)
+
+    await click(chevron101())
+    await settle()
+    assert.equal(children101.hasAttribute('hidden'), false)
+    await click(chevron103())
+    await settle()
+    assert.equal(childrenOf('103').hasAttribute('hidden'), true)
+    await click(chevron101())
+    await click(chevron101())
+    await settle()
+    assert.equal(children101.hasAttribute('hidden'), false)
+    assert.equal(childrenOf('103').hasAttribute('hidden'), true, 'per-node collapse state survives parent folding')
+    await click(chevron103())
+    await settle()
+
+    // Child rows keep Agent chat / TaskDialog / details behavior.
+    await click(row('103').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(chatCalls.at(-1), ['bot-deploy', 'sess-tree'])
+    assert.equal(dialogRoot(), null)
+    await click(row('104').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(chatCalls.at(-1), ['bot-chief', 'sess-tree'])
+    await click(row('103').querySelector('.bt-tcd-details'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #103: Join')
+    assert.deepEqual(chatCalls.length, 3, 'details click does not open Agent chat')
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+    await click(row('102').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #102: Other branch')
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+
+    // Completed child rows keep acknowledge and archive without activating the row.
+    const ack103 = row('103').querySelector('.bt-tcd-ack')
+    assert.ok(ack103)
+    assert.equal(ack103.textContent, 'Acknowledge')
+    await React.act(async () => {
+      reactProps(ack103).onClick({ stopPropagation() {}, preventDefault() {} })
+    })
+    await settle(20)
+    assert.equal(archiveCalls.length, 1)
+    assert.deepEqual(archiveCalls[0].body, { id: '103' })
+    assert.equal(archiveCalls[0].init.method, 'POST')
+    assert.equal(row('103').querySelector('.bt-tcd-state')?.textContent, 'Archived')
+    assert.equal(row('103').querySelector('.bt-tcd-ack'), null)
+    assert.equal(chatCalls.length, 3)
+    assert.equal(dialogRoot(), null)
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('the desktop composer mounts the dock with inline header tabs, a More menu, and narrow-safe CSS', () => {
   const queueDock = readFileSync(new URL('../ui/src/queue-dock.js', import.meta.url), 'utf8')
   assert.match(queueDock, /import \{ TaskChainDock \} from '\.\/task-chain-dock\.js'/)
@@ -704,6 +829,10 @@ test('the desktop composer mounts the dock with inline header tabs, a More menu,
   assert.doesNotMatch(lazy, /openTaskChain/)
   const dock = readFileSync(new URL('../ui/src/task-chain-dock.js', import.meta.url), 'utf8')
   assert.match(dock, /import \{ PopoverMenu, useAnchoredMenu \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/ui\/popover\.js'/)
+  assert.match(dock, /buildTaskChainTree/)
+  assert.match(dock, /data-depth/)
+  assert.match(dock, /bt-tcd-chevron/)
+  assert.match(dock, /bt-tcd-children/)
   assert.match(dock, /import \{ TaskDialog \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/board-tasks-app\.js'/)
   assert.match(dock, /export const TASK_CHAIN_VISIBLE_TABS = \['needs-human', 'claimed', 'failed'\]/)
   assert.match(dock, /export const TASK_CHAIN_MORE_TABS = \['ready', 'waiting', 'unknown', 'canceled', 'archived'\]/)
@@ -734,6 +863,9 @@ test('the desktop composer mounts the dock with inline header tabs, a More menu,
   assert.match(css, /\.bt-tcd-details\{/)
   assert.match(css, /\.bt-tcd-ack\{/)
   assert.match(css, /\.bt-tcd-error\{/)
+  assert.match(css, /\.bt-tcd-chevron\{/)
+  assert.match(css, /\.bt-tcd-children\{[^}]*border-left:\.5px solid var\(--bt-line\)/)
+  assert.match(css, /\.bt-tcd-needs\{/)
   assert.match(css, /@media \(max-width:520px\)\{\.bt-tcd-lead\{display:none\}/)
 })
 

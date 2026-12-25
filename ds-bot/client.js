@@ -103776,8 +103776,11 @@ var SIDE_APP_CSS = `
 .bt-tchain-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-tchain-chevron svg{width:12px;height:12px;transition:transform .12s ease}
 .bt-tchain-chevron[aria-expanded=true] svg{transform:rotate(90deg)}
+.bt-tchain-node{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
 .bt-tchain-items[hidden]{display:none}
+.bt-tchain-items>.bt-tchain-node{position:relative}
+.bt-tchain-items>.bt-tchain-node::before{content:"";position:absolute;left:-10px;top:17px;width:8px;height:.5px;background:var(--bt-line);pointer-events:none}
 .bt-tchain-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:2px}
 .bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px;grid-column:2;grid-row:1;min-width:0}
 .bt-tchain-row-head{display:flex;align-items:center;gap:5px;min-width:0}
@@ -111753,6 +111756,77 @@ function buildTaskChain(tasks) {
     brokenEdges: broken
   };
 }
+function buildTaskChainTree(chain) {
+  const listed = Array.isArray(chain?.nodes) ? chain.nodes : [];
+  const nodeById = /* @__PURE__ */ new Map();
+  for (const raw of listed) {
+    if (raw === null || typeof raw !== "object" || Array.isArray(raw)) continue;
+    const id = raw.id === null || raw.id === void 0 ? "" : String(raw.id).trim();
+    if (id === "" || nodeById.has(id)) continue;
+    nodeById.set(id, id === raw.id ? raw : { ...raw, id });
+  }
+  const rootMap = chain?.rootOf instanceof Map ? chain.rootOf : /* @__PURE__ */ new Map();
+  const rootOf = (id) => {
+    const root = rootMap.get(id);
+    const mapped = root === null || root === void 0 ? "" : String(root).trim();
+    return mapped !== "" && nodeById.has(mapped) ? mapped : id;
+  };
+  const depthOf = (node) => Number.isFinite(node?.depth) ? node.depth : 0;
+  const parentOf = /* @__PURE__ */ new Map();
+  const childrenByParent = new Map([...nodeById.keys()].map((id) => [id, []]));
+  for (const [id, node] of nodeById) {
+    const rootId = rootOf(id);
+    if (rootId === id) {
+      parentOf.set(id, null);
+      continue;
+    }
+    let primary = null;
+    let bestDepth = -Infinity;
+    for (const rawParent of Array.isArray(node.parents) ? node.parents : []) {
+      const parentId = rawParent === null || rawParent === void 0 ? "" : String(rawParent).trim();
+      const parent = nodeById.get(parentId);
+      if (parent === void 0 || parentId === id || rootOf(parentId) !== rootId) continue;
+      const parentDepth = depthOf(parent);
+      if (!(parentDepth < depthOf(node))) continue;
+      if (primary === null || parentDepth > bestDepth) {
+        primary = parentId;
+        bestDepth = parentDepth;
+      }
+    }
+    if (primary === null) primary = rootId;
+    parentOf.set(id, primary);
+    childrenByParent.get(primary)?.push(id);
+  }
+  const childrenOf = new Map([...childrenByParent].map(([id, kids]) => [id, [...kids]]));
+  const placed = /* @__PURE__ */ new Set();
+  const buildTreeNode = (id, rootId, depth) => {
+    placed.add(id);
+    const node = nodeById.get(id);
+    const children = [];
+    for (const kid of childrenByParent.get(id) ?? []) {
+      if (!placed.has(kid)) children.push(buildTreeNode(kid, rootId, depth + 1));
+    }
+    return { id, node, parentId: parentOf.get(id) ?? null, rootId, depth, children };
+  };
+  const rootOrder = [];
+  if (Array.isArray(chain?.roots)) {
+    for (const rawRoot of chain.roots) {
+      const rootId = rawRoot === null || rawRoot === void 0 ? "" : String(rawRoot).trim();
+      if (nodeById.has(rootId) && !rootOrder.includes(rootId)) rootOrder.push(rootId);
+    }
+  }
+  for (const id of nodeById.keys()) {
+    if (rootOf(id) === id && !rootOrder.includes(id)) rootOrder.push(id);
+  }
+  const trees = /* @__PURE__ */ new Map();
+  for (const rootId of rootOrder) {
+    if (!placed.has(rootId)) trees.set(rootId, buildTreeNode(rootId, rootId, 0));
+  }
+  for (const id of nodeById.keys()) {
+    if (!placed.has(id)) trees.set(id, buildTreeNode(id, id, 0));
+  }
+  return { trees, parentOf, childrenOf, nodeById };
+}
 var TASK_CHAIN_GROUP_ORDER = ["needs-human", "claimed", "ready", "waiting", "failed", "unknown", "canceled", "archived"];
 var GROUP_PRIORITY = new Map(TASK_CHAIN_GROUP_ORDER.map((key, index) => [key, index]));
 function taskChainGroupOf(chain) {
@@ -114894,6 +114968,8 @@ function judgmentOf(node, stateKey, root) {
 function TaskRow4({
   node,
   root = false,
+  depth = 0,
+  parentId = null,
   expanded = false,
   hasChildren = false,
   togglesList = false,
@@ -114920,9 +114996,8 @@ function TaskRow4({
   const todoLabel = linkedTodos.length === 1 ? t("1 to-do") : linkedTodos.length > 0 ? t("{count} to-dos", { count: linkedTodos.length }) : "";
   const judgment = judgmentOf(node, stateKey, root);
   const tone = stateKey === "completed" || stateKey === "claimed" ? "normal" : "muted";
-  const showsList = root && hasChildren;
   const isCompleted = stateKey === "completed";
-  const chevron = showsList ? (0, import_react138.createElement)("button", {
+  const chevron = hasChildren ? (0, import_react138.createElement)("button", {
     type: "button",
     className: "bt-tchain-chevron",
     "aria-expanded": expanded,
@@ -114957,7 +115032,6 @@ function TaskRow4({
   return (0, import_react138.createElement)(
     "div",
     {
-      role: root ? void 0 : "listitem",
       className: [
         "bt-cmap-row",
         "bt-tchain-row",
@@ -114966,6 +115040,8 @@ function TaskRow4({
         current2 ? "is-selected" : ""
       ].filter(Boolean).join(" "),
       "data-task-id": node.id,
+      "data-depth": depth,
+      "data-parent-id": parentId ?? void 0,
       "data-state": stateKey,
       "data-tone": tone,
       ref: (el) => registerRow(node.id, el)
@@ -114979,7 +115055,7 @@ function TaskRow4({
         "aria-current": current2 ? "true" : void 0,
         "aria-expanded": togglesList ? expanded : void 0,
         "aria-controls": togglesList ? itemsId : void 0,
-        "aria-haspopup": showsList || opensAgentChat ? void 0 : "dialog",
+        "aria-haspopup": root && hasChildren || opensAgentChat ? void 0 : "dialog",
         "aria-label": `${t("Task {id}: {title}", { id: node.id, title })} · ${stateLabel}`,
         title: fullText,
         onClick: () => onActivate(node.id)
@@ -115025,7 +115101,7 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   const [archiveError, setArchiveError] = (0, import_react138.useState)("");
   const archivingRef = (0, import_react138.useRef)(/* @__PURE__ */ new Set());
   const copyTimerRef = (0, import_react138.useRef)(null);
-  const [collapsedRoots, setCollapsedRoots] = (0, import_react138.useState)(() => /* @__PURE__ */ new Set());
+  const [collapsedNodes, setCollapsedNodes] = (0, import_react138.useState)(() => /* @__PURE__ */ new Set());
   const [expandedGroups, setExpandedGroups] = (0, import_react138.useState)(() => /* @__PURE__ */ new Set([CLAIMED_GROUP]));
   const [focusRequest, setFocusRequest] = (0, import_react138.useState)(() => peekTaskChainFocus());
   const appliedFocusRef = (0, import_react138.useRef)(0);
@@ -115035,6 +115111,7 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   const aliveRef = (0, import_react138.useRef)(true);
   const todoBusy = todoPending > 0;
   const chain = (0, import_react138.useMemo)(() => buildTaskChain(tasks), [tasks]);
+  const chainTree = (0, import_react138.useMemo)(() => buildTaskChainTree(chain), [chain]);
   const taskGroups = (0, import_react138.useMemo)(() => groupTaskChains(chain.chains), [chain]);
   const groupByRootId = (0, import_react138.useMemo)(() => {
     const map = /* @__PURE__ */ new Map();
@@ -115155,11 +115232,11 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   const openDetail = (id) => {
     setSelectedId(id);
   };
-  const toggleRoot = (rootId) => {
-    setCollapsedRoots((previous) => {
+  const toggleNode = (nodeId) => {
+    setCollapsedNodes((previous) => {
       const next = new Set(previous);
-      if (next.has(rootId)) next.delete(rootId);
-      else next.add(rootId);
+      if (next.has(nodeId)) next.delete(nodeId);
+      else next.add(nodeId);
       return next;
     });
   };
@@ -115186,11 +115263,18 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
           return next;
         });
       }
-      if (collapsedRoots.has(rootId)) {
-        setCollapsedRoots((previous) => {
-          if (!previous.has(rootId)) return previous;
+      const reveal = /* @__PURE__ */ new Set();
+      let ancestor = chainTree.parentOf.get(id) ?? null;
+      while (ancestor !== null && ancestor !== void 0) {
+        reveal.add(ancestor);
+        ancestor = chainTree.parentOf.get(ancestor) ?? null;
+      }
+      if (rootId === id) reveal.add(id);
+      if (reveal.size > 0) {
+        setCollapsedNodes((previous) => {
+          if (![...reveal].some((nodeId) => previous.has(nodeId))) return previous;
           const next = new Set(previous);
-          next.delete(rootId);
+          for (const nodeId of reveal) next.delete(nodeId);
           return next;
         });
       }
@@ -115292,13 +115376,61 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       openDetail(node.id);
     }
   }, t("Details"));
-  const renderChain = ({ rootId, root, items, descendants }) => {
-    const expanded = !collapsedRoots.has(rootId);
-    const itemsId = `task-chain-items-${rootId}`;
+  const renderTreeBranch = (treeNode, root = false, followingLabel = "") => {
+    const node = treeNode.node;
+    const nodeDepth = treeNode.depth;
+    const childCount = treeNode.children.length;
+    const hasChildren = childCount > 0;
+    const expanded = !collapsedNodes.has(node.id);
+    const itemsId = `task-chain-items-${node.id}`;
+    const matched = node.assignee !== "" && assigneeBotOf(node.assignee, roster) !== null;
+    const opensChat = matched && typeof actions?.openAgentChat === "function";
+    const detailsButton = root ? childCount > 0 ? detailsButtonFor(node) : matched ? detailsButtonFor(node, true) : null : matched ? detailsButtonFor(node, true) : null;
+    const row = (0, import_react138.createElement)(TaskRow4, {
+      node,
+      root,
+      depth: nodeDepth,
+      parentId: treeNode.parentId,
+      hasChildren,
+      togglesList: root && hasChildren && !opensChat,
+      opensAgentChat: opensChat,
+      expanded,
+      itemsId,
+      detailsButton,
+      followingLabel: root ? followingLabel : "",
+      current: selectedId === node.id,
+      nodeById,
+      linkedTodos: todosFor(node.id),
+      onActivate: () => {
+        if (!openAssigneeFor(node)) {
+          if (root && hasChildren) toggleNode(node.id);
+          else openDetail(node.id);
+        }
+      },
+      onToggle: hasChildren ? () => toggleNode(node.id) : null,
+      registerRow,
+      acknowledge: archivingIds.has(node.id),
+      onAcknowledge: archiveTask
+    });
+    const children = hasChildren ? (0, import_react138.createElement)("div", {
+      key: `children:${node.id}`,
+      id: itemsId,
+      className: "bt-tchain-items",
+      role: "list",
+      "data-parent-id": node.id,
+      hidden: !expanded
+    }, treeNode.children.map((child) => renderTreeBranch(child, false))) : null;
+    return (0, import_react138.createElement)("div", {
+      key: root ? `root:${node.id}` : node.id,
+      className: root ? "bt-tchain-node bt-tchain-node-root" : "bt-tchain-node",
+      role: root ? void 0 : "listitem",
+      "data-node-id": node.id
+    }, row, children);
+  };
+  const renderChain = ({ rootId, descendants }) => {
+    const rootTree = chainTree.trees.get(rootId);
+    if (!rootTree) return null;
     const followingLabel = descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants });
-    const rootMatched = root.assignee !== "" && assigneeBotOf(root.assignee, roster) !== null;
-    const rootOpensChat = rootMatched && typeof actions?.openAgentChat === "function";
-    const rootDetails = descendants > 0 ? detailsButtonFor(root) : rootMatched ? detailsButtonFor(root, true) : null;
     return (0, import_react138.createElement)(
       "section",
       {
@@ -115309,55 +115441,8 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       (0, import_react138.createElement)(
         "div",
         { className: "bt-tchain-root" },
-        (0, import_react138.createElement)(TaskRow4, {
-          node: root,
-          root: true,
-          hasChildren: descendants > 0,
-          togglesList: descendants > 0 && !rootOpensChat,
-          opensAgentChat: rootOpensChat,
-          expanded,
-          itemsId,
-          detailsButton: rootDetails,
-          followingLabel: descendants > 0 ? followingLabel : "",
-          current: selectedId === rootId,
-          nodeById,
-          linkedTodos: todosFor(rootId),
-          onActivate: () => {
-            if (!openAssigneeFor(root)) {
-              if (descendants > 0) toggleRoot(rootId);
-              else openDetail(rootId);
-            }
-          },
-          onToggle: descendants > 0 ? () => toggleRoot(rootId) : null,
-          registerRow,
-          acknowledge: archivingIds.has(rootId),
-          onAcknowledge: archiveTask
-        })
-      ),
-      descendants > 0 ? (0, import_react138.createElement)("div", {
-        id: itemsId,
-        className: "bt-tchain-items",
-        role: "list",
-        hidden: !expanded
-      }, items.map((node) => {
-        const matched = node.assignee !== "" && assigneeBotOf(node.assignee, roster) !== null;
-        const opensChat = matched && typeof actions?.openAgentChat === "function";
-        return (0, import_react138.createElement)(TaskRow4, {
-          key: node.id,
-          node,
-          opensAgentChat: opensChat,
-          detailsButton: matched ? detailsButtonFor(node, true) : null,
-          current: selectedId === node.id,
-          nodeById,
-          linkedTodos: todosFor(node.id),
-          onActivate: () => {
-            if (!openAssigneeFor(node)) openDetail(node.id);
-          },
-          registerRow,
-          acknowledge: archivingIds.has(node.id),
-          onAcknowledge: archiveTask
-        });
-      })) : null
+        renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : "")
+      )
     );
   };
   const groupSections = taskGroups.map(({ key, chains }) => {

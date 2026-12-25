@@ -1,7 +1,7 @@
 // Desktop Task chain dock above the composer: the Board's root chains grouped by
-// status (same order and labels as the right-hand Task chain), always visible
-// while collapsible with localStorage persistence, read from the Board plugin's
-// same-origin read route. Header holds the title and the visible status tabs on
+// status (same order and labels as the right-hand Task chain) and nested by their
+// primary dependency parent, always visible while collapsible with localStorage
+// persistence, read from the Board plugin's same-origin read route. Header holds the title and the visible status tabs on
 // one row; the remaining groups live in a More popover menu. Clicking a row opens
 // the assignee Bot's Agent chat (or the TaskDialog in Chat when no Bot matches).
 import { createElement as h, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -11,7 +11,7 @@ import { TaskChainIcon } from '../../../ds-bot/src/client/side-app-icons.js'
 import { writeClipboard } from '../../../ds-bot/src/client/dsh-primitives.js'
 import { archiveBoardTask, fetchBoardTasks } from '../../../ds-bot/src/client/board-tasks-fetch.js'
 import { PopoverMenu, useAnchoredMenu } from '../../../ds-bot/src/client/ui/popover.js'
-import { TASK_CHAIN_GROUP_ORDER, buildTaskChain, groupTaskChains, normalizeBoardTasks } from '../../../ds-bot/src/shared/board-tasks.js'
+import { TASK_CHAIN_GROUP_ORDER, buildTaskChain, buildTaskChainTree, groupTaskChains, normalizeBoardTasks } from '../../../ds-bot/src/shared/board-tasks.js'
 import { TaskDialog } from '../../../ds-bot/src/client/board-tasks-app.js'
 import { assigneeBotOf } from '../../../ds-bot/src/client/board-assignee.js'
 
@@ -58,11 +58,13 @@ const errorMessageOf = (error) => {
 
 function taskChainDataFromTasks(tasks) {
   const chain = buildTaskChain(tasks)
+  const tree = buildTaskChainTree(chain)
   const byKey = new Map(groupTaskChains(chain.chains).map(group => [group.key, group.chains]))
   return {
     groups: TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: byKey.get(key) ?? [] })),
-    nodeById: new Map(chain.nodes.map(node => [node.id, node])),
+    nodeById: tree.nodeById,
     childrenOf: chain.childrenOf,
+    trees: tree.trees,
   }
 }
 
@@ -99,7 +101,7 @@ const followingLabelOf = descendants => (descendants > 0
   : '')
 
 const EMPTY_GROUPS = TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: [] }))
-const EMPTY_TASK_DATA = { groups: EMPTY_GROUPS, nodeById: new Map(), childrenOf: new Map() }
+const EMPTY_TASK_DATA = { groups: EMPTY_GROUPS, nodeById: new Map(), childrenOf: new Map(), trees: new Map() }
 const EMPTY_TODOS = []
 
 export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessionId = null, roster = null } = {}) {
@@ -112,6 +114,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
   const [copiedId, setCopiedId] = useState(null)
   const [archivingIds, setArchivingIds] = useState(() => new Set())
   const [archiveError, setArchiveError] = useState('')
+  const [collapsedNodes, setCollapsedNodes] = useState(() => new Set())
   const archivingRef = useRef(new Set())
   const loadRef = useRef(null)
   const moreMenu = useAnchoredMenu(180, 'right')
@@ -243,8 +246,16 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
     else actions.openAgentChat(bot.id)
     return true
   }
-  const activateRoot = (root) => {
-    if (!openAssigneeFor(root)) openTask(root.id)
+  const toggleNode = (nodeId) => {
+    setCollapsedNodes((previous) => {
+      const next = new Set(previous)
+      if (next.has(nodeId)) next.delete(nodeId)
+      else next.add(nodeId)
+      return next
+    })
+  }
+  const activateNode = (node) => {
+    if (!openAssigneeFor(node)) openTask(node.id)
   }
   const archiveTask = async (id) => {
     const taskId = typeof id === 'string' ? id.trim() : ''
@@ -295,6 +306,103 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
     h('span', { className: 'bt-tcd-tab-label' }, t(labelKeyOf(group.key))),
     h('span', { className: 'bt-tcd-tab-count' }, String(group.chains.length)))
 
+  const renderBranch = (treeNode, depth = 0, following = '') => {
+    const node = treeNode.node
+    const title = node.title || `#${node.id}`
+    const stateLabel = stateLabelOf(node.state)
+    const stateKey = stateKeyOf(node.state) || 'unknown'
+    const matched = node.assignee !== '' && assigneeBotOf(node.assignee, roster) !== null
+    const completed = stateKey === 'completed'
+    const busy = archivingIds.has(node.id)
+    const hasChildren = treeNode.children.length > 0
+    const expanded = !collapsedNodes.has(node.id)
+    const childrenId = `${listId}-children-${node.id}`
+    const needText = Array.isArray(node.needs) && node.needs.length > 0
+      ? t('Needs: {ids}', { ids: node.needs.map(id => `#${id}`).join(', ') })
+      : ''
+    return h('li', {
+      key: node.id,
+      className: 'bt-tcd-item',
+      'data-node-id': node.id,
+    },
+      h('div', {
+        className: 'bt-tcd-row',
+        'data-task-id': node.id,
+        'data-depth': depth,
+        'data-parent-id': treeNode.parentId ?? undefined,
+        'data-state': stateKey,
+      },
+        hasChildren
+          ? h('button', {
+              type: 'button',
+              className: 'bt-tcd-chevron',
+              'aria-expanded': expanded,
+              'aria-controls': childrenId,
+              'aria-label': expanded ? t('Collapse task list') : t('Expand task list'),
+              title: expanded ? t('Collapse task list') : t('Expand task list'),
+              onClick: (event) => {
+                event?.preventDefault?.()
+                event?.stopPropagation?.()
+                toggleNode(node.id)
+              },
+            }, h(ChevronRightIcon))
+          : null,
+        h('button', {
+          type: 'button',
+          className: 'bt-tcd-row-hit',
+          title: node.text || title,
+          'aria-label': `${t('Task {id}: {title}', { id: `#${node.id}`, title })} · ${t(activeLabelKey)}`,
+          onClick: () => activateNode(node),
+        },
+          h('span', { className: 'bt-tcd-id' }, `${t('Task')} #${node.id}`),
+          h('span', { className: 'bt-tcd-state', 'data-state': stateKey }, stateLabel),
+          h('span', { className: 'bt-tcd-row-title' }, title),
+          node.assignee !== '' || following !== '' || needText !== ''
+            ? h('span', { className: 'bt-tcd-row-meta' },
+                node.assignee !== '' ? h('span', { className: 'bt-tcd-assignee' }, `@${node.assignee}`) : null,
+                following !== '' ? h('span', { className: 'bt-tcd-following' }, following) : null,
+                needText !== '' ? h('span', { className: 'bt-tcd-needs' }, needText) : null)
+            : null),
+        matched
+          ? h('button', {
+              type: 'button',
+              className: 'bt-tcd-details',
+              title: t('Details'),
+              'aria-label': t('Task details: {title}', { title: `#${node.id} ${title}` }),
+              'aria-haspopup': 'dialog',
+              onClick: (event) => {
+                event?.preventDefault?.()
+                event?.stopPropagation?.()
+                openTask(node.id)
+              },
+            }, t('Details'))
+          : null,
+        completed
+          ? h('button', {
+              type: 'button',
+              className: 'bt-tcd-details bt-tcd-ack',
+              disabled: busy,
+              'aria-busy': busy || undefined,
+              'aria-label': t('Acknowledge'),
+              title: t('Acknowledge'),
+              onClick: (event) => {
+                event?.preventDefault?.()
+                event?.stopPropagation?.()
+                void archiveTask(node.id)
+              },
+            }, t('Acknowledge'))
+          : null),
+      hasChildren
+        ? h('ul', {
+            id: childrenId,
+            className: 'bt-tcd-children',
+            role: 'group',
+            'data-parent-id': node.id,
+            hidden: !expanded,
+          }, treeNode.children.map(child => renderBranch(child, depth + 1)))
+        : null)
+  }
+
   return h('div', { className: 'bt-tcd', 'data-task-chain-dock': '' },
     h('div', { className: 'bt-tcd-panel' },
       h('div', { className: 'bt-tcd-head' },
@@ -336,59 +444,10 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
       h('div', { id: bodyId, className: 'bt-tcd-body', hidden: collapsed, 'data-group': activeKey },
         activeChains.length > 0
           ? h('ul', { id: listId, className: 'bt-tcd-list', role: 'tabpanel' },
-              activeChains.map(({ rootId, root, descendants }) => {
-                const title = root.title || `#${root.id}`
-                const following = followingLabelOf(descendants)
-                const stateLabel = stateLabelOf(root.state)
-                const stateKey = stateKeyOf(root.state) || 'unknown'
-                const matched = root.assignee !== '' && assigneeBotOf(root.assignee, roster) !== null
-                const completed = stateKey === 'completed'
-                const busy = archivingIds.has(root.id)
-                return h('li', { key: rootId, className: 'bt-tcd-row', 'data-task-id': root.id, 'data-state': stateKey },
-                  h('button', {
-                    type: 'button',
-                    className: 'bt-tcd-row-hit',
-                    title: root.text || title,
-                    'aria-label': `${t('Task {id}: {title}', { id: `#${root.id}`, title })} · ${t(activeLabelKey)}`,
-                    onClick: () => activateRoot(root),
-                  },
-                    h('span', { className: 'bt-tcd-id' }, `${t('Task')} #${root.id}`),
-                    h('span', { className: 'bt-tcd-state', 'data-state': stateKey }, stateLabel),
-                    h('span', { className: 'bt-tcd-row-title' }, title),
-                    root.assignee !== '' || following !== ''
-                      ? h('span', { className: 'bt-tcd-row-meta' },
-                          root.assignee !== '' ? h('span', { className: 'bt-tcd-assignee' }, `@${root.assignee}`) : null,
-                          following !== '' ? h('span', { className: 'bt-tcd-following' }, following) : null)
-                      : null),
-                  matched
-                    ? h('button', {
-                        type: 'button',
-                        className: 'bt-tcd-details',
-                        title: t('Details'),
-                        'aria-label': t('Task details: {title}', { title: `#${root.id} ${title}` }),
-                        'aria-haspopup': 'dialog',
-                        onClick: (event) => {
-                          event?.preventDefault?.()
-                          event?.stopPropagation?.()
-                          openTask(root.id)
-                        },
-                      }, t('Details'))
-                    : null,
-                  completed
-                    ? h('button', {
-                        type: 'button',
-                        className: 'bt-tcd-details bt-tcd-ack',
-                        disabled: busy,
-                        'aria-busy': busy || undefined,
-                        'aria-label': t('Acknowledge'),
-                        title: t('Acknowledge'),
-                        onClick: (event) => {
-                          event?.preventDefault?.()
-                          event?.stopPropagation?.()
-                          void archiveTask(root.id)
-                        },
-                      }, t('Acknowledge'))
-                    : null)
+              activeChains.map(({ rootId, descendants }) => {
+                const rootTree = data.trees.get(rootId)
+                if (!rootTree) return null
+                return renderBranch(rootTree, 0, followingLabelOf(descendants))
               }))
           : h('div', { id: listId, className: 'bt-tcd-empty', role: 'tabpanel' }, emptyText))),
     moreMenu.shownPlace === null

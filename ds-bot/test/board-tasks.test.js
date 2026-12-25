@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   buildTaskChain,
+  buildTaskChainTree,
   groupTaskChains,
   groupTodosByTask,
   normalizeBoardTasks,
@@ -469,4 +470,66 @@ test('groupTaskChains buckets roots by status priority and keeps within-group or
   // Empty groups are omitted and group order follows only the buckets present.
   const onlyClaimed = groupTaskChains(chain.chains.filter(item => item.rootId === '307'))
   assert.deepEqual(onlyClaimed.map(group => group.key), ['claimed'])
+})
+
+test('buildTaskChainTree nests dependencies under their deepest same-root parent and keeps every node once', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(100, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(101, { needs: ['100'] }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(102, { needs: ['100'] }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(103, { needs: ['101', '102'] }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    row(104, { needs: ['103'] }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row(105, { needs: ['101'] }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+  ]))
+  const tree = buildTaskChainTree(chain)
+  const root = tree.trees.get('100')
+  assert.ok(root)
+  assert.equal(root.id, '100')
+  assert.equal(root.depth, 0)
+  assert.equal(root.parentId, null)
+  assert.deepEqual(root.children.map(item => item.id), ['101', '102'])
+  assert.equal(root.children[0].depth, 1)
+  assert.equal(root.children[1].depth, 1)
+  assert.equal(tree.parentOf.get('103'), '101', 'join 103 nests under its first deepest same-root parent')
+  assert.deepEqual(root.children[0].children.map(item => item.id), ['103', '105'])
+  assert.equal(root.children[0].children[0].depth, 2)
+  assert.equal(root.children[0].children[0].children[0].id, '104')
+  assert.equal(root.children[0].children[0].children[0].depth, 3)
+  assert.deepEqual(chain.nodes.find(node => node.id === '103').needs, ['101', '102'], 'other parent dependency stays in needs')
+  const walked = []
+  const walk = (node) => { walked.push(node.id); node.children.forEach(walk) }
+  walk(root)
+  assert.deepEqual(walked, ['100', '101', '103', '104', '105', '102'])
+  assert.equal(new Set(walked).size, chain.nodes.length)
+})
+
+test('buildTaskChainTree follows rootOf for cross-root joins and terminates broken cycles', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(10, {}, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(20, {}, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(30, { needs: ['10', '20'] }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(40, { needs: ['20', '30'] }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+  ]))
+  const tree = buildTaskChainTree(chain)
+  assert.deepEqual([...tree.trees.keys()], ['10', '20'])
+  assert.equal(tree.parentOf.get('30'), '10')
+  assert.equal(tree.parentOf.get('40'), '30', '40 attaches under same-root parent 30, not cross-root 20')
+  assert.deepEqual(tree.trees.get('10').children.map(item => item.id), ['30'])
+  assert.equal(tree.trees.get('20').children.length, 0)
+  assert.deepEqual(chain.nodes.find(node => node.id === '40').needs, ['20', '30'], 'cross-root dependency remains visible')
+
+  const cyclic = buildTaskChain(normalizeBoardTasks([
+    row(1, { needs: ['2'] }),
+    row(2, { needs: ['1'] }),
+    row(3, { needs: ['1'] }),
+    row(4, {}),
+  ]))
+  const cyclicTree = buildTaskChainTree(cyclic)
+  const ids = []
+  const visit = (node) => { ids.push(node.id); node.children.forEach(visit) }
+  for (const root of cyclicTree.trees.values()) visit(root)
+  assert.deepEqual(ids.sort(), ['1', '2', '3', '4'])
+  assert.equal(new Set(ids).size, 4)
+  assert.ok(cyclicTree.trees.has('1'))
+  assert.ok(cyclicTree.trees.has('4'))
 })

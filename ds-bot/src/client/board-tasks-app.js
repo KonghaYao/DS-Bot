@@ -1,7 +1,7 @@
-// Task chain Side App: read-only roots with a flat collapsible list of descendants.
-// It reads the Board plugin's same-origin read route, expands/collapses the child
-// list from the root row, opens task details in the canonical Dialog, and lists
-// Thread Map to-dos attached to each task with inline checkboxes.
+// Task chain Side App: read-only status groups of root dependency trees. It reads
+// the Board plugin's same-origin read route, nests descendants under their primary
+// dependency parent with per-node collapse, opens task details in the canonical
+// Dialog, and lists Thread Map to-dos attached to each task with inline checkboxes.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api.js'
 import { MarkdownText, writeClipboard } from './dsh-primitives.js'
@@ -9,7 +9,7 @@ import { dateLocale, mdLabels, t } from './i18n.js'
 import { CheckIcon, ChevronRightIcon, CopyIcon, RefreshIcon } from './icons.js'
 import { Dialog } from './ui/dialog.js'
 import { TaskChainIcon } from './side-app-icons.js'
-import { buildTaskChain, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
+import { buildTaskChain, buildTaskChainTree, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
 import { assigneeBotOf } from './board-assignee.js'
 import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
 import { consumeTaskChainFocus, peekTaskChainFocus, subscribeTaskChainFocus } from './task-chain-focus.js'
@@ -263,6 +263,8 @@ function judgmentOf(node, stateKey, root) {
 function TaskRow({
   node,
   root = false,
+  depth = 0,
+  parentId = null,
   expanded = false,
   hasChildren = false,
   togglesList = false,
@@ -293,9 +295,8 @@ function TaskRow({
     : linkedTodos.length > 0 ? t('{count} to-dos', { count: linkedTodos.length }) : ''
   const judgment = judgmentOf(node, stateKey, root)
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
-  const showsList = root && hasChildren
   const isCompleted = stateKey === 'completed'
-  const chevron = showsList
+  const chevron = hasChildren
     ? h('button', {
         type: 'button',
         className: 'bt-tchain-chevron',
@@ -332,7 +333,6 @@ function TaskRow({
     : null
 
   return h('div', {
-    role: root ? undefined : 'listitem',
     className: [
       'bt-cmap-row',
       'bt-tchain-row',
@@ -341,6 +341,8 @@ function TaskRow({
       current ? 'is-selected' : '',
     ].filter(Boolean).join(' '),
     'data-task-id': node.id,
+    'data-depth': depth,
+    'data-parent-id': parentId ?? undefined,
     'data-state': stateKey,
     'data-tone': tone,
     ref: (el) => registerRow(node.id, el),
@@ -352,7 +354,7 @@ function TaskRow({
     'aria-current': current ? 'true' : undefined,
     'aria-expanded': togglesList ? expanded : undefined,
     'aria-controls': togglesList ? itemsId : undefined,
-    'aria-haspopup': showsList || opensAgentChat ? undefined : 'dialog',
+    'aria-haspopup': (root && hasChildren) || opensAgentChat ? undefined : 'dialog',
     'aria-label': `${t('Task {id}: {title}', { id: node.id, title })} · ${stateLabel}`,
     title: fullText,
     onClick: () => onActivate(node.id),
@@ -390,7 +392,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const [archiveError, setArchiveError] = useState('')
   const archivingRef = useRef(new Set())
   const copyTimerRef = useRef(null)
-  const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
+  const [collapsedNodes, setCollapsedNodes] = useState(() => new Set())
   const [expandedGroups, setExpandedGroups] = useState(() => new Set([CLAIMED_GROUP]))
   const [focusRequest, setFocusRequest] = useState(() => peekTaskChainFocus())
   const appliedFocusRef = useRef(0)
@@ -401,6 +403,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const todoBusy = todoPending > 0
 
   const chain = useMemo(() => buildTaskChain(tasks), [tasks])
+  const chainTree = useMemo(() => buildTaskChainTree(chain), [chain])
   const taskGroups = useMemo(() => groupTaskChains(chain.chains), [chain])
   const groupByRootId = useMemo(() => {
     const map = new Map()
@@ -528,11 +531,11 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const openDetail = (id) => {
     setSelectedId(id)
   }
-  const toggleRoot = (rootId) => {
-    setCollapsedRoots((previous) => {
+  const toggleNode = (nodeId) => {
+    setCollapsedNodes((previous) => {
       const next = new Set(previous)
-      if (next.has(rootId)) next.delete(rootId)
-      else next.add(rootId)
+      if (next.has(nodeId)) next.delete(nodeId)
+      else next.add(nodeId)
       return next
     })
   }
@@ -559,11 +562,18 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
           return next
         })
       }
-      if (collapsedRoots.has(rootId)) {
-        setCollapsedRoots((previous) => {
-          if (!previous.has(rootId)) return previous
+      const reveal = new Set()
+      let ancestor = chainTree.parentOf.get(id) ?? null
+      while (ancestor !== null && ancestor !== undefined) {
+        reveal.add(ancestor)
+        ancestor = chainTree.parentOf.get(ancestor) ?? null
+      }
+      if (rootId === id) reveal.add(id)
+      if (reveal.size > 0) {
+        setCollapsedNodes((previous) => {
+          if (![...reveal].some(nodeId => previous.has(nodeId))) return previous
           const next = new Set(previous)
-          next.delete(rootId)
+          for (const nodeId of reveal) next.delete(nodeId)
           return next
         })
       }
@@ -676,71 +686,73 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     },
   }, t('Details'))
 
-  const renderChain = ({ rootId, root, items, descendants }) => {
-    const expanded = !collapsedRoots.has(rootId)
-    const itemsId = `task-chain-items-${rootId}`
+  const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
+    const node = treeNode.node
+    const nodeDepth = treeNode.depth
+    const childCount = treeNode.children.length
+    const hasChildren = childCount > 0
+    const expanded = !collapsedNodes.has(node.id)
+    const itemsId = `task-chain-items-${node.id}`
+    const matched = node.assignee !== '' && assigneeBotOf(node.assignee, roster) !== null
+    const opensChat = matched && typeof actions?.openAgentChat === 'function'
+    const detailsButton = root
+      ? (childCount > 0 ? detailsButtonFor(node) : matched ? detailsButtonFor(node, true) : null)
+      : (matched ? detailsButtonFor(node, true) : null)
+    const row = h(TaskRow, {
+      node,
+      root,
+      depth: nodeDepth,
+      parentId: treeNode.parentId,
+      hasChildren,
+      togglesList: root && hasChildren && !opensChat,
+      opensAgentChat: opensChat,
+      expanded,
+      itemsId,
+      detailsButton,
+      followingLabel: root ? followingLabel : '',
+      current: selectedId === node.id,
+      nodeById,
+      linkedTodos: todosFor(node.id),
+      onActivate: () => {
+        if (!openAssigneeFor(node)) {
+          if (root && hasChildren) toggleNode(node.id)
+          else openDetail(node.id)
+        }
+      },
+      onToggle: hasChildren ? () => toggleNode(node.id) : null,
+      registerRow,
+      acknowledge: archivingIds.has(node.id),
+      onAcknowledge: archiveTask,
+    })
+    const children = hasChildren
+      ? h('div', {
+          key: `children:${node.id}`,
+          id: itemsId,
+          className: 'bt-tchain-items',
+          role: 'list',
+          'data-parent-id': node.id,
+          hidden: !expanded,
+        }, treeNode.children.map(child => renderTreeBranch(child, false)))
+      : null
+    return h('div', {
+      key: root ? `root:${node.id}` : node.id,
+      className: root ? 'bt-tchain-node bt-tchain-node-root' : 'bt-tchain-node',
+      role: root ? undefined : 'listitem',
+      'data-node-id': node.id,
+    }, row, children)
+  }
+
+  const renderChain = ({ rootId, descendants }) => {
+    const rootTree = chainTree.trees.get(rootId)
+    if (!rootTree) return null
     const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
-    const rootMatched = root.assignee !== '' && assigneeBotOf(root.assignee, roster) !== null
-    const rootOpensChat = rootMatched && typeof actions?.openAgentChat === 'function'
-    const rootDetails = descendants > 0
-      ? detailsButtonFor(root)
-      : rootMatched ? detailsButtonFor(root, true) : null
     return h('section', {
       key: rootId,
       className: 'bt-tchain-chain',
       'data-root-id': rootId,
     },
       h('div', { className: 'bt-tchain-root' },
-        h(TaskRow, {
-          node: root,
-          root: true,
-          hasChildren: descendants > 0,
-          togglesList: descendants > 0 && !rootOpensChat,
-          opensAgentChat: rootOpensChat,
-          expanded,
-          itemsId,
-          detailsButton: rootDetails,
-          followingLabel: descendants > 0 ? followingLabel : '',
-          current: selectedId === rootId,
-          nodeById,
-          linkedTodos: todosFor(rootId),
-          onActivate: () => {
-            if (!openAssigneeFor(root)) {
-              if (descendants > 0) toggleRoot(rootId)
-              else openDetail(rootId)
-            }
-          },
-          onToggle: descendants > 0 ? () => toggleRoot(rootId) : null,
-          registerRow,
-          acknowledge: archivingIds.has(rootId),
-          onAcknowledge: archiveTask,
-        })),
-      descendants > 0
-        ? h('div', {
-            id: itemsId,
-            className: 'bt-tchain-items',
-            role: 'list',
-            hidden: !expanded,
-          }, items.map(node => {
-            const matched = node.assignee !== '' && assigneeBotOf(node.assignee, roster) !== null
-            const opensChat = matched && typeof actions?.openAgentChat === 'function'
-            return h(TaskRow, {
-              key: node.id,
-              node,
-              opensAgentChat: opensChat,
-              detailsButton: matched ? detailsButtonFor(node, true) : null,
-              current: selectedId === node.id,
-              nodeById,
-              linkedTodos: todosFor(node.id),
-              onActivate: () => {
-                if (!openAssigneeFor(node)) openDetail(node.id)
-              },
-              registerRow,
-              acknowledge: archivingIds.has(node.id),
-              onAcknowledge: archiveTask,
-            })
-          }))
-        : null)
+        renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : '')))
   }
 
   const groupSections = taskGroups.map(({ key, chains }) => {
