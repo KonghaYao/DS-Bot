@@ -650,5 +650,8 @@ test('the New team entry renders in the wide and rail sidebars', () => {
     assert.ok(entry, `the ${wide ? 'wide' : 'rail'} sidebar has a New team entry`)
     assert.equal(entry.props['aria-label'], 'New team')
     assert.match(textOf(entry), /New team/)
+    const list = walk(view.tree, node => hasClass(node, 'bt-list'))[0]
+    const children = list.props.children.flat(Infinity).filter(child => child && typeof child === 'object')
+    assert.ok(hasClass(children[0], 'bt-newteam'), `the ${wide ? 'wide' : 'rail'} New team entry is the first item in the list`)
   }
 })

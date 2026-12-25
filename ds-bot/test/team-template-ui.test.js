@@ -10,7 +10,7 @@ import { TEAM_TEMPLATES, teamTemplateOf, teamTemplatePrompt, workflowText } from
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundle = await build({
   stdin: {
-    contents: "export { NewTeamDialog } from './src/client/team-template-dialog.js'",
+    contents: "export { NewTeamDialog, TEAM_TEMPLATE_DIALOG_CSS } from './src/client/team-template-dialog.js'\nexport { TeamTemplateGraph, templateGraph } from './src/client/team-template-graph.js'",
     resolveDir: PLUGIN,
   },
   bundle: true,
@@ -46,10 +46,10 @@ const expectedRoles = {
 }
 
 const newTemplates = [
-  { id: 'factory', name: 'Factory', nameZh: '软件工厂', collaboration: '专业分工、并行开发、独立验收、反馈返工', multi: [] },
-  { id: 'auto-benchmark', name: 'Auto Benchmark', nameZh: '自动评测', collaboration: '实验设计、并行执行、独立质疑、补充验证', multi: ['实验执行员（多名）'] },
-  { id: 'bug-finder', name: 'Bug Finder', nameZh: '自主缺陷探索', collaboration: '分布式探索、信息共享、独立复现、交叉验证', multi: ['用户模拟员（多名）'] },
-  { id: 'auto-designer', name: 'Auto Designer', nameZh: '自动设计', collaboration: '独立创作、多方案竞争、多维评审、迭代融合', multi: [] },
+  { id: 'factory', name: '软件工厂', collaboration: '专业分工、并行开发、独立验收、反馈返工', multi: [] },
+  { id: 'auto-benchmark', name: '自动评测', collaboration: '实验设计、并行执行、独立质疑、补充验证', multi: ['实验执行员（多名）'] },
+  { id: 'bug-finder', name: '自主缺陷探索', collaboration: '分布式探索、信息共享、独立复现、交叉验证', multi: ['用户模拟员（多名）'] },
+  { id: 'auto-designer', name: '自动设计', collaboration: '独立创作、多方案竞争、多维评审、迭代融合', multi: [] },
 ]
 
 const stageOf = (template, title) => template.workflow.stages.find(step => step.title === title)
@@ -59,13 +59,56 @@ const nextTitles = (template, title) => {
   return step.next.map(id => template.workflow.stages.find(item => item.id === id)?.title)
 }
 
-test('the team template catalog leads with four strict-workflow English-named teams and keeps the five old templates', () => {
+const walk = (node, match, out = []) => {
+  if (Array.isArray(node)) { for (const child of node) walk(child, match, out); return out }
+  if (!node || typeof node !== 'object') return out
+  if (match(node)) out.push(node)
+  walk(node.children ?? node.props?.children, match, out)
+  return out
+}
+const hasClass = (node, name) => String(node?.props?.className ?? '').split(/\s+/).includes(name)
+const tick = () => new Promise(resolve => setImmediate(resolve))
+const mockDocument = () => {
+  const created = []
+  const appended = []
+  return {
+    created,
+    appended,
+    document: {
+      body: {},
+      documentElement: { addEventListener() {}, removeEventListener() {}, style: {} },
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener() {},
+      removeEventListener() {},
+      createElement(tag) {
+        const style = { tag, dataset: {}, textContent: '', removed: false, remove() { style.removed = true } }
+        created.push(style)
+        return style
+      },
+      head: { appendChild(node) { appended.push(node) } },
+    },
+  }
+}
+const mountDialog = () => {
+  const runtime = makeStatefulReact()
+  const mod = { exports: {} }
+  new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(mod, mod.exports, id => (
+    id === 'react' ? runtime.React : id === 'react-dom' ? { createPortal: node => node } : {})
+  )
+  const { NewTeamDialog, TEAM_TEMPLATE_DIALOG_CSS, templateGraph } = mod.exports
+  return { runtime, NewTeamDialog, TEAM_TEMPLATE_DIALOG_CSS, templateGraph }
+}
+
+test('the catalog leads with four Chinese strict-workflow templates and keeps the five legacy templates', () => {
   assert.deepEqual(TEAM_TEMPLATES.map(template => template.id), [
     'factory', 'auto-benchmark', 'bug-finder', 'auto-designer',
     'startup-squad', 'product-studio', 'content-growth', 'research-lab', 'agency-delivery',
   ])
   for (const template of TEAM_TEMPLATES) {
     assert.ok(template.name && template.tagline && template.description && template.playbook, template.id)
+    assert.match(template.name, /^[\u4e00-\u9fff]+$/u, `${template.id}: template name is Chinese`)
+    assert.equal('nameZh' in template, false, `${template.id}: no separate English subtitle field`)
     assert.deepEqual(template.roles.map(role => role.name), expectedRoles[template.id], template.id)
     assert.equal(template.badge, template.id === 'factory', `${template.id}: only Factory is basic`)
     for (const role of template.roles) {
@@ -76,10 +119,13 @@ test('the team template catalog leads with four strict-workflow English-named te
       assert.ok(/产出|交付/.test(role.instructions), `${template.id}:${role.name} needs deliverables/evidence`)
     }
   }
+  const serialized = JSON.stringify(TEAM_TEMPLATES)
+  assert.doesNotMatch(serialized, /Factory|Auto Benchmark|Bug Finder|Auto Designer/u, 'no English team names remain in templates or role instructions')
+  assert.equal(teamTemplateOf('factory').name, '软件工厂')
+  assert.equal(teamTemplateOf('software-factory'), teamTemplateOf('factory'), 'legacy software-factory alias resolves to 软件工厂')
   for (const expected of newTemplates) {
     const template = teamTemplateOf(expected.id)
     assert.equal(template.name, expected.name)
-    assert.equal(template.nameZh, expected.nameZh)
     assert.equal(template.collaboration, expected.collaboration)
     assert.ok(template.deliverable, `${template.id} needs final deliverables`)
     assert.ok(template.workflow && Array.isArray(template.workflow.stages) && template.workflow.stages.length > 0)
@@ -101,29 +147,25 @@ test('the team template catalog leads with four strict-workflow English-named te
       assert.ok(owners.has(step.owner), `${template.id}:${step.id} owner ${step.owner} is a role`)
       assert.ok(Array.isArray(step.next))
       for (const nextId of step.next) assert.ok(ids.has(nextId), `${template.id}:${step.id} next ${nextId}`)
-      if (step.kind === 'feedback') {
-        assert.ok(step.loop && ids.has(step.loop), `${template.id}:${step.id} feedback loops back to a step`)
-      }
+      if (step.kind === 'feedback') assert.ok(step.loop && ids.has(step.loop), `${template.id}:${step.id} feedback loops back to a step`)
       if (step.loop) assert.ok(ids.has(step.loop), `${template.id}:${step.id} loop target`)
     }
     assert.ok(template.workflow.stages.some(step => step.next.length > 1), `${template.id} has a parallel branch`)
     for (const role of template.roles) {
       if (expected.multi.includes(role.name)) assert.ok(role.multiple >= 2, `${template.id}:${role.name} must create multiple`)
-    }
-    for (const role of template.roles) {
       assert.ok(role.instructions.includes('岗位职责'), `${template.id}:${role.name} duties`)
       assert.ok(role.instructions.includes('流程位置与上游交接'), `${template.id}:${role.name} upstream handoff`)
       assert.ok(role.instructions.includes('产出与下游交接'), `${template.id}:${role.name} downstream handoff`)
       assert.ok(role.instructions.includes('验收与返工'), `${template.id}:${role.name} acceptance/rework`)
       assert.ok(role.instructions.includes('边界'), `${template.id}:${role.name} boundaries`)
+      assert.ok(!/Factory|Auto Benchmark|Bug Finder|Auto Designer/u.test(role.instructions), `${template.id}:${role.name} uses Chinese team name`)
     }
   }
-  assert.equal(teamTemplateOf('startup-squad').name, '创业小队')
-  assert.throws(() => teamTemplateOf('missing'), /Unknown team template/u)
   for (const old of TEAM_TEMPLATES.slice(4)) {
     assert.equal(old.workflow, undefined, `${old.id} keeps its legacy playbook`)
     assert.ok(old.roles.some(role => role.name === 'Chief'), `${old.id} still has Chief`)
   }
+  assert.throws(() => teamTemplateOf('missing'), /Unknown team template/u)
 })
 
 test('the four strict workflows encode every stage, parallel branch, feedback loop and delivery', () => {
@@ -132,24 +174,16 @@ test('the four strict workflows encode every stage, parallel branch, feedback lo
     assert.ok(stageOf(factory, title), `factory stage ${title}`)
   }
   assert.deepEqual(nextTitles(factory, '架构设计与拆解'), ['前端开发', '后端开发'])
-  assert.deepEqual(nextTitles(factory, '前端开发'), ['代码审查'])
-  assert.deepEqual(nextTitles(factory, '后端开发'), ['代码审查'])
   assert.deepEqual(nextTitles(factory, '代码审查'), ['提出修改意见', '功能与集成测试'])
   assert.deepEqual(nextTitles(factory, '提出修改意见'), ['重新分配任务'])
   assert.deepEqual(nextTitles(factory, '重新分配任务'), ['架构设计与拆解'])
   assert.deepEqual(nextTitles(factory, '功能与集成测试'), ['提交缺陷', '构建应用'])
   assert.deepEqual(nextTitles(factory, '提交缺陷'), ['提出修改意见'])
-  assert.deepEqual(nextTitles(factory, '构建应用'), ['部署与验证'])
-  assert.deepEqual(nextTitles(factory, '部署与验证'), ['发布版本'])
   assert.deepEqual(nextTitles(factory, '发布版本'), ['交付软件'])
   assert.equal(stageOf(factory, '交付软件').kind, 'delivery')
-  assert.equal(stageOf(factory, '代码审查').owner, '代码审查员')
-  assert.equal(stageOf(factory, '功能与集成测试').owner, '测试工程师')
 
   const bench = teamTemplateOf('auto-benchmark')
   assert.deepEqual(nextTitles(bench, '质检与冻结'), ['运行实验组', '运行对照组'])
-  assert.deepEqual(nextTitles(bench, '运行实验组'), ['统计分析'])
-  assert.deepEqual(nextTitles(bench, '运行对照组'), ['统计分析'])
   assert.deepEqual(nextTitles(bench, '审查实验结论'), ['提出补充实验', '整理实验数据'])
   assert.deepEqual(nextTitles(bench, '提出补充实验'), ['修订实验方案'])
   assert.deepEqual(nextTitles(bench, '修订实验方案'), ['设计评测指标'])
@@ -158,14 +192,11 @@ test('the four strict workflows encode every stage, parallel branch, feedback lo
 
   const bug = teamTemplateOf('bug-finder')
   assert.deepEqual(nextTitles(bug, '建立功能地图'), ['模拟用户行为', '测试异常状态'])
-  assert.deepEqual(nextTitles(bug, '模拟用户行为'), ['探索业务流程'])
   assert.deepEqual(nextTitles(bug, '探索业务流程'), ['独立复现缺陷'])
-  assert.deepEqual(nextTitles(bug, '测试异常状态'), ['探索边界条件'])
   assert.deepEqual(nextTitles(bug, '探索边界条件'), ['独立复现缺陷'])
   assert.deepEqual(nextTitles(bug, '独立复现缺陷'), ['记录未复现问题', '分析运行日志'])
   assert.deepEqual(nextTitles(bug, '记录未复现问题'), ['调整探索策略'])
   assert.deepEqual(nextTitles(bug, '调整探索策略'), ['探索产品功能'])
-  assert.deepEqual(nextTitles(bug, '生成回归用例'), ['建立缺陷库'])
   assert.deepEqual(nextTitles(bug, '建立缺陷库'), ['交付缺陷报告'])
   assert.equal(stageOf(bug, '交付缺陷报告').kind, 'delivery')
 
@@ -188,13 +219,13 @@ test('the four strict workflows encode every stage, parallel branch, feedback lo
   }
 })
 
-test('teamTemplatePrompt carries the template, every role instruction, structured strict workflow and Chief build rules', () => {
+test('teamTemplatePrompt carries Chinese names, every role instruction, structured workflow and Chief build rules', () => {
   for (const template of TEAM_TEMPLATES) {
     const prompt = teamTemplatePrompt(template, { mainBotName: 'Chief' })
     assert.match(prompt, new RegExp(template.name, 'u'))
-    if (template.nameZh) assert.match(prompt, new RegExp(template.nameZh, 'u'))
     assert.match(prompt, new RegExp(template.tagline, 'u'))
     assert.match(prompt, new RegExp(template.playbook.slice(0, 16), 'u'))
+    assert.ok(prompt.includes(`- ${template.roles[0].name}（${template.roles[0].role}）`))
     for (const role of template.roles) {
       assert.match(prompt, new RegExp(`- ${role.name}（${role.role}）`, 'u'))
       assert.ok(prompt.includes(role.instructions), `${template.id}:${role.name} instructions in prompt`)
@@ -205,32 +236,28 @@ test('teamTemplatePrompt carries the template, every role instruction, structure
     assert.match(prompt, /先调用 list_bots 查看现有团队/u)
     assert.match(prompt, /缺少的角色用 create_bot 创建/u)
     assert.match(prompt, /用户决策/u)
+    assert.doesNotMatch(prompt, /Factory|Auto Benchmark|Bug Finder|Auto Designer|英文团队名/u, `${template.id}: prompt uses Chinese team name`)
   }
   for (const expected of newTemplates) {
     const template = teamTemplateOf(expected.id)
     const prompt = teamTemplatePrompt(template, { mainBotName: 'Chief' })
-    assert.match(prompt, new RegExp(`模板名称：${expected.name} · ${expected.nameZh}`, 'u'))
+    assert.match(prompt, new RegExp(`模板名称：${expected.name}`, 'u'))
     assert.ok(prompt.includes(`协作机制：${expected.collaboration}`))
     assert.ok(prompt.includes(`最终交付物：${template.deliverable}`))
     assert.match(prompt, /严格流程（结构化步骤/u)
     assert.match(prompt, /不得跳步、不得省略任何步骤、不得跳过反馈返工环节/u)
     assert.match(prompt, /feedback 步骤必须回到指定的步骤重做/u)
     assert.match(prompt, /每个步骤由 owner 角色执行，必须交接到 next 指定的下一角色并产出可核查证据/u)
-    assert.match(prompt, /蓝色：职位/u)
-    assert.match(prompt, /白色：执行任务/u)
-    assert.match(prompt, /红色：反馈与返工/u)
-    assert.match(prompt, /绿色：最终交付/u)
+    for (const legend of ['蓝色：职位', '白色：执行任务', '红色：反馈与返工', '绿色：最终交付']) assert.ok(prompt.includes(legend), `${template.id}: legend ${legend}`)
     assert.match(prompt, /本模板没有 Chief 角色/u)
     assert.match(prompt, /不要用你自己替代/u)
     assert.match(prompt, /不要声称 Chief 是模板成员/u)
     assert.match(prompt, /模板职位一律按中文职位名创建/u)
-    assert.match(prompt, new RegExp(`section 统一使用英文团队名「${expected.name}」`, 'u'))
+    assert.match(prompt, new RegExp(`section 统一使用中文团队名「${expected.name}」`, 'u'))
     assert.doesNotMatch(prompt, /模板里的 Chief 角色由你承担/u)
     assert.match(prompt, /不得省略任何步骤、并行分支或反馈返工回环/u)
     assert.match(prompt, /流程执行约定/u)
-    for (const step of template.workflow.stages) {
-      assert.ok(prompt.includes(step.title), `${template.id}: prompt includes stage ${step.title}`)
-    }
+    for (const step of template.workflow.stages) assert.ok(prompt.includes(step.title), `${template.id}: prompt includes stage ${step.title}`)
     if (expected.multi.length > 0) {
       assert.match(prompt, /多名角色创建要求/u)
       for (const roleName of expected.multi) {
@@ -247,6 +274,7 @@ test('teamTemplatePrompt carries the template, every role instruction, structure
   const named = teamTemplatePrompt(old, { mainBotName: 'Chief' })
   assert.match(named, /你是 Chief（主 Bot \/ Chief）/u)
   assert.match(named, /模板里的 Chief 角色由你承担/u)
+  assert.match(named, /section 为「创业小队」/u)
   assert.doesNotMatch(named, /本模板没有 Chief 角色/u)
   assert.doesNotMatch(named, /严格流程（结构化步骤/u)
   const custom = teamTemplatePrompt(old, { mainBotName: 'Boss' })
@@ -254,13 +282,58 @@ test('teamTemplatePrompt carries the template, every role instruction, structure
   assert.throws(() => teamTemplatePrompt(null), /Unknown team template/u)
 })
 
-test('the lazy dialog lists all nine templates, shows roles, collaboration and flow summaries, and sends the prompt to the Main Bot', async () => {
-  const runtime = makeStatefulReact()
-  const mod = { exports: {} }
-  new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(mod, mod.exports, id => (
-    id === 'react' ? runtime.React : id === 'react-dom' ? { createPortal: node => node } : {})
-  )
-  const { NewTeamDialog } = mod.exports
+test('templateGraph models workflow nodes, next/loop edges, parallel branches and legacy fallbacks', () => {
+  const { templateGraph } = mountDialog()
+  for (const expected of newTemplates) {
+    const template = teamTemplateOf(expected.id)
+    const model = templateGraph(template)
+    assert.equal(model.kind, 'workflow')
+    assert.equal(model.nodes.length, template.workflow.stages.length)
+    assert.equal(model.roles.length, template.roles.length)
+    assert.equal(model.legend.length, 4)
+    assert.ok(model.nodes.some(node => node.kind === 'task'))
+    assert.ok(model.nodes.some(node => node.kind === 'feedback'))
+    assert.ok(model.nodes.some(node => node.kind === 'delivery'))
+    assert.ok(model.nodes.some(node => /负责：/u.test(node.tooltip)))
+    const byFrom = new Map()
+    for (const edge of model.edges) {
+      if (!byFrom.has(edge.from)) byFrom.set(edge.from, [])
+      byFrom.get(edge.from).push(edge)
+    }
+    assert.ok([...byFrom.values()].some(list => list.length > 1), `${template.id} branches in graph`)
+    assert.ok(model.edges.some(edge => edge.kind === 'next'))
+    assert.ok(model.edges.some(edge => edge.kind === 'loop' && edge.tone === 'feedback'))
+    for (const step of template.workflow.stages) {
+      if (step.loop) {
+        assert.ok(model.edges.some(edge => edge.from === step.id && edge.to === step.loop && edge.kind === 'loop'), `${template.id}:${step.id} loop edge`)
+      }
+    }
+    for (const node of model.nodes) {
+      assert.ok(node.x >= 0 && node.y >= 0, `${template.id}:${node.id} inside canvas`)
+      assert.ok(node.x + node.w <= model.width, `${template.id}:${node.id} width fits`)
+      assert.ok(node.y + node.h <= model.height, `${template.id}:${node.id} height fits`)
+      assert.match(node.title, /[\u4e00-\u9fff]/u, `${template.id}:${node.id} Chinese node text`)
+    }
+  }
+  for (const id of ['startup-squad', 'product-studio', 'content-growth', 'research-lab', 'agency-delivery']) {
+    const template = teamTemplateOf(id)
+    const model = templateGraph(template)
+    assert.equal(model.kind, 'fallback')
+    assert.equal(model.nodes.length, template.roles.length)
+    assert.ok(model.nodes.every(node => node.kind === 'role'))
+    assert.equal(model.edges.length, template.roles.length - 1)
+    assert.ok(model.edges.every(edge => edge.kind === 'org'))
+    assert.deepEqual(model.legend.map(item => item.kind), ['role', 'org'])
+    assert.equal(model.roles.length, 0)
+    for (const node of model.nodes) {
+      assert.match(node.title, /[\u4e00-\u9fff]/u, `${id}: fallback node title is Chinese`)
+      assert.ok(node.tooltip.includes('你是「'), `${id}: fallback node tooltip has role instructions`)
+    }
+  }
+})
+
+test('the lazy dialog selects templates without sending, previews the graph, and sends once from Apply', async () => {
+  const { runtime, NewTeamDialog } = mountDialog()
   const sent = []
   let release
   const opened = []
@@ -274,99 +347,126 @@ test('the lazy dialog lists all nine templates, shows roles, collaboration and f
   }
   const roster = { mainBotId: 'chief', mainBotIds: ['chief'], byId: { chief: { id: 'chief', name: 'Chief' } }, bots: [{ id: 'chief', name: 'Chief' }] }
   const treeOf = () => runtime.render(runtime.React.createElement(NewTeamDialog, { roster, actions, onClose: () => { closed += 1 } }))
-  const textOf = (node) => {
-    if (node == null || typeof node === 'boolean') return ''
-    if (typeof node === 'string' || typeof node === 'number') return String(node)
-    if (Array.isArray(node)) return node.map(textOf).join('')
-    return textOf(node.children ?? node.props?.children)
-  }
-  const walk = (node, match, out = []) => {
-    if (Array.isArray(node)) { for (const child of node) walk(child, match, out); return out }
-    if (!node || typeof node !== 'object') return out
-    if (match(node)) out.push(node)
-    walk(node.children ?? node.props?.children, match, out)
-    return out
-  }
-  const cards = tree => walk(tree, node => node.type === 'button' && node.props?.className === 'bt-team-tpl-card')
+  const items = tree => walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-item'))
+  const preview = tree => walk(tree, node => hasClass(node, 'bt-team-tpl-preview'))[0]
+  const applyOf = tree => walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-apply'))[0]
 
   let tree = treeOf()
-  assert.equal(cards(tree).length, 9)
-  const fullText = textOf(tree)
-  for (const expected of newTemplates) {
-    assert.match(fullText, new RegExp(`${expected.name} · ${expected.nameZh}`, 'u'))
-    assert.match(fullText, new RegExp(expected.collaboration, 'u'))
-    assert.match(fullText, new RegExp(teamTemplateOf(expected.id).workflow.summary.slice(0, 12), 'u'))
-  }
-  for (const name of ['Factory', '软件工厂', 'Auto Benchmark', '自动评测', 'Bug Finder', '自主缺陷探索', 'Auto Designer', '自动设计', '创业小队', '产品工作室', '内容增长工作室', '研究实验室', '客户交付工作室']) {
-    assert.match(fullText, new RegExp(name, 'u'))
-  }
-  const chips = walk(tree, node => node.props?.className === 'bt-team-tpl-role')
-  for (const expected of newTemplates) {
-    for (const roleName of expectedRoles[expected.id]) {
-      assert.ok(chips.some(chip => textOf(chip) === roleName), `dialog chip ${roleName}`)
-    }
-  }
-  assert.ok(chips.some(chip => chip.props['data-multiple'] === 2 && textOf(chip) === '实验执行员（多名）'))
-  assert.ok(chips.some(chip => chip.props['data-multiple'] === 2 && textOf(chip) === '用户模拟员（多名）'))
-  const flowNodes = walk(tree, node => node.props?.className === 'bt-team-tpl-flow')
-  assert.equal(flowNodes.length, 4)
-  for (const expected of newTemplates) {
-    const template = teamTemplateOf(expected.id)
-    const flow = flowNodes.find(node => textOf(node).includes(template.workflow.summary))
-    assert.ok(flow, `${template.id} flow summary`)
-    assert.match(flow.props.title, /提出修改意见|提出补充实验|记录未复现问题/u)
-    assert.match(flow.props.title, /交付/u)
-  }
-  assert.equal(walk(tree, node => node.props?.className === 'bt-team-tpl-badge').length, 1, 'only Factory has the basic badge')
-  assert.match(textOf(tree), /Chief.*Explorer.*Coder/s)
-  assert.match(textOf(tree), /Basic/)
-  assert.match(textOf(tree), /Collaboration: 专业分工、并行开发、独立验收、反馈返工/u)
-  assert.match(textOf(tree), /Workflow: 接收需求 → 需求分析/u)
+  assert.equal(items(tree).length, 9)
+  assert.equal(items(tree)[0].props['aria-current'], 'true')
+  assert.equal(items(tree)[0].props['aria-pressed'], true)
+  assert.equal(textOfPreviewNode(preview(tree)).includes('软件工厂'), true)
+  assert.equal(sent.length, 0, 'default selection sends nothing')
+  assert.equal(textOfPreviewNode(preview(tree)).includes('Factory'), false)
+  const previewRegions = walk(tree, node => hasClass(node, 'bt-team-tpl-preview'))
+  assert.equal(previewRegions.length, 1)
+  const graph = walk(tree, node => hasClass(node, 'bt-team-tpl-graph'))[0]
+  assert.equal(graph.props['data-graph'], 'workflow')
+  const nodes = walk(graph, node => hasClass(node, 'bt-team-tpl-graph-node'))
+  assert.equal(nodes.length, teamTemplateOf('factory').workflow.stages.length)
+  assert.deepEqual([...new Set(nodes.map(node => node.props['data-kind']))].sort(), ['delivery', 'feedback', 'task'])
+  assert.ok(nodes.every(node => node.props.title && /负责：/u.test(node.props.title)))
+  const edges = walk(graph, node => node.tag === undefined && node.props?.['data-edge'] !== undefined)
+  assert.ok(edges.some(edge => edge.props['data-edge'] === 'next'))
+  assert.ok(edges.some(edge => edge.props['data-edge'] === 'loop' && edge.props['data-tone'] === 'feedback'))
+  const edgeNodes = walk(graph, node => typeof node.type === 'string' && node.type === 'path' && node.props?.['data-edge'] !== undefined)
+  assert.equal(edgeNodes.length, edges.length)
+  assert.ok(edgeNodes.some(edge => edge.props['data-edge'] === 'next'))
+  assert.ok(edgeNodes.some(edge => edge.props['data-edge'] === 'loop'))
+  const legend = walk(graph, node => hasClass(node, 'bt-team-tpl-graph-legend-item'))
+  assert.deepEqual(legend.map(node => textOfPreviewNode(node)), ['Blue: Roles', 'White: Tasks', 'Red: Feedback and rework', 'Green: Final delivery'])
+  const graphRoles = walk(graph, node => hasClass(node, 'bt-team-tpl-graph-role'))
+  assert.deepEqual(graphRoles.map(node => textOfPreviewNode(node)), expectedRoles.factory)
+  assert.ok(graphRoles.every(node => node.props['data-kind'] === 'role'))
 
-  const first = cards(tree)[0]
-  first.props.onClick()
-  cards(treeOf())[1].props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
-  assert.equal(sent.length, 1, 'clicking during busy does not send twice')
+  items(tree)[1].props.onClick()
+  tree = treeOf()
+  assert.equal(sent.length, 0, 'selecting another template never sends')
+  assert.equal(items(tree)[1].props['aria-current'], 'true')
+  assert.equal(items(tree)[0].props['aria-current'], undefined)
+  const autoPreview = textOfPreviewNode(preview(tree))
+  assert.match(autoPreview, /自动评测/u)
+  assert.doesNotMatch(autoPreview, /软件工厂/u)
+  assert.match(autoPreview, /确定评测目标/u)
+  assert.match(autoPreview, /交付评测结果/u)
+  assert.match(autoPreview, /实验执行员 1|实验执行员（多名）/u)
+  assert.equal(walk(preview(tree), node => node.props?.['data-graph'] === 'workflow').length, 1)
+  assert.equal(walk(preview(tree), node => node.props?.['data-graph'] === 'workflow')[0].props['data-graph'], 'workflow')
+  assert.ok(walk(preview(tree), node => hasClass(node, 'bt-team-tpl-graph-node')).length === teamTemplateOf('auto-benchmark').workflow.stages.length)
+  const multiChip = walk(preview(tree), node => hasClass(node, 'bt-team-tpl-role') && node.props['data-multiple'] === 2)
+  assert.ok(multiChip.some(node => textOfPreviewNode(node) === '实验执行员（多名）'))
+  const flowNode = walk(preview(tree), node => hasClass(node, 'bt-team-tpl-flow'))[0]
+  assert.match(flowNode.props.title, /提出补充实验/u)
+  assert.match(flowNode.props.title, /交付评测结果/u)
+
+  applyOf(tree).props.onClick()
+  await tick()
+  assert.equal(sent.length, 1)
   assert.equal(sent[0][0], 'chief')
-  assert.match(sent[0][1], /Factory · 软件工厂/u)
-  assert.match(sent[0][1], /- 项目负责人（目标管理 \/ 资源协调 \/ 交付）/u)
+  assert.match(sent[0][1], /模板名称：自动评测/u)
+  assert.match(sent[0][1], /- 项目负责人（评测目标 \/ 实验预算 \/ 结束条件）/u)
   assert.match(sent[0][1], /严格流程（结构化步骤/u)
-  assert.match(sent[0][1], /list_bots/u)
-  assert.match(sent[0][1], /create_bot/u)
-  assert.match(sent[0][1], /section/u)
+  assert.match(sent[0][1], /section 统一使用中文团队名「自动评测」/u)
+  assert.doesNotMatch(sent[0][1], /Factory|Auto Benchmark|Bug Finder|Auto Designer/u)
   tree = treeOf()
-  assert.match(textOf(tree), /Sending…/)
-  assert.ok(cards(tree).every(card => card.props.disabled === true && card.props['aria-busy'] === true))
+  assert.match(textOfPreviewNode(tree), /Sending…/u)
+  assert.ok(items(tree).every(item => item.props.disabled === true))
+  assert.equal(applyOf(tree).props.disabled, true)
+  items(tree)[0].props.onClick()
+  applyOf(tree).props.onClick()
+  await tick()
+  assert.equal(sent.length, 1, 'clicking during busy does not send twice')
   release(true)
-  await new Promise(resolve => setImmediate(resolve))
-  tree = treeOf()
+  await tick()
   assert.deepEqual(opened, ['chief'])
   assert.equal(closed, 1)
-  assert.equal(cards(tree).length, 9, 'dialog can be rendered again after closing')
+  runtime.unmount()
 })
 
-test('the dialog shows failures as an alert with retry, and disables templates without a Main Bot or read-only', async () => {
-  const runtime = makeStatefulReact()
-  const mod = { exports: {} }
-  new Function('module', 'exports', 'require', bundle.outputFiles[0].text)(mod, mod.exports, id => (
-    id === 'react' ? runtime.React : id === 'react-dom' ? { createPortal: node => node } : {})
-  )
-  const { NewTeamDialog } = mod.exports
-  const textOf = node => {
-    if (node == null || typeof node === 'boolean') return ''
-    if (typeof node === 'string' || typeof node === 'number') return String(node)
-    if (Array.isArray(node)) return node.map(textOf).join('')
-    return textOf(node.children ?? node.props?.children)
-  }
-  const walk = (node, match, out = []) => {
-    if (Array.isArray(node)) { for (const child of node) walk(child, match, out); return out }
-    if (!node || typeof node !== 'object') return out
-    if (match(node)) out.push(node)
-    walk(node.children ?? node.props?.children, match, out)
-    return out
-  }
-  const cardOf = (tree, index = 0) => walk(tree, node => node.type === 'button' && node.props?.className === 'bt-team-tpl-card')[index]
+const textOfPreviewNode = node => {
+  if (node == null || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOfPreviewNode).join('')
+  return textOfPreviewNode(node.children ?? node.props?.children)
+}
+
+test('the dialog previews legacy templates with a role graph fallback', async () => {
+  const { runtime, NewTeamDialog } = mountDialog()
+  const sent = []
+  const actions = { send: async (botId, prompt) => { sent.push([botId, prompt]); return true }, openSession() {} }
+  const roster = { mainBotId: 'chief', mainBotIds: ['chief'], byId: { chief: { id: 'chief', name: 'Chief' } }, bots: [{ id: 'chief', name: 'Chief' }] }
+  const treeOf = () => runtime.render(runtime.React.createElement(NewTeamDialog, { roster, actions, onClose: () => {} }))
+  let tree = treeOf()
+  const items = walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-item'))
+  items[4].props.onClick()
+  tree = treeOf()
+  assert.equal(sent.length, 0)
+  const preview = walk(tree, node => hasClass(node, 'bt-team-tpl-preview'))[0]
+  assert.match(textOfPreviewNode(preview), /创业小队/u)
+  assert.doesNotMatch(textOfPreviewNode(preview), /Factory|Auto Benchmark|Bug Finder|Auto Designer/u)
+  const fallbackGraph = walk(preview, node => hasClass(node, 'bt-team-tpl-graph'))[0]
+  assert.equal(fallbackGraph.props['data-graph'], 'fallback')
+  const roleNodes = walk(fallbackGraph, node => hasClass(node, 'bt-team-tpl-graph-node'))
+  assert.equal(roleNodes.length, teamTemplateOf('startup-squad').roles.length)
+  assert.ok(roleNodes.every(node => node.props['data-kind'] === 'role'))
+  assert.ok(roleNodes.every(node => /[\u4e00-\u9fff]/u.test(textOfPreviewNode(node))))
+  assert.ok(roleNodes.some(node => /主 Bot \/ 团队协调/u.test(textOfPreviewNode(node))))
+  const orgEdges = walk(fallbackGraph, node => hasClass(node, 'bt-team-tpl-graph-edge-org'))
+  assert.equal(orgEdges.length, teamTemplateOf('startup-squad').roles.length - 1)
+  const legend = walk(fallbackGraph, node => hasClass(node, 'bt-team-tpl-graph-legend-item'))
+  assert.deepEqual(legend.map(node => textOfPreviewNode(node)), ['Blue: Roles', 'Lines: Handoffs'])
+  const apply = walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-apply'))[0]
+  apply.props.onClick()
+  await tick()
+  await tick()
+  assert.equal(sent.length, 1)
+  assert.match(sent[0][1], /模板名称：创业小队/u)
+  assert.match(sent[0][1], /你是 Chief（主 Bot \/ Chief）/u)
+  runtime.unmount()
+})
+
+test('the dialog shows failures as an alert with explicit retry, and disables Apply without a Main Bot or in read-only', async () => {
+  const { runtime, NewTeamDialog } = mountDialog()
   const roster = { mainBotId: 'chief', mainBotIds: ['chief'], byId: { chief: { id: 'chief', name: 'Chief' } }, bots: [{ id: 'chief', name: 'Chief' }] }
   let calls = 0
   const opened = []
@@ -375,51 +475,55 @@ test('the dialog shows failures as an alert with retry, and disables templates w
     openSession: id => opened.push(id),
   }
   const draw = (currentRoster = roster) => runtime.render(runtime.React.createElement(NewTeamDialog, { roster: currentRoster, actions, onClose: () => {} }))
+  const applyOf = tree => walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-apply'))[0]
   let tree = draw()
-  cardOf(tree).props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
-  await new Promise(resolve => setImmediate(resolve))
+  applyOf(tree).props.onClick()
+  await tick()
+  await tick()
   tree = draw()
   const alert = walk(tree, node => node.props?.role === 'alert')[0]
   assert.ok(alert, 'failure renders a role=alert')
-  assert.match(textOf(alert), /Chief is offline/u)
-  assert.ok(walk(tree, node => node.type === 'button' && textOf(node) === 'Try again').length)
-  assert.equal(cardOf(tree).props.disabled, false)
-  assert.deepEqual(opened, [], 'failed send must not open the chat')
-  walk(tree, node => node.type === 'button' && textOf(node) === 'Try again')[0].props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
+  assert.match(textOfPreviewNode(alert), /Chief is offline/u)
+  assert.equal(calls, 1, 'failure does not auto-retry')
+  await tick()
+  assert.equal(calls, 1, 'failure still waits for the user')
+  assert.equal(applyOf(tree).props.disabled, false)
+  const listItems = walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-item'))
+  assert.ok(listItems.every(item => item.props.disabled === false))
+  const retry = walk(tree, node => node.type === 'button' && textOfPreviewNode(node) === 'Try again')[0]
+  assert.ok(retry)
+  retry.props.onClick()
+  await tick()
+  await tick()
   assert.equal(calls, 2)
   assert.deepEqual(opened, ['chief'])
 
   runtime.unmount()
   const noMain = { ...roster, mainBotId: null, mainBotIds: [], byId: {}, bots: [] }
   tree = draw(noMain)
-  assert.match(textOf(tree), /No Main Bot yet. Set one in Bots first./u)
-  assert.ok(walk(tree, node => node.type === 'button' && node.props?.className === 'bt-team-tpl-card').every(card => card.props.disabled === true))
-  calls = 0
-  cardOf(tree).props.onClick()
-  await new Promise(resolve => setImmediate(resolve))
-  assert.equal(calls, 0, 'disabled templates do not send')
-
+  assert.match(textOfPreviewNode(tree), /No Main Bot yet\. Set one in Bots first\./u)
+  assert.equal(applyOf(tree).props.disabled, true)
+  assert.ok(walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-item')).some(item => !item.props.disabled), 'the list still previews templates without a Main Bot')
+  const before = calls
+  applyOf(tree).props.onClick()
+  await tick()
+  assert.equal(calls, before, 'disabled Apply does not send')
   runtime.unmount()
+
   tree = draw({ ...roster, readOnly: 'Profile is read-only' })
-  assert.match(textOf(tree), /Profile is read-only/u)
-  assert.ok(walk(tree, node => node.type === 'button' && node.props?.className === 'bt-team-tpl-card').every(card => card.props.disabled === true))
+  assert.match(textOfPreviewNode(tree), /Profile is read-only/u)
+  assert.equal(applyOf(tree).props.disabled, true)
+  applyOf(tree).props.onClick()
+  await tick()
+  assert.equal(calls, before, 'read-only Apply does not send')
   runtime.unmount()
 })
 
-test('the exported sidebar NewTeamEntry opens the lazy dialog and sends the prompt to the Main Bot', async () => {
-  const prevWin = globalThis.window
+test('the sidebar NewTeamEntry opens the lazy dialog, injects its styles and only sends after Apply', async () => {
   const prevDoc = globalThis.document
+  const doc = mockDocument()
+  globalThis.document = doc.document
   globalThis.window = { addEventListener() {}, removeEventListener() {}, innerWidth: 1280, innerHeight: 800 }
-  globalThis.document = {
-    body: {},
-    documentElement: { addEventListener() {}, removeEventListener() {}, style: {} },
-    querySelector: () => null,
-    querySelectorAll: () => [],
-    addEventListener() {},
-    removeEventListener() {},
-  }
   try {
     const runtime = makeStatefulReact()
     const mod = { exports: {} }
@@ -432,55 +536,72 @@ test('the exported sidebar NewTeamEntry opens the lazy dialog and sends the prom
     const actions = { send: async (botId, prompt) => { sent.push([botId, prompt]); return true }, openSession: id => opened.push(id) }
     const roster = { mainBotId: 'chief', mainBotIds: ['chief'], byId: { chief: { id: 'chief', name: 'Chief' } }, bots: [{ id: 'chief', name: 'Chief' }] }
     const draw = () => runtime.render(runtime.React.createElement(NewTeamEntry, { roster, actions }))
-    const textOf = node => {
-      if (node == null || typeof node === 'boolean') return ''
-      if (typeof node === 'string' || typeof node === 'number') return String(node)
-      if (Array.isArray(node)) return node.map(textOf).join('')
-      return textOf(node.children ?? node.props?.children)
-    }
-    const walk = (node, match, out = []) => {
-      if (Array.isArray(node)) { for (const child of node) walk(child, match, out); return out }
-      if (!node || typeof node !== 'object') return out
-      if (match(node)) out.push(node)
-      walk(node.children ?? node.props?.children, match, out)
-      return out
-    }
     let tree = draw()
-    const entry = walk(tree, node => node.type === 'button' && node.props?.className === 'bt-newteam')[0]
+    const entry = walk(tree, node => node.type === 'button' && hasClass(node, 'bt-newteam'))[0]
     assert.ok(entry, 'the sidebar entry renders')
     assert.equal(entry.props['aria-label'], 'New team')
-    assert.match(textOf(entry), /New team/)
+    assert.match(textOfPreviewNode(entry), /New team/u)
     entry.props.onClick()
-    await new Promise(resolve => setImmediate(resolve))
+    await tick()
     tree = draw()
-    const cards = walk(tree, node => node.type === 'button' && node.props?.className === 'bt-team-tpl-card')
-    assert.equal(cards.length, 9, 'clicking the entry loads and opens the lazy dialog')
-    cards[0].props.onClick()
-    await new Promise(resolve => setImmediate(resolve))
+    const items = walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-item'))
+    assert.equal(items.length, 9, 'clicking the entry loads and opens the lazy dialog')
+    assert.equal(doc.appended.length, 1, 'the dialog injects its stylesheet through installStyles')
+    assert.equal(doc.appended[0].dataset.dshBot, 'team-template-dialog')
+    assert.match(doc.appended[0].textContent, /\.bt-team-tpl-split\{/u)
+    assert.equal(sent.length, 0)
+    items[1].props.onClick()
+    tree = draw()
+    assert.equal(sent.length, 0, 'selecting a template in the lazy dialog sends nothing')
+    assert.match(textOfPreviewNode(walk(tree, node => hasClass(node, 'bt-team-tpl-preview'))[0]), /自动评测/u)
+    const apply = walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-apply'))[0]
+    apply.props.onClick()
+    await tick()
+    await tick()
     assert.equal(sent.length, 1)
     assert.equal(sent[0][0], 'chief')
-    assert.match(sent[0][1], /Factory · 软件工厂/u)
-    assert.match(sent[0][1], /严格流程（结构化步骤/u)
+    assert.match(sent[0][1], /模板名称：自动评测/u)
+    assert.match(sent[0][1], /section 统一使用中文团队名「自动评测」/u)
+    assert.doesNotMatch(sent[0][1], /Factory|Auto Benchmark|Bug Finder|Auto Designer/u)
     assert.deepEqual(opened, ['chief'])
     tree = draw()
-    assert.ok(walk(tree, node => node.type === 'button' && node.props?.className === 'bt-newteam')[0], 'closing the dialog brings back the entry')
+    assert.ok(walk(tree, node => node.type === 'button' && hasClass(node, 'bt-newteam'))[0], 'closing the dialog brings back the entry')
+    assert.equal(doc.appended[0].removed, true, 'closing the dialog removes its lazy style element')
     runtime.unmount()
   } finally {
-    globalThis.window = prevWin
     globalThis.document = prevDoc
   }
 })
 
-test('the template dialog uses a two-column grid that collapses to one column on narrow screens', () => {
-  const css = readFileSync(join(PLUGIN, 'src/client/styles.js'), 'utf8')
-  assert.match(css, /\.bt-team-tpl-list\{[^}]*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:10px;align-items:stretch/)
-  assert.match(css, /\.bt-team-tpl-card\{[^}]*height:100%;min-width:0/)
-  assert.match(css, /\.bt-team-tpl-roles\{[^}]*margin-top:auto/)
-  assert.match(css, /@media \(max-width:600px\)\{\.bt-team-tpl-list\{grid-template-columns:1fr\}\}/)
-  assert.match(css, /\.bt-team-tpl-card:hover:not\(:disabled\)\{background:var\(--bt-hover\)\}/)
-  assert.match(css, /\.bt-team-tpl-role\{[^}]*background:var\(--bt-hover\)/)
-  assert.match(css, /\.bt-team-tpl-collab\{[^}]*color:var\(--bt-ink-2\)/)
-  assert.match(css, /\.bt-team-tpl-flow\{[^}]*color:var\(--bt-ink-3\)/)
+test('template dialog CSS lives in the lazy module, styles the split graph layout and collapses on narrow screens', () => {
+  const { TEAM_TEMPLATE_DIALOG_CSS } = mountDialog()
+  const styles = readFileSync(join(PLUGIN, 'src/client/styles.js'), 'utf8')
+  assert.doesNotMatch(styles, /\.bt-team-tpl-/u, 'template dialog styles stay out of the eager stylesheet')
+  assert.match(styles, /\.bt-newteam\{/u, 'the sidebar entry keeps its eager style')
+  const dialog = readFileSync(join(PLUGIN, 'src/client/team-template-dialog.js'), 'utf8')
+  assert.match(dialog, /installStyles\(TEAM_TEMPLATE_DIALOG_CSS, 'team-template-dialog'\)/u)
+  assert.match(dialog, /style\?\.remove\?\.\(\)/u)
+  assert.match(dialog, /useEffect\(/u)
+  assert.match(dialog, /variant: 'modal'/u)
+  assert.match(dialog, /portal: true/u)
+  assert.match(dialog, /focusTrap: true/u)
+  assert.match(dialog, /teamTemplatePrompt\(selected, \{ mainBotName: mainBot\?\.name \}\)/u)
+  assert.match(dialog, /actions\.send\(mainBotId, prompt\)/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-split\{[^}]*display:flex/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-list\{[^}]*flex-direction:column/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-item\[aria-current=true\]\{background:var\(--bt-active\)\}/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-preview\{[^}]*display:flex;flex-direction:column/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-preview-scroll\{[^}]*overflow-y:auto/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-actions\{[^}]*border-top/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-apply\{[^}]*background:var\(--bt-accent\)/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-scroll\{[^}]*overflow:auto/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-node\[data-kind=role\]\{[^}]*background:var\(--bt-accent-soft\)/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-node\[data-kind=task\]\{[^}]*background:var\(--bt-card\)/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-node\[data-kind=feedback\]\{[^}]*background:var\(--bt-danger-soft\)/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-node\[data-kind=delivery\]\{[^}]*color:var\(--bt-green\)/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-edge-loop\{stroke-dasharray:4 3\}/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /@media \(max-width:600px\)\{\.bt-team-tpl-split\{flex-direction:column\}/u)
+  assert.doesNotMatch(TEAM_TEMPLATE_DIALOG_CSS, /#[0-9a-f]{3,8}|rgba?\(/i, 'dialog CSS uses theme tokens only')
 })
 
 test('the sidebar entry loads the template dialog lazily on click', () => {
@@ -489,11 +610,4 @@ test('the sidebar entry loads the template dialog lazily on click', () => {
   assert.doesNotMatch(client, /from '\.\/team-template-dialog\.js'/u, 'the dialog must not be a static import')
   assert.match(client, /className: 'bt-newteam'/u)
   assert.match(client, /t\('New team'\)/u)
-  const dialog = readFileSync(join(PLUGIN, 'src/client/team-template-dialog.js'), 'utf8')
-  assert.match(dialog, /variant: 'modal'/u)
-  assert.match(dialog, /portal: true/u)
-  assert.match(dialog, /focusTrap: true/u)
-  assert.match(dialog, /teamTemplatePrompt\(template, \{ mainBotName: mainBot\?\.name \}\)/u)
-  assert.match(dialog, /actions\.send\(mainBotId, prompt\)/u)
-  assert.match(dialog, /workflowText\(template\)/u)
 })

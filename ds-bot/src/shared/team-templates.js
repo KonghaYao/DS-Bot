@@ -179,7 +179,7 @@ export function workflowText(template) {
   }).join('\n')
 }
 
-const factoryRoles = flowRoles('Factory · 软件工厂', [
+const factoryRoles = flowRoles('软件工厂', [
   {
     name: '项目负责人',
     label: '目标管理 / 资源协调 / 交付',
@@ -270,7 +270,7 @@ const factoryRoles = flowRoles('Factory · 软件工厂', [
   },
 ])
 
-const autoBenchmarkRoles = flowRoles('Auto Benchmark · 自动评测', [
+const autoBenchmarkRoles = flowRoles('自动评测', [
   {
     name: '项目负责人',
     label: '评测目标 / 实验预算 / 结束条件',
@@ -362,7 +362,7 @@ const autoBenchmarkRoles = flowRoles('Auto Benchmark · 自动评测', [
   },
 ])
 
-const bugFinderRoles = flowRoles('Bug Finder · 自主缺陷探索', [
+const bugFinderRoles = flowRoles('自主缺陷探索', [
   {
     name: '项目负责人',
     label: '探索目标 / 测试资源 / 探索预算',
@@ -454,7 +454,7 @@ const bugFinderRoles = flowRoles('Bug Finder · 自主缺陷探索', [
   },
 ])
 
-const autoDesignerRoles = flowRoles('Auto Designer · 自动设计', [
+const autoDesignerRoles = flowRoles('自动设计', [
   {
     name: '项目负责人',
     label: '用户意图 / 设计目标 / 最终交付',
@@ -569,8 +569,7 @@ const autoDesignerRoles = flowRoles('Auto Designer · 自动设计', [
 
 const factory = {
   id: 'factory',
-  name: 'Factory',
-  nameZh: '软件工厂',
+  name: '软件工厂',
   badge: true,
   tagline: '严格流程驱动的软件研发工厂',
   description: '覆盖需求分析、验收标准、架构拆解、前后端并行开发、代码审查、测试反馈与构建部署发布的完整软件流水线，以证据和返工回环保证交付质量。',
@@ -607,8 +606,7 @@ const factory = {
 
 const autoBenchmark = {
   id: 'auto-benchmark',
-  name: 'Auto Benchmark',
-  nameZh: '自动评测',
+  name: '自动评测',
   badge: false,
   tagline: '可复现、可质疑的自动化评测研究团队',
   description: '从评测目标、对照组、指标协议、数据集质检到实验组/对照组并行执行、统计分析、错误归因与独立评审，输出可复现的评测结论。',
@@ -648,8 +646,7 @@ const autoBenchmark = {
 
 const bugFinder = {
   id: 'bug-finder',
-  name: 'Bug Finder',
-  nameZh: '自主缺陷探索',
+  name: '自主缺陷探索',
   badge: false,
   tagline: '分布式探索与独立复现的缺陷发现团队',
   description: '通过功能地图、用户模拟、异常与边界探索并行寻找缺陷，经独立复现、日志与根因分析、去重定级、回归用例与缺陷库输出缺陷报告。',
@@ -689,8 +686,7 @@ const bugFinder = {
 
 const autoDesigner = {
   id: 'auto-designer',
-  name: 'Auto Designer',
-  nameZh: '自动设计',
+  name: '自动设计',
   badge: false,
   tagline: '多方案竞争与迭代融合的设计团队',
   description: '从设计目标、创意方向、案例素材到三套独立设计方案并行探索，经交互体验与视觉评审、反馈修改、融合选优与前端原型还原，交付设计成果。',
@@ -866,7 +862,7 @@ export function teamTemplatePrompt(template, { mainBotName } = {}) {
   const chiefName = typeof mainBotName === 'string' && mainBotName.trim() !== '' ? mainBotName.trim() : 'Chief'
   const hasChief = template.roles.some(item => item.name === 'Chief')
   const hasWorkflow = Boolean(template.workflow && Array.isArray(template.workflow.stages))
-  const title = template.nameZh ? `${template.name} · ${template.nameZh}` : template.name
+  const title = template.name
   const multiRoles = template.roles.filter(item => Number(item.multiple) >= 2)
   const roles = template.roles.map((item) => {
     const multi = item.multiple >= 2
@@ -888,8 +884,8 @@ ${workflowText(template)}
 图例：
 ${(template.workflow.legend ?? []).map(item => `- ${item.label}`).join('\n')}
 ` : ''
-  const namingRule = template.nameZh
-    ? `\n本模板的角色创建约定：所有模板职位一律按中文职位名创建（例如「项目负责人」，不要改成 Chief 或英文名）；「项目负责人」也是需要创建的团队 Bot 职位，不要用主 Bot（Chief）自己替代，除非用户明确要求；section 统一使用英文团队名「${template.name}」。`
+  const namingRule = hasWorkflow
+    ? `\n本模板的角色创建约定：所有模板职位一律按中文职位名创建（例如「项目负责人」，不要改成 Chief）；「项目负责人」也是需要创建的团队 Bot 职位，不要用主 Bot（Chief）自己替代，除非用户明确要求；section 统一使用中文团队名「${template.name}」。`
     : ''
   const multiRule = multiRoles.length > 0
     ? `\n多名角色创建要求：${multiRoles.map(item => `${item.name}需至少创建 ${item.multiple} 个独立 Bot（${Array.from({ length: item.multiple }, (_, i) => `${item.name.replace('（多名）', '')} ${i + 1}`).join('、')}），不要只创建一个或合并成同一个 Bot`).join('；')}。多个实例职责相同但必须在独立环境中并行执行、独立记录与独立验收。`

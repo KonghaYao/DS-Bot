@@ -198,6 +198,16 @@ test('new team dialog copy is translated in every supported locale', async () =>
     'No Main Bot yet. Set one in Bots first.',
     'Collaboration: {text}',
     'Workflow: {text}',
+    'Apply',
+    'Templates',
+    'Workflow graph',
+    'Roles',
+    'Deliverables: {text}',
+    'Blue: Roles',
+    'White: Tasks',
+    'Red: Feedback and rework',
+    'Green: Final delivery',
+    'Lines: Handoffs',
   ]
   for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
     for (const key of keys) {
@@ -210,6 +220,11 @@ test('new team dialog copy is translated in every supported locale', async () =>
   assert.equal(DICTIONARY.zh['Collaboration: {text}'], '协作机制：{text}')
   assert.equal(DICTIONARY.zh['Workflow: {text}'], '流程：{text}')
   assert.equal(DICTIONARY['zh-TW']['Collaboration: {text}'], '協作機制：{text}')
+  assert.equal(DICTIONARY.zh['Apply'], '应用')
+  assert.equal(DICTIONARY.zh['Workflow graph'], '流程图')
+  assert.equal(DICTIONARY.zh['Blue: Roles'], '蓝色：职位')
+  assert.equal(DICTIONARY.zh['Green: Final delivery'], '绿色：最终交付')
+  assert.match(DICTIONARY['zh-TW']['Blue: Roles'], /^藍色：/u)
   assert.equal(DICTIONARY.zh['No Main Bot yet. Set one in Bots first.'], '还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。')
   assert.equal(DICTIONARY['zh-TW']['New team'], '新建團隊')
   assert.equal(DICTIONARY.de['New team'], 'Neues Team')

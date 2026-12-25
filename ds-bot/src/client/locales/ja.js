@@ -4752,3 +4752,17 @@ Object.assign(JA, {
   'Collaboration: {text}': '協力メカニズム：{text}',
   'Workflow: {text}': 'フロー：{text}',
 })
+
+// New team template graph and apply controls
+Object.assign(JA, {
+  'Apply': '適用',
+  'Templates': 'テンプレート',
+  'Workflow graph': 'ワークフロー図',
+  'Roles': '役割',
+  'Deliverables: {text}': '成果物：{text}',
+  'Blue: Roles': '青色：役割',
+  'White: Tasks': '白：実行タスク',
+  'Red: Feedback and rework': '赤：フィードバックと手戻り',
+  'Green: Final delivery': '緑：最終納品',
+  'Lines: Handoffs': '線：引き継ぎ',
+})

@@ -1793,6 +1793,7 @@ export function TeamSidebar(props) {
         }
       },
     },
+      h(NewTeamEntry, { key: 'new-team', roster, actions: rowActions }),
       props.renderPluginRows?.(wideContent),
       wideContent ? (main ? renderSidebarEntry({ kind: 'bot', item: main }, rowProps, markedUnread, rowDrag) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
       herdrEntry,
@@ -1821,7 +1822,7 @@ export function TeamSidebar(props) {
         onDropSec,
         onKeyDownSec,
       })),
-      h(NewTeamEntry, { key: 'new-team', roster, actions: rowActions })),
+    ),
     foot)
   const hideTitleToggle = props.hideTitleToggle === true
   return h(Fragment, null,
