@@ -77,7 +77,7 @@ While Quest mode is on for a session:
   restored;
 - when the composer holds a quote, a line above the input shows the source quest
   (its title and quest id);
-- in DSH Web, the **Chat** view stays available for the raw transcript.
+- in DSH Web, ordinary Bot chats stay in the **Quest** view; the header pill opens the Bot details rather than switching to the raw Chat view.
 
 Quest mode is on by default for every ordinary Bot session, and there is no
 header toggle to turn it off. It is not a global setting: rooms, classic agent

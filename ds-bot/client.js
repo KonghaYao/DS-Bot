@@ -101161,7 +101161,6 @@ function followsCleanPart(owner, parts, sessionId) {
 function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSession, useActivity, useMemoryNews, useTurnClock, useUi, useLive: useLive2, useWork, useCards, useBrowserHolds, useComputer, useStore, useConversationViews, useConnection, onReconnect, selectView, actions, PendingLearning: PendingLearning2, todos, dockOwnsForegroundApprovals = false, inlineCleanHistory = false, extraActions = null }) {
   const roster = useRoster((value) => value);
   const selectedView = useStore?.((state) => state.view);
-  const away = useConversationViews?.((views) => views.some((view2) => view2.id === selectedView && view2.id !== "chat")) === true && typeof selectView === "function";
   const title = useSessions((list) => list.byId[sessionId]?.displayTitle ?? list.byId[sessionId]?.title ?? "");
   const firstTurns = useSessions((list) => {
     const outline2 = list.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list.byId[sessionId]?.projectionValues?.turnOutline;
@@ -101173,11 +101172,11 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const room2 = roster.roomsById[sessionId];
   const subagent = useSession?.((state) => state?.subagent ?? null) ?? null;
   const questView = useConversationViews?.((views) => views.some((view2) => view2.id === "quest")) === true;
-  const defaultToQuest = bot !== void 0 && room2 === void 0 && subagent === null && selectedView === null && questView && typeof selectView === "function";
+  const defaultToQuest = bot !== void 0 && room2 === void 0 && subagent === null && (selectedView === null || selectedView === "chat") && questView && typeof selectView === "function";
   (0, import_react111.useEffect)(() => {
     if (defaultToQuest) selectView("quest");
   }, [defaultToQuest, selectView, sessionId]);
-  const cleanHistory = inlineCleanHistory && !away && typeof actions.earlier === "function" && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room2, room2?.ownParts, sessionId));
+  const cleanHistory = inlineCleanHistory && typeof actions.earlier === "function" && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room2, room2?.ownParts, sessionId));
   const [cleanHistoryMounted, setCleanHistoryMounted] = (0, import_react111.useState)(false);
   (0, import_react111.useEffect)(() => {
     if (!cleanHistory) setCleanHistoryMounted(false);
@@ -101317,7 +101316,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
     return [];
   }, [room2, bot, sessionId, roomApprovalsRaw, roomComputerAsksRaw, workApprovalsKey, drawnApprovalKeys, pendingApprovalKey, roster]);
   const view = goal ? goalView(goal, { roster, roomWork }) : null;
-  const goalShown = room2 !== void 0 && !away && goal !== void 0;
+  const goalShown = room2 !== void 0 && goal !== void 0;
   const subjectId = bot?.id ?? room2?.id ?? sessionId;
   const detailsOpen = useUi((state) => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId));
   const mapOpen = useUi((state) => Boolean(state.details) && state.view === "chat-map" && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId));
@@ -101358,22 +101357,22 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       delete document.body.dataset.btRoom;
     };
   }, [isRoomHeader]);
-  const memoryNotice = !away && notice && changed !== null && roster.memory !== false;
-  const showGoal = room2 !== void 0 && !away && (goal !== void 0 || goalCompose);
-  const showApprovals = approvalTargetId !== void 0 && !away && approvals.length > 0;
+  const memoryNotice = notice && changed !== null && roster.memory !== false;
+  const showGoal = room2 !== void 0 && (goal !== void 0 || goalCompose);
+  const showApprovals = approvalTargetId !== void 0 && approvals.length > 0;
   const useReadConn = useConnection ?? noConn;
   const conn = useReadConn((state) => state);
   const connStatus = conn && conn.status !== "connected" ? conn.status : null;
   const learning = usePendingLearning(sessionId, useRoster);
-  const showLearning = !away && Boolean(PendingLearning2) && learning.proposals.length > 0;
+  const showLearning = Boolean(PendingLearning2) && learning.proposals.length > 0;
   const sessionTodos = useSessions((list) => list.projectionsBySession?.[sessionId]?.values?.todos ?? list.byId?.[sessionId]?.projectionValues?.todos);
   const resolvedTodos = todos !== void 0 ? todos : sessionTodos;
-  const showTodos = !away && room2 === void 0 && hasActiveTodos(resolvedTodos);
-  const memberWorkItems = away ? 0 : memberWorkCount({ room: room2, bot, roomWork, roomApprovalsRaw, roomComputerAsksRaw, botAwayWork, roster });
+  const showTodos = room2 === void 0 && hasActiveTodos(resolvedTodos);
+  const memberWorkItems = memberWorkCount({ room: room2, bot, roomWork, roomApprovalsRaw, roomComputerAsksRaw, botAwayWork, roster });
   const showMemberWork = memberWorkItems > 0;
   const memberWorkExpandable = memberWorkItems > 1;
   const hasComputerLeases = useComputer?.((live) => computerLeasesOf(live).total > 0) === true;
-  const showComputer = !away && !globalThis.dsBotApp?.computer && hasComputerLeases;
+  const showComputer = !globalThis.dsBotApp?.computer && hasComputerLeases;
   const [openExtraPod, setOpenExtraPod] = (0, import_react111.useState)(null);
   const externalPodOpen = goalOpen || goalCompose || approvalOpen;
   const activeExtraPod = !externalPodOpen && openExtraPod?.sessionId === sessionId ? openExtraPod.id : null;
@@ -101475,11 +101474,10 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       type: "button",
       className: "bt-pill",
       "data-panel-opener": "",
-      "aria-expanded": away ? void 0 : detailsOpen,
+      "aria-expanded": detailsOpen,
       "data-memory": memoryNotice ? "updated" : void 0,
-      "aria-label": away ? t("Back to chat") : memoryNotice ? t("Memory updated. Open {name}'s memory", { name: roster.byId[changed]?.name ?? name }) : t("View conversation details"),
-      title: away ? name : void 0,
-      onClick: () => away ? selectView("chat") : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)
+      "aria-label": memoryNotice ? t("Memory updated. Open {name}'s memory", { name: roster.byId[changed]?.name ?? name }) : t("View conversation details"),
+      onClick: () => memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)
     },
     bot ? (0, import_react111.createElement)(BotAvatar, { bot, size: 24, state: botMarkState, badge: false }) : room2 ? (0, import_react111.createElement)(RoomAvatar, { room: room2, roster, size: 24 }) : null,
     goalShown ? (0, import_react111.createElement)(
@@ -101487,7 +101485,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       { className: "bt-pill-swap" },
       (0, import_react111.createElement)("span", { className: "bt-pill-goal" }, (0, import_react111.createElement)("span", { className: "bt-pill-ico", "aria-hidden": true }, (0, import_react111.createElement)(GoalIcon)), (0, import_react111.createElement)("span", { className: "bt-pill-title" }, view.title)),
       (0, import_react111.createElement)("span", { className: "bt-pill-name" }, name)
-    ) : (0, import_react111.createElement)("span", { className: "bt-pill-name" }, away ? t("Back to chat") : bot?.name ?? room2?.name ?? (title || t("New chat")), !away && bot?.engine ? (0, import_react111.createElement)(AgentBadge, { engine: bot.engine }) : null),
+    ) : (0, import_react111.createElement)("span", { className: "bt-pill-name" }, bot?.name ?? room2?.name ?? (title || t("New chat")), bot?.engine ? (0, import_react111.createElement)(AgentBadge, { engine: bot.engine }) : null),
     goalShown && view?.number !== void 0 ? (0, import_react111.createElement)("span", { className: "bt-pill-count" }, `${view.number}/${view.count}`) : null,
     (0, import_react111.createElement)(MemoryNotice, { shown: memoryNotice }),
     (0, import_react111.createElement)("span", { className: "bt-pill-go", "aria-hidden": true }, (0, import_react111.createElement)(GoArrow))
@@ -101500,8 +101498,8 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
     showIsland ? (0, import_react111.createElement)(GoalIsland, { room: room2, goal, view, open: goalOpen, composing: goalCompose, approvalPod, approvalOpen, approvalsCount: approvals.length, extraPods, extraOpen, onCloseExtra: () => setOpenExtraPod(null), roomWork, roster, actions, pill }) : pill,
     cleanHistory ? (0, import_react111.createElement)(InlineCleanHistory, { key: `clean-history:${sessionId}`, sessionId, headRef, roster, actions, useUi, onMountedChange: setCleanHistoryMounted }) : null,
     (0, import_react111.createElement)("span", { className: "bt-sr", role: "status" }, memoryNotice ? t("Memory updated") : ""),
-    bot !== void 0 && !away && extraActions !== null ? extraActions : null,
-    (bot !== void 0 || room2 !== void 0) && !away && typeof actions?.toggleThreadMap === "function" ? (0, import_react111.createElement)("button", {
+    bot !== void 0 && extraActions !== null ? extraActions : null,
+    (bot !== void 0 || room2 !== void 0) && typeof actions?.toggleThreadMap === "function" ? (0, import_react111.createElement)("button", {
       type: "button",
       className: "bt-icon-btn bt-head-search bt-head-map",
       "aria-label": t("Thread map"),
@@ -101510,7 +101508,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       title: t("Thread map"),
       onClick: () => actions.toggleThreadMap(sessionId)
     }, (0, import_react111.createElement)(ThreadMapIcon)) : null,
-    room2 !== void 0 && !away ? (0, import_react111.createElement)("button", {
+    room2 !== void 0 ? (0, import_react111.createElement)("button", {
       type: "button",
       className: "bt-icon-btn bt-head-search",
       "aria-label": t("Search this group"),
@@ -101518,7 +101516,7 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
       onClick: () => actions.openGroupSearch(room2.id)
     }, (0, import_react111.createElement)(SearchIcon)) : null,
     (0, import_react111.createElement)(NewMessagePills, { key: sessionId, sessionId, headRef, useSessions, useUi, useTurnClock }),
-    (0, import_react111.createElement)(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, away, useRoster, useSessionStatus, useSession, useLive: useLive2, useWork, actions })
+    (0, import_react111.createElement)(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, useRoster, useSessionStatus, useSession, useLive: useLive2, useWork, actions })
   );
 }
 function pinWatch() {

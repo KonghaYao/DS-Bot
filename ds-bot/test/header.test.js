@@ -68,7 +68,7 @@ test('the Bot header has no right sidebar button', () => {
   assert.equal(sideButton(header({})), null)
 })
 
-test('a Bot in another Conversation View can return to chat without changing its draft', () => {
+test('another Conversation View keeps its view and the pill opens details', () => {
   const state = { view: 'study-workspace', draft: 'Keep this draft', viewRequest: null }
   const views = [{ id: 'chat' }, { id: 'study-workspace' }]
   let details = 0
@@ -77,21 +77,17 @@ test('a Bot in another Conversation View can return to chat without changing its
     selectView: view => { state.view = view },
   }
   const actions = { toggleDetails: () => { details += 1 } }
+  effects.length = 0
   const pill = header(actions, navigation).children[0]
-  assert.equal(pill.props['aria-label'], 'Back to chat')
-  assert.equal(pill.props['aria-expanded'], undefined)
-  assert.equal(pill.props.title, 'Chief')
+  assert.equal(pill.props['aria-label'], 'View conversation details')
+  assert.equal(pill.props['aria-expanded'], false)
   pill.props.onClick()
-  assert.equal(state.view, 'chat')
+  assert.equal(state.view, 'study-workspace')
   assert.equal(state.draft, 'Keep this draft')
-  assert.equal(details, 0)
-  const restored = header(actions, navigation).children[0]
-  assert.equal(restored.props['aria-label'], 'View conversation details')
-  restored.props.onClick()
   assert.equal(details, 1)
 })
 
-test('an ordinary Bot chat defaults to the Quest view until the user picks another one', () => {
+test('an ordinary Bot chat opens in and returns to the Quest view', () => {
   const runEffects = () => {
     const cleanups = []
     for (const run of effects.splice(0)) {
@@ -118,7 +114,13 @@ test('an ordinary Bot chat defaults to the Quest view until the user picks anoth
   effects.length = 0
   header({}, viewAction(chosen))
   runEffects()
-  assert.equal(chosen.view, 'chat', 'an explicit Chat choice is kept')
+  assert.equal(chosen.view, 'quest', 'a stored raw Chat view returns to Quest')
+
+  const otherView = { view: 'study-workspace' }
+  effects.length = 0
+  header({}, viewAction(otherView))
+  runEffects()
+  assert.equal(otherView.view, 'study-workspace', 'another plugin view is not hijacked')
 
   const noQuest = { view: null }
   effects.length = 0

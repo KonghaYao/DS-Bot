@@ -198,8 +198,6 @@ function followsCleanPart(owner, parts, sessionId) {
 export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSession, useActivity, useMemoryNews, useTurnClock, useUi, useLive, useWork, useCards, useBrowserHolds, useComputer, useStore, useConversationViews, useConnection, onReconnect, selectView, actions, PendingLearning, todos, dockOwnsForegroundApprovals = false, inlineCleanHistory = false, extraActions = null }) {
   const roster = useRoster(value => value)
   const selectedView = useStore?.(state => state.view)
-  const away = useConversationViews?.(views => views.some(view => view.id === selectedView && view.id !== 'chat')) === true
-    && typeof selectView === 'function'
   const title = useSessions(list => list.byId[sessionId]?.displayTitle ?? list.byId[sessionId]?.title ?? '')
   const firstTurns = useSessions((list) => {
     const outline = list.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list.byId[sessionId]?.projectionValues?.turnOutline
@@ -211,14 +209,14 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const room = roster.roomsById[sessionId]
   const subagent = useSession?.(state => state?.subagent ?? null) ?? null
   const questView = useConversationViews?.(views => views.some(view => view.id === 'quest')) === true
-  // Quest is the default view for an ordinary Bot chat. The host stores an explicit
-  // choice (for example the header pill returning to raw Chat) and it wins from then on.
+  // Quest is the only view for an ordinary Bot chat. A stored Chat choice (from
+  // the removed one-way switch) returns to Quest; other plugins' views stay.
   const defaultToQuest = bot !== undefined && room === undefined && subagent === null
-    && selectedView === null && questView && typeof selectView === 'function'
+    && (selectedView === null || selectedView === 'chat') && questView && typeof selectView === 'function'
   useEffect(() => {
     if (defaultToQuest) selectView('quest')
   }, [defaultToQuest, selectView, sessionId])
-  const cleanHistory = inlineCleanHistory && !away && typeof actions.earlier === 'function'
+  const cleanHistory = inlineCleanHistory && typeof actions.earlier === 'function'
     && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room, room?.ownParts, sessionId))
   const [cleanHistoryMounted, setCleanHistoryMounted] = useState(false)
   useEffect(() => {
@@ -376,7 +374,7 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     return []
   }, [room, bot, sessionId, roomApprovalsRaw, roomComputerAsksRaw, workApprovalsKey, drawnApprovalKeys, pendingApprovalKey, roster])
   const view = goal ? goalView(goal, { roster, roomWork }) : null
-  const goalShown = room !== undefined && !away && goal !== undefined
+  const goalShown = room !== undefined && goal !== undefined
   const subjectId = bot?.id ?? room?.id ?? sessionId
   const detailsOpen = useUi(state => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId))
   const mapOpen = useUi(state => Boolean(state.details) && state.view === 'chat-map' && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId))
@@ -422,22 +420,22 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     document.body.dataset.btRoom = ''
     return () => { delete document.body.dataset.btRoom }
   }, [isRoomHeader])
-  const memoryNotice = !away && notice && changed !== null && roster.memory !== false
-  const showGoal = room !== undefined && !away && (goal !== undefined || goalCompose)
-  const showApprovals = approvalTargetId !== undefined && !away && approvals.length > 0
+  const memoryNotice = notice && changed !== null && roster.memory !== false
+  const showGoal = room !== undefined && (goal !== undefined || goalCompose)
+  const showApprovals = approvalTargetId !== undefined && approvals.length > 0
   const useReadConn = useConnection ?? noConn
   const conn = useReadConn(state => state)
   const connStatus = conn && conn.status !== 'connected' ? conn.status : null
   const learning = usePendingLearning(sessionId, useRoster)
-  const showLearning = !away && Boolean(PendingLearning) && learning.proposals.length > 0
+  const showLearning = Boolean(PendingLearning) && learning.proposals.length > 0
   const sessionTodos = useSessions(list => list.projectionsBySession?.[sessionId]?.values?.todos ?? list.byId?.[sessionId]?.projectionValues?.todos)
   const resolvedTodos = todos !== undefined ? todos : sessionTodos
-  const showTodos = !away && room === undefined && hasActiveTodos(resolvedTodos)
-  const memberWorkItems = away ? 0 : memberWorkCount({ room, bot, roomWork, roomApprovalsRaw, roomComputerAsksRaw, botAwayWork, roster })
+  const showTodos = room === undefined && hasActiveTodos(resolvedTodos)
+  const memberWorkItems = memberWorkCount({ room, bot, roomWork, roomApprovalsRaw, roomComputerAsksRaw, botAwayWork, roster })
   const showMemberWork = memberWorkItems > 0
   const memberWorkExpandable = memberWorkItems > 1
   const hasComputerLeases = useComputer?.(live => computerLeasesOf(live).total > 0) === true
-  const showComputer = !away && !globalThis.dsBotApp?.computer && hasComputerLeases
+  const showComputer = !globalThis.dsBotApp?.computer && hasComputerLeases
   const [openExtraPod, setOpenExtraPod] = useState(null)
   const externalPodOpen = goalOpen || goalCompose || approvalOpen
   const activeExtraPod = !externalPodOpen && openExtraPod?.sessionId === sessionId ? openExtraPod.id : null
@@ -535,10 +533,9 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     return () => { delete document.body.dataset.btGoal }
   }, [podRows])
   const pill = h('button', {
-    type: 'button', className: 'bt-pill', 'data-panel-opener': '', 'aria-expanded': away ? undefined : detailsOpen, 'data-memory': memoryNotice ? 'updated' : undefined,
-    'aria-label': away ? t('Back to chat') : memoryNotice ? t('Memory updated. Open {name}\'s memory', { name: roster.byId[changed]?.name ?? name }) : t('View conversation details'),
-    title: away ? name : undefined,
-    onClick: () => (away ? selectView('chat') : memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)),
+    type: 'button', className: 'bt-pill', 'data-panel-opener': '', 'aria-expanded': detailsOpen, 'data-memory': memoryNotice ? 'updated' : undefined,
+    'aria-label': memoryNotice ? t('Memory updated. Open {name}\'s memory', { name: roster.byId[changed]?.name ?? name }) : t('View conversation details'),
+    onClick: () => (memoryNotice ? actions.openMemory(changed) : actions.toggleDetails(sessionId)),
   },
     bot ? h(BotAvatar, { bot, size: 24, state: botMarkState, badge: false })
       : room ? h(RoomAvatar, { room, roster, size: 24 }) : null,
@@ -546,7 +543,7 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
       ? h('span', { className: 'bt-pill-swap' },
         h('span', { className: 'bt-pill-goal' }, h('span', { className: 'bt-pill-ico', 'aria-hidden': true }, h(GoalIcon)), h('span', { className: 'bt-pill-title' }, view.title)),
         h('span', { className: 'bt-pill-name' }, name))
-      : h('span', { className: 'bt-pill-name' }, away ? t('Back to chat') : bot?.name ?? room?.name ?? (title || t('New chat')), !away && bot?.engine ? h(AgentBadge, { engine: bot.engine }) : null),
+      : h('span', { className: 'bt-pill-name' }, bot?.name ?? room?.name ?? (title || t('New chat')), bot?.engine ? h(AgentBadge, { engine: bot.engine }) : null),
     goalShown && view?.number !== undefined ? h('span', { className: 'bt-pill-count' }, `${view.number}/${view.count}`) : null,
     h(MemoryNotice, { shown: memoryNotice }),
     h('span', { className: 'bt-pill-go', 'aria-hidden': true }, h(GoArrow)))
@@ -556,8 +553,8 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     showIsland ? h(GoalIsland, { room, goal, view, open: goalOpen, composing: goalCompose, approvalPod, approvalOpen, approvalsCount: approvals.length, extraPods, extraOpen, onCloseExtra: () => setOpenExtraPod(null), roomWork, roster, actions, pill }) : pill,
     cleanHistory ? h(InlineCleanHistory, { key: `clean-history:${sessionId}`, sessionId, headRef, roster, actions, useUi, onMountedChange: setCleanHistoryMounted }) : null,
     h('span', { className: 'bt-sr', role: 'status' }, memoryNotice ? t('Memory updated') : ''),
-    bot !== undefined && !away && extraActions !== null ? extraActions : null,
-    (bot !== undefined || room !== undefined) && !away && typeof actions?.toggleThreadMap === 'function'
+    bot !== undefined && extraActions !== null ? extraActions : null,
+    (bot !== undefined || room !== undefined) && typeof actions?.toggleThreadMap === 'function'
       ? h('button', {
         type: 'button',
         className: 'bt-icon-btn bt-head-search bt-head-map',
@@ -568,14 +565,14 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
         onClick: () => actions.toggleThreadMap(sessionId),
       }, h(ThreadMapIcon))
       : null,
-    room !== undefined && !away
+    room !== undefined
       ? h('button', {
         type: 'button', className: 'bt-icon-btn bt-head-search', 'aria-label': t('Search this group'), title: t('Search this group'),
         onClick: () => actions.openGroupSearch(room.id),
       }, h(SearchIcon))
       : null,
     h(NewMessagePills, { key: sessionId, sessionId, headRef, useSessions, useUi, useTurnClock }),
-    h(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, away, useRoster, useSessionStatus, useSession, useLive, useWork, actions }))
+    h(ActivityIndicator, { key: `activity:${sessionId}`, sessionId, useRoster, useSessionStatus, useSession, useLive, useWork, actions }))
 }
 
 // Checks whether the scroller is currently unpinned from the bottom using DS Bot's
