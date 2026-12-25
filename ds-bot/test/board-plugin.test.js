@@ -1039,6 +1039,112 @@ test('board_task parent hierarchy validates, re-parents canceled tasks, and aggr
   }
 })
 
+test('human task comments notify the host service; channels, discussions and Bot posts never wake', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const { ctx, routes, tools, disposers, services } = context()
+  await apply(ctx, { autoDispatch: false })
+  try {
+    const boardTask = tools.get('board_task')
+    const boardPost = tools.get('board_post')
+    const calls = []
+    services.set('dsBotBoardNotify', {
+      async notifyTaskComment(comment) {
+        calls.push(comment)
+        return { ok: true, notified: [] }
+      },
+    })
+    const postRoute = routes.get('/api/rs-board.post')
+    const post = async (body) => {
+      const res = await postRoute.fetch(new Request('http://localhost/api/rs-board.post', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }))
+      return { status: res.status, body: await res.json() }
+    }
+    const root = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Big task', text: 'Big body', as: 'lead',
+    }, {}))
+    const child = JSON.parse(await boardTask.execute({
+      action: 'create', channel: 'work', title: 'Child task', text: 'Child body', parent: root.id, as: 'lead',
+    }, {}))
+
+    const human = await post({ replyTo: child.id, text: '@Coder please check the timeline' })
+    assert.equal(human.status, 200)
+    assert.deepEqual(Object.keys(human.body).sort(), ['message', 'ok'])
+    assert.equal(human.body.ok, true)
+    assert.equal(human.body.message.text, '@Coder please check the timeline')
+    assert.equal(calls.length, 1)
+    const notified = calls[0]
+    assert.equal(notified.messageId, human.body.message.id)
+    assert.equal(notified.text, '@Coder please check the timeline')
+    assert.equal(typeof notified.author, 'string')
+    assert.equal(notified.rootTaskId, root.id)
+    assert.equal(notified.rootTaskTitle, 'Big task')
+    assert.equal(notified.taskId, child.id)
+    assert.equal(notified.taskTitle, 'Child task')
+
+    // The comment is stored once in the subtask thread and aggregates in the root timeline.
+    const thread = JSON.parse(await tools.get('board_read').execute({ view: 'thread', id: child.id }, {}))
+    assert.equal(thread.replies.length, 1)
+    assert.equal(thread.replies[0].id, human.body.message.id)
+    const timeline = JSON.parse(await tools.get('board_read').execute({ view: 'task-timeline', id: root.id }, {}))
+    assert.equal(timeline.replies.filter(reply => reply.taskId === child.id && reply.text === '@Coder please check the timeline').length, 1)
+    assert.equal(timeline.events.filter(event => event.type === 'message.posted' && event.messageId === human.body.message.id).length, 1)
+    const taskRows = JSON.parse(await tools.get('board_read').execute({ view: 'tasks', state: 'all' }, {})).tasks
+    assert.equal(taskRows.find(row => row.message.id === child.id).message.task.state, 'ready')
+
+    // A root-task comment notifies with task == root.
+    const rootComment = await post({ replyTo: root.id, text: 'root level note' })
+    assert.equal(rootComment.status, 200)
+    assert.equal(calls.length, 2)
+    assert.equal(calls[1].rootTaskId, root.id)
+    assert.equal(calls[1].rootTaskTitle, 'Big task')
+    assert.equal(calls[1].taskId, root.id)
+    assert.equal(calls[1].taskTitle, 'Big task')
+
+    // Ordinary channels and discussions never call the notifier.
+    const channelPost = await post({ channel: 'work', text: 'channel hello' })
+    assert.equal(channelPost.status, 200)
+    const discussion = await post({ channel: 'work', text: 'discussion root' })
+    const discussionReply = await post({ replyTo: discussion.body.message.id, text: 'discussion reply' })
+    assert.equal(discussionReply.status, 200)
+    assert.equal(calls.length, 2)
+
+    // Agent/Bot board_post comments never call the notifier.
+    await boardPost.execute({ reply_to: child.id, text: 'bot progress', as: 'coder' }, {})
+    assert.equal(calls.length, 2)
+
+    // A failing notifier never fails or drops the comment.
+    services.set('dsBotBoardNotify', {
+      async notifyTaskComment() { throw new Error('wake exploded') },
+    })
+    const originalWarn = console.warn
+    const warnings = []
+    console.warn = (...args) => { warnings.push(args.join(' ')) }
+    let failedNotify
+    try {
+      failedNotify = await post({ replyTo: child.id, text: 'comment with failing notify' })
+    } finally {
+      console.warn = originalWarn
+    }
+    assert.equal(failedNotify.status, 200)
+    assert.equal(failedNotify.body.ok, true)
+    assert.equal(failedNotify.body.message.text, 'comment with failing notify')
+    assert.ok(warnings.some(line => /human task comment notice failed/.test(line)))
+    const afterFailure = JSON.parse(await tools.get('board_read').execute({ view: 'thread', id: child.id }, {}))
+    assert.equal(afterFailure.replies.some(reply => reply.text === 'comment with failing notify'), true)
+
+    // A standalone Board with no host notifier safely no-ops.
+    services.delete('dsBotBoardNotify')
+    const standalone = await post({ replyTo: child.id, text: 'standalone comment' })
+    assert.equal(standalone.status, 200)
+    assert.equal(standalone.body.ok, true)
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
 // --- Board client behavior (caching, prefetch, poll debounce, visibility) ---
 
 const flush = async () => {
