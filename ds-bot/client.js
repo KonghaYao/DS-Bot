@@ -32366,7 +32366,7 @@ function NewTeamDialog({ roster, actions, onClose }) {
       variant: "modal",
       portal: true,
       focusTrap: true,
-      size: "lg",
+      size: "xl",
       busy,
       label: t("New team"),
       title: t("New team"),
@@ -32462,11 +32462,12 @@ var init_team_template_dialog = __esm({
     init_dialog();
     init_team_template_graph();
     TEAM_TEMPLATE_DIALOG_CSS = `
-.bt-team-tpl-body{flex:1 1 auto;min-height:0;height:min(560px,calc(100vh - 140px));overflow:hidden;padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
+.bt-team-tpl-dialog{max-height:min(780px,calc(100% - 16px))}
+.bt-team-tpl-body{flex:1 1 auto;min-height:0;min-width:0;overflow:hidden;padding:12px 16px 14px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box}
 .bt-team-tpl-reason,.bt-team-tpl-busy{padding:7px 10px;border-radius:8px;background:var(--bt-hover);font-size:12px;line-height:17px;color:var(--bt-ink-2)}
 .bt-team-tpl-error{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border-radius:8px;background:var(--bt-danger-soft);font-size:12px;line-height:17px;color:var(--bt-danger)}
 .bt-team-tpl-split{display:flex;gap:12px;flex:1 1 auto;min-height:0}
-.bt-team-tpl-list{display:flex;flex-direction:column;gap:4px;width:170px;flex:none;min-height:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
+.bt-team-tpl-list{display:flex;flex-direction:column;gap:4px;width:200px;flex:none;min-height:0;overflow-y:auto;padding-right:2px;scrollbar-width:thin}
 .bt-team-tpl-item{display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:34px;padding:6px 8px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink);font:inherit;font-size:12px;line-height:17px;font-weight:500;text-align:left;cursor:pointer;box-sizing:border-box}
 .bt-team-tpl-item:hover:not(:disabled){background:var(--bt-hover)}
 .bt-team-tpl-item[aria-current=true]{background:var(--bt-active)}
@@ -32513,7 +32514,7 @@ var init_team_template_dialog = __esm({
 .bt-team-tpl-graph-node-title,.bt-team-tpl-graph-node-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-team-tpl-graph-node-title{font-weight:500}
 .bt-team-tpl-graph-node-sub{font-size:10px;line-height:12px;opacity:.82}
-@media (max-width:600px){.bt-team-tpl-split{flex-direction:column}.bt-team-tpl-list{width:auto;flex:none;max-height:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-right:0}.bt-team-tpl-item{width:auto;flex:none}.bt-team-tpl-preview{flex:1 1 auto}}
+@media (max-width:600px){.bt-team-tpl-split{flex-direction:column}.bt-team-tpl-list{width:auto;flex:none;max-height:none;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding-right:0}.bt-team-tpl-item{width:auto;flex:none}.bt-team-tpl-preview{flex:1 1 auto}.bt-team-tpl-body{padding:10px 12px 12px}.bt-team-tpl-preview-scroll{padding:10px 12px}}
 `;
   }
 });

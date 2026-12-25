@@ -352,6 +352,10 @@ test('the lazy dialog selects templates without sending, previews the graph, and
   const applyOf = tree => walk(tree, node => node.type === 'button' && hasClass(node, 'bt-team-tpl-apply'))[0]
 
   let tree = treeOf()
+  const shell = walk(tree, node => hasClass(node, 'bt-team-tpl-dialog'))[0]
+  assert.ok(shell, 'renders the canonical Dialog shell')
+  assert.equal(hasClass(shell, 'bt-ui-dialog-xl'), true, 'uses the xl Dialog size')
+  assert.equal(shell.props['data-variant'], 'modal')
   assert.equal(items(tree).length, 9)
   assert.equal(items(tree)[0].props['aria-current'], 'true')
   assert.equal(items(tree)[0].props['aria-pressed'], true)
@@ -585,6 +589,8 @@ test('template dialog CSS lives in the lazy module, styles the split graph layou
   assert.match(dialog, /variant: 'modal'/u)
   assert.match(dialog, /portal: true/u)
   assert.match(dialog, /focusTrap: true/u)
+  assert.match(dialog, /size: 'xl'/u)
+  assert.doesNotMatch(dialog, /size: 'lg'/u)
   assert.match(dialog, /teamTemplatePrompt\(selected, \{ mainBotName: mainBot\?\.name \}\)/u)
   assert.match(dialog, /actions\.send\(mainBotId, prompt\)/u)
   assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-split\{[^}]*display:flex/u)
@@ -601,6 +607,13 @@ test('template dialog CSS lives in the lazy module, styles the split graph layou
   assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-node\[data-kind=delivery\]\{[^}]*color:var\(--bt-green\)/u)
   assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-graph-edge-loop\{stroke-dasharray:4 3\}/u)
   assert.match(TEAM_TEMPLATE_DIALOG_CSS, /@media \(max-width:600px\)\{\.bt-team-tpl-split\{flex-direction:column\}/u)
+  const narrow = TEAM_TEMPLATE_DIALOG_CSS.match(/@media \(max-width:600px\)\{(.+)\}\s*$/u)?.[1] ?? ''
+  assert.match(narrow, /\.bt-team-tpl-list\{[^}]*flex-direction:row[^}]*overflow-x:auto/u)
+  assert.match(narrow, /\.bt-team-tpl-preview\{flex:1 1 auto\}/u)
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-dialog\{max-height:min\(780px,calc\(100% - 16px\)\)\}/u, 'xl dialog height is allowed past the base max-height')
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-body\{flex:1 1 auto;min-height:0;min-width:0;[^}]*box-sizing:border-box\}/u, 'body fills the dialog height')
+  assert.doesNotMatch(TEAM_TEMPLATE_DIALOG_CSS, /height:min\(560px|calc\(100vh - 140px\)/u, 'no fixed 560px body height')
+  assert.match(TEAM_TEMPLATE_DIALOG_CSS, /\.bt-team-tpl-list\{[^}]*width:200px/u)
   assert.doesNotMatch(TEAM_TEMPLATE_DIALOG_CSS, /#[0-9a-f]{3,8}|rgba?\(/i, 'dialog CSS uses theme tokens only')
 })
 
