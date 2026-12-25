@@ -213,7 +213,7 @@ const resolveFetch = async (holder, value) => {
   })
 }
 
-test('groupedTaskChains buckets roots in the right-panel status order and defaultTabOf prefers Claimed then the first non-empty group', () => {
+test('groupedTaskChains buckets roots in the right-panel status order and defaultTabOf always prefers Claimed', () => {
   assert.deepEqual(Array.from(TASK_CHAIN_VISIBLE_TABS), ['needs-human', 'claimed', 'failed', 'completed'])
   assert.deepEqual(Array.from(TASK_CHAIN_MORE_TABS), ['ready', 'waiting', 'unknown', 'canceled'])
   const groups = groupedTaskChains(sampleBoard().tasks)
@@ -224,8 +224,8 @@ test('groupedTaskChains buckets roots in the right-panel status order and defaul
   assert.deepEqual(Array.from(groups.find(group => group.key === 'ready').chains, chain => chain.rootId), ['102'])
   assert.deepEqual(Array.from(groups.find(group => group.key === 'needs-human').chains, chain => chain.rootId), ['105'])
   assert.equal(defaultTabOf(groups), 'claimed')
-  assert.equal(defaultTabOf(groupedTaskChains([boardRow('102', { state: 'ready' }), boardRow('106', { state: 'completed' })])), 'ready')
-  assert.equal(defaultTabOf(groupedTaskChains([boardRow('105', { state: 'blocked' }), boardRow('102', { state: 'ready' })])), 'needs-human')
+  assert.equal(defaultTabOf(groupedTaskChains([boardRow('102', { state: 'ready' }), boardRow('106', { state: 'completed' })])), 'claimed')
+  assert.equal(defaultTabOf(groupedTaskChains([boardRow('105', { state: 'blocked' }), boardRow('102', { state: 'ready' })])), 'claimed')
   assert.equal(defaultTabOf(groupedTaskChains([])), 'claimed')
 })
 
@@ -364,7 +364,7 @@ test('More opens a PopoverMenu with Ready/Waiting/Other/Canceled, selects a hidd
   }
 })
 
-test('when Claimed is empty the first non-empty group is selected through More, keeping the header count correct', async () => {
+test('when Claimed is empty the dock stays on Claimed, and other groups are reachable through More', async () => {
   resetHarness()
   const view = await mountDock({}, async () => jsonResponse({
     tasks: [
@@ -374,14 +374,19 @@ test('when Claimed is empty the first non-empty group is selected through More, 
     cursor: null,
   }))
   try {
+    assert.equal(body().getAttribute('data-group'), 'claimed')
+    assert.ok(toggle().textContent.includes('Claimed · 0'))
+    assert.equal(tabOf('claimed').getAttribute('aria-selected'), 'true')
+    assert.equal(moreButton().getAttribute('data-active'), null)
+    assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'No matching Board tasks')
+    assert.equal(document.body.querySelectorAll('.bt-tcd-row').length, 0)
+    await click(moreButton())
+    await click(menuItems().find(el => el.getAttribute('data-tab') === 'ready'))
     assert.equal(body().getAttribute('data-group'), 'ready')
     assert.equal(moreButton().getAttribute('data-active'), 'true')
     assert.ok(moreButton().textContent.includes('Ready 1'))
     assert.ok(toggle().textContent.includes('Ready · 1'))
-    assert.equal(tabs().every(el => el.getAttribute('aria-selected') === 'false'), true)
     assert.deepEqual(rowIds(), ['102'])
-    await click(moreButton())
-    assert.equal(menuItems().find(el => el.getAttribute('data-tab') === 'ready').getAttribute('aria-checked'), 'true')
     await click(tabOf('claimed'))
     assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'No matching Board tasks')
     assert.equal(document.body.querySelectorAll('.bt-tcd-row').length, 0)
@@ -617,7 +622,7 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
     await settle()
     assert.equal(dialogTitle(), 'Task #100: Task 100 title')
 
-    // Poll refresh switches the default tab to the first non-empty group while none was chosen;
+    // Poll refresh keeps the default Claimed tab while none was chosen;
     // a task that disappears on refresh closes its open dialog safely.
     current = pendingFetch()
     await React.act(async () => { intervals[0].fn() })
@@ -625,9 +630,9 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
     await resolveFetch(current, jsonResponse({ tasks: [boardRow('101', { state: 'ready' }, { createdAt: '2026-12-24T00:00:02.000Z' })], cursor: null }))
     await settle()
     assert.equal(dialogRoot(), null, 'a vanished task closes its dialog safely')
-    assert.equal(body().getAttribute('data-group'), 'ready')
-    assert.equal(moreButton().getAttribute('data-active'), 'true')
-    assert.deepEqual(rowIds(), ['101'])
+    assert.equal(body().getAttribute('data-group'), 'claimed')
+    assert.equal(moreButton().getAttribute('data-active'), null)
+    assert.deepEqual(rowIds(), [])
 
     // A failed poll keeps the last result silently.
     current = pendingFetch()
@@ -637,8 +642,8 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
       current.reject(new Error('network down'))
       await new Promise(resolve => setTimeout(resolve, 0))
     })
-    assert.equal(body().getAttribute('data-group'), 'ready')
-    assert.deepEqual(rowIds(), ['101'])
+    assert.equal(body().getAttribute('data-group'), 'claimed')
+    assert.deepEqual(rowIds(), [])
     assert.equal(all('[role="alert"]').length, 0)
 
     // Hidden page aborts the in-flight request and skips interval polls.

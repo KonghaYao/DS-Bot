@@ -1778,9 +1778,9 @@ export function TeamSidebar(props) {
         }
       },
     },
-      h(NewTeamEntry, { key: 'new-team', roster, actions: rowActions }),
       props.renderPluginRows?.(wideContent),
       wideContent ? (main ? renderSidebarEntry({ kind: 'bot', item: main }, rowProps, markedUnread, rowDrag) : roster.ready ? null : bootFailed ? h(BootFailed, { actions }) : h('div', { className: 'bt-hint' }, t('Setting up your Main Bot…'))) : null,
+      h(NewTeamEntry, { key: 'new-team', roster, actions: rowActions }),
       herdrEntry,
       sections.length > 0 && wideContent
         ? h('div', {

@@ -668,6 +668,14 @@ test('the New team entry renders in the wide and rail sidebars', () => {
     assert.match(textOf(entry), /New team/)
     const list = walk(view.tree, node => hasClass(node, 'bt-list'))[0]
     const children = list.props.children.flat(Infinity).filter(child => child && typeof child === 'object')
-    assert.ok(hasClass(children[0], 'bt-newteam'), `the ${wide ? 'wide' : 'rail'} New team entry is the first item in the list`)
+    const newTeamIndex = children.findIndex(child => hasClass(child, 'bt-newteam'))
+    assert.ok(newTeamIndex >= 0)
+    if (wide) {
+      const tileIndex = children.findIndex(child => hasClass(child, 'bt-tile-wrap'))
+      assert.ok(tileIndex >= 0 && tileIndex < newTeamIndex, 'wide sidebar shows the Main Block above the New team entry')
+      assert.equal(newTeamIndex, 1, 'the New team entry sits right below the Main Block and above the server list')
+    } else {
+      assert.equal(newTeamIndex, 0, 'the rail New team entry is the first item in the list')
+    }
   }
 })

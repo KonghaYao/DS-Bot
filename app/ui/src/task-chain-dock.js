@@ -47,12 +47,9 @@ export function groupedTaskChains(rows) {
   return taskChainDataOf(rows).groups
 }
 
-/** Prefer Claimed when it has tasks, then the first non-empty group, then Claimed. */
-export function defaultTabOf(groups) {
-  const claimed = groups.find(group => group.key === DEFAULT_TAB)
-  if (claimed && claimed.chains.length > 0) return DEFAULT_TAB
-  const first = groups.find(group => group.chains.length > 0)
-  return first ? first.key : DEFAULT_TAB
+/** Always open on Claimed until the user picks another status tab. */
+export function defaultTabOf() {
+  return DEFAULT_TAB
 }
 
 function readCollapsed() {
