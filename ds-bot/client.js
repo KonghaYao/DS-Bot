@@ -103954,7 +103954,9 @@ var SIDE_APP_CSS = `
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0}
 .bt-tchain-root-body{position:relative;background:transparent}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
-.bt-tchain-row-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0;padding:4px 6px 0 0}
+.bt-tchain-row-trail{grid-column:3;grid-row:1;display:flex;align-items:center;justify-content:flex-end;gap:2px;min-width:0;min-height:22px;padding:4px 6px 0 2px}
+.bt-tchain-row[data-root-task=true]>.bt-tchain-row-trail{padding-top:6px}
+.bt-tchain-row-actions{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none}
 .bt-tchain-row-actions .bt-tchain-ack svg{width:14px;height:14px}
 .bt-tchain-ack:disabled{opacity:.5;cursor:default}
@@ -103974,9 +103976,9 @@ var SIDE_APP_CSS = `
 .bt-tchain-row:not([data-root-task=true]) .bt-cmap-row-hit{padding:6px 8px;gap:2px;overflow:hidden}
 .bt-tchain-row-head{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:nowrap}
 .bt-tchain-row:not([data-root-task=true]) .bt-tchain-row-head{white-space:nowrap;overflow:hidden}
-.bt-tchain-id{flex:none;margin-left:auto;display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-tchain-row[data-state=claimed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
-.bt-tchain-row[data-state=completed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-green) 13%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-tchain-id{flex:none;display:inline-flex;align-items:center;color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+.bt-tchain-row[data-state=claimed] .bt-tchain-id{color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-tchain-row[data-state=completed] .bt-tchain-id{color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
 .bt-tchain-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-tchain-title{display:block;flex:1 1 0;min-width:0;font-size:13px;line-height:18px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;-webkit-line-clamp:unset;-webkit-box-orient:initial}
 .bt-tchain-row[data-root-task=true] .bt-tchain-title{font-weight:600;font-size:14px;line-height:20px}
@@ -104006,7 +104008,7 @@ var SIDE_APP_CSS = `
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}
 .bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
-.bt-tchain-row[data-state=canceled]>.bt-tchain-row-hit .bt-tchain-id{background:var(--bt-hover);color:var(--bt-ink-3)}
+.bt-tchain-row[data-state=canceled] .bt-tchain-id{color:var(--bt-ink-3)}
 .bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
@@ -115437,8 +115439,7 @@ function TaskRow4({
   const lineOne = (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-row-head" },
-    (0, import_react139.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title),
-    (0, import_react139.createElement)("span", { className: "bt-tchain-id", "data-state": stateKey, title: stateLabel }, `#${node.id}`)
+    (0, import_react139.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title)
   );
   const rootMeta = root && (assignee !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
     "span",
@@ -115464,6 +115465,21 @@ function TaskRow4({
     liveNode,
     ...hintNodes
   ) : null;
+  const trail = (0, import_react139.createElement)(
+    "div",
+    { className: "bt-tchain-row-trail" },
+    actionsNode,
+    (0, import_react139.createElement)("span", {
+      className: "bt-tchain-id",
+      "data-state": stateKey,
+      title: stateLabel,
+      onClick: (event) => {
+        event?.preventDefault?.();
+        event?.stopPropagation?.();
+        onActivate(node.id);
+      }
+    }, `#${node.id}`)
+  );
   return (0, import_react139.createElement)(
     "div",
     {
@@ -115501,7 +115517,7 @@ function TaskRow4({
       lineOne,
       ...root ? rootMeta ? [rootMeta] : [] : subLine ? [subLine] : []
     ),
-    actionsNode,
+    trail,
     judgment
   );
 }

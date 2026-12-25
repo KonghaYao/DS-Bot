@@ -364,8 +364,7 @@ function TaskRow({
     node.cycle ? t('Cycle') : '',
   ].filter(Boolean).join(' · ')
   const lineOne = h('span', { className: 'bt-tchain-row-head' },
-    h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
-    h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`))
+    h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title))
   const rootMeta = root && (assignee !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
         assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar(assignee, roster)) : null,
@@ -387,6 +386,20 @@ function TaskRow({
         liveNode,
         ...hintNodes)
     : null
+  // Right-end trail keeps the id rightmost; a completed root's acknowledge button
+  // sits immediately before it (DOM order: actions, then id).
+  const trail = h('div', { className: 'bt-tchain-row-trail' },
+    actionsNode,
+    h('span', {
+      className: 'bt-tchain-id',
+      'data-state': stateKey,
+      title: stateLabel,
+      onClick: (event) => {
+        event?.preventDefault?.()
+        event?.stopPropagation?.()
+        onActivate(node.id)
+      },
+    }, `#${node.id}`))
 
   return h('div', {
     className: [
@@ -420,7 +433,7 @@ function TaskRow({
   },
     lineOne,
     ...(root ? (rootMeta ? [rootMeta] : []) : (subLine ? [subLine] : []))),
-  actionsNode,
+  trail,
   judgment)
 }
 
