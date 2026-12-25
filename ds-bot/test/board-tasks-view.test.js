@@ -2018,6 +2018,8 @@ test('task rows open the root timeline while Agent Chat buttons, chevrons and ro
   // Assignees stay plain text; row clicks open the clicked task's root timeline.
   assert.equal(assigneeOf('101').type, 'span')
   assert.equal(textOf(assigneeOf('101')), '@Chief')
+  assert.equal(assigneeOf('101').children[0], '@Chief', 'root assignee name renders before the avatar')
+  assert.equal(hasClass(assigneeOf('101').children[1], 'bt-name-ava'), true, 'root avatar sits after the name')
   assert.equal(nodes(row('101'), node => node.type === 'button' && hasClass(node, 'bt-tchain-assignee')).length, 0)
   const rootAvatar = byClass(assigneeOf('101'), 'bt-name-ava')[0]
   assert.ok(rootAvatar, 'root meta assignee carries an inline Bot avatar')
@@ -2028,10 +2030,14 @@ test('task rows open the root timeline while Agent Chat buttons, chevrons and ro
   assert.equal(byClass(assigneeOf('101'), 'bt-mark')[0].props['data-size'], 15)
   const ghostAssignee = assigneeOf('104')
   assert.ok(ghostAssignee, 'unmatched root assignee keeps its text')
+  assert.equal(ghostAssignee.children[0], '@Ghost')
+  assert.equal(ghostAssignee.children[1] ?? null, null, 'unmatched root assignee renders no avatar element')
   assert.equal(textOf(ghostAssignee), '@Ghost')
   assert.equal(byClass(ghostAssignee, 'bt-name-ava').length, 0, 'unmatched root assignee renders no avatar')
   const nobodyAssignee = assigneeOf('105')
   assert.ok(nobodyAssignee, 'unmatched subtask assignee keeps its text')
+  assert.equal(nobodyAssignee.children[0], '@Nobody')
+  assert.equal(nobodyAssignee.children[1] ?? null, null, 'unmatched subtask assignee renders no avatar element')
   assert.equal(textOf(nobodyAssignee), '@Nobody')
   assert.equal(byClass(nobodyAssignee, 'bt-name-ava').length, 0, 'unmatched subtask assignee renders no avatar')
 
@@ -2471,6 +2477,9 @@ test('subtasks render two lines with live status only while working, root rows s
   assert.equal(byClass(rowOf('811'), 'bt-tchain-dot').length, 0)
   assert.equal(byClass(rowOf('811'), 'bt-tchain-replies').length, 0)
   assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
+  const subAssignee = id => byClass(subOf(id), 'bt-tchain-assignee')[0]
+  assert.equal(subAssignee('811').children[0], '@Chief', 'subtask assignee name renders before the avatar')
+  assert.equal(hasClass(subAssignee('811').children[1], 'bt-name-ava'), true, 'subtask avatar sits after the name')
   const subAvatar = id => byClass(byClass(subOf(id), 'bt-tchain-assignee')[0], 'bt-name-ava')[0]
   const subAvatarMark = id => byClass(byClass(subOf(id), 'bt-tchain-assignee')[0], 'bt-mark')[0]
   assert.ok(subAvatar('811'), 'subtask second-line assignee carries an inline Bot avatar')
@@ -2481,9 +2490,14 @@ test('subtasks render two lines with live status only while working, root rows s
   assert.equal(subAvatarMark('811').props['data-shape'], 'shape')
   assert.equal(byClass(subAvatar('811'), 'bt-badge').length, 0, 'inline avatar has no state ring or badge')
   assert.equal(subAvatarMark('813').props['data-bot'], 'bot-coder')
-  assert.equal(subAvatar('814').props.title, 'Chief')
+  assert.equal(subAvatar('814'), undefined, 'completed subtask hides its inline avatar')
+  assert.equal(byClass(subOf('814'), 'bt-name-ava').length, 0, 'completed subtask carries no avatar element')
+  assert.equal(subAssignee('814').children[0], '@Chief', 'completed subtask keeps @assignee text')
   assert.equal(subAvatar('812').props.title, 'Coder UI')
   assert.equal(byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-name-ava').length, 1, 'root meta assignee carries the inline avatar too')
+  const rootAssignee810 = byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-tchain-assignee')[0]
+  assert.equal(rootAssignee810.children[0], '@Chief', 'root meta assignee name renders before the avatar')
+  assert.equal(hasClass(rootAssignee810.children[1], 'bt-name-ava'), true, 'root meta avatar sits after the name')
   assert.equal(byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-mark')[0].props['data-bot'], 'bot-chief')
   assert.equal(liveOf('811').props['data-live-state'], 'working')
   assert.equal(liveOf('811').props.role, 'status')
@@ -2559,6 +2573,7 @@ test('subtasks render two lines with live status only while working, root rows s
   assert.equal(liveOf('811'), undefined)
   assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
   assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
+  assert.equal(byClass(subOf('811'), 'bt-name-ava').length, 1, 'claimed subtask keeps its avatar when agent work ends')
 
   // Collapsing the root hides subtasks together; row click / aria stay intact.
   const chevron810 = byClass(rowOf('810'), 'bt-tchain-chevron')[0]
@@ -2580,6 +2595,10 @@ test('subtasks render two lines with live status only while working, root rows s
   await settle(20)
   assert.equal(byClass(view.tree, 'bt-tchain-live').length, 0, 'completed tasks leave only assignee lines')
   assert.equal(textOf(byClass(subOf('813'), 'bt-tchain-assignee')[0]), '@Coder UI')
+  assert.equal(byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-name-ava').length, 0, 'completed root hides its inline avatar')
+  assert.equal(textOf(byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-tchain-assignee')[0]), '@Chief', 'completed root keeps @assignee text')
+  assert.equal(byClass(subOf('811'), 'bt-name-ava').length, 0, 'completed subtask 811 hides its inline avatar')
+  assert.equal(byClass(subOf('813'), 'bt-name-ava').length, 0, 'completed subtask 813 hides its inline avatar')
 
   // A completed root shows the icon-only acknowledge button with accessible label/title.
   const ack810 = byClass(rowOf('810'), 'bt-tchain-ack')[0]
@@ -2630,6 +2649,9 @@ test('task chain status view keeps two-line subtask CSS, state-colored task ids 
   assert.match(app, /title: \[fullText, stateLabel, needsLabel, todoLabel, missingLabel/)
   assert.match(app, /root \? \(rootMeta \? \[rootMeta\] : \[\]\) : \(subLine \? \[subLine\] : \[\]\)/)
   assert.match(app, /const actionsNode = root && isCompleted && typeof onAcknowledge === 'function'/)
+  assert.equal((app.match(/isCompleted \? null : agentAvatar\(assignee, roster\)/g) ?? []).length, 2, 'root and subtask assignees hide avatars when completed')
+  assert.match(app, /h\('span', \{ className: 'bt-tchain-assignee' \}, `@\$\{assignee\}`, isCompleted \? null : agentAvatar\(assignee, roster\)\)/)
+  assert.doesNotMatch(app, /agentAvatar\(assignee, roster\), `@\$\{assignee\}`/, 'assignee name text renders before the avatar')
   assert.doesNotMatch(app, /replyLabel !== '' \? h\('span'/)
 
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')

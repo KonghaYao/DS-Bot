@@ -904,7 +904,7 @@ export function TaskTimelineView({
     if (root.assignee !== '') {
       metaItems.push(h('span', { key: 'assignee', className: 'bt-timeline-meta-item' },
         h('span', { className: 'bt-timeline-meta-key' }, t('Assignee')),
-        h('span', { className: 'bt-timeline-meta-val' }, agentAvatar(root.assignee, roster, assigneeBot), `@${root.assignee}`)))
+        h('span', { className: 'bt-timeline-meta-val' }, `@${root.assignee}`, rootStateKey === 'completed' ? null : agentAvatar(root.assignee, roster, assigneeBot))))
     }
     if (root.needs.length > 0) {
       metaItems.push(h('span', { key: 'needs', className: 'bt-timeline-meta-item' },
@@ -959,8 +959,8 @@ export function TaskTimelineView({
           const taskLabel = `#${row.taskId}${row.taskTitle !== '' ? ` ${row.taskTitle}` : ''}`
           const content = [
             h('span', { key: 'agent', className: 'bt-timeline-live-agent', title: row.agent },
-              agentAvatar(row.agent, roster, row.kind === 'task' ? row.bot : null),
-              h('span', { className: 'bt-timeline-live-agent-name' }, row.agent)),
+              h('span', { className: 'bt-timeline-live-agent-name' }, row.agent),
+              agentAvatar(row.agent, roster, row.kind === 'task' ? row.bot : null)),
             h('span', { key: 'task', className: 'bt-timeline-live-task', title: taskLabel }, taskLabel),
             h('span', { key: 'state', className: 'bt-timeline-live-state', 'data-status': row.status.status },
               h('span', { key: 'phrase', className: 'bt-timeline-live-phrase', title: row.status.phrase }, livePhraseNode(row.status)),

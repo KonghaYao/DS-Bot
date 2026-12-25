@@ -310,6 +310,9 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
   assert.match(timelineApp, /if \(!isClaimedState\(taskState\)\) continue/)
   assert.match(timelineApp, /const openLiveChat = \(row\) => \{[\s\S]*?actions\.openAgentChat\(row\.bot\.id, sessionId\)[\s\S]*?\}/)
   assert.match(timelineApp, /const canChat = Boolean\(row\.bot && typeof actions\?\.openAgentChat === 'function'\)/)
+  assert.match(timelineApp, /h\('span', \{ className: 'bt-timeline-meta-val' \}, `@\$\{root\.assignee\}`, rootStateKey === 'completed' \? null : agentAvatar\(root\.assignee, roster, assigneeBot\)\)/, 'root assignee name renders before the avatar and completed roots hide it')
+  assert.match(timelineApp, /h\('span', \{ key: 'agent', className: 'bt-timeline-live-agent', title: row\.agent \},\n              h\('span', \{ className: 'bt-timeline-live-agent-name' \}, row\.agent\),\n              agentAvatar\(row\.agent, roster, row\.kind === 'task' \? row\.bot : null\)\)/, 'live rows render the agent name before the avatar')
+  assert.doesNotMatch(timelineApp, /bt-timeline-meta-val' \}, agentAvatar|bt-timeline-live-agent[\s\S]{0,160}agentAvatar\([^)]*\),\s*h\('span', \{ key: 'agent'|bt-timeline-live-agent', title: row\.agent \},\n              agentAvatar\(/, 'no avatar-before-name render remains')
 
   const boardApp = source('../src/client/board-tasks-app.js')
   assert.match(boardApp, /typeof actions\?\.openTaskTimeline === 'function'/)
@@ -317,6 +320,8 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
   assert.doesNotMatch(boardApp, /bt-tchain-chat|chatButtonFor|openAssigneeFor|groupTasksByAgent|Segmented\b/)
   assert.match(boardApp, /bt-tchain-sub/)
   assert.match(boardApp, /bt-tchain-live-phrase/)
+  assert.equal((boardApp.match(/isCompleted \? null : agentAvatar\(assignee, roster\)/g) ?? []).length, 2, 'root and subtask assignees render name then avatar and hide it when completed')
+  assert.doesNotMatch(boardApp, /agentAvatar\(assignee, roster\), `@\$\{assignee\}`/, 'task chain assignee name renders before the avatar')
   assert.doesNotMatch(boardApp, /bt-tchain-live-node|bt-tchain-row-live|bt-tchain-replies|bt-tchain-state/)
   const dock = source('../src/client/task-chain-dock.js')
   assert.match(dock, /openTimelineFor/)
