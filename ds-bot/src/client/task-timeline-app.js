@@ -4,7 +4,7 @@
 import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MarkdownText } from './dsh-primitives.js'
 import { dateLocale, hostText, mdLabels, t } from './i18n.js'
-import { ArrowUpIcon, RefreshIcon } from './icons.js'
+import { ArrowUpIcon, CheckIcon, RefreshIcon } from './icons.js'
 import { AgentChatIcon } from './side-app-icons.js'
 import { assigneeBotOf } from './board-assignee.js'
 import { BotMark } from './mark.js'
@@ -504,6 +504,10 @@ const agentAvatar = (name, roster, given = null) => {
     : null
 }
 
+// Green check badge after a completed assignee name; shown even when no roster Bot
+// matches, and silent to screen readers because the name text is already read.
+const agentCheck = () => h('span', { className: 'bt-name-ava bt-name-check', title: t('Completed'), 'aria-hidden': true }, h(CheckIcon))
+
 function errorMessageOf(error) {
   if (error && typeof error.message === 'string' && error.message.trim() !== '') return error.message.trim()
   return String(error ?? 'Request failed')
@@ -904,7 +908,7 @@ export function TaskTimelineView({
     if (root.assignee !== '') {
       metaItems.push(h('span', { key: 'assignee', className: 'bt-timeline-meta-item' },
         h('span', { className: 'bt-timeline-meta-key' }, t('Assignee')),
-        h('span', { className: 'bt-timeline-meta-val' }, `@${root.assignee}`, rootStateKey === 'completed' ? null : agentAvatar(root.assignee, roster, assigneeBot))))
+        h('span', { className: 'bt-timeline-meta-val' }, `@${root.assignee}`, rootStateKey === 'completed' ? agentCheck() : agentAvatar(root.assignee, roster, assigneeBot))))
     }
     if (root.needs.length > 0) {
       metaItems.push(h('span', { key: 'needs', className: 'bt-timeline-meta-item' },
