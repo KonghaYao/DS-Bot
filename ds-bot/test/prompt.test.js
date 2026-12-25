@@ -133,7 +133,7 @@ test('Main Bot is told to dispatch tracked work through the big-task hierarchy o
   assert.match(main, /Explorer does read-only exploration, diagnosis, and evidence/)
   assert.match(main, /Coder UI \(including Coder UI 2\/3 instances\) owns client, panels, and UI/)
   assert.match(main, /Coder Core \(including Coder Core 2\) owns host, engine, Board host\/shared, and tests/)
-  assert.match(main, /Deploy merges and verifies; Quest handles quest work/)
+  assert.match(main, /Deploy merges and verifies\./)
   assert.match(main, /start each task from the latest clean dev HEAD in its own worktree and branch named \.worktrees\/<task-id>-<slug> and task\/<id>-<slug>/)
   assert.match(main, /with node_modules linked for ds-bot, ds-bot\/dev\/harness, and app/)
   assert.match(main, /Never run two tasks concurrently in the same worktree; keep the main workspace for serial work and small fixes/)

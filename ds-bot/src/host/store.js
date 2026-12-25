@@ -1864,31 +1864,11 @@ export function install(rt) {
     return typeof id === 'string' && id !== '' && botOf(id) !== undefined ? id : undefined
   }
 
-  // The first Main Bot's own chat: its current part and archived own-chat segments.
-  // Another Bot's chat, group member/room Sessions, background task Sessions, the DSH
-  // Agent and subagents never match.
-  const isMainChat = (sessionId) => {
-    const sid = sessionIdOf(sessionId)
-    const mainId = mainBotIdOf()
-    if (sid === undefined || mainId === undefined) return false
-    if (taskOwners.has(sid) || groupOwners.has(sid) || roomOwners.has(sid)) return false
-    if (roomOf(sid) !== undefined) return false
-    if (pastOwners.has(sid) && pastOwners.get(sid)?.roomId !== undefined) return false
-    if (sid !== mainId && botOf(sid) !== undefined) return false
-    if (sid === mainId) return true
-    const bot = botOf(mainId)
-    if (bot === undefined) return false
-    if (sessionIdOf(bot.sessionId) === sid) return true
-    return Array.isArray(bot.segments)
-      && bot.segments.some(segment => sessionIdOf(segment?.sessionId) === sid)
-  }
-
   if (typeof ctx.provide === 'function') {
     ctx.provide('dsBotRoster', Object.freeze({
       botOf: id => (typeof id === 'string' && botOf(id) !== undefined ? chatOf(id) : undefined),
       sessionOwner: sessionId => sessionOwnerOf(sessionId),
       mainBotId: () => mainBotIdOf(),
-      isMainChat: sessionId => isMainChat(sessionId),
     }))
   }
 }

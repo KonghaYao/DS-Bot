@@ -138,10 +138,6 @@ DS Bot 内置 Lightflow 的工作流工具：定义 YAML DAG、启动运行，Bo
 
 DS Bot 在 `ds-bot` 包里内置了 DSH 原生 Board（`dsh-rs-board` 0.3.0），无需另外安装插件：`board_read`、`board_post`、`board_task`、`board_member`、`board_inbox` 工具、`/api/rs-board.read` 路由、任务链 Side App 和 Board 面板都随包提供。Board 数据仍保存在 `$DSH_HOME/storages/dsh_board`。如果升级前在 DSH profile 里单独装过 `dsh-rs-board`，请移除该插件，只保留内置副本；数据会保留。桌面应用会自动停用旧的独立 bundle，并在启动时提供移除其软件包的选项。
 
-### Quest 模式
-
-`ds-bot` 包内置了 Quest 模式（由 `dsh-quest` 1.0.0 并入）：仅主 Bot（首席执行官）的普通私聊默认开启 Quest 模式，其他 Bot 私聊、群聊、Classic Agent 会话和子会话使用普通 Chat，不带引用的输入开始新 quest，带引用则续写来源 quest；Quest 视图按 quest 分组显示、可折叠、支持引用、归档和运行中自动 steer。在 DS Bot 桌面应用的 Bot 聊天里，主 Bot 的普通私聊默认使用分组的 Quest 展示模式（渲染仍复用 Chat 的消息与工具卡片，并保留进入 Quest 之前的旧聊天记录）；其他 Bot 私聊、群聊、Classic Agent 会话和子会话仍使用普通记录。DSH Web 也能通过插槽显示同一视图。Host 在 `ds-bot/src/quest/`，详见 [docs/quest.md](docs/quest.md)。
-
 ### 浏览器
 
 每个 Bot 有独立的浏览器和登录态，桌面应用支持从文件或本机浏览器（Chrome/Edge、Safari、Brave、Arc、Firefox、Zen 等）导入 Cookie 及受支持的 `localStorage`。需要交互式操作网页时，在 DSH profile 里将 `browserPlugin` 设为 `refs`、`script` 或 `task` 并重启 DS Bot；**设置 → 工具 → 浏览器**提供配置指引和按站点操作授权。发帖、上传、下载、删除默认需要你批准；登录、验证码和付款会交还由你操作。

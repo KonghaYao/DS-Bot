@@ -125,7 +125,7 @@ test('the default team template defines the six AOS company roles with usable in
   assert.match(chief, /Explorer 只做只读探索、诊断与证据收集/)
   assert.match(chief, /Coder UI（以及 Coder UI 2\/3 等实例）负责 ds-bot\/src\/client、面板与 UI/)
   assert.match(chief, /Coder Core（以及 Coder Core 2）负责宿主\/引擎/)
-  assert.match(chief, /Deploy 负责合并与验证；Quest 负责 quest 工作/)
+  assert.match(chief, /Deploy 负责合并与验证/)
   assert.match(chief, /不要把活都压给单个 Coder/)
   assert.match(chief, /Board member 自动派发边界/)
   assert.match(chief, /只有任务明确面向 Board 成员\/子代理或用户明确要求时，才把 assignee 设为已注册的小写 handle/)

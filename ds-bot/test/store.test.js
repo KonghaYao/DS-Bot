@@ -80,10 +80,9 @@ test('dsBotRoster maps Bots to own-chat Sessions and Session ids to their owner'
   await rt.load()
   const roster = services.get('dsBotRoster')
   assert.ok(roster, 'the in-process dsBotRoster service is registered')
-  assert.deepEqual(Object.keys(roster), ['botOf', 'sessionOwner', 'mainBotId', 'isMainChat'])
+  assert.deepEqual(Object.keys(roster), ['botOf', 'sessionOwner', 'mainBotId'])
   assert.equal(roster.botOf('coder'), 'coder')
   assert.equal(roster.mainBotId(), undefined)
-  assert.equal(roster.isMainChat('coder'), false)
 
   rt.state.bots.coder.sessionId = 'coder-part-2'
   assert.equal(roster.botOf('coder'), 'coder-part-2')
@@ -103,84 +102,31 @@ test('dsBotRoster maps Bots to own-chat Sessions and Session ids to their owner'
   assert.equal(roster.botOf('coder'), undefined)
 })
 
-test('dsBotRoster identifies only the first Main Bot own chat as the main chat', async t => {
+test('dsBotRoster reports the first Main Bot as mainBotId', async t => {
   const { rt, services } = runtime(t, {
     version: 1,
     mainBotIds: ['chief', 'second-main'],
     bots: {
-      chief: {
-        id: 'chief',
-        name: '首席执行官',
-        sessionId: 'chief-current',
-        segments: [{ sessionId: 'chief-old-1' }, { sessionId: '' }, null],
-        tasks: [
-          {
-            id: 'active-task',
-            status: 'running',
-            sessionId: 'chief-task-active',
-            segments: [{ sessionId: 'chief-task-old' }],
-          },
-          { id: 'settled-task', status: 'done', sessionId: 'chief-task-settled' },
-        ],
-      },
+      chief: { id: 'chief', name: '首席执行官', sessionId: 'chief-current' },
       'second-main': { id: 'second-main', name: 'Second', sessionId: 'second-current' },
       coder: { id: 'coder', name: 'Coder', sessionId: 'coder-current' },
     },
-    rooms: {
-      room1: {
-        id: 'room1',
-        members: ['chief', 'coder'],
-        sessionId: 'room-current',
-        parts: [{ sessionId: 'room-old' }],
-        sessions: { chief: 'room-chief-group', coder: 'room-coder-group' },
-        segments: { chief: [{ sessionId: 'room-chief-group-old' }] },
-      },
-    },
-    agents: { 'agent-1': { id: 'agent-1', sessions: ['agent-mode-session'] } },
   })
   await rt.load()
   const roster = services.get('dsBotRoster')
   assert.ok(roster, 'the in-process dsBotRoster service is registered')
-  assert.deepEqual(Object.keys(roster), ['botOf', 'sessionOwner', 'mainBotId', 'isMainChat'])
+  assert.deepEqual(Object.keys(roster), ['botOf', 'sessionOwner', 'mainBotId'])
   assert.equal(roster.mainBotId(), 'chief')
-  assert.equal(roster.isMainChat('chief'), true)
-  assert.equal(roster.isMainChat('chief-current'), true)
-  assert.equal(roster.isMainChat('chief-old-1'), true)
-  for (const id of [
-    'second-current',
-    'coder',
-    'coder-current',
-    'room-current',
-    'room-old',
-    'room-chief-group',
-    'room-chief-group-old',
-    'room-coder-group',
-    'chief-task-active',
-    'chief-task-old',
-    'chief-task-settled',
-    'agent-mode-session',
-    'subagent-session',
-    'unknown',
-    '',
-    null,
-    undefined,
-  ]) {
-    assert.equal(roster.isMainChat(id), false, String(id))
-  }
 
   // The main Bot follows state.mainBotIds[0] as the team changes it.
   rt.state.mainBotIds = ['coder', 'chief']
   assert.equal(roster.mainBotId(), 'coder')
-  assert.equal(roster.isMainChat('coder'), true)
-  assert.equal(roster.isMainChat('coder-current'), true)
-  assert.equal(roster.isMainChat('chief'), false)
-  assert.equal(roster.isMainChat('chief-current'), false)
-  assert.equal(roster.isMainChat('chief-old-1'), false)
+
+  rt.state.mainBotIds = ['missing', 'chief']
+  assert.equal(roster.mainBotId(), undefined)
 
   rt.state.mainBotIds = []
   assert.equal(roster.mainBotId(), undefined)
-  assert.equal(roster.isMainChat('coder'), false)
-  assert.equal(roster.isMainChat('coder-current'), false)
 })
 
 test('legacy review switches migrate into the permission mode and keep the team model', async t => {

@@ -3053,7 +3053,7 @@ export function install(rt) {
   // Only while the plugin is live — a turn that starts during unload would run without DS Bot's hooks.
   // Message ids DS Bot itself removes from an inbox in order to wake or forward
   // them during a part switch are marked moving, so `agent/inbox/discarded` never
-  // mistakes a move for a cancel (shared with the Quest step promotion).
+  // mistakes a move for a cancel.
   const removeMessageForMove = (agent, message) => rt.withMovingInboxMessage(message, () => agent.inbox.remove(message.id))
   const removeForMove = (agent, messages) => {
     for (const message of messages) removeMessageForMove(agent, message)

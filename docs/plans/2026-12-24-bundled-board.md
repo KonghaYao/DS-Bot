@@ -5,7 +5,7 @@
 
 ## 为什么
 
-DS Bot 的主提示词把多阶段工作交给 DSH Board，任务链 Side App 读取 `/api/rs-board.read`，桌面应用前端也通过第三方 `dsh.client` 机制显示 Board 面板。但 Board 的宿主与浏览器插件一直以独立包 `dsh-rs-board` 维护在外部 rs-board 仓库（lightflow 的 `rs-board` 目录），需要单独 `npm pack`、在 profile 的插件管理器里安装并启用；`ds-bot` npm 包、Docker 镜像与桌面应用安装包都不包含它，分发后还要额外装一个外部插件。Lightflow 宿主插件与 Quest 模式此前已经并入 `ds-bot`，Board 是剩下的最后一个外部插件。
+DS Bot 的主提示词把多阶段工作交给 DSH Board，任务链 Side App 读取 `/api/rs-board.read`，桌面应用前端也通过第三方 `dsh.client` 机制显示 Board 面板。但 Board 的宿主与浏览器插件一直以独立包 `dsh-rs-board` 维护在外部 rs-board 仓库（lightflow 的 `rs-board` 目录），需要单独 `npm pack`、在 profile 的插件管理器里安装并启用；`ds-bot` npm 包、Docker 镜像与桌面应用安装包都不包含它，分发后还要额外装一个外部插件。Lightflow 宿主插件此前已经并入 `ds-bot`，Board 是剩下的最后一个外部插件。
 
 ## 已定的行为
 
