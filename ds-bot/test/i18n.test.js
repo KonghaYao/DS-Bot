@@ -196,6 +196,8 @@ test('new team dialog copy is translated in every supported locale', async () =>
     'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.',
     'Basic',
     'No Main Bot yet. Set one in Bots first.',
+    'Collaboration: {text}',
+    'Workflow: {text}',
   ]
   for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
     for (const key of keys) {
@@ -205,6 +207,9 @@ test('new team dialog copy is translated in every supported locale', async () =>
   }
   assert.equal(DICTIONARY.zh['New team'], '新建团队')
   assert.equal(DICTIONARY.zh['Basic'], '基础')
+  assert.equal(DICTIONARY.zh['Collaboration: {text}'], '协作机制：{text}')
+  assert.equal(DICTIONARY.zh['Workflow: {text}'], '流程：{text}')
+  assert.equal(DICTIONARY['zh-TW']['Collaboration: {text}'], '協作機制：{text}')
   assert.equal(DICTIONARY.zh['No Main Bot yet. Set one in Bots first.'], '还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。')
   assert.equal(DICTIONARY['zh-TW']['New team'], '新建團隊')
   assert.equal(DICTIONARY.de['New team'], 'Neues Team')

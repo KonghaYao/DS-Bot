@@ -4746,3 +4746,9 @@ Object.assign(JA, {
   'Basic': '基本',
   'No Main Bot yet. Set one in Bots first.': 'メイン Bot がまだありません。先に Bot 設定でメイン Bot を設定してください。',
 })
+
+// Team template workflow labels
+Object.assign(JA, {
+  'Collaboration: {text}': '協力メカニズム：{text}',
+  'Workflow: {text}': 'フロー：{text}',
+})

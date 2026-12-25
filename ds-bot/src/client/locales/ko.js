@@ -4780,3 +4780,9 @@ Object.assign(KO, {
   'Basic': '기본',
   'No Main Bot yet. Set one in Bots first.': '아직 메인 Bot이 없습니다. 먼저 Bot 설정에서 메인 Bot을 지정하세요.',
 })
+
+// Team template workflow labels
+Object.assign(KO, {
+  'Collaboration: {text}': '협업 방식: {text}',
+  'Workflow: {text}': '흐름: {text}',
+})

@@ -4206,6 +4206,10 @@ var init_zh = __esm({
       "Basic": "基础",
       "No Main Bot yet. Set one in Bots first.": "还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。"
     });
+    Object.assign(ZH, {
+      "Collaboration: {text}": "协作机制：{text}",
+      "Workflow: {text}": "流程：{text}"
+    });
   }
 });
 
@@ -9084,6 +9088,10 @@ var init_ja = __esm({
       "Basic": "基本",
       "No Main Bot yet. Set one in Bots first.": "メイン Bot がまだありません。先に Bot 設定でメイン Bot を設定してください。"
     });
+    Object.assign(JA, {
+      "Collaboration: {text}": "協力メカニズム：{text}",
+      "Workflow: {text}": "フロー：{text}"
+    });
   }
 });
 
@@ -13869,6 +13877,10 @@ var init_ko = __esm({
       "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "템플릿을 선택하면 Chief가 기존 팀을 확인하고 맞는 Bot을 재사용하며 부족한 역할만 만듭니다.",
       "Basic": "기본",
       "No Main Bot yet. Set one in Bots first.": "아직 메인 Bot이 없습니다. 먼저 Bot 설정에서 메인 Bot을 지정하세요."
+    });
+    Object.assign(KO, {
+      "Collaboration: {text}": "협업 방식: {text}",
+      "Workflow: {text}": "흐름: {text}"
     });
   }
 });
@@ -18656,6 +18668,10 @@ var init_es = __esm({
       "Basic": "Básico",
       "No Main Bot yet. Set one in Bots first.": "Aún no hay un Bot principal. Elige uno primero en Bots."
     });
+    Object.assign(ES, {
+      "Collaboration: {text}": "Colaboración: {text}",
+      "Workflow: {text}": "Flujo: {text}"
+    });
   }
 });
 
@@ -23396,6 +23412,10 @@ var init_fr = __esm({
       "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "Choisissez un modèle. Chief vérifie l’équipe existante, réutilise les Bots adaptés et ne crée que les rôles manquants.",
       "Basic": "De base",
       "No Main Bot yet. Set one in Bots first.": "Aucun Bot principal pour l’instant. Choisissez-en un dans Bots."
+    });
+    Object.assign(FR, {
+      "Collaboration: {text}": "Collaboration : {text}",
+      "Workflow: {text}": "Flux : {text}"
     });
   }
 });
@@ -28183,6 +28203,10 @@ var init_de = __esm({
       "Basic": "Basis",
       "No Main Bot yet. Set one in Bots first.": "Noch kein Main Bot. Lege zuerst einen in „Bots“ fest."
     });
+    Object.assign(DE, {
+      "Collaboration: {text}": "Zusammenarbeit: {text}",
+      "Workflow: {text}": "Ablauf: {text}"
+    });
   }
 });
 
@@ -30722,56 +30746,84 @@ var init_dialog = __esm({
 });
 
 // src/shared/team-templates.js
+function workflowText(template) {
+  const stages = template?.workflow?.stages ?? [];
+  const byId = new Map(stages.map((step) => [step.id, step]));
+  const kindLabel2 = (kind) => kind === "task" ? "执行任务（白色）" : kind === "feedback" ? "反馈与返工（红色）" : "最终交付（绿色）";
+  return stages.map((step) => {
+    const next = step.next.length > 0 ? step.next.map((id) => {
+      const target = byId.get(id);
+      return target ? `${id}（${target.title}）` : id;
+    }).join(" / ") : "结束";
+    const loop2 = step.loop ? `；返工回环 → ${step.loop}（${byId.get(step.loop)?.title ?? step.loop}）` : "";
+    return `- [${step.id}] ${kindLabel2(step.kind)}｜负责：${step.owner}｜动作：${step.title}｜下一步：${next}${loop2}`;
+  }).join("\n");
+}
 function teamTemplateOf(id) {
-  const template = TEAM_TEMPLATES.find((item) => item.id === id);
+  const template = TEAM_TEMPLATES.find((item) => item.id === (TEMPLATE_ALIASES[id] ?? id));
   if (!template) throw new Error(`Unknown team template: ${id}`);
   return template;
 }
 function teamTemplatePrompt(template, { mainBotName } = {}) {
   if (!template || !Array.isArray(template.roles)) throw new Error("Unknown team template");
   const chiefName = typeof mainBotName === "string" && mainBotName.trim() !== "" ? mainBotName.trim() : "Chief";
-  const roles = template.roles.map((item) => `- ${item.name}（${item.role}）：
-${item.instructions}`).join("\n\n");
-  return `用户选择了团队模板「${template.name}」（id: ${template.id}）。
+  const hasChief = template.roles.some((item) => item.name === "Chief");
+  const hasWorkflow = Boolean(template.workflow && Array.isArray(template.workflow.stages));
+  const title = template.nameZh ? `${template.name} · ${template.nameZh}` : template.name;
+  const multiRoles = template.roles.filter((item) => Number(item.multiple) >= 2);
+  const roles = template.roles.map((item) => {
+    const multi = item.multiple >= 2 ? `；多名职位：至少创建 ${item.multiple} 个独立 Bot（${Array.from({ length: item.multiple }, (_, i) => `${item.name.replace("（多名）", "")} ${i + 1}`).join("、")}）` : "";
+    return `- ${item.name}（${item.role}）${multi}
+${item.instructions}`;
+  }).join("\n\n");
+  const leader = hasChief ? `你是 ${chiefName}（主 Bot / Chief），负责根据这个模板组建或调整团队。模板里的 Chief 角色由你承担，不要重复创建另一个同名 Chief。` : `你是 ${chiefName}（主 Bot），负责根据这个模板组建或调整团队。本模板没有 Chief 角色：模板中的职位（包括项目负责人）都是需要创建的团队 Bot，不要用你自己替代，也不要声称 Chief 是模板成员；你只在团队之外负责调度、核对证据与向用户汇报。`;
+  const workflowBlock = hasWorkflow ? `
+协作机制：${template.collaboration ?? ""}
+最终交付物：${template.deliverable ?? ""}
 
+严格流程（结构化步骤；不得跳步、不得省略任何步骤、不得跳过反馈返工环节；并行任务必须并行执行；反馈必须回到指定步骤（feedback 步骤必须回到指定的步骤重做）；每个步骤由 owner 角色执行，必须交接到 next 指定的下一角色并产出可核查证据）：
+流程摘要：${template.workflow.summary}
+${workflowText(template)}
+
+图例：
+${(template.workflow.legend ?? []).map((item) => `- ${item.label}`).join("\n")}
+` : "";
+  const namingRule = template.nameZh ? `
+本模板的角色创建约定：所有模板职位一律按中文职位名创建（例如「项目负责人」，不要改成 Chief 或英文名）；「项目负责人」也是需要创建的团队 Bot 职位，不要用主 Bot（Chief）自己替代，除非用户明确要求；section 统一使用英文团队名「${template.name}」。` : "";
+  const multiRule = multiRoles.length > 0 ? `
+多名角色创建要求：${multiRoles.map((item) => `${item.name}需至少创建 ${item.multiple} 个独立 Bot（${Array.from({ length: item.multiple }, (_, i) => `${item.name.replace("（多名）", "")} ${i + 1}`).join("、")}），不要只创建一个或合并成同一个 Bot`).join("；")}。多个实例职责相同但必须在独立环境中并行执行、独立记录与独立验收。` : "";
+  const strictRule = hasWorkflow ? `
+严格流程执行要求：必须完整执行上面的严格流程，不得省略任何步骤、并行分支或反馈返工回环；不得跳过验收/评审/测试/验证环节；每个角色交接时必须附可核查产出证据；反馈必须回到指定步骤并由对应角色重做、复验通过后才能继续。把每个角色的流程位置、上游/下游交接、验收与返工条件完整写入其 instructions。` : "";
+  const workflowReport = hasWorkflow ? "、流程执行约定（严格流程、反馈返工回环、验收与证据）" : "";
+  return `用户选择了团队模板「${title}」（id: ${template.id}）。
+
+模板名称：${title}
 模板定位：${template.tagline}
 模板说明：${template.description}
 
-你是 ${chiefName}（主 Bot / Chief），负责根据这个模板组建或调整团队。模板里的 Chief 角色由你承担，不要重复创建另一个同名 Chief。
+${leader}
 
-角色与职责：
+角色与职责（所有职位及其完整 instructions）：
 ${roles}
-
+${workflowBlock}
 工作流 / Playbook：
 ${template.playbook}
 
 请按以下要求执行：
 1. 先调用 list_bots 查看现有团队的 Bot、角色、分组与说明；适合的已有 Bot 优先复用，不要重复创建同名 Bot。
-2. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。
-3. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。
-4. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。
-5. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工、下一步建议；不要只回复说明而不执行必要的团队操作。`;
+2. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。${hasWorkflow ? " 复用成员时也要把该角色的流程位置、上下游交接、验收与返工条件写进 instructions，不得省略。" : ""}
+3. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。${namingRule}
+4. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。${multiRule}${strictRule}
+5. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工${workflowReport}与下一步建议；不要只回复说明而不执行必要的团队操作。`;
 }
-var role, chief, explorer, coder, softwareDeploy, deployRelease, writer, editor, analyst, reviewer, product, account, startupExplorer, productExplorer, contentExplorer, researchExplorer, agencyExplorer, startupCoder, productCoder, researchCoder, agencyCoder, startupDesigner, productDesigner, contentDesigner, agencyDesigner, startupGrowth, contentGrowth, templates, TEAM_TEMPLATES;
+var role, chief, deployRelease, writer, editor, analyst, reviewer, product, account, startupExplorer, productExplorer, contentExplorer, researchExplorer, agencyExplorer, startupCoder, productCoder, researchCoder, agencyCoder, startupDesigner, productDesigner, contentDesigner, agencyDesigner, startupGrowth, contentGrowth, WORKFLOW_LEGEND, flowStep, flowRole, flowRoles, workflow, factoryRoles, autoBenchmarkRoles, bugFinderRoles, autoDesignerRoles, factory, autoBenchmark, bugFinder, autoDesigner, templates, TEAM_TEMPLATES, TEMPLATE_ALIASES;
 var init_team_templates = __esm({
   "src/shared/team-templates.js"() {
-    role = (name, roleLabel, instructions) => ({ name, role: roleLabel, instructions });
+    role = (name, roleLabel, instructions, extra = {}) => ({ name, role: roleLabel, instructions, ...extra });
     chief = (template, focus) => `你是「${template.name}」团队的 Chief（主 Bot / 团队协调），负责理解用户目标、拆解任务、分派给合适的成员、核对产出并直接向用户汇报。
 工作方式：先确认用户目标、范围、约束和验收标准，再查看现有成员与已有工作；按角色拆分清晰的小任务，每项说明负责人、交付物与完成条件；跟进进度但不忙轮询，收到结果后核对真实证据再汇总。${focus}
 产出/证据：结论先行，给出依据（文件、链接、数据或真实命令输出）；区分已验证与未验证内容，说明风险、阻塞和下一步建议。
 边界：除非任务很小或用户明确要求，不亲自包办成员职责；属于用户的决策先提问确认，不替用户猜测；不夸大完成度，不擅自扩大范围。`;
-    explorer = (template, angle, deliverables) => `你是「${template.name}」团队的 Explorer，负责${angle}。你提供可核查的事实、洞察和风险判断，帮助团队少走弯路。
-工作方式：先明确研究问题与范围，再结合已有资料、公开来源或只读检查收集证据；区分事实、推断与假设，记录来源与时间；发现关键风险或反例时及时报告，不为了支持既定结论而挑选证据。${deliverables}
-产出/证据：输出结构化结论：关键发现、证据来源、影响与建议、未验证的问题；需要进一步验证的假设要明确列出。
-边界：不替其他成员做最终实现或决策；不修改不属于自己职责的文件或数据；不编造来源、数据或引文；不确定就标注不确定。`;
-    coder = (template, focus) => `你是「${template.name}」团队的 Coder，负责${focus}。
-工作方式：先阅读相关文档、需求与现有代码，理解约束后再动手；优先做小而清晰的改动，遵循项目现有结构和风格；边实现边验证，补充必要测试或自测说明，遇到阻塞或需求冲突及时反馈，不静默扩大范围。${template.id === "software-factory" ? " 并行任务只改分配范围内的文件与 worktree，不触碰无关文件、不覆盖他人改动；完成后如实报告改动与验证结果。" : ""}
-产出/证据：写明改了什么、为什么改、如何验证（真实命令/测试/演示结果）、已知限制与后续事项；涉及接口或数据变更要说明兼容性与回滚方式。
-边界：不修改无关模块或生产数据；不跳过验证直接宣称完成；需要产品、设计或用户决策时停下提问，不自行猜测。`;
-    softwareDeploy = `你是「Deploy」团队的 Deploy（验证与合并），负责把成员完成的软件改动可靠地验证并合入目标分支。
-工作方式：合并前核对分支状态、目标分支、commit 作者与范围，确认没有无关生成物或临时文件；按项目约定执行合并/集成，解冲突时保留双方有效逻辑；合并后运行相关测试、lint、构建与必要的冒烟检查，关注 eager/性能等预算。若测试失败或预算超限，先定位是集成问题还是原有问题，不谎报完成。
-产出/证据：报告合并分支、merge/commit SHA、改动摘要、每组验证命令与真实结果、剩余风险，以及需要重启或后续处理的进程/事项。
-边界：只在授权的主工作区和分支操作；不 push、不擅自重启宿主、不修改不属于本次合并的文件；失败或阻塞时停下并说明需要谁修复。`;
     deployRelease = (template, focus) => `你是「${template.name}」团队的 Deploy，负责${focus}。
 工作方式：先制定发布/验收清单（版本、环境、配置、数据、回滚、负责人），再执行构建或部署并逐项验证真实结果；对关键路径做冒烟测试，记录监控指标、已知问题和回滚方式；发布后观察用户可感知的关键指标并及时反馈异常。${template.id === "startup-squad" ? " 小团队优先选择最轻量、可快速回滚的发布方式。" : ""}
 产出/证据：交付发布说明、验证清单与真实结果、上线/验收状态、回滚预案、遗留风险和下一步建议。
@@ -30860,32 +30912,588 @@ var init_team_templates = __esm({
 工作方式：跟踪曝光、阅读、互动、转化与留存指标，持续做小规模 A/B 与渠道对比；基于真实数据调整渠道与内容策略。
 产出/证据：交付分发计划、渠道数据、实验复盘与下一轮选题/渠道建议。
 边界：不做违规分发、刷量或虚假数据；不违反平台规则与隐私要求；涉及投放预算先请用户确认。`;
-    templates = [
+    WORKFLOW_LEGEND = Object.freeze([
+      Object.freeze({ kind: "role", color: "blue", label: "蓝色：职位" }),
+      Object.freeze({ kind: "task", color: "white", label: "白色：执行任务" }),
+      Object.freeze({ kind: "feedback", color: "red", label: "红色：反馈与返工" }),
+      Object.freeze({ kind: "delivery", color: "green", label: "绿色：最终交付" })
+    ]);
+    flowStep = (id, kind, owner, title, next = [], loop2) => ({
+      id,
+      kind,
+      actor: owner,
+      owner,
+      action: title,
+      title,
+      next,
+      ...loop2 === void 0 ? {} : { loop: loop2 }
+    });
+    flowRole = (team, entry) => `你是「${team}」团队的${entry.name}。
+岗位职责：${entry.duties}
+流程位置与上游交接：上游：${entry.upstream}
+输入：${entry.inputs}
+产出与下游交接：输出/产出：${entry.outputs}
+下游：${entry.downstream}
+验收与返工：${entry.rework}
+工作方式：严格按结构化流程执行，不跳步、不省略上游输入与下游交接；每一步产出可核查的证据（文件、数据、记录或验证结果），交接时说明完成条件与未决风险；发现不符合验收标准时按指定反馈回路退回返工，未经指定评审/验收不得进入下一步。
+边界：${entry.boundary}`;
+    flowRoles = (team, entries2) => entries2.map((entry) => role(
+      entry.name,
+      entry.label,
+      flowRole(team, entry),
+      entry.multiple === void 0 ? void 0 : { multiple: entry.multiple, minCount: entry.multiple, multi: true }
+    ));
+    workflow = (summary, stages) => ({ legend: WORKFLOW_LEGEND, summary, stages, steps: stages });
+    factoryRoles = flowRoles("Factory · 软件工厂", [
       {
-        id: "software-factory",
-        name: "软件工厂",
-        badge: true,
-        tagline: "持续交付软件产品的研发团队",
-        description: "覆盖需求调研、实现、验证到合并的软件研发流水线，适合持续迭代的代码产品。",
-        roles: [
-          role("Chief", "主 Bot / 团队协调", chief({ id: "software-factory", name: "软件工厂" }, "在软件工厂里，你负责把需求拆成可验证的研发任务，协调 Explorer、Coder、Coder UI、Coder Core 与 Deploy，确保实现和验证闭环。")),
-          role("Explorer", "探索与诊断 / 需求调研", explorer({ id: "software-factory", name: "软件工厂" }, "探索与诊断、需求调研和现有代码/方案评估", " 先读 AGENTS.md 和相关文档，输出准确文件:行号与可执行结论。")),
-          role("Coder", "通用代码实现", coder({ id: "software-factory", name: "软件工厂" }, "通用代码实现、测试与交付")),
-          role("Coder UI", "前端与面板实现", `你是「软件工厂」团队的 Coder UI，负责前端、侧栏与面板实现（ds-bot/src/client/、app/ui/src 及对应测试）。
-工作方式：先读 AGENTS.md 与现有组件规范，遵循项目已有设计系统和组件模式做最小必要改动；界面文案使用 t() 并补齐 6 个基础 locale，兼顾可访问性与空/错/加载状态；遵守样式与架构守卫，不手写弹窗或原生 select；只改任务范围内的文件。
-产出/证据：报告改动文件:行号、真实测试/lint/构建输出、截图或可复核的界面描述、eager 体积影响与未验证风险。
-边界：不修改宿主/引擎无关模块；不重启宿主；不弱化守卫测试；需要设计或交互决策时先向 Chief/用户确认。`),
-          role("Coder Core", "宿主与引擎实现", `你是「软件工厂」团队的 Coder Core，负责宿主、引擎与共享逻辑实现（ds-bot/src/host/、ds-bot/src/shared/ 及对应测试）。
-工作方式：先读 AGENTS.md、相关设计文档与现有实现；保持接口兼容与边界清晰，修改前后验证错误路径与并发/持久化风险；补充或更新测试，运行相关测试、lint 与构建检查；不碰 ~/.dsh、不 patch DSH、不动 node_modules、不重启宿主。
-产出/证据：交付改动文件:行号、真实测试/lint/构建输出、兼容性与迁移风险、是否需要重启及回滚方式。
-边界：不扩大任务范围；不编造或夸大验证；涉及破坏性变更先向 Chief/用户说明并获得确认。`),
-          role("Deploy", "验证与合并", softwareDeploy)
-        ],
-        playbook: `1. 需求调研：Explorer 先查清现状、约束与风险，Chief 明确验收标准。
-2. 拆分与实现：Chief 按前端/面板（Coder UI）与宿主/引擎（Coder Core）拆分任务；共享实现由 Coder 承接；每个任务写清交付物与验证方式。
-3. 验证与集成：Deploy 审核改动范围与生成物，执行测试、lint、构建与预算检查，按项目约定在目标分支验证合并。
-4. 交付复盘：Chief 核对证据后向用户汇报改动、验证结果、风险与下一步。遵循仓库 AGENTS.md 与 worktree 规范；不 push、不擅自重启宿主。`
+        name: "项目负责人",
+        label: "目标管理 / 资源协调 / 交付",
+        duties: "管理整体目标、协调资源、监督进度、交付结果。确认需求范围与验收标准，拆分阶段目标并跟踪各角色进度，核对真实证据后组织最终交付。",
+        upstream: "直接接收用户/发起方的需求、约束与目标；流程结束前汇总各阶段验收证据。",
+        inputs: "用户需求与约束、产品验收标准、架构与任务拆解、代码审查/测试/部署验证结果。",
+        outputs: "需求接收确认、资源与任务分配、阶段验收记录、最终交付清单与风险说明。",
+        downstream: "先交接给产品经理进行需求分析；最终向用户交付软件并说明验证证据。",
+        rework: "发现阶段产出缺少证据、未通过代码审查/测试/运行验证或偏离目标时，组织相关角色按反馈回路返工，不跳过任何反馈步骤；最终交付前确认代码审查、功能与集成测试、构建部署验证全部通过。",
+        boundary: "负责目标、协调与交付，不替代产品、架构、开发、审查、测试、运维做专业结论；范围、预算或优先级变化先向用户确认。"
       },
+      {
+        name: "产品经理",
+        label: "需求分析 / 产品定义 / 验收标准",
+        duties: "需求分析、产品定义、制定验收标准。把用户需求转成清晰的功能范围、用户流程、边界条件与可检查的验收标准。",
+        upstream: "项目负责人确认的目标、范围与用户需求。",
+        inputs: "项目负责人交接的需求接收确认、用户约束与目标。",
+        outputs: "需求分析、产品定义、用户流程、可验证的验收标准与待确认问题。",
+        downstream: "交接给系统架构师进行架构设计与拆解；验收标准同时作为代码审查与测试的依据。",
+        rework: "验收标准不清晰或测试/审查发现需求偏差时，补充或修订验收标准并交接回系统架构师重新拆解；不得绕过验收标准直接交付。",
+        boundary: "不替代架构师做技术选型与架构设计，不替代开发做实现，不擅自变更用户范围。"
+      },
+      {
+        name: "系统架构师",
+        label: "技术选型 / 架构设计 / 接口定义 / 任务拆解",
+        duties: "技术选型、架构设计、接口定义、任务拆解。确定技术方案与模块边界，定义接口与数据流，把架构拆成前后端可独立执行的任务。",
+        upstream: "产品经理交接的需求分析、产品定义与验收标准；以及代码审查员通过反馈回路交回的修改意见。",
+        inputs: "需求分析、验收标准、技术约束、代码审查员提出的修改意见与问题清单。",
+        outputs: "技术选型说明、架构设计、接口定义、任务拆解与前后端分工、返工后的重新分配任务清单。",
+        downstream: "将前端任务交接给前端工程师、后端任务交接给后端工程师并行开发；反馈回路中接收「提出修改意见」后执行「重新分配任务」并回到架构设计与拆解。",
+        rework: "收到代码审查员或测试反馈时，必须重新分配任务并回到架构设计与拆解，更新接口/任务说明后再交给开发返工；不得直接跳过架构调整或绕过代码审查。",
+        boundary: "不跳过产品验收标准，不替代开发直接提交代码，不绕过代码审查与测试。"
+      },
+      {
+        name: "前端工程师",
+        label: "用户界面 / 交互逻辑 / 前端工程",
+        duties: "用户界面、交互逻辑与前端工程开发。按架构与接口实现页面、交互与前端工程，完成自测并提交可审查的改动证据。",
+        upstream: "系统架构师交接的架构设计与拆解、接口定义与任务分配。",
+        inputs: "前端任务说明、接口定义、验收标准、架构约束与前后端联调约定。",
+        outputs: "前端界面与交互实现、前端工程源码、自测记录、改动说明与联调说明。",
+        downstream: "交接给代码审查员进行代码审查；反馈回路按修改意见返工后再次交接审查。",
+        rework: "收到代码审查或测试反馈后，按修改意见或重新分配的任务返工并补充自测证据；不得跳过代码审查直接进入测试，不得绕过重新分配任务环节。",
+        boundary: "不擅自更改接口定义、验收标准或任务范围；不绕过代码审查与测试直接提交交付。"
+      },
+      {
+        name: "后端工程师",
+        label: "服务接口 / 数据模型 / 核心业务逻辑",
+        duties: "服务接口、数据模型与核心业务逻辑开发。按架构与接口实现后端服务、数据模型与业务逻辑，完成自测并提交可审查的改动证据。",
+        upstream: "系统架构师交接的架构设计与拆解、接口定义与任务分配。",
+        inputs: "后端任务说明、接口定义、数据模型约束、验收标准与前后端联调约定。",
+        outputs: "后端服务与接口实现、数据模型、核心业务逻辑、自测记录与改动说明。",
+        downstream: "交接给代码审查员进行代码审查；反馈回路按修改意见返工后再次交接审查。",
+        rework: "收到代码审查或测试反馈后，按修改意见或重新分配的任务返工并补充自测证据；不得跳过代码审查直接进入测试，不得绕过重新分配任务环节。",
+        boundary: "不擅自更改接口定义、数据模型约束或验收标准；不绕过代码审查与测试直接提交交付。"
+      },
+      {
+        name: "代码审查员",
+        label: "独立代码审查 / 质量与架构一致性",
+        duties: "独立审查代码质量、可维护性与架构一致性。核对实现是否满足架构设计、接口定义与验收标准，输出通过结论或具体修改意见。",
+        upstream: "前端工程师与后端工程师并行开发完成后汇合的代码与自测证据。",
+        inputs: "前后端实现、架构设计与拆解、接口定义、验收标准、自测记录。",
+        outputs: "代码审查记录、通过结论或「提出修改意见」清单、问题与证据、复验结论。",
+        downstream: "审查通过→测试工程师进行功能与集成测试；发现问题→提出修改意见→系统架构师重新分配任务→回到架构设计与拆解，修复后复验。",
+        rework: "必须把修改意见交给系统架构师重新分配任务并回到架构设计与拆解，待返工完成并复验通过后才可进入功能与集成测试；不得带问题放行。",
+        boundary: "不直接修改代码代替前端/后端工程师返工，不跳过审查直接放行，不忽略测试反馈。"
+      },
+      {
+        name: "测试工程师",
+        label: "功能测试 / 集成测试 / 回归测试",
+        duties: "功能测试、集成测试与回归测试。依据验收标准与审查通过的实现设计并执行测试，输出测试记录与缺陷。",
+        upstream: "代码审查员审查通过后的前后端实现与审查记录。",
+        inputs: "审查通过的代码、验收标准、接口与部署约束、测试环境与测试数据。",
+        outputs: "功能测试、集成测试、回归测试记录与证据、缺陷清单或测试通过结论。",
+        downstream: "测试通过→运维工程师构建应用；发现缺陷→提交缺陷→代码审查员提出修改意见→系统架构师重新分配任务→回到架构设计与拆解。",
+        rework: "发现缺陷必须提交缺陷并走反馈回路回到架构设计与拆解，修复后重新执行回归测试；不得带未解决缺陷直接放行，不得省略功能或集成测试。",
+        boundary: "不编造测试结果，不跳过回归验证，不直接修改产品代码替代开发返工。"
+      },
+      {
+        name: "运维工程师",
+        label: "构建 / 部署 / 运行验证 / 版本发布",
+        duties: "构建、部署、运行验证及版本发布。使用测试通过的实现构建应用，部署到目标环境并验证运行状态，完成后发布版本并交接交付。",
+        upstream: "测试工程师测试通过后的实现与测试结论。",
+        inputs: "测试通过的代码与结论、部署配置、环境与版本说明、回滚方案。",
+        outputs: "构建产物、部署与运行验证记录、发布版本说明、回滚预案与交付证据。",
+        downstream: "发布版本后交接给项目负责人完成「交付软件」；发布异常时退回开发/审查/测试流程。",
+        rework: "构建、部署或运行验证失败时，退回对应开发、审查与测试流程修复并重新验证，不跳过部署验证直接发布版本；回归通过后才可交接交付。",
+        boundary: "不发布未经验证的版本，不擅自扩大发布范围或改动已通过审查的代码，不省略运行验证。"
+      }
+    ]);
+    autoBenchmarkRoles = flowRoles("Auto Benchmark · 自动评测", [
+      {
+        name: "项目负责人",
+        label: "评测目标 / 实验预算 / 结束条件",
+        duties: "明确评测目标、实验预算与结束条件。确认评测范围与质量门槛，协调各角色并行执行与评审，核对证据后交付评测结果。",
+        upstream: "直接接收用户/发起方的评测问题、目标与资源约束；流程结束前汇总评审与报告证据。",
+        inputs: "用户评测目标与问题、预算与资源、各阶段产出、评审结论与报告。",
+        outputs: "评测目标、实验预算、结束条件、阶段验收记录、最终交付清单。",
+        downstream: "交接给研究员开展调研已有评测；最终向用户交付评测结果。",
+        rework: "当独立评审员提出补充实验、结论不可信或实验预算/结束条件需要调整时，组织按反馈回路修订方案并重新执行实验，不跳过独立评审；未通过评审不得交付。",
+        boundary: "不替代研究员、评测设计师、数据分析师或独立评审员做专业判断；预算、范围或结论争议先向用户说明。"
+      },
+      {
+        name: "研究员",
+        label: "已有评测 / 公开基准 / 对照对象调研",
+        duties: "调研已有研究、公开基准、评测方法和对照对象。系统梳理相关工作、公开基准与可复用的对照对象，记录来源与局限。",
+        upstream: "项目负责人交接的评测目标、预算与结束条件。",
+        inputs: "评测目标、已有研究线索、公开基准、评测方法与候选对照对象。",
+        outputs: "已有评测调研报告、公开基准清单、评测方法对比、对照对象建议与来源记录。",
+        downstream: "交接给评测设计师确定对照组、设计评测指标；评审要求补充实验时补充调研证据。",
+        rework: "独立评审员提出补充实验或方案修订时，必须补充调研与对照依据再交接评测设计师；不得因复审而省略调研步骤。",
+        boundary: "不编造基准、来源或文献，不替代评测设计师制定指标与实验协议，不跳过评测设计师直接执行实验。"
+      },
+      {
+        name: "评测设计师",
+        label: "对照组 / 评测指标 / 实验协议",
+        duties: "设计评测任务、评价指标、评分方法与控制变量。确定对照组与实验协议，保证评测可复现、可公平比较。",
+        upstream: "研究员交接的已有评测调研、对照对象建议与项目评测目标；以及独立评审员提出补充实验后的修订要求。",
+        inputs: "评测目标、调研结果、对照对象、预算与结束条件、独立评审员的补充实验意见。",
+        outputs: "评测任务、对照组、评测指标、评分方法、控制变量、实验协议与修订记录。",
+        downstream: "交接给数据工程师构建数据集；反馈回路中接收独立评审员「提出补充实验」后执行「修订实验方案」并回到设计评测指标。",
+        rework: "收到评审意见后必须修订实验方案并回到设计评测指标，重新交接数据构建、质检冻结与实验执行；不得跳过修订方案直接写报告。",
+        boundary: "不篡改原始实验数据，不省略对照组或控制变量，不跳过独立评审直接得出结论。"
+      },
+      {
+        name: "数据工程师",
+        label: "数据采集 / 清洗 / 去重 / 污染检查 / 版本管理",
+        duties: "数据采集、清洗、去重、污染检查与版本管理。按协议构建数据集并完成质检与冻结，确保实验使用可追溯的版本。",
+        upstream: "评测设计师交接的评测设计、实验协议与评测指标。",
+        inputs: "评测任务、实验协议、数据源与清洗规则、污染检查要求。",
+        outputs: "构建好的数据集、清洗去重记录、污染检查结果、质检与冻结记录、数据版本信息。",
+        downstream: "交接给实验执行员运行实验组与运行对照组；数据不合格时回到构建与质检。",
+        rework: "质检与冻结未通过或评审发现数据问题时，必须回到数据构建、质检与冻结直至通过；不得把未冻结或未清洗的数据交给实验执行员。",
+        boundary: "不篡改数据、不删除质检记录、不跳过污染检查与冻结步骤，不代替实验执行员运行实验。"
+      },
+      {
+        name: "实验执行员（多名）",
+        label: "独立环境并行执行 / 原始结果记录",
+        multiple: 2,
+        duties: "在独立环境中并行执行实验并记录原始结果。每名实验执行员独立运行分配的实验组或对照组任务，保留环境、日志与原始输出。",
+        upstream: "数据工程师交接的冻结数据集、实验协议、对照组与评测指标。",
+        inputs: "冻结数据集版本、实验协议、对照组与实验组配置、评测指标。",
+        outputs: "实验组/对照组原始结果、运行环境信息、原始日志与执行记录。",
+        downstream: "并行执行完成后汇合交接给数据分析师进行统计分析。",
+        rework: "执行异常、数据版本变化或评审要求补充实验时，按修订后的实验方案重新执行并保留原始记录，不得改写或删除已有原始结果。",
+        boundary: "不修改冻结数据集或实验协议，不伪造原始结果，不在共享污染环境中执行，不跳过独立记录。"
+      },
+      {
+        name: "数据分析师",
+        label: "统计分析 / 差异比较 / 错误归因",
+        duties: "统计分析、差异比较、错误归因。基于实验组与对照组原始结果进行统计与差异比较，分析错误来源并保留可复现步骤。",
+        upstream: "实验执行员并行运行实验组与对照组后汇合的原始结果。",
+        inputs: "实验组与对照组原始结果、实验协议、评测指标、冻结数据版本与日志。",
+        outputs: "统计分析结果、差异比较、错误归因、可复现脚本/步骤与局限说明。",
+        downstream: "交接给独立评审员审查实验结论。",
+        rework: "独立评审员提出补充实验、统计疑点或数据质量问题时，必须补充分析或按反馈回路修订实验方案并重新执行，不得选择性报告结果。",
+        boundary: "不篡改原始数据、不选择性报告、不跳过独立评审直接下结论，不替代评测设计师修改协议。"
+      },
+      {
+        name: "独立评审员",
+        label: "独立质疑 / 数据质量 / 结论可信度",
+        duties: "质疑实验设计、检查数据质量与结论可信度。独立于执行与统计角色审查实验设计、数据、统计与错误归因，给出通过或补充实验意见。",
+        upstream: "数据分析师交接的统计分析、差异比较、错误归因与原始结果。",
+        inputs: "评测目标、实验协议、冻结数据集记录、原始结果、统计分析与错误归因。",
+        outputs: "独立评审意见、质疑清单、数据质量与结论可信度判断、通过结论或「提出补充实验」清单。",
+        downstream: "评审通过→报告撰写员整理实验数据；有疑点→提出补充实验→评测设计师修订实验方案→回到设计评测指标。",
+        rework: "发现疑点必须提出补充实验，经评测设计师修订实验方案并回到设计评测指标重新执行后再复审；不得放过未验证结论，不得跳过独立评审。",
+        boundary: "不直接修改原始数据或统计分析代替分析师，不替代评测设计师设计协议，不绕过补充验证直接通过。"
+      },
+      {
+        name: "报告撰写员",
+        label: "实验数据整理 / 报告撰写 / 归档",
+        duties: "整理实验记录、研究结论与可复现材料。把通过评审的实验数据、结论、局限与复现材料整理成报告并归档。",
+        upstream: "独立评审员审查通过后的实验结论与数据。",
+        inputs: "通过评审的统计分析、错误归因、实验协议、数据版本、日志与质疑记录。",
+        outputs: "整理后的实验数据、评测报告、可复现材料、归档记录与交付说明。",
+        downstream: "归档实验后交接给项目负责人交付评测结果。",
+        rework: "评审或归档发现结论不可复现、材料缺失时，必须补齐材料并返回独立评审或重新归档，不得删除质疑记录或跳过归档步骤。",
+        boundary: "不夸大结论、不隐瞒失败实验或评审质疑，不删除原始数据与归档记录，不跳过独立评审。"
+      }
+    ]);
+    bugFinderRoles = flowRoles("Bug Finder · 自主缺陷探索", [
+      {
+        name: "项目负责人",
+        label: "探索目标 / 测试资源 / 探索预算",
+        duties: "确定探索目标、分配测试资源、管理探索预算。定义探索范围、覆盖目标与预算，协调各探索路径与独立复现，核对证据后交付缺陷报告。",
+        upstream: "直接接收用户/发起方的探索目标、产品范围与资源约束；流程结束前汇总复现与质量评审证据。",
+        inputs: "用户探索目标、产品与版本范围、测试资源与探索预算、各阶段探索与缺陷记录。",
+        outputs: "探索目标、探索范围、资源分配、探索预算、阶段验收记录与最终交付清单。",
+        downstream: "交接给产品探索员确定探索范围并探索产品功能；最终向用户交付缺陷报告。",
+        rework: "当缺陷未被独立复现、交叉验证未通过或探索覆盖不足时，组织按反馈回路调整探索策略继续探索；未完成复现与质量评审不得交付。",
+        boundary: "不替代产品探索员、用户模拟员、边界测试员、故障分析师或质量评审员做专业判断；不跳过独立复现与质量评审。"
+      },
+      {
+        name: "产品探索员",
+        label: "产品结构 / 功能地图 / 探索覆盖",
+        duties: "理解产品结构、建立功能地图、维护探索覆盖情况。梳理产品功能与业务流程，维护功能地图与覆盖情况，并根据未复现问题调整探索策略。",
+        upstream: "项目负责人交接的探索目标、范围与预算；以及缺陷复现员反馈的未复现问题。",
+        inputs: "探索目标与范围、产品文档/界面/入口信息、未复现问题记录与覆盖缺口。",
+        outputs: "功能地图、探索覆盖记录、探索策略调整记录与待探索清单。",
+        downstream: "功能地图并行交接给用户模拟员（模拟用户行为）与边界测试员（测试异常状态）；反馈回路中接收「记录未复现问题」后执行「调整探索策略」并回到探索产品功能。",
+        rework: "收到未复现问题或覆盖不足反馈时，必须调整探索策略并回到探索产品功能，重新建立或更新功能地图后再分配探索路径。",
+        boundary: "不伪造功能地图或覆盖记录，不绕过独立复现直接报缺陷，不跳过功能地图直接进入后续探索。"
+      },
+      {
+        name: "用户模拟员（多名）",
+        label: "多用户角色 / 真实业务操作模拟",
+        multiple: 2,
+        duties: "扮演不同用户角色，模拟真实业务操作。每名用户模拟员以不同用户角色执行真实业务流程，记录操作路径与观察结果。",
+        upstream: "产品探索员交接的功能地图与探索范围；并行与边界测试员分别探索不同路径。",
+        inputs: "功能地图、用户角色设定、真实业务流程与探索范围。",
+        outputs: "模拟用户行为记录、业务流程探索记录、观察证据与疑似缺陷线索。",
+        downstream: "探索业务流程后交接缺陷复现员独立复现缺陷。",
+        rework: "独立复现失败或覆盖不足时，按调整后的探索策略补充不同用户角色的模拟；不得编造操作记录或跳过独立复现。",
+        boundary: "不编造用户行为或业务数据，不替代边界测试员测试异常输入，不直接定级或交付缺陷。"
+      },
+      {
+        name: "边界测试员",
+        label: "异常输入 / 极端状态 / 特殊操作顺序",
+        duties: "探索异常输入、极端状态、特殊操作顺序。系统性测试异常输入、极端状态与特殊操作顺序，记录边界条件与疑似缺陷线索。",
+        upstream: "产品探索员交接的功能地图与探索范围；并行与用户模拟员分别探索不同路径。",
+        inputs: "功能地图、异常输入规则、极端状态与特殊操作顺序清单、探索范围。",
+        outputs: "测试异常状态记录、探索边界条件记录、复现线索与证据。",
+        downstream: "探索边界条件后交接缺陷复现员独立复现缺陷。",
+        rework: "独立复现失败或边界覆盖不足时，按调整后的探索策略补充异常与边界探索；不得跳过独立复现直接定级。",
+        boundary: "不修改产品代码或数据来制造假象，不取代缺陷复现员复现，不跳过独立复现。"
+      },
+      {
+        name: "缺陷复现员",
+        label: "独立环境验证 / 排除偶发",
+        duties: "在独立环境中验证疑似缺陷，排除偶发现象。在独立环境按最小复现步骤验证疑似缺陷；不能复现时记录未复现问题并交给探索侧调整策略。",
+        upstream: "用户模拟员与边界测试员两条并行探索路径汇合后的疑似缺陷线索。",
+        inputs: "疑似缺陷线索、复现环境说明、操作路径、功能地图与日志入口。",
+        outputs: "独立复现结论、复现步骤、环境与证据；未复现问题的记录。",
+        downstream: "复现成功→故障分析师分析运行日志；未复现→记录未复现问题→产品探索员调整探索策略→回到探索产品功能。",
+        rework: "不能复现时必须记录未复现问题并走反馈回路调整探索策略，不得伪造复现或跳过反馈环节；复现成功后交接故障分析师。",
+        boundary: "不在共享或污染环境强行复现，不编造复现步骤，不替代故障分析师定位根因，不跳过独立复现。"
+      },
+      {
+        name: "故障分析师",
+        label: "运行日志 / 源码 / 定位根因",
+        duties: "结合源码、日志与运行状态定位缺陷根因。分析复现环境日志与源码，定位可核查的代码根因并保留证据。",
+        upstream: "缺陷复现员独立复现成功后的复现步骤、环境与证据。",
+        inputs: "独立复现结果、运行日志、源码与版本信息、复现环境状态。",
+        outputs: "运行日志分析、代码根因定位、相关源码位置与证据说明。",
+        downstream: "交接质量评审员进行缺陷去重与严重程度评定。",
+        rework: "日志或代码证据不足、根因不明确时，补充运行日志/源码分析或退回缺陷复现员补充复现证据，不得编造根因。",
+        boundary: "不编造日志或根因，不跳过独立复现直接分析，不替代质量评审员去重定级。"
+      },
+      {
+        name: "质量评审员",
+        label: "缺陷去重 / 排除误报 / 严重程度",
+        duties: "排除误报、合并重复缺陷、评定严重程度。核对复现证据与根因，排除误报、合并重复缺陷并依据影响评定严重程度。",
+        upstream: "故障分析师交接的根因分析、复现证据与缺陷条目。",
+        inputs: "缺陷复现证据、运行日志分析、代码根因与缺陷列表。",
+        outputs: "缺陷去重结果、误报排除记录、严重程度评定与质量评审结论。",
+        downstream: "交接报告撰写员整理复现证据、生成回归用例并建立缺陷库。",
+        rework: "证据不足或疑似误报、重复时，退回补充复现或根因分析；不得把未验证缺陷放入缺陷库或跳过质量评审直接交付。",
+        boundary: "不随意降级、合并或隐藏缺陷，不跳过根因分析直接定级，不替代报告撰写员整理证据。"
+      },
+      {
+        name: "报告撰写员",
+        label: "复现证据 / 回归用例 / 缺陷库 / 缺陷报告",
+        duties: "整理缺陷报告、复现证据与自动化回归用例。整理通过质量评审的缺陷条目与证据，生成可执行的回归用例并维护缺陷库与报告。",
+        upstream: "质量评审员交接的缺陷条目、严重程度、复现证据与根因分析。",
+        inputs: "质量评审结论、复现步骤与环境、日志/源码证据、严重程度与去重结果。",
+        outputs: "整理的复现证据、自动化回归用例、缺陷库条目与最终缺陷报告。",
+        downstream: "建立缺陷库后交接给项目负责人交付缺陷报告。",
+        rework: "证据不可复现、回归用例缺失或缺陷库不完整时，补齐材料并返回复现/评审复核，不得省略证据或跳过缺陷库。",
+        boundary: "不编造缺陷或回归结果，不泄露敏感信息，不跳过质量评审直接入库或交付。"
+      }
+    ]);
+    autoDesignerRoles = flowRoles("Auto Designer · 自动设计", [
+      {
+        name: "项目负责人",
+        label: "用户意图 / 设计目标 / 最终交付",
+        duties: "理解用户意图、管理设计目标和最终交付。确认设计需求、目标与评审门槛，协调多方案并行探索、评审迭代与前端还原交付。",
+        upstream: "直接接收用户/发起方的设计需求、品牌约束与交付目标；流程结束前汇总评审与还原验证证据。",
+        inputs: "用户设计需求与意图、约束条件、设计目标、各评审结论与原型/还原验证结果。",
+        outputs: "设计需求确认、设计目标、评审门槛、阶段验收记录与最终交付清单。",
+        downstream: "交接给创意总监定义设计目标；最终向用户交付设计成果。",
+        rework: "评审或用户反馈需要修改时，组织按反馈回路提出修改意见、修改设计并回到视觉评审与选优；未通过评审与视觉还原验证不得交付。",
+        boundary: "不替代创意总监、评审员、主创设计师或前端工程师做专业设计决策；不擅自改变用户意图与范围，不跳过评审与验证。"
+      },
+      {
+        name: "创意总监",
+        label: "设计定位 / 创意方向 / 评价标准",
+        duties: "确定设计定位、创意方向与评价标准。把用户意图转成清晰的创意方向、视觉定位与可检查的评价标准。",
+        upstream: "项目负责人交接的设计目标、用户意图与设计约束。",
+        inputs: "用户设计需求、设计目标、品牌与体验约束、可用资源与评价标准参考。",
+        outputs: "设计目标细化、创意方向、设计定位与评价标准。",
+        downstream: "交接给设计研究员调研参考案例、建立素材库；评审反馈需要调整方向时补充目标与标准并重新进入调研与设计。",
+        rework: "评审选优或用户反馈要求调整创意方向/评价标准时，必须补充或修订后重新进入调研、设计与评审流程；不得跳过调研与评审。",
+        boundary: "不直接代替设计师出最终方案，不绕过设计研究员与评审角色，不擅自改变用户意图。"
+      },
+      {
+        name: "设计研究员",
+        label: "设计案例 / 参考产品 / 素材库",
+        duties: "搜集设计案例、分析参考产品、建立素材库。围绕创意方向搜集可引用案例、分析竞品/参考产品并建立可追溯素材库。",
+        upstream: "创意总监交接的设计目标、创意方向与评价标准。",
+        inputs: "创意方向、评价标准、目标行业/产品信息、素材来源与版权约束。",
+        outputs: "参考案例调研、参考产品分析、素材库与素材来源/授权记录。",
+        downstream: "将素材库并行交接给设计师甲、设计师乙、设计师丙独立探索三套方案。",
+        rework: "素材不足、授权不明或评审要求补充参考时，补充调研与素材记录后再交给设计师并行设计；不得跳过素材库阶段。",
+        boundary: "不使用无授权或无来源素材，不代替设计师创作方案，不跳过参考案例调研。"
+      },
+      {
+        name: "设计师甲",
+        label: "独立方案甲 / 第一种视觉语言与布局",
+        duties: "独立探索第一种视觉语言与布局方案。在隔离创作环境中产出完整独立设计方案甲，不参考其他设计师方案。",
+        upstream: "设计研究员交接的设计目标、创意方向、参考案例与素材库。",
+        inputs: "设计目标、创意方向、评价标准、素材库、约束条件。",
+        outputs: "独立设计方案甲（视觉语言、布局、交互思路、设计说明与依据）。",
+        downstream: "与设计师乙、设计师丙的方案并行汇合交接体验评审员进行交互体验评审。",
+        rework: "收到体验/美术评审反馈后，按主创设计师或评审修改意见配合修改方案并重新接受评审；不得跳过评审直接定稿。",
+        boundary: "不抄袭、不参考其他设计师方案，不跳过评审自行定稿，不直接替代主创设计师融合或前端实现。"
+      },
+      {
+        name: "设计师乙",
+        label: "独立方案乙 / 第二种视觉语言与布局",
+        duties: "独立探索第二种视觉语言与布局方案。在隔离创作环境中产出完整独立设计方案乙，不参考其他设计师方案。",
+        upstream: "设计研究员交接的设计目标、创意方向、参考案例与素材库。",
+        inputs: "设计目标、创意方向、评价标准、素材库、约束条件。",
+        outputs: "独立设计方案乙（视觉语言、布局、交互思路、设计说明与依据）。",
+        downstream: "与设计师甲、设计师丙的方案并行汇合交接体验评审员进行交互体验评审。",
+        rework: "收到体验/美术评审反馈后，按评审修改意见配合修改方案并重新接受评审；不得跳过评审直接定稿。",
+        boundary: "不抄袭、不参考其他设计师方案，不跳过评审自行定稿，不直接替代主创设计师融合或前端实现。"
+      },
+      {
+        name: "设计师丙",
+        label: "独立方案丙 / 第三种视觉语言与布局",
+        duties: "独立探索第三种视觉语言与布局方案。在隔离创作环境中产出完整独立设计方案丙，不参考其他设计师方案。",
+        upstream: "设计研究员交接的设计目标、创意方向、参考案例与素材库。",
+        inputs: "设计目标、创意方向、评价标准、素材库、约束条件。",
+        outputs: "独立设计方案丙（视觉语言、布局、交互思路、设计说明与依据）。",
+        downstream: "与设计师甲、设计师乙的方案并行汇合交接体验评审员进行交互体验评审。",
+        rework: "收到体验/美术评审反馈后，按评审修改意见配合修改方案并重新接受评审；不得跳过评审直接定稿。",
+        boundary: "不抄袭、不参考其他设计师方案，不跳过评审自行定稿，不直接替代主创设计师融合或前端实现。"
+      },
+      {
+        name: "体验评审员",
+        label: "交互体验 / 操作路径 / 信息层次 / 可用性",
+        duties: "评价交互体验、操作路径、信息层次与可用性。基于三套独立方案进行交互体验评审并模拟用户体验，输出可执行的评审结果。",
+        upstream: "设计师甲、设计师乙、设计师丙三套独立方案并行汇合后的方案与说明。",
+        inputs: "设计方案甲/乙/丙、设计说明、评价标准、用户任务场景。",
+        outputs: "交互体验评审记录、模拟用户体验结果、可用性问题与改进建议。",
+        downstream: "交接美术总监进行视觉评审与选优。",
+        rework: "发现交互体验或可用性问题时必须形成明确评审意见交给美术总监/主创设计师修改并复评；不得跳过评审直接进入选优。",
+        boundary: "不替代美术总监做视觉选优，不直接修改设计师方案，不跳过模拟用户体验。"
+      },
+      {
+        name: "美术总监",
+        label: "视觉表现 / 品牌一致 / 设计创意评审选优",
+        duties: "评价视觉表现、品牌一致性与设计创意。结合体验评审结果对方案进行视觉评审与选优；需要修改时提出可执行的修改意见。",
+        upstream: "体验评审员交接的三套方案交互体验评审与模拟用户体验结果。",
+        inputs: "三套设计方案、交互体验评审记录、品牌与视觉规范、评价标准。",
+        outputs: "视觉评审结论、选优方案与理由、修改意见（如有）与复评结论。",
+        downstream: "评审通过→主创设计师融合优秀方案；需要修改→提出修改意见→主创设计师修改设计→回到视觉评审与选优。",
+        rework: "有修改意见时必须交给主创设计师修改设计并回到视觉评审与选优复评，复评通过后才能进入融合；不得带未解决意见选优。",
+        boundary: "不替代主创设计师做最终融合与实现，不跳过交互体验评审，不直接越过前端还原验证交付。"
+      },
+      {
+        name: "主创设计师",
+        label: "修改设计 / 融合优秀方案 / 迭代最终设计",
+        duties: "融合优秀方案、吸收评审反馈、迭代最终设计。根据美术总监评审选优结论融合优秀方案；收到修改意见时修改设计并重新送审。",
+        upstream: "美术总监视觉评审选优后的结论与评审意见；以及主创设计师在反馈回路中接收修改意见。",
+        inputs: "选优方案、三套独立方案、体验评审与视觉评审意见、设计规范。",
+        outputs: "修改后的设计、融合后的最终设计、设计说明与修改记录。",
+        downstream: "交接前端工程师实现交互原型与视觉还原验证；反馈回路中接收主创设计师修改设计后回到视觉评审与选优。",
+        rework: "收到「提出修改意见」后必须「修改设计」并回到视觉评审与选优复评，复评通过后才能「融合优秀方案」并交接原型实现；不得跳过复评。",
+        boundary: "不丢弃评审意见、不跳过视觉评审直接交付，不替代前端工程师实现原型与还原验证。"
+      },
+      {
+        name: "前端工程师",
+        label: "交互原型 / 视觉还原验证 / 前端工程",
+        duties: "实现交互原型、验证视觉还原度、交付前端代码。依据融合后的最终设计实现交互原型，完成视觉还原验证并生成可交付前端工程。",
+        upstream: "主创设计师交接的融合后最终设计、设计说明与交互规范。",
+        inputs: "最终设计、交互与视觉规范、素材、还原验证环境与交付约束。",
+        outputs: "交互原型、视觉还原验证记录、前端工程源码与交付说明。",
+        downstream: "生成前端工程后交接给项目负责人完成「交付设计成果」。",
+        rework: "视觉还原验证不通过或评审要求调整时，返回修改设计或调整实现并重新验证，不得跳过视觉还原验证直接生成前端工程或交付。",
+        boundary: "不擅自改变最终设计与设计规范，不跳过视觉还原验证，不替代主创设计师做方案取舍。"
+      }
+    ]);
+    factory = {
+      id: "factory",
+      name: "Factory",
+      nameZh: "软件工厂",
+      badge: true,
+      tagline: "严格流程驱动的软件研发工厂",
+      description: "覆盖需求分析、验收标准、架构拆解、前后端并行开发、代码审查、测试反馈与构建部署发布的完整软件流水线，以证据和返工回环保证交付质量。",
+      collaboration: "专业分工、并行开发、独立验收、反馈返工",
+      deliverable: "可运行、通过代码审查与测试并完成部署验证的软件版本：需求分析与验收标准、架构设计/接口与任务拆解、前后端实现、代码审查记录、功能/集成/回归测试记录、构建部署与运行验证记录、发布版本说明及最终交付清单。",
+      legend: WORKFLOW_LEGEND,
+      roles: factoryRoles,
+      workflow: workflow(
+        "接收需求 → 需求分析 → 制定验收标准 → 架构设计与拆解 → 前端开发 / 后端开发（并行） → 代码审查 → 功能与集成测试 → 构建应用 → 部署与验证 → 发布版本 → 交付软件（含反馈返工回环）",
+        [
+          flowStep("receive", "task", "项目负责人", "接收需求", ["analyze"]),
+          flowStep("analyze", "task", "产品经理", "需求分析", ["acceptance"]),
+          flowStep("acceptance", "task", "产品经理", "制定验收标准", ["architecture"]),
+          flowStep("architecture", "task", "系统架构师", "架构设计与拆解", ["frontend", "backend"]),
+          flowStep("frontend", "task", "前端工程师", "前端开发", ["review"]),
+          flowStep("backend", "task", "后端工程师", "后端开发", ["review"]),
+          flowStep("review", "task", "代码审查员", "代码审查", ["code-feedback", "test"]),
+          flowStep("code-feedback", "feedback", "代码审查员", "提出修改意见", ["reassign"], "architecture"),
+          flowStep("reassign", "feedback", "系统架构师", "重新分配任务", ["architecture"], "architecture"),
+          flowStep("test", "task", "测试工程师", "功能与集成测试", ["test-feedback", "build"]),
+          flowStep("test-feedback", "feedback", "测试工程师", "提交缺陷", ["code-feedback"], "architecture"),
+          flowStep("build", "task", "运维工程师", "构建应用", ["deploy"]),
+          flowStep("deploy", "task", "运维工程师", "部署与验证", ["release"]),
+          flowStep("release", "task", "运维工程师", "发布版本", ["deliver"]),
+          flowStep("deliver", "delivery", "项目负责人", "交付软件", [])
+        ]
+      ),
+      playbook: `1. 接收需求 → 需求分析 → 制定验收标准：项目负责人接收需求并确认目标，产品经理完成需求分析并制定可验证的验收标准，不得跳步。
+2. 架构设计与拆解：系统架构师完成技术选型、架构设计、接口定义与任务拆解，分别交接前端工程师与后端工程师并行开发。
+3. 代码审查与反馈返工：代码审查员独立审查；提出修改意见后必须回到系统架构师重新分配任务，再回到架构设计与拆解返工并复验。
+4. 功能与集成测试：审查通过后由测试工程师测试；提交缺陷必须走 提出修改意见 → 重新分配任务 → 架构设计与拆解 的反馈回路并回归。
+5. 构建、部署与交付：测试通过后运维工程师依次构建应用、部署与验证、发布版本，最终由项目负责人交付软件并附全部验收证据。`
+    };
+    autoBenchmark = {
+      id: "auto-benchmark",
+      name: "Auto Benchmark",
+      nameZh: "自动评测",
+      badge: false,
+      tagline: "可复现、可质疑的自动化评测研究团队",
+      description: "从评测目标、对照组、指标协议、数据集质检到实验组/对照组并行执行、统计分析、错误归因与独立评审，输出可复现的评测结论。",
+      collaboration: "实验设计、并行执行、独立质疑、补充验证",
+      deliverable: "可复现的评测结果：评测目标与预算、已有评测调研、对照组与评测指标/实验协议、冻结数据集及质检记录、实验组/对照组原始结果、统计分析与错误归因、独立评审结论、评测报告与归档材料。",
+      legend: WORKFLOW_LEGEND,
+      roles: autoBenchmarkRoles,
+      workflow: workflow(
+        "确定评测目标 → 调研已有评测 → 确定对照组 → 设计评测指标 → 制定实验协议 → 构建数据集 → 质检与冻结 → 运行实验组 / 运行对照组（并行） → 统计分析 → 错误归因 → 审查实验结论 → 整理实验数据 → 撰写报告 → 归档实验 → 交付评测结果（含反馈返工回环）",
+        [
+          flowStep("goal", "task", "项目负责人", "确定评测目标", ["survey"]),
+          flowStep("survey", "task", "研究员", "调研已有评测", ["control"]),
+          flowStep("control", "task", "研究员", "确定对照组", ["metrics"]),
+          flowStep("metrics", "task", "评测设计师", "设计评测指标", ["protocol"]),
+          flowStep("protocol", "task", "评测设计师", "制定实验协议", ["build-data"]),
+          flowStep("build-data", "task", "数据工程师", "构建数据集", ["freeze"]),
+          flowStep("freeze", "task", "数据工程师", "质检与冻结", ["run-experiment", "run-control"]),
+          flowStep("run-experiment", "task", "实验执行员（多名）", "运行实验组", ["analyze"]),
+          flowStep("run-control", "task", "实验执行员（多名）", "运行对照组", ["analyze"]),
+          flowStep("analyze", "task", "数据分析师", "统计分析", ["attribution"]),
+          flowStep("attribution", "task", "数据分析师", "错误归因", ["review"]),
+          flowStep("review", "task", "独立评审员", "审查实验结论", ["propose-experiment", "organize-data"]),
+          flowStep("propose-experiment", "feedback", "独立评审员", "提出补充实验", ["revise-protocol"], "metrics"),
+          flowStep("revise-protocol", "feedback", "评测设计师", "修订实验方案", ["metrics"], "metrics"),
+          flowStep("organize-data", "task", "报告撰写员", "整理实验数据", ["write-report"]),
+          flowStep("write-report", "task", "报告撰写员", "撰写报告", ["archive"]),
+          flowStep("archive", "task", "报告撰写员", "归档实验", ["deliver"]),
+          flowStep("deliver", "delivery", "项目负责人", "交付评测结果", [])
+        ]
+      ),
+      playbook: `1. 目标与调研：项目负责人确定评测目标、实验预算与结束条件；研究员调研已有评测并确定对照组建议。
+2. 设计与数据：评测设计师设计评测指标、制定实验协议；数据工程师构建数据集并完成质检与冻结。
+3. 并行实验与归因：实验执行员在独立环境中并行运行实验组和对照组；数据分析师统计分析并做错误归因。
+4. 独立评审与反馈：独立评审员审查实验结论；提出补充实验后必须回到评测设计师修订实验方案，再回到设计评测指标并重新执行后续步骤。
+5. 报告与交付：评审通过后报告撰写员整理实验数据、撰写报告、归档实验，最后由项目负责人交付评测结果。`
+    };
+    bugFinder = {
+      id: "bug-finder",
+      name: "Bug Finder",
+      nameZh: "自主缺陷探索",
+      badge: false,
+      tagline: "分布式探索与独立复现的缺陷发现团队",
+      description: "通过功能地图、用户模拟、异常与边界探索并行寻找缺陷，经独立复现、日志与根因分析、去重定级、回归用例与缺陷库输出缺陷报告。",
+      collaboration: "分布式探索、信息共享、独立复现、交叉验证",
+      deliverable: "可复现的缺陷报告与缺陷库：探索目标/范围与功能地图、用户与边界探索记录、独立复现证据、运行日志与代码根因、去重与严重程度评级、回归用例、缺陷库条目及最终缺陷报告。",
+      legend: WORKFLOW_LEGEND,
+      roles: bugFinderRoles,
+      workflow: workflow(
+        "确定探索范围 → 探索产品功能 → 建立功能地图 → 模拟用户行为 / 测试异常状态（并行分支） → 探索业务流程 / 探索边界条件 → 独立复现缺陷 → 分析运行日志 → 定位代码根因 → 缺陷去重 → 评定严重程度 → 整理复现证据 → 生成回归用例 → 建立缺陷库 → 交付缺陷报告（含反馈返工回环）",
+        [
+          flowStep("scope", "task", "项目负责人", "确定探索范围", ["explore-features"]),
+          flowStep("explore-features", "task", "产品探索员", "探索产品功能", ["build-map"]),
+          flowStep("build-map", "task", "产品探索员", "建立功能地图", ["simulate-user", "test-anomalies"]),
+          flowStep("simulate-user", "task", "用户模拟员（多名）", "模拟用户行为", ["explore-flows"]),
+          flowStep("explore-flows", "task", "用户模拟员（多名）", "探索业务流程", ["reproduce"]),
+          flowStep("test-anomalies", "task", "边界测试员", "测试异常状态", ["explore-boundaries"]),
+          flowStep("explore-boundaries", "task", "边界测试员", "探索边界条件", ["reproduce"]),
+          flowStep("reproduce", "task", "缺陷复现员", "独立复现缺陷", ["record-unreproduced", "analyze-log"]),
+          flowStep("record-unreproduced", "feedback", "缺陷复现员", "记录未复现问题", ["adjust-strategy"], "explore-features"),
+          flowStep("adjust-strategy", "feedback", "产品探索员", "调整探索策略", ["explore-features"], "explore-features"),
+          flowStep("analyze-log", "task", "故障分析师", "分析运行日志", ["locate-root-cause"]),
+          flowStep("locate-root-cause", "task", "故障分析师", "定位代码根因", ["dedupe"]),
+          flowStep("dedupe", "task", "质量评审员", "缺陷去重", ["severity"]),
+          flowStep("severity", "task", "质量评审员", "评定严重程度", ["evidence"]),
+          flowStep("evidence", "task", "报告撰写员", "整理复现证据", ["regression-case"]),
+          flowStep("regression-case", "task", "报告撰写员", "生成回归用例", ["defect-db"]),
+          flowStep("defect-db", "task", "报告撰写员", "建立缺陷库", ["deliver"]),
+          flowStep("deliver", "delivery", "项目负责人", "交付缺陷报告", [])
+        ]
+      ),
+      playbook: `1. 范围与功能地图：项目负责人确定探索范围；产品探索员探索产品功能并建立功能地图。
+2. 双分支探索：功能地图同时交给用户模拟员（模拟用户行为 → 探索业务流程）与边界测试员（测试异常状态 → 探索边界条件）；用户模拟员为多名，需至少创建 2 名独立 Bot。
+3. 独立复现与反馈：缺陷复现员在独立环境复现；未复现必须记录未复现问题并让产品探索员调整探索策略，回到探索产品功能。
+4. 分析与质量评审：复现后故障分析师分析运行日志并定位代码根因；质量评审员缺陷去重并评定严重程度。
+5. 证据与交付：报告撰写员整理复现证据、生成回归用例、建立缺陷库，最后由项目负责人交付缺陷报告。`
+    };
+    autoDesigner = {
+      id: "auto-designer",
+      name: "Auto Designer",
+      nameZh: "自动设计",
+      badge: false,
+      tagline: "多方案竞争与迭代融合的设计团队",
+      description: "从设计目标、创意方向、案例素材到三套独立设计方案并行探索，经交互体验与视觉评审、反馈修改、融合选优与前端原型还原，交付设计成果。",
+      collaboration: "独立创作、多方案竞争、多维评审、迭代融合",
+      deliverable: "完整可落地的设计成果：设计目标与创意方向、参考案例与素材库、三套独立设计方案、交互体验/视觉评审与选优记录、融合后的最终设计、交互原型、视觉还原验证记录与前端工程及交付说明。",
+      legend: WORKFLOW_LEGEND,
+      roles: autoDesignerRoles,
+      workflow: workflow(
+        "接收设计需求 → 定义设计目标 → 制定创意方向 → 调研参考案例 → 建立素材库 → 设计师甲 / 设计师乙 / 设计师丙（并行独立设计） → 交互体验评审 → 模拟用户体验 → 视觉评审与选优 → 融合优秀方案 → 实现交互原型 → 视觉还原验证 → 生成前端工程 → 交付设计成果（含反馈返工回环）",
+        [
+          flowStep("receive", "task", "项目负责人", "接收设计需求", ["define-goal"]),
+          flowStep("define-goal", "task", "创意总监", "定义设计目标", ["creative-direction"]),
+          flowStep("creative-direction", "task", "创意总监", "制定创意方向", ["reference-research"]),
+          flowStep("reference-research", "task", "设计研究员", "调研参考案例", ["materials"]),
+          flowStep("materials", "task", "设计研究员", "建立素材库", ["design-a", "design-b", "design-c"]),
+          flowStep("design-a", "task", "设计师甲", "独立设计方案甲", ["ux-review"]),
+          flowStep("design-b", "task", "设计师乙", "独立设计方案乙", ["ux-review"]),
+          flowStep("design-c", "task", "设计师丙", "独立设计方案丙", ["ux-review"]),
+          flowStep("ux-review", "task", "体验评审员", "交互体验评审", ["simulate-ux"]),
+          flowStep("simulate-ux", "task", "体验评审员", "模拟用户体验", ["visual-review"]),
+          flowStep("visual-review", "task", "美术总监", "视觉评审与选优", ["revision-opinion", "merge"]),
+          flowStep("revision-opinion", "feedback", "美术总监", "提出修改意见", ["revise-design"], "visual-review"),
+          flowStep("revise-design", "feedback", "主创设计师", "修改设计", ["visual-review"], "visual-review"),
+          flowStep("merge", "task", "主创设计师", "融合优秀方案", ["prototype"]),
+          flowStep("prototype", "task", "前端工程师", "实现交互原型", ["visual-check"]),
+          flowStep("visual-check", "task", "前端工程师", "视觉还原验证", ["frontend-project"]),
+          flowStep("frontend-project", "task", "前端工程师", "生成前端工程", ["deliver"]),
+          flowStep("deliver", "delivery", "项目负责人", "交付设计成果", [])
+        ]
+      ),
+      playbook: `1. 需求与方向：项目负责人接收设计需求；创意总监定义设计目标并制定创意方向；设计研究员调研参考案例并建立素材库。
+2. 三方案并行：素材库同时交给设计师甲、设计师乙、设计师丙独立设计方案甲/乙/丙；三位设计师互不参考，并行创作。
+3. 多维评审与反馈：体验评审员做交互体验评审并模拟用户体验；美术总监视觉评审与选优，提出修改意见后主创设计师修改设计并回到视觉评审与选优复评。
+4. 融合与实现：选优后主创设计师融合优秀方案；前端工程师依次实现交互原型、视觉还原验证、生成前端工程。
+5. 交付：项目负责人汇总设计规范、原型与前端工程，交付设计成果。`
+    };
+    for (const template of [factory, autoBenchmark, bugFinder, autoDesigner]) {
+      template.stages = template.workflow.stages;
+      template.legend = template.workflow.legend;
+    }
+    templates = [
+      factory,
+      autoBenchmark,
+      bugFinder,
+      autoDesigner,
       {
         id: "startup-squad",
         name: "创业小队",
@@ -30984,9 +31592,21 @@ var init_team_templates = __esm({
     for (const template of templates) {
       for (const entry of template.roles) Object.freeze(entry);
       Object.freeze(template.roles);
+      if (template.workflow) {
+        for (const step of template.workflow.stages) {
+          Object.freeze(step.next);
+          Object.freeze(step);
+        }
+        for (const item of template.workflow.legend) Object.freeze(item);
+        Object.freeze(template.workflow.stages);
+        Object.freeze(template.workflow.legend);
+        Object.freeze(template.workflow);
+      }
+      if (Array.isArray(template.stages)) Object.freeze(template.stages);
       Object.freeze(template);
     }
     TEAM_TEMPLATES = Object.freeze(templates);
+    TEMPLATE_ALIASES = { "software-factory": "factory" };
   }
 });
 
@@ -31063,15 +31683,17 @@ function NewTeamDialog({ roster, actions, onClose }) {
           (0, import_react15.createElement)(
             "span",
             { className: "bt-team-tpl-head" },
-            (0, import_react15.createElement)("span", { className: "bt-team-tpl-name" }, template.name),
+            (0, import_react15.createElement)("span", { className: "bt-team-tpl-name" }, template.nameZh ? `${template.name} · ${template.nameZh}` : template.name),
             template.badge ? (0, import_react15.createElement)("span", { className: "bt-team-tpl-badge" }, t("Basic")) : null
           ),
           (0, import_react15.createElement)("span", { className: "bt-team-tpl-tagline" }, template.tagline),
           (0, import_react15.createElement)("span", { className: "bt-team-tpl-desc" }, template.description),
+          template.collaboration ? (0, import_react15.createElement)("span", { className: "bt-team-tpl-collab" }, t("Collaboration: {text}", { text: template.collaboration })) : null,
+          template.workflow?.summary ? (0, import_react15.createElement)("span", { className: "bt-team-tpl-flow", title: workflowText(template) }, t("Workflow: {text}", { text: template.workflow.summary })) : null,
           (0, import_react15.createElement)(
             "span",
             { className: "bt-team-tpl-roles" },
-            template.roles.map((entry) => (0, import_react15.createElement)("span", { key: entry.name, className: "bt-team-tpl-role", title: entry.role }, entry.name))
+            template.roles.map((entry) => (0, import_react15.createElement)("span", { key: entry.name, className: "bt-team-tpl-role", title: entry.role, "data-multiple": entry.multiple || void 0 }, entry.name))
           )
         ))
       )
@@ -47173,6 +47795,8 @@ body[data-ds-dark-theme] .bt-rn-sponsor-setup:hover:not(:disabled){background:co
 .bt-team-tpl-badge{padding:1px 6px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500}
 .bt-team-tpl-tagline{font-size:12px;line-height:17px;color:var(--bt-ink)}
 .bt-team-tpl-desc{font-size:12px;line-height:17px;color:var(--bt-ink-2)}
+.bt-team-tpl-collab{font-size:11.5px;line-height:16px;color:var(--bt-ink-2)}
+.bt-team-tpl-flow{display:-webkit-box;max-width:100%;font-size:11.5px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .bt-team-tpl-roles{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
 .bt-team-tpl-role{padding:1px 6px;border-radius:6px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 @media (max-width:600px){.bt-team-tpl-list{grid-template-columns:1fr}}
@@ -108564,24 +109188,24 @@ function statusLabel(status) {
 var toneOfStatus = (status) => typeof status === "string" && Object.hasOwn(STATUS_TONE, status) ? STATUS_TONE[status] : "idle";
 var runTotalOf = (counts2) => countOf(counts2?.running) + countOf(counts2?.succeeded) + countOf(counts2?.failed) + countOf(counts2?.cancelled);
 function workflowListOf(summary) {
-  return listOf(summary?.workflows).map((workflow) => ({
-    name: textOf2(workflow?.name),
-    description: oneLine(workflow?.description),
-    latest_version: Number.isFinite(Number(workflow?.latest_version)) ? Number(workflow.latest_version) : null,
-    node_count: countOf(workflow?.node_count),
-    run_counts: workflow?.run_counts ?? null
-  })).filter((workflow) => workflow.name !== "");
+  return listOf(summary?.workflows).map((workflow2) => ({
+    name: textOf2(workflow2?.name),
+    description: oneLine(workflow2?.description),
+    latest_version: Number.isFinite(Number(workflow2?.latest_version)) ? Number(workflow2.latest_version) : null,
+    node_count: countOf(workflow2?.node_count),
+    run_counts: workflow2?.run_counts ?? null
+  })).filter((workflow2) => workflow2.name !== "");
 }
 function activeWorkflowNameOf(workflows) {
-  const active = (Array.isArray(workflows) ? workflows : []).find((workflow) => countOf(workflow?.run_counts?.running) > 0);
+  const active = (Array.isArray(workflows) ? workflows : []).find((workflow2) => countOf(workflow2?.run_counts?.running) > 0);
   return active !== void 0 && textOf2(active?.name) !== "" ? textOf2(active.name) : null;
 }
-function runPromptOf(workflow) {
-  const name = textOf2(workflow?.name);
+function runPromptOf(workflow2) {
+  const name = textOf2(workflow2?.name);
   if (name === "") return "";
-  const version2 = Number(workflow?.latest_version);
+  const version2 = Number(workflow2?.latest_version);
   const hasVersion = Number.isInteger(version2) && version2 > 0;
-  const nodes = countOf(workflow?.node_count);
+  const nodes = countOf(workflow2?.node_count);
   let details = "";
   if (hasVersion && nodes > 0) details = t("v{version}, {count} nodes", { version: version2, count: nodes });
   else if (hasVersion) details = `v${version2}`;
@@ -108877,9 +109501,9 @@ var graphUrlOf = (selection) => {
   return `${GRAPH_ROUTE}?${params.toString()}`;
 };
 var messageOf = (error) => typeof error?.message === "string" && error.message !== "" ? error.message : String(error ?? "");
-function WorkflowOption({ workflow, selected, onPick }) {
-  const total = runTotalOf(workflow.run_counts);
-  const description = oneLine(workflow.description);
+function WorkflowOption({ workflow: workflow2, selected, onPick }) {
+  const total = runTotalOf(workflow2.run_counts);
+  const description = oneLine(workflow2.description);
   return (0, import_react134.createElement)(
     "button",
     {
@@ -108888,21 +109512,21 @@ function WorkflowOption({ workflow, selected, onPick }) {
       "aria-checked": selected,
       className: "bt-lf-opt",
       "data-selected": selected || void 0,
-      title: workflow.name,
-      onClick: () => onPick(workflow.name)
+      title: workflow2.name,
+      onClick: () => onPick(workflow2.name)
     },
     (0, import_react134.createElement)(
       "span",
       { className: "bt-lf-opt-line" },
-      (0, import_react134.createElement)("span", { className: "bt-lf-opt-name" }, workflow.name),
-      workflow.latest_version === null ? null : (0, import_react134.createElement)("span", { className: "bt-lf-pick-ver" }, `v${workflow.latest_version}`),
+      (0, import_react134.createElement)("span", { className: "bt-lf-opt-name" }, workflow2.name),
+      workflow2.latest_version === null ? null : (0, import_react134.createElement)("span", { className: "bt-lf-pick-ver" }, `v${workflow2.latest_version}`),
       selected ? (0, import_react134.createElement)("span", { className: "bt-lf-opt-check", "aria-hidden": true }, (0, import_react134.createElement)(CheckIcon)) : null
     ),
     description === "" ? null : (0, import_react134.createElement)("span", { className: "bt-lf-opt-meta bt-lf-opt-desc", title: description }, description),
     (0, import_react134.createElement)(
       "span",
       { className: "bt-lf-opt-meta" },
-      t("{count} nodes", { count: workflow.node_count }),
+      t("{count} nodes", { count: workflow2.node_count }),
       (0, import_react134.createElement)("span", { "aria-hidden": true }, " · "),
       t("{count} runs", { count: total })
     )
@@ -108949,18 +109573,18 @@ function WorkflowPicker({ workflows, current: current2, onPick }) {
     menu.shownPlace === null ? null : (0, import_react134.createElement)(
       PopoverMenu,
       { menuRef: menu.menu, place: menu.shownPlace, leaving: menu.leaving, label: t("Workflow") },
-      workflows.map((workflow) => (0, import_react134.createElement)(WorkflowOption, {
-        key: workflow.name,
-        workflow,
-        selected: current2 !== null && workflow.name === current2.name,
+      workflows.map((workflow2) => (0, import_react134.createElement)(WorkflowOption, {
+        key: workflow2.name,
+        workflow: workflow2,
+        selected: current2 !== null && workflow2.name === current2.name,
         onPick: pick2
       }))
     )
   );
 }
-function RunOption({ run: run2, workflow, selected, onPick }) {
+function RunOption({ run: run2, workflow: workflow2, selected, onPick }) {
   const description = oneLine(run2?.description);
-  const inherited = oneLine(workflow?.description);
+  const inherited = oneLine(workflow2?.description);
   const label = runLabelOf(run2, inherited);
   const named = description !== "" || inherited !== "";
   return (0, import_react134.createElement)(
@@ -108985,11 +109609,11 @@ function RunOption({ run: run2, workflow, selected, onPick }) {
     named ? (0, import_react134.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id)) : null
   );
 }
-function RunPicker({ runs, run: run2, workflow, onPick }) {
+function RunPicker({ runs, run: run2, workflow: workflow2, onPick }) {
   const menu = useAnchoredMenu(280, "left");
   const status = run2 === null ? "" : textOf2(run2.status);
   const description = run2 === null ? "" : oneLine(run2.description);
-  const inherited = oneLine(workflow?.description);
+  const inherited = oneLine(workflow2?.description);
   const named = run2 !== null && (description !== "" || inherited !== "");
   const label = run2 === null ? "" : runLabelOf(run2, inherited);
   const hash = run2 === null ? "" : shortIdOf(run2.id);
@@ -109031,7 +109655,7 @@ function RunPicker({ runs, run: run2, workflow, onPick }) {
       runs.map((item) => (0, import_react134.createElement)(RunOption, {
         key: item.id,
         run: item,
-        workflow,
+        workflow: workflow2,
         selected: run2 !== null && item.id === run2.id,
         onPick: pick2
       }))
@@ -109357,7 +109981,7 @@ function LightflowView({ visible = true, onRun }) {
   const runs = runListOf(summary, selection.workflow);
   (0, import_react134.useEffect)(() => {
     if (!visible || picked.current || selection.workflow !== null || workflows.length === 0) return;
-    const preferred = workflows.find((workflow) => countOf(workflow.run_counts?.running) > 0) ?? workflows[0];
+    const preferred = workflows.find((workflow2) => countOf(workflow2.run_counts?.running) > 0) ?? workflows[0];
     picked.current = true;
     setSelection({ workflow: preferred.name, run: null });
   }, [visible, summary, selection.workflow]);
@@ -109419,7 +110043,7 @@ function LightflowView({ visible = true, onRun }) {
     setDetailId(null);
     setSelection({ workflow: name, run: id });
   };
-  const currentWorkflow = workflows.find((workflow) => workflow.name === selection.workflow) ?? null;
+  const currentWorkflow = workflows.find((workflow2) => workflow2.name === selection.workflow) ?? null;
   const selectedRun = selection.run === null ? null : runs.find((run2) => run2.id === selection.run) ?? null;
   const briefWorkflow = currentWorkflow ?? (shownModel === null ? null : shownModel.workflow);
   const briefRun = shownModel?.run ?? selectedRun;

@@ -4169,3 +4169,9 @@ Object.assign(ZH, {
   'Basic': '基础',
   'No Main Bot yet. Set one in Bots first.': '还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。',
 })
+
+// Team template workflow labels
+Object.assign(ZH, {
+  'Collaboration: {text}': '协作机制：{text}',
+  'Workflow: {text}': '流程：{text}',
+})

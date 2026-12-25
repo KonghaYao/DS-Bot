@@ -2,7 +2,7 @@
 // template catalog and dialog copy stay out of the eager startup bundle.
 import { createElement as h, useRef, useState } from 'react'
 import { hostText, t } from './i18n.js'
-import { TEAM_TEMPLATES, teamTemplatePrompt } from '../shared/team-templates.js'
+import { TEAM_TEMPLATES, teamTemplatePrompt, workflowText } from '../shared/team-templates.js'
 import { Dialog } from './ui/dialog.js'
 
 export function NewTeamDialog({ roster, actions, onClose }) {
@@ -65,12 +65,18 @@ export function NewTeamDialog({ roster, actions, onClose }) {
         onClick: () => choose(template),
       },
       h('span', { className: 'bt-team-tpl-head' },
-        h('span', { className: 'bt-team-tpl-name' }, template.name),
+        h('span', { className: 'bt-team-tpl-name' }, template.nameZh ? `${template.name} · ${template.nameZh}` : template.name),
         template.badge ? h('span', { className: 'bt-team-tpl-badge' }, t('Basic')) : null),
       h('span', { className: 'bt-team-tpl-tagline' }, template.tagline),
       h('span', { className: 'bt-team-tpl-desc' }, template.description),
+      template.collaboration
+        ? h('span', { className: 'bt-team-tpl-collab' }, t('Collaboration: {text}', { text: template.collaboration }))
+        : null,
+      template.workflow?.summary
+        ? h('span', { className: 'bt-team-tpl-flow', title: workflowText(template) }, t('Workflow: {text}', { text: template.workflow.summary }))
+        : null,
       h('span', { className: 'bt-team-tpl-roles' },
-        template.roles.map(entry => h('span', { key: entry.name, className: 'bt-team-tpl-role', title: entry.role }, entry.name))),
+        template.roles.map(entry => h('span', { key: entry.name, className: 'bt-team-tpl-role', title: entry.role, 'data-multiple': entry.multiple || undefined }, entry.name))),
       )),
     ),
   ))
