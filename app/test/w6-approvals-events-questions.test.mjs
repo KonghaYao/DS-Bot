@@ -862,11 +862,12 @@ test('W6 PR D: desktop SessionEventRow shows the relay summary under its title a
   const tree = tx.render()
   const previews = all(tree, node => node.props?.className === 'bt-event-preview')
   assert.deepEqual(plain(previews.map(preview => textOf(preview))), [
-    'Plan the release then report',
-    `${long.slice(0, 120)}…`,
+    'Plan the release then re…',
+    `${long.slice(0, 24)}…`,
     'Which branch? Use dev.',
     'Answer: dev',
   ])
+  assert.ok(previews.every(preview => textOf(preview).length <= 25))
   assert.equal(previews[0].props.title, 'Plan the release then report')
   assert.equal(previews[1].props.title, long)
   const eventNodes = all(tree, node => node.props?.className === 'bt-event')

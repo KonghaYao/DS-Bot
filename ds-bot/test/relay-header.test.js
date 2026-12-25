@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { relayPreview, relaySummary, stripHeader } from '../src/client/text.js'
 
@@ -51,15 +52,30 @@ test('relay summaries drop generated headers and fold whitespace into one line',
   assert.equal(relayPreview(42), '')
 })
 
-test('relay previews cut long summaries with an ellipsis and keep the full summary', () => {
+test('relay previews keep only a short opening for the inline line and leave the full summary to the tooltip', () => {
   const full = relaySummary(`[Reply from Chief]\n${'word '.repeat(60)}end`)
   assert.ok(full.length > 120)
   assert.ok(full.endsWith('end'))
   const preview = relayPreview(`[Reply from Chief]\n${'word '.repeat(60)}end`)
-  assert.equal(preview, `${full.slice(0, 120).trimEnd()}…`)
-  assert.ok(preview.length <= 121)
+  assert.equal(preview, `${full.slice(0, 24).trimEnd()}…`)
+  assert.ok(preview.length <= 25)
+  assert.ok(preview.length >= 20)
   assert.ok(preview.endsWith('…'))
   assert.equal(relayPreview(full, 10), `${full.slice(0, 10).trimEnd()}…`)
-  assert.equal(relayPreview('x'.repeat(120)), 'x'.repeat(120))
-  assert.equal(relayPreview(`${'x'.repeat(120)}y`), `${'x'.repeat(120)}…`)
+  assert.equal(relayPreview('x'.repeat(24)), 'x'.repeat(24))
+  assert.equal(relayPreview('x'.repeat(24)).length, 24)
+  assert.equal(relayPreview(`${'x'.repeat(24)}y`), `${'x'.repeat(24)}…`)
+})
+
+test('event previews render as one inline ellipsis line inside the centered event row', () => {
+  const css = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
+  const rule = /\.bt-event:not\(\.dsb-tool\)>span\.bt-event-preview\{[^}]*\}/.exec(css)?.[0] ?? ''
+  assert.ok(rule, 'event preview rule exists')
+  assert.match(rule, /white-space:nowrap/)
+  assert.match(rule, /text-overflow:ellipsis/)
+  assert.match(rule, /overflow:hidden/)
+  assert.match(rule, /flex:0 1 auto/)
+  assert.doesNotMatch(rule, /flex:1 1 100%|-webkit-line-clamp|-webkit-box|display:block/)
+  assert.match(css, /\.bt-event:not\(\.dsb-tool\):has\(>\.bt-event-preview\)\{flex-wrap:nowrap/)
+  assert.match(css, /\.bt-event:not\(\.dsb-tool\)>span\.bt-event-preview::before\{content:'·'/)
 })

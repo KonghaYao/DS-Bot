@@ -290,6 +290,16 @@ test('the exported sidebar NewTeamEntry opens the lazy dialog and sends the prom
   }
 })
 
+test('the template dialog uses a two-column grid that collapses to one column on narrow screens', () => {
+  const css = readFileSync(join(PLUGIN, 'src/client/styles.js'), 'utf8')
+  assert.match(css, /\.bt-team-tpl-list\{[^}]*display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);gap:10px;align-items:stretch/)
+  assert.match(css, /\.bt-team-tpl-card\{[^}]*height:100%;min-width:0/)
+  assert.match(css, /\.bt-team-tpl-roles\{[^}]*margin-top:auto/)
+  assert.match(css, /@media \(max-width:600px\)\{\.bt-team-tpl-list\{grid-template-columns:1fr\}\}/)
+  assert.match(css, /\.bt-team-tpl-card:hover:not\(:disabled\)\{background:var\(--bt-hover\)\}/)
+  assert.match(css, /\.bt-team-tpl-role\{[^}]*background:var\(--bt-hover\)/)
+})
+
 test('the sidebar entry loads the template dialog lazily on click', () => {
   const client = readFileSync(join(PLUGIN, 'src/client/sidebar.js'), 'utf8')
   assert.match(client, /import\('\.\/team-template-dialog\.js'\)/u)

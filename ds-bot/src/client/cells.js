@@ -1494,7 +1494,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
       }[row.role] ?? t('Message from')
       const raw = typeof row.text === 'string' ? row.text : ''
       const full = relaySummary(raw)
-      const preview = typeof row.preview === 'string' ? row.preview : relayPreview(raw)
+      const preview = relayPreview(typeof row.preview === 'string' ? row.preview : raw)
       return h(MemoEventLine, { key, prefix, bots: stableEventBots(row, other), onOpen: stableEventOpen(row, selfId, other.id, actions), whole: true, locale, preview, full: full || preview })
     }
     default: return null

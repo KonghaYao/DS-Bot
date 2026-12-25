@@ -28986,7 +28986,7 @@ function reminderPrompts(text) {
     return [];
   }
 }
-function relayPreview(text, max = 120) {
+function relayPreview(text, max = 24) {
   const body = relaySummary(text);
   return body.length > max ? `${body.slice(0, max).trimEnd()}…` : body;
 }
@@ -47162,8 +47162,8 @@ body[data-ds-dark-theme] .bt-rn-sponsor-setup:hover:not(:disabled){background:co
 .bt-team-tpl-intro{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}
 .bt-team-tpl-reason,.bt-team-tpl-busy{padding:8px 10px;border-radius:8px;background:var(--bt-hover);font-size:12px;line-height:17px;color:var(--bt-ink-2)}
 .bt-team-tpl-error{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:var(--bt-danger-soft);font-size:12px;line-height:17px;color:var(--bt-danger)}
-.bt-team-tpl-list{display:flex;flex-direction:column;gap:8px}
-.bt-team-tpl-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;padding:12px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 1px var(--bt-line);color:var(--bt-ink);text-align:left;font:inherit;cursor:pointer;transition:background-color .12s ease}
+.bt-team-tpl-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
+.bt-team-tpl-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;height:100%;min-width:0;padding:12px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 1px var(--bt-line);color:var(--bt-ink);text-align:left;font:inherit;cursor:pointer;transition:background-color .12s ease}
 .bt-team-tpl-card:hover:not(:disabled){background:var(--bt-hover)}
 .bt-team-tpl-card:active:not(:disabled){transform:scale(.99)}
 .bt-team-tpl-card:disabled{opacity:.55;cursor:default}
@@ -47173,8 +47173,9 @@ body[data-ds-dark-theme] .bt-rn-sponsor-setup:hover:not(:disabled){background:co
 .bt-team-tpl-badge{padding:1px 6px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500}
 .bt-team-tpl-tagline{font-size:12px;line-height:17px;color:var(--bt-ink)}
 .bt-team-tpl-desc{font-size:12px;line-height:17px;color:var(--bt-ink-2)}
-.bt-team-tpl-roles{display:flex;flex-wrap:wrap;gap:4px}
+.bt-team-tpl-roles{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
 .bt-team-tpl-role{padding:1px 6px;border-radius:6px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px}
+@media (max-width:600px){.bt-team-tpl-list{grid-template-columns:1fr}}
 body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us):not(.bt-spin):not(.bt-model-spin):not(.bt-mem-spin):not(.bt-loading-spin),body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us) *:not(.bt-spin):not(.bt-model-spin):not(.bt-mem-spin):not(.bt-loading-spin),body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us)::before,body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us)::after,body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us) *::before,body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us) *::after{animation:none!important;transition:none!important}
 body[data-bt-effects=off] :is(.bt-spin,.bt-model-spin,.bt-mem-spin,.bt-loading-spin){animation-timing-function:steps(8)!important;transition:none!important}
 /* Canonical popover scroll wrapper, lightweight HoverTip, and copy-safe MiddleEllipsis. */
@@ -47246,7 +47247,9 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event-whole>span:first-child{margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-event:not(.dsb-tool)>span.bt-event-preview{flex:1 1 100%;min-width:0;max-width:100%;padding:0 8px;color:var(--bt-ink-3);font-size:11.5px;line-height:16px;text-align:center;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;box-sizing:border-box}
+.bt-event:not(.dsb-tool):has(>.bt-event-preview){flex-wrap:nowrap;min-width:0;max-width:100%}
+.bt-event:not(.dsb-tool)>span.bt-event-preview{flex:0 1 auto;min-width:0;max-width:100%;padding:0 2px;color:var(--bt-ink-3);font-size:11.5px;line-height:16px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-sizing:border-box}
+.bt-event:not(.dsb-tool)>span.bt-event-preview::before{content:'·';margin:0 4px 0 0;color:var(--bt-ink-3)}
 /* Keep message tools outside paint containment; keep newest tail rows laid out at true height. */
 .bt-bubble,.bt-ububble{content-visibility:auto;contain-intrinsic-size:auto 160px}
 [data-bt-flow]>:nth-last-child(-n+12):not(.bt-earlier) :is(.bt-bubble,.bt-ububble){content-visibility:visible}
@@ -53531,7 +53534,7 @@ var COMPUTER_CSS = `
 @media (max-width:768px){.bt-sel.bt-level-pick{width:100%;min-width:0;max-width:100%}}
 `;
 
-// node_modules/deep-view/src/react/ui.js
+// ../../../ds-bot/node_modules/deep-view/src/react/ui.js
 var import_react26 = require("react");
 var FallbackMarkdown = ({ text }) => (0, import_react26.createElement)("span", null, String(text ?? ""));
 var ViewUi = (0, import_react26.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
@@ -53598,7 +53601,7 @@ function useOptionKeys2(count, onPick, ownRef) {
   return count > 0 && listening2 <= 1;
 }
 
-// node_modules/deep-view/src/core/formula.js
+// ../../../ds-bot/node_modules/deep-view/src/core/formula.js
 var FUNCTIONS = {
   min: { args: [1, Infinity], run: (...values) => Math.min(...values.map(num)) },
   max: { args: [1, Infinity], run: (...values) => Math.max(...values.map(num)) },
@@ -53879,7 +53882,7 @@ function evaluate(tree, lookup) {
   }
 }
 
-// node_modules/deep-view/src/core/views.js
+// ../../../ds-bot/node_modules/deep-view/src/core/views.js
 var LAYOUT = ["stack", "row"];
 var DISPLAY = ["text", "metric", "table", "chart", "progress", "callout", "sources", "html"];
 var INPUT_TYPES = ["slider", "choice", "toggle", "number"];
@@ -54511,7 +54514,7 @@ function validateForm(node, values) {
   return { fields };
 }
 
-// node_modules/deep-view/src/react/chart.js
+// ../../../ds-bot/node_modules/deep-view/src/react/chart.js
 var import_react27 = require("react");
 var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-green)", "var(--dv-ink-violet)", "var(--dv-ink-sky)", "var(--dv-ink-rose)", "var(--dv-ink-yellow)", "var(--dv-ink-cyan)", "var(--dv-ink-magenta)"];
 var colorAt = (index) => PALETTE[index % PALETTE.length];
@@ -54950,7 +54953,7 @@ var CHART_CSS = `
 @media (prefers-reduced-motion:reduce){.dv-chart-mark,.dv-chart-dot{transition:none}.dv-chart-tip{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/frame.js
+// ../../../ds-bot/node_modules/deep-view/src/react/frame.js
 var import_react28 = require("react");
 var THEME_VARS = [
   ["--view-ink", "--bt-ink", "--dv-ink"],
@@ -55032,7 +55035,7 @@ var HTML_CSS = `
 .dv-view-frame-stopped{margin:0;font-size:13px;line-height:18px;color:var(--dv-ink-2)}
 `;
 
-// node_modules/deep-view/src/react/card.js
+// ../../../ds-bot/node_modules/deep-view/src/react/card.js
 var import_react29 = require("react");
 var mdLabels2 = (ui) => ({ code: { copyLabel: ui.t("Copy"), copiedLabel: ui.t("Copied") }, footnotes: ui.t("Footnotes") });
 var TONES2 = ["good", "warn", "bad"];
@@ -55774,7 +55777,7 @@ ${CHART_CSS}
 ${HTML_CSS}
 `;
 
-// node_modules/deep-view/src/react/styles.js
+// ../../../ds-bot/node_modules/deep-view/src/react/styles.js
 var THEME_CSS = `
 body{
 --dv-ink:var(--dsw-alias-label-primary);
@@ -55872,10 +55875,10 @@ button.dv-q-opt:active{background:var(--dv-active)}
 @media (prefers-reduced-motion:reduce){.dv-q,.dv-view-bare,.dv-q-submit,.dv-menu,.dv-q-check{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/index.js
+// ../../../ds-bot/node_modules/deep-view/src/react/index.js
 var DEEP_VIEW_CSS2 = THEME_CSS + QUESTION_CSS + WIDGET_CSS;
 
-// node_modules/deep-view/src/core/reply.js
+// ../../../ds-bot/node_modules/deep-view/src/core/reply.js
 var REPLY_KIND = "user-question-reply";
 var REPLY_SOURCE_KIND = "deep-view-reply";
 function viewCardText(args) {
@@ -69262,7 +69265,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
       }[row.role] ?? t("Message from");
       const raw = typeof row.text === "string" ? row.text : "";
       const full2 = relaySummary(raw);
-      const preview = typeof row.preview === "string" ? row.preview : relayPreview(raw);
+      const preview = relayPreview(typeof row.preview === "string" ? row.preview : raw);
       return (0, import_react57.createElement)(MemoEventLine, { key, prefix, bots: stableEventBots(row, other), onOpen: stableEventOpen(row, selfId, other.id, actions), whole: true, locale, preview, full: full2 || preview });
     }
     default:
@@ -80114,7 +80117,7 @@ var GROUP_SETTINGS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-gs-pick{animation:none}}
 `;
 
-// node_modules/qrcode-generator/dist/qrcode.mjs
+// ../../../ds-bot/node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
   const PAD0 = 236;
   const PAD1 = 17;

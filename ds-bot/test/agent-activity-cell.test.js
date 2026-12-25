@@ -4,6 +4,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
+import { relayPreview } from '../src/client/text.js'
 
 // The AssistantCell behavior of a local-agent turn: the aggregated actions row
 // rides on thinking visibility, the live action feeds the activity row even
@@ -172,11 +173,16 @@ test('mid-turn relay contexts show their content or text summary on the event li
   const cell = AssistantCell(props)
   const lines = findAll(cell, node => typeof node.type === 'function' && node.type.name === 'EventLine')
   assert.equal(lines.length, 3)
-  assert.deepEqual(lines.map(line => line.props.preview), ['Investigate deploy Then report back', 'Reply body', ''])
+  const firstFull = 'Investigate deploy Then report back'
+  const firstPreview = relayPreview('[Message from Writer]\nInvestigate deploy\n\nThen report back')
+  assert.ok(firstPreview.endsWith('…'))
+  assert.ok(firstPreview.length <= 25)
+  assert.deepEqual(lines.map(line => line.props.preview), [firstPreview, 'Reply body', ''])
+  assert.deepEqual(lines.map(line => line.props.full), [firstFull, 'Reply body', ''])
   const drawn = lines.map(line => line.type({ ...line.props }))
   const previews = drawn.map(node => node.children.find(child => child?.props?.className === 'bt-event-preview'))
-  assert.deepEqual(previews[0].children, ['Investigate deploy Then report back'])
-  assert.equal(previews[0].props.title, 'Investigate deploy Then report back')
+  assert.deepEqual(previews[0].children, [firstPreview])
+  assert.equal(previews[0].props.title, firstFull)
   assert.deepEqual(previews[1].children, ['Reply body'])
   assert.equal(previews[1].props.title, 'Reply body')
   assert.equal(previews[2], undefined)

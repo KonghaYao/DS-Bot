@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { stackReplies } from '../src/shared/group-replies.js'
+import { relayPreview } from '../src/client/text.js'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
@@ -396,6 +397,7 @@ test('earlier event rows show a relay summary, keep the full tooltip, and still 
     { kind: 'event', role: 'ask_back', botId: 'a', name: 'Chief', text: '[Work #W9 · Chief asks before continuing]\nWhich branch?\nUse dev.', preview: 'Which branch? Use dev.', time: 1 },
     { kind: 'event', role: 'reply', botId: 'a', name: 'Chief', text: long, time: 2 },
     { kind: 'event', role: 'request', botId: 'a', name: 'Chief', time: 3 },
+    { kind: 'event', role: 'reply', botId: 'a', name: 'Chief', text: long, preview: full.slice(0, 120), time: 4 },
   ]
   const rows = [...ChatRows({ items, sessionId: 'b', roster: team, actions: { openExchange: (...args) => calls.push(args) } })]
   const drawn = rows.map(row => row.type(row.props))
@@ -403,8 +405,11 @@ test('earlier event rows show a relay summary, keep the full tooltip, and still 
   assert.equal(previews[0].type, 'span')
   assert.deepEqual(previews[0].children, ['Which branch? Use dev.'])
   assert.equal(previews[0].props.title, 'Which branch? Use dev.')
-  assert.deepEqual(previews[1].children, [`${full.slice(0, 120).trimEnd()}…`])
+  const short = `${full.slice(0, 24).trimEnd()}…`
+  assert.deepEqual(previews[1].children, [short])
   assert.equal(previews[1].props.title, full)
+  assert.deepEqual(previews[3].children, [short], 'host 120-char previews are clamped for the inline row')
+  assert.equal(previews[3].props.title, full)
   assert.equal(drawn[0].children[0].props.title, 'Which branch? Use dev.')
   assert.equal(previews[2], undefined)
   assert.equal(drawn[2].children[0].props.title, 'Chief')
@@ -446,5 +451,7 @@ test('a Bot relay trigger shows the current message summary, folded runs include
   })
   assert.equal(folded.children[0].children[0].children.join(''), '2 messages with')
   const foldedPreview = folded.children.find(child => child?.props?.className === 'bt-event-preview')
-  assert.deepEqual(foldedPreview.children, ['Follow up on the failing test'])
+  const foldedFull = 'Follow up on the failing test'
+  assert.deepEqual(foldedPreview.children, [relayPreview(`[Message from Chief]\n${foldedFull}`)])
+  assert.equal(foldedPreview.props.title, foldedFull)
 })
