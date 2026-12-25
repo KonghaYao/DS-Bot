@@ -605,6 +605,8 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
   const writerStatus = walk(writerRow, node => hasClass(node, 'bt-row-status'))
   assert.equal(writerStatus.length, 1)
   assert.equal(writerStatus[0].props['data-kind'], 'idle')
+  assert.equal(writerRow.props['data-lite'], 'two')
+  assert.equal(walk(walk(writerRow, node => hasClass(node, 'bt-row-name'))[0], node => hasClass(node, 'bt-row-status')).length, 1, 'status dot sits on the title line')
   assert.equal(walk(writerRow, node => hasClass(node, 'bt-row-preview')).length, 1)
   assert.equal(walk(writerRow, node => hasClass(node, 'bt-agent-badge')).length, 1)
   assert.equal(writerRow.props.title, undefined)

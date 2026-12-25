@@ -71896,7 +71896,15 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true);
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow;
-  const avatar = wide && !main && !dense ? (0, import_react61.createElement)("span", { className: "bt-row-status", "data-kind": indicator, "data-state": state, "aria-hidden": true }) : (0, import_react61.createElement)(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main });
+  const lite = wide && !main && !dense && !tile;
+  const avatar = lite ? null : (0, import_react61.createElement)(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main });
+  const secondLine = !wide || dense ? null : task ? (0, import_react61.createElement)(
+    "span",
+    { className: "bt-row-preview bt-row-task", "data-task": task.id, title: task.tooltip || task.title },
+    (0, import_react61.createElement)("span", { className: "bt-row-task-id" }, `${t("Task")} #${task.id}`),
+    " ",
+    (0, import_react61.createElement)("span", { className: "bt-row-task-title" }, task.title)
+  ) : waitLine ? previewLine("bt-row-preview bt-row-preview-wait", waitLine, askTime) : runningLine ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, runningLine) : awayLine ? previewLine("bt-row-preview", (0, import_react61.createElement)(Shimmer, null, awayLine), awayTime) : deferredWaitLine ? previewLine("bt-row-preview bt-row-preview-wait", deferredWaitLine, askTime) : waitsFor ? previewLine("bt-row-preview", waitsFor, waitsTime) : preview ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, preview) : null;
   return (0, import_react61.createElement)(
     "button",
     {
@@ -71905,6 +71913,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       "aria-label": label,
       "aria-current": active ? "page" : void 0,
       "data-bot-id": id,
+      "data-lite": lite ? secondLine ? "two" : "one" : void 0,
       title: wide && !dense ? void 0 : [bot.name, ...statusLines].join("\n"),
       "data-status": wide && statusLines.length > 0 ? statusLines.join("\n") : void 0,
       "data-dragging": dragging ? "true" : void 0,
@@ -71923,14 +71932,15 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
     wide ? (0, import_react61.createElement)(
       "span",
       { className: "bt-row-body" },
-      (0, import_react61.createElement)("span", { className: "bt-row-name" }, (0, import_react61.createElement)("span", { className: "bt-row-title" }, bot.name), bot.engine && !dense ? (0, import_react61.createElement)(AgentBadge, { engine: bot.engine }) : null, pinned ? (0, import_react61.createElement)(PinMark) : null),
-      dense ? null : task ? (0, import_react61.createElement)(
+      (0, import_react61.createElement)(
         "span",
-        { className: "bt-row-preview bt-row-task", "data-task": task.id, title: task.tooltip || task.title },
-        (0, import_react61.createElement)("span", { className: "bt-row-task-id" }, `${t("Task")} #${task.id}`),
-        " ",
-        (0, import_react61.createElement)("span", { className: "bt-row-task-title" }, task.title)
-      ) : waitLine ? previewLine("bt-row-preview bt-row-preview-wait", waitLine, askTime) : runningLine ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, runningLine) : awayLine ? previewLine("bt-row-preview", (0, import_react61.createElement)(Shimmer, null, awayLine), awayTime) : deferredWaitLine ? previewLine("bt-row-preview bt-row-preview-wait", deferredWaitLine, askTime) : waitsFor ? previewLine("bt-row-preview", waitsFor, waitsTime) : preview ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, preview) : null
+        { className: "bt-row-name" },
+        lite ? (0, import_react61.createElement)("span", { className: "bt-row-status", "data-kind": indicator, "data-state": state, "aria-hidden": true }) : null,
+        (0, import_react61.createElement)("span", { className: "bt-row-title" }, bot.name),
+        bot.engine && !dense ? (0, import_react61.createElement)(AgentBadge, { engine: bot.engine }) : null,
+        pinned ? (0, import_react61.createElement)(PinMark) : null
+      ),
+      secondLine
     ) : null,
     wide && alert && !active ? (0, import_react61.createElement)("span", { className: "bt-unread bt-unread-wait", "aria-hidden": true }) : wide && unread && !active ? (0, import_react61.createElement)("span", { className: "bt-unread", "aria-hidden": true }) : !wide && !active && (alert || unread) ? (0, import_react61.createElement)("span", { className: `bt-dot${alert ? " bt-dot-wait" : ""}`, "aria-hidden": true }) : null
   );
@@ -74015,7 +74025,8 @@ var SIDEBAR_CSS = `
 .bt-rail .bt-row{position:relative}
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
-.bt-row-status{flex:none;width:10px;height:10px;margin:0 13px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
+.bt-row[data-lite]{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
+.bt-row-status{flex:none;width:10px;height:10px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
 .bt-row-status[data-kind=working]{background:var(--bt-green);animation:bt-row-status-blink 1.2s ease-in-out infinite}
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}

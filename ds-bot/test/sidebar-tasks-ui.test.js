@@ -149,6 +149,12 @@ test('wide worker rows use an idle status dot, keep preview and controls, and le
   assert.equal(dot[0].props['data-kind'], 'idle')
   assert.equal(dot[0].props['data-state'], 'idle')
   assert.equal(dot[0].props['aria-hidden'], true)
+  const name = walk(idle, node => hasClass(node, 'bt-row-name'))[0]
+  const nameKids = name.props.children.filter(Boolean)
+  assert.equal(hasClass(nameKids[0], 'bt-row-status'), true, 'status dot leads the title line')
+  assert.equal(hasClass(nameKids[1], 'bt-row-title'), true)
+  assert.equal(walk(name, node => hasClass(node, 'bt-row-status')).length, 1)
+  assert.equal(idle.props['data-lite'], 'two')
   assert.equal(textOf(walk(idle, node => hasClass(node, 'bt-row-preview'))[0]), 'Draft preview')
   assert.doesNotMatch(idle.props['aria-label'], /Task #/)
   idle.props.onClick()
@@ -159,18 +165,53 @@ test('wide worker rows use an idle status dot, keep preview and controls, and le
   assert.equal(walk(rail, node => hasClass(node, 'bt-row-status')).length, 0)
   const railMark = walk(rail, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)
   assert.ok(railMark.length > 0, 'rail keeps its avatar')
+  assert.equal(rail.props['data-lite'], undefined)
 
   const herdrBot = { id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default' }
   const herdr = renderBotRow({ bot: herdrBot })
   assert.equal(walk(herdr, node => hasClass(node, 'bt-row-status')).length, 0, 'Herdr row keeps its avatar')
   assert.ok(walk(herdr, node => hasClass(node, 'bt-mark')).length > 0)
   assert.equal(walk(herdr, node => hasClass(node, 'bt-row-preview')).length, 0, 'Herdr row keeps no preview line')
+  assert.equal(herdr.props['data-lite'], undefined)
 
   const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] } })
   const mainTile = walk(main, node => hasClass(node, 'bt-tile'))
   assert.equal(mainTile.length, 1)
   assert.ok(walk(mainTile[0], node => hasClass(node, 'bt-mark')).length > 0, 'Main Bot tile keeps its avatar')
   assert.equal(walk(main, node => hasClass(node, 'bt-row-status')).length, 0)
+})
+
+test('wide worker rows without a second line render a compact single-line lite item', () => {
+  const opened = []
+  const bare = renderBotRow({ preview: '', onOpen: id => opened.push(id) })
+  assert.equal(hasClass(bare, 'bt-row'), true)
+  assert.equal(bare.props['data-lite'], 'one')
+  assert.equal(bare.props.draggable, true)
+  assert.equal(bare.props['data-bot-id'], 'writer')
+  assert.equal(walk(bare, node => hasClass(node, 'bt-mark')).length, 0)
+  const name = walk(bare, node => hasClass(node, 'bt-row-name'))[0]
+  assert.ok(name, 'the title line exists')
+  const kids = name.props.children.filter(Boolean)
+  assert.equal(hasClass(kids[0], 'bt-row-status'), true, 'status dot is on the title line')
+  assert.equal(hasClass(kids[1], 'bt-row-title'), true)
+  const body = walk(bare, node => hasClass(node, 'bt-row-body'))[0]
+  assert.equal(body.props.children.filter(Boolean).length, 1, 'only the name line renders when the second line is empty')
+  assert.equal(walk(bare, node => hasClass(node, 'bt-row-preview')).length, 0, 'no empty preview node is rendered')
+  bare.props.onClick()
+  assert.deepEqual(opened, ['writer'])
+
+  const withPreview = renderBotRow({ preview: 'Now previewing' })
+  assert.equal(withPreview.props['data-lite'], 'two')
+  assert.equal(textOf(walk(withPreview, node => hasClass(node, 'bt-row-preview'))[0]), 'Now previewing')
+
+  const running = renderBotRow({ preview: '', statusMap: new Map([['writer', { running: true }]]) })
+  assert.equal(running.props['data-lite'], 'two')
+  assert.equal(walk(running, node => hasClass(node, 'bt-row-preview')).length, 1, 'a running line fills the second line')
+
+  const taskMap = mapOpenTasksByBot([row(89, 'claimed', { for: 'principal+Writer', title: 'Task fills the second line' })])
+  const withTask = renderBotRow({ botTasks: taskMap, preview: '' })
+  assert.equal(withTask.props['data-lite'], 'two')
+  assert.equal(walk(withTask, node => hasClass(node, 'bt-row-task')).length, 1)
 })
 
 test('status dot priority: alert yellow > running/claimed green > idle gray', () => {
@@ -236,6 +277,8 @@ test('a worker task line overrides the preview, truncates inline, and keeps the 
 })
 
 test('status dot CSS uses theme tokens, blinks when working, and honors reduced motion', () => {
+  assert.match(SIDEBAR_CSS, /\.bt-row\[data-lite\]\{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px\}/)
+  assert.doesNotMatch(SIDEBAR_CSS, /\.bt-row-status\{[^}]*margin:/, 'the status dot is inline on the title line, not a fixed column')
   assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*background:var\(--bt-ink-3\)/)
   assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=working\]\{[^}]*background:var\(--bt-green\)[^}]*animation:bt-row-status-blink/)
   assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=alert\]\{background:var\(--bt-star\)\}/)
