@@ -114,10 +114,6 @@ header[class*="_header"] .bt-head{flex:1 1 auto;width:100%}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head),header[class*="_header"][data-dsh-mobile-header]:has(.bt-head){width:auto!important;margin:0!important;padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px!important;background:var(--bt-main)!important;pointer-events:auto}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)::before,header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)::before{content:none}
 html.dsh-native-mobile-active header[class*="_header"]:has(.bt-head)>[class*="_headerLeading"],header[class*="_header"][data-dsh-mobile-header]:has(.bt-head)>[class*="_headerLeading"]{top:calc(10px + env(safe-area-inset-top,0px))}
-body:has(.dq-view) header[class*="_header"]:has(.bt-head){position:relative!important;top:auto;left:auto;right:auto;min-height:0;flex:none;border-bottom-width:0}
-body:has(.dq-view) header[class*="_header"]:has(.bt-head)::before{content:none}
-body:has(.dq-view) header[class*="_header"]:has(.bt-head) .bt-head{height:auto;min-height:40px;align-items:flex-start}
-body:has(.dq-view) header[class*="_header"]:has(.bt-head) .bt-head>:not(.bt-island):not(.bt-pill){margin-top:6px}
 html[data-platform=darwin] header[class*="_header"]:has(.bt-head) .bt-head{pointer-events:auto;-webkit-app-region:drag}
 html[data-platform=darwin] header[class*="_header"]:has(.bt-head) :is(a,button,input,textarea,select,[role=button],[role=menuitem],[role=menu],[contenteditable=true]){-webkit-app-region:no-drag}
 [data-slot="main.conversation"]>[class*="_root"]>[class*="_body"]{--dsh-chat-content-width:min(960px,100%);--bt-chat-w:min(960px,100%)}

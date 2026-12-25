@@ -196,9 +196,8 @@ function followsCleanPart(owner, parts, sessionId) {
   return index > 0 && owner.cleanParts.includes(parts[index - 1])
 }
 
-export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSession, useActivity, useMemoryNews, useTurnClock, useUi, useLive, useWork, useCards, useBrowserHolds, useComputer, useStore, useConversationViews, useConnection, onReconnect, selectView, actions, PendingLearning, todos, dockOwnsForegroundApprovals = false, inlineCleanHistory = false, extraActions = null }) {
+export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSession, useActivity, useMemoryNews, useTurnClock, useUi, useLive, useWork, useCards, useBrowserHolds, useComputer, useConnection, onReconnect, actions, PendingLearning, todos, dockOwnsForegroundApprovals = false, inlineCleanHistory = false, extraActions = null }) {
   const roster = useRoster(value => value)
-  const selectedView = useStore?.(state => state.view)
   const title = useSessions(list => list.byId[sessionId]?.displayTitle ?? list.byId[sessionId]?.title ?? '')
   const firstTurns = useSessions((list) => {
     const outline = list.projectionsBySession?.[sessionId]?.values?.turnOutline ?? list.byId[sessionId]?.projectionValues?.turnOutline
@@ -208,19 +207,6 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const visit = useUi(state => state.visits?.[sessionId])
   const bot = roster.byId[sessionId]
   const room = roster.roomsById[sessionId]
-  const subagent = useSession?.(state => state?.subagent ?? null) ?? null
-  const questView = useConversationViews?.(views => views.some(view => view.id === 'quest')) === true
-  // Quest is only for the main Bot's ordinary private chat. Other chats never
-  // default to it, and a leftover Quest selection returns to Chat without taking
-  // over another plugin's view.
-  const mainChat = bot !== undefined && room === undefined && subagent === null && roster.mainBotId === bot.id
-  const defaultToQuest = mainChat
-    && (selectedView === null || selectedView === 'chat') && questView && typeof selectView === 'function'
-  const leaveQuest = !mainChat && selectedView === 'quest' && typeof selectView === 'function'
-  useEffect(() => {
-    if (defaultToQuest) selectView('quest')
-    else if (leaveQuest) selectView('chat')
-  }, [defaultToQuest, leaveQuest, selectView, sessionId])
   const cleanHistory = inlineCleanHistory && typeof actions.earlier === 'function'
     && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room, room?.ownParts, sessionId))
   const [cleanHistoryMounted, setCleanHistoryMounted] = useState(false)

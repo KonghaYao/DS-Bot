@@ -36,11 +36,8 @@ const PLUGIN_ACTION_ALLOWLIST = {
 }
 
 const DSH_SLOT_HOOK_REASONS = {
-  useQuestChat: 'Injected as a keyed slot hook (hooks.questChat) by QuestView’s own slot inject in ds-bot/src/client/quest.js, not provided by the team store.',
-  useQuestEligible: 'Injected as a keyed slot hook (hooks.questEligible) by QuestView’s own slot inject in ds-bot/src/client/quest.js; true only for the main Bot private chat.',
   useConnectionState: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
   useConversation: 'Injected by DSH’s conversation slot runtime (DraftKeeper only mounts in plugin mode).',
-  useConversationViews: 'Injected by DSH’s header navigation slot in plugin mode.',
   useDesktopUpdate: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
   useDeveloperTools: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
   useDocument: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
@@ -48,7 +45,6 @@ const DSH_SLOT_HOOK_REASONS = {
   useProjection: 'Injected by DSH’s session slot runtime (DraftKeeper/QueueDock plugin path).',
   useReleaseChange: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
   useSession: 'Supplied per-session via team.sessionHook(sessionId) on desktop and by DSH slot injection in plugin mode.',
-  useStore: 'Injected by DSH’s header navigation slot in plugin mode.',
   useTurnContext: 'Injected by DSH’s assistant-step keyedHooks in plugin mode (AssistantCell).',
   useTurnData: 'Injected by DSH’s chat node slot runtime in plugin mode (AssistantCell).',
   useTurnSteps: 'Injected by DSH’s assistant-step keyedHooks in plugin mode (AssistantCell).',

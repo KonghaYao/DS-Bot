@@ -9,7 +9,6 @@ import React, { act, createElement as h } from 'react'
 import ReactDOM from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { build } from 'esbuild'
-import { headerNavigation, installHeaderNavigation } from '../src/client/header-navigation.js'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..', 'deepseek-harness'), 'package.json'))('jsdom')
@@ -44,7 +43,7 @@ const roster = {
   roomsById: {}, bots: [], exchangeTurns: {}, questions: {},
 }
 const hook = value => select => select(value)
-const header = (actions, navigation = {}) => HeaderPill({
+const header = (actions, extra = {}) => HeaderPill({
   sessionId: 'a',
   useRoster: hook(roster),
   useSessions: hook({ byId: {} }),
@@ -56,7 +55,7 @@ const header = (actions, navigation = {}) => HeaderPill({
   useUi: hook({}),
   useLive: hook({}),
   actions,
-  ...navigation,
+  ...extra,
 })
 const collectNodes = (node, match, out = []) => {
   if (Array.isArray(node)) { node.forEach(child => collectNodes(child, match, out)); return out }
@@ -125,117 +124,13 @@ test('the header Task chain button toggles the Task chain panel and reflects its
   assert.deepEqual(toggled, ['a', 'r1'])
 })
 
-test('another Conversation View keeps its view and the pill opens details', () => {
-  const state = { view: 'study-workspace', draft: 'Keep this draft', viewRequest: null }
-  const views = [{ id: 'chat' }, { id: 'study-workspace' }]
+test('the header pill opens details', () => {
   let details = 0
-  const navigation = {
-    useStore: hook(state), useConversationViews: hook(views),
-    selectView: view => { state.view = view },
-  }
-  const actions = { toggleDetails: () => { details += 1 } }
-  effects.length = 0
-  const pill = header(actions, navigation).children[0]
+  const pill = header({ toggleDetails: () => { details += 1 } }).children[0]
   assert.equal(pill.props['aria-label'], 'View conversation details')
   assert.equal(pill.props['aria-expanded'], false)
   pill.props.onClick()
-  assert.equal(state.view, 'study-workspace')
-  assert.equal(state.draft, 'Keep this draft')
   assert.equal(details, 1)
-})
-
-const runEffects = () => {
-  const cleanups = []
-  for (const run of effects.splice(0)) {
-    try {
-      const clean = run()
-      if (typeof clean === 'function') cleanups.push(clean)
-    } catch { /* DOM-only effects are ignored in this node harness */ }
-  }
-  for (const clean of cleanups) { try { clean() } catch {} }
-}
-
-const viewAction = state => ({
-  useStore: hook(state),
-  useConversationViews: hook([{ id: 'chat' }, { id: 'quest' }]),
-  selectView: view => { state.view = view },
-})
-
-test('the main Bot private chat opens in and returns to the Quest view', () => {
-  const picked = { view: null }
-  const started = { ...picked }
-  effects.length = 0
-  header({}, viewAction(started))
-  runEffects()
-  assert.equal(started.view, 'quest', 'a fresh main Bot chat starts in Quest')
-
-  const chosen = { view: 'chat' }
-  effects.length = 0
-  header({}, viewAction(chosen))
-  runEffects()
-  assert.equal(chosen.view, 'quest', 'a stored raw Chat view returns to Quest')
-
-  const quest = { view: 'quest' }
-  const calls = []
-  effects.length = 0
-  header({}, { ...viewAction(quest), selectView: view => { calls.push(view); quest.view = view } })
-  runEffects()
-  assert.equal(quest.view, 'quest')
-  assert.deepEqual(calls, [], 'staying in Quest does not reselect the view')
-
-  const otherView = { view: 'study-workspace' }
-  effects.length = 0
-  header({}, viewAction(otherView))
-  runEffects()
-  assert.equal(otherView.view, 'study-workspace', 'another plugin view is not hijacked')
-
-  const noQuest = { view: null }
-  effects.length = 0
-  header({}, { ...viewAction(noQuest), useConversationViews: hook([{ id: 'chat' }]) })
-  runEffects()
-  assert.equal(noQuest.view, null, 'nothing switches before the Quest view is registered')
-})
-
-test('other Bot chats, agents, subagents and rooms never default to Quest and leave a stale Quest view', () => {
-  for (const [label, navigation] of [
-    ['non-main Bot', { sessionId: 'b' }],
-    ['Agent session', { sessionId: 'agent' }],
-    ['subagent view', { sessionId: 'a', useSession: hook({ subagent: { sessionId: 'child', parentSessionId: 'a', mode: 'continuable' } }) }],
-    ['room', { sessionId: 'r1', useRoster: hook({ mainBotId: 'a', byId: {}, roomsById: { r1: { id: 'r1', name: 'Team', members: [] } } }) }],
-  ]) {
-    const fresh = { view: null }
-    effects.length = 0
-    header({}, { ...navigation, ...viewAction(fresh) })
-    runEffects()
-    assert.equal(fresh.view, null, `${label} keeps the ordinary transcript by default`)
-
-    const chat = { view: 'chat' }
-    effects.length = 0
-    header({}, { ...navigation, ...viewAction(chat) })
-    runEffects()
-    assert.equal(chat.view, 'chat', `${label} keeps an explicit Chat view`)
-
-    const stale = { view: 'quest' }
-    effects.length = 0
-    header({}, { ...navigation, ...viewAction(stale) })
-    runEffects()
-    assert.equal(stale.view, 'chat', `${label} leaves a leftover Quest view for Chat`)
-
-    const other = { view: 'study-workspace' }
-    effects.length = 0
-    header({}, { ...navigation, ...viewAction(other) })
-    runEffects()
-    assert.equal(other.view, 'study-workspace', `${label} keeps another plugin view`)
-  }
-})
-
-test('a missing View or navigation face keeps the ordinary Bot header', () => {
-  const views = [{ id: 'chat' }, { id: 'trajectory' }]
-  for (const view of [null, 'chat', 'uninstalled-plugin']) {
-    const pill = header({}, { useStore: hook({ view }), useConversationViews: hook(views), selectView() {} }).children[0]
-    assert.equal(pill.props['aria-label'], 'View conversation details')
-  }
-  assert.equal(header({}).children[0].props['aria-label'], 'View conversation details')
 })
 
 test('stock DSH inlines clean-part history in the chat panel instead of mounting a button beside the header pill', () => {
@@ -585,189 +480,6 @@ test('HeaderPill + InlineCleanHistory real DOM lifecycle: isolates centers, trac
   assert.ok(replacementCenter.querySelector('[data-bt-clean-earlier]'))
   await act(async () => { root.unmount(); root = null })
   assert.equal(replacementCenter.querySelector('[data-bt-clean-earlier]'), null)
-})
-
-test('the replacement header shares DSH\'s store and navigation injection without declaring its children again', () => {
-  const store = {}
-  const views = { getSnapshot: () => [{ id: 'chat' }] }
-  const roster = {}
-  const picked = []
-  const bound = { setView: view => picked.push(view) }
-  const source = { options: {},
-    store,
-    children: { 'conversation.session.header.actions': { kind: 'list', scope: 'session' } },
-    inject: (sessionId, actions) => ({ hooks: { conversationViews: views }, selectView: view => { assert.equal(sessionId, 'a'); actions.setView(view) } }),
-  }
-  const own = { actions: { openMemory() {} }, hooks: { roster } }
-  const options = headerNavigation([{ options: {} }, source], () => own)
-  assert.equal(options.store, store)
-  assert.equal(options.children, undefined)
-  const injected = options.inject('a', bound)
-  assert.equal(injected.hooks.conversationViews, views)
-  assert.equal(injected.hooks.roster, roster)
-  assert.equal(injected.actions, own.actions)
-  injected.selectView('chat')
-  assert.deepEqual(picked, ['chat'])
-  const absent = headerNavigation([], () => own)
-  assert.equal(absent.store, undefined)
-  assert.deepEqual(absent.inject('a'), own)
-})
-
-test('the Bot header follows a later host header registration and releases its subscription', () => {
-  const entries = []
-  const listeners = new Set()
-  let registrations = 0
-  const slots = {
-    entries: () => entries,
-    subscribe: (_name, listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-    register: ({ priority, store, inject }, component) => {
-      registrations += 1
-      const entry = { options: { priority }, store, inject, component }
-      entries.push(entry)
-      return () => { const at = entries.indexOf(entry); if (at !== -1) entries.splice(at, 1) }
-    },
-  }
-  const changed = () => { for (const listener of listeners) listener() }
-  const own = { hooks: {}, actions: {} }
-  const stop = installHeaderNavigation(slots, () => own, HeaderPill, -100)
-  assert.equal(entries[0].store, undefined)
-  const store = {}
-  const host = { options: { priority: 0 }, component() {}, store, inject: () => ({ selectView() {} }) }
-  entries.push(host)
-  changed()
-  assert.equal(entries.find(entry => entry.component === HeaderPill).store, store)
-  assert.equal(registrations, 2)
-  changed()
-  assert.equal(registrations, 2, 'the replacement does not react to its own registration')
-  entries.splice(entries.indexOf(host), 1)
-  changed()
-  assert.equal(entries[0].store, undefined, 'a removed host releases its old navigation face')
-  stop()
-  assert.equal(entries.length, 0)
-  assert.equal(listeners.size, 0)
-})
-
-test('installHeaderNavigation guards synchronous re-entrancy and trips circuit breaker on competing-slot storms', async () => {
-  // 1. Synchronous subscriber notification inside slots.register/dispose must not recurse or over-register.
-  {
-    const entries = []
-    const listeners = new Set()
-    let registrations = 0
-    const notify = () => { for (const listener of listeners) listener() }
-    const slots = {
-      entries: () => entries,
-      subscribe: (_name, listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-      register: ({ priority, store, inject }, component) => {
-        registrations += 1
-        const entry = { options: { priority }, store, inject, component }
-        entries.push(entry)
-        notify()
-        return () => {
-          const at = entries.indexOf(entry)
-          if (at !== -1) entries.splice(at, 1)
-          notify()
-        }
-      },
-    }
-    const stop = installHeaderNavigation(slots, () => ({ hooks: {}, actions: {} }), HeaderPill, -100)
-    assert.equal(registrations, 1, 'self-registration notification does not recurse or re-register')
-    stop()
-    assert.equal(entries.length, 0)
-    assert.equal(listeners.size, 0)
-  }
-
-  // 2. Infinite slot-competition loop (microtask ping-pong) trips the sliding-window breaker without throwing.
-  {
-    const entries = []
-    const listeners = new Set()
-    const warnings = []
-    let registrations = 0
-    let rivalSeq = 0
-    let clock = 1000
-    const rivalComponent = function RivalHeader() {}
-    const notify = () => { for (const listener of listeners) listener() }
-    const slots = {
-      entries: () => entries,
-      subscribe: (_name, listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-      register: ({ priority, store, inject }, component) => {
-        registrations += 1
-        const entry = { options: { priority }, store, inject, component }
-        entries.push(entry)
-        // Simulate a competing plugin replacing its navigation entry on every slot mutation via microtask.
-        queueMicrotask(() => {
-          const idx = entries.findIndex(item => item.component === rivalComponent)
-          if (idx !== -1) entries.splice(idx, 1)
-          rivalSeq += 1
-          entries.push({
-            options: { priority: -10 },
-            component: rivalComponent,
-            store: { seq: rivalSeq },
-            inject: () => ({ selectView() {} }),
-          })
-          clock += 5
-          notify()
-        })
-        return () => {
-          const at = entries.indexOf(entry)
-          if (at !== -1) entries.splice(at, 1)
-        }
-      },
-    }
-    const stop = installHeaderNavigation(slots, () => ({ hooks: {}, actions: {} }), HeaderPill, -100, {
-      windowMs: 1000,
-      maxRegistrations: 10,
-      now: () => clock,
-      warn: msg => warnings.push(msg),
-    })
-    for (let i = 0; i < 30; i += 1) await Promise.resolve()
-    // 1 initial registration + 10 re-registrations within 1000ms; the 11th trips the breaker.
-    assert.equal(registrations, 11, 'breaker stops infinite microtask storm after maxRegistrations')
-    assert.equal(warnings.length, 1, 'breaker logs a single warning')
-    assert.match(warnings[0], /circuit breaker tripped/)
-    assert.ok(entries.some(entry => entry.component === HeaderPill), 'existing registration stays mounted')
-    // Further notifications stay blocked while tripped.
-    notify()
-    assert.equal(registrations, 11)
-    assert.equal(warnings.length, 1)
-    stop()
-    assert.equal(entries.some(entry => entry.component === HeaderPill), false, 'cleanup removes registration')
-    assert.equal(listeners.size, 0)
-  }
-
-  // 3. Legitimate slow reloads outside the sliding window do not trip the breaker, and reinstall starts clean.
-  {
-    const entries = []
-    const listeners = new Set()
-    const warnings = []
-    let registrations = 0
-    let clock = 0
-    const slots = {
-      entries: () => entries,
-      subscribe: (_name, listener) => { listeners.add(listener); return () => listeners.delete(listener) },
-      register: ({ priority, store, inject }, component) => {
-        registrations += 1
-        const entry = { options: { priority }, store, inject, component }
-        entries.push(entry)
-        return () => { const at = entries.indexOf(entry); if (at !== -1) entries.splice(at, 1) }
-      },
-    }
-    const notify = () => { for (const listener of listeners) listener() }
-    const stop = installHeaderNavigation(slots, () => ({ hooks: {}, actions: {} }), HeaderPill, -100, {
-      windowMs: 1000,
-      maxRegistrations: 3,
-      now: () => clock,
-      warn: msg => warnings.push(msg),
-    })
-    for (let i = 1; i <= 6; i += 1) {
-      clock += 500
-      entries.splice(0, entries.length, ...entries.filter(e => e.component === HeaderPill))
-      entries.push({ options: { priority: 0 }, component() {}, store: { reload: i }, inject: () => ({}) })
-      notify()
-    }
-    assert.equal(warnings.length, 0, 'slow reloads outside window never trip the breaker')
-    assert.equal(registrations, 7)
-    stop()
-  }
 })
 
 test('a group chat header mounts the approval bar in the top island and answers tool and computer approvals in place (#1623)', () => {
