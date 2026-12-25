@@ -44,7 +44,6 @@ import { CHANGES_CSS } from './changes-card.js'
 import { HANDOFF_CSS } from './handoff-card.js'
 import { COMPUTER_CSS } from './computer.js'
 import { PluginTail } from './plugin-tail.js'
-import { installHeaderNavigation } from './header-navigation.js'
 import { AssistantCell, TriggerCell, ProfileUpdateCell, TurnProcessCell, Nothing, CellEmpty, TurnTailCell, ToolCell } from './cells.js'
 import { SaveFileAction } from './file-save.js'
 import { fileMentionSource } from './mention-source.js'
@@ -113,32 +112,11 @@ import { TextSelectionAction, ANNOTATION_CSS } from './text-annotation.js'
 import { installAgentForks } from './agent-fork.js'
 import { watchBotCompletions } from './bot-completions.js'
 import { callServiceMethod, createSessionStatusSource, hasContextProperty, readServiceMember } from './host-service.js'
-import { createQuestPlugin } from './quest.js'
 
 export const inject = ['sessions', 'uiWorkspace', 'uiConversation', 'uiSession', 'slots', 'theme', 'layout']
 
 const WINDOWS = globalThis.navigator?.userAgentData?.platform === 'Windows' || String(globalThis.navigator?.platform ?? '').startsWith('Win')
 const SuppressTakeover = () => h('span', { 'data-bt-suppress-takeover': '', hidden: true })
-
-// Quest mode's browser half (src/client/quest.js, merged from dsh-quest 1.0.0) runs
-// on the same DSH Web slot registry. It binds its dictionaries to `locale`, which
-// ds-bot does not declare as a top-level inject, so wait for it on a child fiber.
-function installQuestClient(ctx, rosterOf) {
-  // Quest registers its own conversation view target; a host whose uiConversation
-  // has no view registry cannot render it (the DSH Web shell always has one).
-  if (typeof ctx.uiConversation?.views?.register !== 'function') return () => {}
-  const fiber = ctx.inject(['locale', 'conversation'], (scope) => {
-    createQuestPlugin().apply({
-      slots: ctx.slots,
-      uiConversation: ctx.uiConversation,
-      sessions: ctx.sessions,
-      locale: scope.locale,
-      roster: rosterOf,
-      effect: (execute, label) => scope.effect(execute, label),
-    })
-  })
-  return () => fiber.dispose()
-}
 
 export function apply(ctx) {
   // Install synchronously when `locale` is already active so cold-start `state` pulls
@@ -163,7 +141,6 @@ export function apply(ctx) {
       return fiber.dispose()
     }
   }, 'ds-bot: interface copy lifecycle')
-  ctx.effect(() => installQuestClient(ctx, () => roster), 'ds-bot: quest mode')
   const sessionStatus = createSessionStatusSource(ctx)
   ctx.effect(() => () => sessionStatus.dispose(), 'ds-bot: session status')
   // Bot mode paints the whole team surface; Agent mode withdraws every slot and
@@ -1115,7 +1092,7 @@ export function apply(ctx) {
   const shadow = (name, options, component) => ctx.slots.inject(name, () => ctx.slots.register({
     name, ...options, ...(options.priority === undefined ? {} : { priority: freePriority(ctx.slots.entries(name), options) }),
   }, options.inject === undefined ? component : pinActions(component)))
-  const installHeader = () => ctx.slots.inject('conversation.session.header', () => installHeaderNavigation(ctx.slots, () => ({ ...face(), PendingLearning, inlineCleanHistory: true }), pinActions(HeaderPill), BOT_PRIORITY))
+  const installHeader = () => shadow('conversation.session.header', { priority: BOT_PRIORITY, inject: () => ({ ...face(), PendingLearning, inlineCleanHistory: true }) }, HeaderPill)
 
   // The "@" menu's Bot group and the chats "+" references. The composer's controller
   // for a Session is the shell's own, so the chats open at its caret.

@@ -714,8 +714,6 @@ export const Transcript = memo(function Transcript({
   hooks,
   feed,
   registry,
-  questMode = false,
-  insertQuoteRef,
 }) {
   const roster = useRosterPick(hooks.useRoster, TRANSCRIPT_ROSTER_FIELDS)
   const {
@@ -1167,7 +1165,7 @@ export const Transcript = memo(function Transcript({
   const roomMatches = Boolean(room?.id) && roomChat.view.sessionId === room.id
   const dmMatches = dmChat.displaySessionId === viewedSessionId
   const busy = isRoom ? roomChat.view.loading : (dmChat.loading || dmChat.paging)
-  const canAutoLoadEarlier = !questMode && (isRoom
+  const canAutoLoadEarlier = (isRoom
     ? Boolean(roomMatches && roomChat.view.cursor && !roomChat.view.loading && !roomChat.view.failed)
     : Boolean(dmMatches && dmChat.hasMore && !dmChat.loading && !dmChat.paging && !dmChat.pageFailed))
   const earlierCursorKey = isRoom
@@ -1620,9 +1618,6 @@ export const Transcript = memo(function Transcript({
               onDeferState: onDmDeferState,
               onTailHydrated: syncScrollAfterHydration,
               registry,
-              questMode: questMode && !isAgent && !viewingSubagent,
-              insertQuoteRef,
-              running,
             }),
           !subagentReadOnly ? h(PendingUserRows, { items: transcriptPending, sessionId: viewedSessionId, classic: isClassic, reconnecting: feedDisconnected }) : null,
           tail,

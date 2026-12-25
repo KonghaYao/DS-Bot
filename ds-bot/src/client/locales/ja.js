@@ -4655,32 +4655,6 @@ export const DSH_JA = {
   },
 }
 
-// Quest mode (merged into the desktop Bot chat)
-Object.assign(JA, {
-  "Quest": "Quest",
-  "Quest mode": "Quest モード",
-  "Quest mode is unavailable: {error}": "Quest モードを利用できません：{error}",
-  "Updating Quest mode…": "Quest モードを更新中…",
-  "Finish the current turn before changing Quest mode.": "現在のターンが終わってから Quest モードを切り替えてください。",
-  "Quest mode is on for this session. Click to leave it.": "このセッションの Quest モードはオンです。クリックで終了。",
-  "Turn on Quest mode for this session.": "このセッションで Quest モードをオンにする。",
-  "Untitled quest": "無題の Quest",
-  "Quest ID": "Quest ID",
-  "Error": "エラー",
-  "Warning": "警告",
-  "Quote the latest message in this quest": "この Quest の最新メッセージを引用",
-  "No completed message to quote yet": "引用できる完了済みメッセージはまだありません",
-  "Finish this quest before archiving it": "アーカイブする前にこの Quest を終えてください",
-  "Archive this quest": "この Quest をアーカイブ",
-  "No quests yet": "Quest はまだありません",
-  "Send a message without a quote to start a new quest.": "引用なしでメッセージを送ると新しい Quest が始まります。",
-  "Earlier history": "以前の履歴",
-  "Messages before Quest mode": "Quest モード以前のメッセージ",
-  "Archived quests": "アーカイブ済みの Quest",
-  "{count} archived": "アーカイブ {count} 件",
-  "Restore this quest": "この Quest を復元",
-  "Unarchive": "アーカイブ解除",
-})
 
 // Task chain Side App
 Object.assign(JA, {

@@ -87,7 +87,6 @@ const entryCode = `
   export { createSlotRegistry, TOOL_VIEW_SLOT } from './ui/src/slots.js'
   export { forgetKeptFiles } from '../ds-bot/src/client/draft-keep.js'
   export { STORAGE } from '../ds-bot/src/client/storage.js'
-  export { resetQuestModeState, setQuestModeState } from './ui/src/quest-mode-state.js'
 `
 
 const { outputFiles } = await build({
@@ -1002,7 +1001,7 @@ test('ClassicPlanReviewTail approves, requests changes with feedback, uses real 
   }
 })
 
-test('DesktopQueueDock uses shared presenter defaults, supports cross-chat Withdraw, inline Edit Escape via useEscape, and pending queued rows under default Quest mode', async () => {
+test('DesktopQueueDock uses shared presenter defaults, supports cross-chat Withdraw, inline Edit Escape via useEscape, and pending queued rows', async () => {
   storageMap.clear()
   mod.forgetKeptFiles()
   mod.clearFailedSends()
@@ -1043,12 +1042,14 @@ test('DesktopQueueDock uses shared presenter defaults, supports cross-chat Withd
     assert.equal(head.props['aria-expanded'], false, '2+ queued rows default to collapsed')
     assert.ok(textOf(head).includes('2 queued messages'))
 
-    // Quest is on by default, so an empty composer while running never steers queued messages.
+    // An empty composer while running steers queued messages without submitting a turn.
     const ta = () => all(tree, n => n.type === 'textarea' && n.props?.['data-bt-composer-input'] === '')[0]
-    assert.equal(ta().props.placeholder, 'Message Chief')
+    assert.equal(ta().props.placeholder, 'Press Enter to steer queued messages')
     ta().props.onKeyDown({ key: 'Enter', preventDefault() {}, stopPropagation() {} })
     ta().props.onKeyDown({ key: 'Enter', preventDefault() {}, stopPropagation() {} })
-    assert.equal(steerAllCalls.length, 0, 'Quest mode never steers queued messages from empty Enter')
+    assert.deepEqual(plain(steerAllCalls), [{ sid: 'b1', ids: ['q1', 'q2'] }], 'empty Enter steers queued messages once while the request is in flight')
+    resolveSteer({ accepted: true, steered: 2 })
+    await tick()
 
     // Expand the collapsible queue header to access row actions.
     head.props.onClick()
@@ -1293,7 +1294,7 @@ test('Failed send protects in-flight image URLs across unmount, re-keys restored
   assert.equal(revokedUrls.includes(b2Url), true, 'pruneFailedSends revokes held preview URLs when a chat is deleted')
 })
 
-test('remounted composer re-keys direct-restored failed attachments and Quest mode never steers queued messages from empty Enter', async () => {
+test('remounted composer re-keys direct-restored failed attachments and empty Enter steers queued messages after the submit guard', async () => {
   storageMap.clear()
   mod.forgetKeptFiles()
   mod.clearFailedSends()
@@ -1351,7 +1352,7 @@ test('remounted composer re-keys direct-restored failed attachments and Quest mo
     assert.equal(steerCalls.length, 0, 'key-repeat Enter never steers')
     ta().props.onKeyDown({ key: 'Enter', repeat: false, preventDefault() {}, stopPropagation() {} })
     await tick()
-    assert.equal(steerCalls.length, 0, 'Quest mode keeps running prompts queued instead of steering them')
+    assert.deepEqual(plain(steerCalls), [{ sid: 'b1', ids: ['q1'] }], 'empty Enter steers queued messages after the guard window')
   } finally {
     inst1.unmount()
   }
@@ -1386,41 +1387,5 @@ test('remounted composer re-keys direct-restored failed attachments and Quest mo
     assert.deepEqual(plain(sentBatches[1].images), ['img-1-first.png', 'img-2-second.png'])
   } finally {
     inst2.unmount()
-  }
-})
-
-test('Quest running sends stay queued and show a pending row in DesktopQueueDock', async () => {
-  storageMap.clear()
-  mod.resetQuestModeState()
-  mod.setQuestModeState('b1', { status: 'ready', on: true, busy: false, error: null })
-  const sent = []
-  let steerCalls = 0
-  const team = makeTeam({
-    running: true,
-    queues: { b1: [] },
-    actions: {
-      send: async (sessionId, text, opts) => { sent.push({ sessionId, text, ...(opts?.mode ? { mode: opts.mode } : {}) }) },
-      steerSessionQueue: async () => { steerCalls += 1; return { accepted: true, steered: 0 } },
-    },
-  })
-  const inst = mount(mod.Chat, { sessionId: 'b1', team })
-  try {
-    let tree = inst.render()
-    const ta = () => all(tree, n => n.type === 'textarea' && n.props?.['data-bt-composer-input'] === '')[0]
-    const send = () => all(tree, n => n.type === 'button' && n.props?.className === 'dsb-send')[0]
-    assert.equal(send().props['aria-label'], 'Queue for next turn')
-    ta().props.onChange({ target: { value: 'quest queued', selectionStart: 12 } })
-    tree = inst.render()
-    send().props.onClick()
-    tree = inst.render()
-    assert.equal(all(tree, n => n.props?.className === 'dsb-pending').length, 0, 'Quest running send does not echo in the transcript as steered')
-    assert.equal(all(tree, n => String(n.props?.className ?? '').includes('bt-queue-pending')).length, 1, 'Quest running send echoes as a queued pending row in DesktopQueueDock')
-    await tick()
-    await tick()
-    assert.equal(steerCalls, 0)
-    assert.deepEqual(plain(sent), [{ sessionId: 'b1', text: 'quest queued' }])
-  } finally {
-    inst.unmount()
-    mod.resetQuestModeState()
   }
 })

@@ -61,7 +61,6 @@ const { outputFiles } = await build({
         prependRoomItems,
         shouldAutoFillEarlier,
       } from './ui/src/chat-transcript.js'
-      export { resetQuestModeState, setQuestModeState } from './ui/src/quest-mode-state.js'
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
     loader: 'js',
@@ -249,7 +248,7 @@ const sandbox = {
   fetch: (...args) => sse.fetch(...args),
 }
 runInNewContext(outputFiles[0].text, sandbox)
-const { Chat, MAX_AUTO_FILL_PAGES, clearScrollPositionCache, mergeLatestPage, prependRoomItems, shouldAutoFillEarlier, resetQuestModeState, setQuestModeState } = moduleObj.exports
+const { Chat, MAX_AUTO_FILL_PAGES, clearScrollPositionCache, mergeLatestPage, prependRoomItems, shouldAutoFillEarlier } = moduleObj.exports
 
 const resolveType = type => (type && typeof type === 'object' && type.$$typeof === MEMO_TYPE ? type.type : type)
 const expand = (node, path = 'root') => {
@@ -679,95 +678,6 @@ test('scrolled-up group chat allows unlimited non-empty scrollback and pauses af
   }
 })
 
-test('Quest-default Bot DM skips automatic earlier paging and manual Load earlier pages hidden rows until hasMore clears', async () => {
-  sse.reset()
-  defaultField = makeField()
-  const pageCalls = []
-  let phase = 0
-  sandbox.__testCall = async (endpoint, body) => {
-    assert.equal(endpoint, 'session-page')
-    pageCalls.push(plain(body))
-    phase += 1
-    if (phase === 1) {
-      // First earlier page still has only a hidden Bot-to-Bot exchange turn (turn 1).
-      return {
-        records: [
-          { type: 'event', event: { seq: 8, time: 80, type: 'turn/start', data: { turn: 1 } } },
-          { type: 'event', event: { seq: 9, time: 90, type: 'assistant/message', data: { turn: 1, message: { content: [{ type: 'text', text: 'hidden exchange' }] } } } },
-        ],
-        hasMore: true,
-      }
-    }
-    // Exhausted current part with zero older records -> must clear hasMore and mount EarlierParts.
-    return { records: [], hasMore: false }
-  }
-
-  const bot = { id: 'b1', name: 'Chief', color: 'blue', sessionId: 'b1-p2', parts: ['b1-p1'] }
-  const roster = {
-    ready: true,
-    prefs: { showThinking: false },
-    bots: [bot],
-    byId: { b1: bot, 'b1-p2': bot },
-    rooms: [],
-    roomsById: {},
-    questions: {},
-    exchangeTurns: { 'b1-p2': [1, 2] },
-  }
-  const team = {
-    actions: {
-      earlier: async () => ({ items: [], cursor: null }),
-      canReferenceChat: () => false,
-      speech: () => undefined,
-    },
-    hooks: {
-      useRoster: s => s(roster),
-      useUi: s => s({}),
-      useTurnClock: s => s({}),
-      useSessionStatus: s => s(new Map()),
-    },
-  }
-
-  const inst = mount({ sessionId: 'b1-p2', team })
-  try {
-    inst.render()
-    await tick()
-    sse.get('b1-p2').push('frame', {
-      type: 'snapshot',
-      header: { id: 'b1-p2' },
-      cursor: 11,
-      hasMore: true,
-      records: [
-        { type: 'event', event: { seq: 10, time: 100, type: 'turn/start', data: { turn: 2 } } },
-        { type: 'event', event: { seq: 11, time: 110, type: 'assistant/message', data: { turn: 2, message: { content: [{ type: 'text', text: 'hidden tail turn' }] } } } },
-      ],
-    })
-    await tick()
-    let tree = inst.render()
-    assert.equal(pageCalls.length, 0, 'Quest mode skips automatic earlier paging')
-    let loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
-    assert.ok(loadBtn, 'manual Load earlier stays available while hasMore is true')
-    loadBtn.props.onClick()
-    await tick()
-    await tick()
-    tree = inst.render()
-    loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
-    assert.ok(loadBtn, 'hidden earlier page keeps Load earlier available')
-    loadBtn.props.onClick()
-    await tick()
-    await tick()
-    await tick()
-    tree = inst.render()
-
-    assert.deepEqual(pageCalls.map(c => c.beforeSeq), [10, 8])
-    assert.deepEqual(pageCalls.map(c => c.maxMessages), [120, 120], 'DM earlier pages request 120 messages')
-    assert.equal(all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft').length, 0, 'hasMore cleared after empty exhausted page')
-    assert.equal(all(tree, n => n.type === 'earlier-parts').length, 1, 'EarlierParts mounts once empty current segment finishes paging')
-  } finally {
-    inst.unmount()
-    sse.reset()
-  }
-})
-
 test('group chat recovers sandwiched visible messages in order after an empty filtered tail refresh', async () => {
   defaultField = makeField()
   const calls = []
@@ -957,146 +867,5 @@ test('group chat drops stale queued earlier cursor when a full refresh replaces 
     assert.deepEqual(plain(all(tree, n => n.type === 'chat-rows')[0].props.items.map(i => i.text)), ['burst-160'])
   } finally {
     inst.unmount()
-  }
-})
-
-test('Quest-default Bot DM skips underfill auto-fill and keeps manual Load earlier available', async () => {
-  sse.reset()
-  const scroller = { ...makeField(), clientHeight: 600, scrollHeight: 180, scrollTop: 0 }
-  defaultField = scroller
-  const pageCalls = []
-  sandbox.__testCall = async (endpoint, body) => {
-    assert.equal(endpoint, 'session-page')
-    pageCalls.push(plain(body))
-    scroller.scrollHeight = 960
-    return {
-      records: [
-        { type: 'event', event: { seq: 9, time: 90, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Earlier prompt' }] } } },
-      ],
-      hasMore: true,
-    }
-  }
-  const bot = { id: 'b1', name: 'Chief', color: 'blue', sessionId: 'b1', parts: [] }
-  const roster = {
-    ready: true,
-    prefs: { showThinking: false },
-    bots: [bot],
-    byId: { b1: bot },
-    rooms: [],
-    roomsById: {},
-    questions: {},
-    exchangeTurns: {},
-  }
-  const team = {
-    actions: { canReferenceChat: () => false, speech: () => undefined },
-    hooks: {
-      useRoster: s => s(roster),
-      useUi: s => s({}),
-      useTurnClock: s => s({}),
-      useSessionStatus: s => s(new Map()),
-    },
-  }
-  const inst = mount({ sessionId: 'b1', team })
-  try {
-    inst.render()
-    await tick()
-    sse.get('b1').push('frame', {
-      type: 'snapshot',
-      header: { id: 'b1' },
-      cursor: 10,
-      hasMore: true,
-      records: [
-        { type: 'event', event: { seq: 10, time: 100, type: 'user/message', data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Latest short line' }] } } },
-      ],
-    })
-    await tick()
-    inst.render()
-    await tick()
-    inst.render()
-    await tick()
-    const tree = inst.render()
-    assert.equal(pageCalls.length, 0, 'Quest mode does not auto-fill earlier history on underfill')
-    assert.ok(sse.urls.some(url => /[?&]max=120(?:&|$)/.test(url)), 'opening session stream requests the 120-message page size')
-    const loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
-    assert.ok(loadBtn, 'manual Load earlier button stays available')
-    loadBtn.props.onClick()
-    await tick()
-    await tick()
-    assert.deepEqual(pageCalls, [{ sessionId: 'b1', beforeSeq: 10, maxMessages: 120 }])
-  } finally {
-    inst.unmount()
-    sse.reset()
-  }
-})
-
-test('Quest mode skips underfill auto-fill while manual Load earlier stays available', async () => {
-  sse.reset()
-  const scroller = { ...makeField(), clientHeight: 600, scrollHeight: 180, scrollTop: 0 }
-  defaultField = scroller
-  const pageCalls = []
-  sandbox.__testCall = async (endpoint, body) => {
-    assert.equal(endpoint, 'session-page')
-    pageCalls.push(plain(body))
-    return {
-      records: [
-        { type: 'event', event: { type: 'user/message', seq: 9, time: 90, data: { source: { kind: 'user' }, content: [{ type: 'text', text: 'Earlier hidden quest' }] } } },
-      ],
-      hasMore: false,
-    }
-  }
-  const bot = { id: 'b1', name: 'Chief', color: 'blue', sessionId: 'b1', parts: [] }
-  const roster = {
-    ready: true,
-    prefs: { showThinking: false },
-    bots: [bot],
-    byId: { b1: bot },
-    rooms: [],
-    roomsById: {},
-    questions: {},
-    exchangeTurns: {},
-  }
-  const team = {
-    actions: { canReferenceChat: () => false, speech: () => undefined },
-    hooks: {
-      useRoster: s => s(roster),
-      useUi: s => s({}),
-      useTurnClock: s => s({}),
-      useSessionStatus: s => s(new Map()),
-    },
-  }
-  setQuestModeState('b1', { status: 'ready', on: true, busy: false, error: null })
-  const inst = mount({ sessionId: 'b1', team })
-  try {
-    inst.render()
-    await tick()
-    sse.get('b1').push('frame', {
-      type: 'snapshot',
-      header: { id: 'b1' },
-      cursor: 10,
-      hasMore: true,
-      records: [
-        { type: 'event', event: { type: 'user/message', seq: 10, time: 100, data: { source: { kind: 'user' }, content: [{ type: 'text', text: '[q_11111111] Latest quest' }] } } },
-        { type: 'event', event: { type: 'assistant/message', seq: 11, time: 110, data: { turn: 1, step: 1, message: { content: [{ type: 'text', text: '[reply:q_11111111] Latest reply' }] } } } },
-      ],
-    })
-    await tick()
-    let tree
-    for (let i = 0; i < 4; i += 1) {
-      tree = inst.render()
-      await tick()
-    }
-    tree = inst.render()
-    assert.equal(pageCalls.length, 0, 'Quest mode must not auto-fill hidden earlier history on underfill')
-    assert.ok(sse.urls.some(url => /[?&]max=120(?:&|$)/.test(url)), 'Quest opening session stream uses the 120-message page size')
-    const loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
-    assert.ok(loadBtn, 'Quest mode keeps the manual Load earlier button')
-    loadBtn.props.onClick()
-    await tick()
-    await tick()
-    assert.deepEqual(pageCalls, [{ sessionId: 'b1', beforeSeq: 10, maxMessages: 120 }])
-  } finally {
-    inst.unmount()
-    resetQuestModeState()
-    sse.reset()
   }
 })

@@ -3095,7 +3095,7 @@ test('Chat hands off a queued pending send to a host-authoritative unread steeri
     mainBotId: 'b1',
     rooms: [],
     roomsById: {},
-    prefs: { enterToSend: true, runningEnter: 'steer' },
+    prefs: { enterToSend: true, runningEnter: 'queue' },
     questions: {},
     views: {},
     exchangeTurns: {},
@@ -3139,14 +3139,14 @@ test('Chat hands off a queued pending send to a host-authoritative unread steeri
     await tick()
     await tick()
 
-    // Quest is on by default, so a send while busy queues instead of steering.
+    // With runningEnter queue, a send while busy queues instead of steering.
     const ta = all(inst.render(), n => n.type === 'textarea')[0]
     ta.props.onChange({ target: { value: '顺便看下 t3code' } })
     const btn = all(inst.render(), n => n.type === 'button' && n.props?.className === 'dsb-send')[0]
     btn.props.onClick()
     await tick()
     assert.equal(sentCalls.length, 1)
-    assert.equal(sentCalls[0].opts.mode, undefined, 'Quest running sends queue instead of steering')
+    assert.equal(sentCalls[0].opts.mode, undefined, 'queued running sends omit the steer mode')
     const rpcId = sentCalls[0].opts.requestId
 
     let tree = inst.render()
