@@ -43,7 +43,7 @@ const BOARD_VIEWS = [
   'status',
   'attachment',
 ]
-const TASK_STATES = ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'failed', 'canceled']
+const TASK_STATES = ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'failed', 'canceled', 'archived']
 const TASK_ACTIONS = ['claim', 'complete', 'block', 'cancel', 'release', 'needs']
 const INBOX_ACTIONS = ['list', 'add', 'remove', 'mark', 'unread', 'snooze', 'unsnooze', 'follow', 'unfollow']
 
@@ -269,6 +269,43 @@ export async function apply(ctx, config = {}) {
         try {
           const message = await store.postMessage({ channel, text: raw.text, replyTo })
           return Response.json({ ok: true, message }, { headers })
+        } catch (error) {
+          const message = String(error?.message || error || 'Request failed')
+          const status = error?.statusCode || (/不存在/.test(message) ? 404 : 400)
+          return fail(status, message)
+        }
+      },
+    }),
+  )
+
+  // Human acceptance/archive from the Board panel. Same-origin DSH connection auth
+  // only; accepts just the task id, never forged agent/label/task fields, and never
+  // dispatches or wakes an Agent.
+  ctx.effect(() =>
+    ctx.connection.fetch.register({
+      path: '/api/rs-board.archive',
+      methods: ['POST'],
+      requestBody: 'buffered',
+      async fetch(request) {
+        const headers = { 'cache-control': 'no-store' }
+        const fail = (status, error) => Response.json({ ok: false, error }, { status, headers })
+        if (request.method !== 'POST') return fail(405, 'Method not allowed')
+        let raw
+        try {
+          raw = await request.json()
+        } catch {
+          return fail(400, 'Invalid JSON body')
+        }
+        if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return fail(400, 'Body must be a JSON object')
+        const allowed = new Set(['id'])
+        const unexpected = Object.keys(raw).find((key) => !allowed.has(key))
+        if (unexpected !== undefined) return fail(400, `Unsupported field: ${unexpected}`)
+        if (typeof raw.id !== 'string' || raw.id.trim() === '') return fail(400, 'id must be a non-empty string')
+        const id = raw.id.trim()
+        if (!/^[A-Za-z0-9_-]+$/.test(id)) return fail(400, 'Invalid task id')
+        try {
+          const result = await store.archiveTask(id)
+          return Response.json({ ok: true, message: result.message }, { headers })
         } catch (error) {
           const message = String(error?.message || error || 'Request failed')
           const status = error?.statusCode || (/不存在/.test(message) ? 404 : 400)

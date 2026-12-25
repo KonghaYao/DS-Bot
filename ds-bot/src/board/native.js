@@ -36,11 +36,11 @@ const MAX_TITLE = 120
 const MAX_TASK_TITLE = 200
 const LEASE_MS = 15 * 60_000
 const OPEN_STATES = new Set(['ready', 'waiting', 'claimed', 'blocked'])
-const TERMINAL_STATES = new Set(['completed', 'failed', 'canceled'])
-const TASK_STATUS_ORDER = ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'failed', 'canceled']
+const TERMINAL_STATES = new Set(['completed', 'failed', 'canceled', 'archived'])
+const TASK_STATUS_ORDER = ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'failed', 'canceled', 'archived']
 const TASK_STATUS_RANK = new Map(TASK_STATUS_ORDER.map((status, index) => [status, index]))
-const SESSION_STATUS_RANK = 7
-const MESSAGE_STATUS_RANK = 8
+const SESSION_STATUS_RANK = 8
+const MESSAGE_STATUS_RANK = 9
 
 const ISO = (value) => new Date(value).toISOString()
 const array = (value) => (Array.isArray(value) ? value : [])
@@ -1036,7 +1036,7 @@ export function createBoardStore({
           await pushEvent('task.blocked', { reason: task.blocked.reason }, context.eventActor, message)
           changed = true
         } else {
-          if (task.state === 'completed' || task.state === 'canceled') {
+          if (task.state === 'completed' || task.state === 'canceled' || task.state === 'archived') {
             return { message, task: message.task, previous, changed: false }
           }
           const nextReason = cleanText(reason) || null
@@ -1105,7 +1105,7 @@ export function createBoardStore({
             break
           }
           case 'block': {
-            if (task.state === 'completed' || task.state === 'canceled') throw new Error('任务已结束')
+            if (task.state === 'completed' || task.state === 'canceled' || task.state === 'archived') throw new Error('任务已结束')
             task.blocked = { kind: null, reason: cleanText(reason) || null }
             task.claim = null
             writeTaskState(message, task, 'blocked')
@@ -1113,7 +1113,7 @@ export function createBoardStore({
             break
           }
           case 'cancel': {
-            if (task.state === 'completed') throw new Error('完成的任务不能取消')
+            if (task.state === 'completed' || task.state === 'archived') throw new Error('完成的任务不能取消')
             task.reason = cleanText(reason) || null
             task.claim = null
             task.blocked = null
@@ -1130,7 +1130,7 @@ export function createBoardStore({
             break
           }
           case 'needs': {
-            if (task.state === 'completed' || task.state === 'canceled') throw new Error('任务已结束')
+            if (task.state === 'completed' || task.state === 'canceled' || task.state === 'archived') throw new Error('任务已结束')
             const next = array(needs)
             const stateName = addTasksNeedsState(task, next)
             task.state = stateName
@@ -1145,6 +1145,27 @@ export function createBoardStore({
         await t.messages.put(message.id, message)
         await saveState()
         return { message, task, previous }
+      })
+    },
+
+    // Acceptance-only archive: ordinary task actions can reach completed but never
+    // archived, so this method is the single way into the archived state.
+    async archiveTask(id) {
+      return enqueue(async () => {
+        const message = taskMessage(id)
+        const task = { ...message.task }
+        const previous = task.state
+        if (previous === 'archived') return { message, task: message.task, previous, changed: false }
+        if (previous !== 'completed') {
+          const error = new Error('只有已完成的任务可以归档')
+          error.statusCode = 409
+          throw error
+        }
+        writeTaskState(message, task, 'archived')
+        await t.messages.put(message.id, message)
+        await pushEvent('task.archived', { state: 'archived' }, actorFor().eventActor, message)
+        await saveState()
+        return { message, task: message.task, previous, changed: true }
       })
     },
 
