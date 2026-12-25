@@ -92,6 +92,7 @@ function renderBotRow({
   bot = { id: 'writer', sessionId: 'writer', name: 'Writer', createdAt: 1 },
   rosterExtra = {},
   botTasks = {},
+  herdrLive,
   wide = true,
   statusMap = new Map(),
   inbox = { count: 0, items: [] },
@@ -125,6 +126,7 @@ function renderBotRow({
     useWork: pick => pick(work),
     wide,
     botTasks,
+    herdrLive,
     marked: false,
     canDrag: true,
     dragging: false,
@@ -139,7 +141,7 @@ function renderBotRow({
 
 const alertInbox = botId => ({ count: 1, items: [{ id: 'approval:a1', kind: 'approval', group: 'decide', ref: 'a1', botId }] })
 
-test('wide worker rows use an idle status dot, keep preview and controls, and leave rail/Herdr avatars alone', () => {
+test('wide worker rows and wide Herdr rows use an idle status dot while rail keeps its avatar', () => {
   const opened = []
   const idle = renderBotRow({ onOpen: id => opened.push(id) })
   assert.equal(hasClass(idle, 'bt-row'), true)
@@ -167,9 +169,12 @@ test('wide worker rows use an idle status dot, keep preview and controls, and le
 
   const herdrBot = { id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default' }
   const herdr = renderBotRow({ bot: herdrBot })
-  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-status')).length, 0, 'Herdr row keeps its avatar')
-  assert.ok(walk(herdr, node => hasClass(node, 'bt-mark')).length > 0)
-  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-preview')).length, 0, 'Herdr row keeps no preview line')
+  assert.equal(walk(herdr, node => hasClass(node, 'bt-mark')).length, 0, 'wide Herdr row has no avatar')
+  const herdrStatus = walk(herdr, node => hasClass(node, 'bt-row-status'))
+  assert.equal(herdrStatus.length, 1, 'wide Herdr row shows a status dot')
+  assert.equal(herdrStatus[0].props['data-kind'], 'idle')
+  assert.equal(walk(walk(herdr, node => hasClass(node, 'bt-row-name'))[0], node => hasClass(node, 'bt-row-status')).length, 1, 'Herdr status dot sits on the title line')
+  assert.equal(textOf(walk(herdr, node => hasClass(node, 'bt-row-preview'))[0]), 'Draft preview', 'Herdr row uses the unified preview line')
 
   const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] } })
   const mainTile = walk(main, node => hasClass(node, 'bt-tile'))
@@ -303,7 +308,7 @@ test('task badge CSS uses theme tokens and keeps the title single-line ellipsize
   assert.doesNotMatch(SIDEBAR_CSS, /\.bt-row-task-(?:id|title)\{[^}]*#[0-9a-f]{3,8}/i)
 })
 
-test('a task badge shows only on wide worker rows, not rail, Herdr or the Main tile', () => {
+test('a task badge shows on wide worker and Herdr rows, not rail or the Main tile', () => {
   const writerTasks = mapOpenTasksByBot([row(92, 'claimed', { for: 'principal+Writer', title: 'Scoped task' })])
   const wide = renderBotRow({ botTasks: writerTasks })
   assert.equal(walk(wide, node => hasClass(node, 'bt-row-task-id')).length, 1)
@@ -311,16 +316,41 @@ test('a task badge shows only on wide worker rows, not rail, Herdr or the Main t
   assert.equal(walk(rail, node => hasClass(node, 'bt-row-task-id')).length, 0)
   const herdrBot = { id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default' }
   const herdr = renderBotRow({ bot: herdrBot, botTasks: mapOpenTasksByBot([row(93, 'claimed', { for: 'principal+Peri', title: 'Herdr task' })]) })
-  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-task-id')).length, 0)
-  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-task')).length, 0)
+  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-task-id')).length, 1)
+  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-task')).length, 1)
   const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] }, botTasks: writerTasks })
   assert.equal(walk(main, node => hasClass(node, 'bt-row-task-id')).length, 0)
 })
 
+test('wide Herdr rows merge live terminal status with the Bot status', () => {
+  const herdrBot = {
+    id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default',
+    herdr: { agent: 'peri', address: 't4', route: 'local-herdr-t4', cwd: '/w', where: '' },
+  }
+  const kindOf = options => walk(renderBotRow(options), node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind']
+  assert.equal(kindOf({ bot: herdrBot, herdrLive: { 'local-herdr-t4': 0, t4: 0 } }), 'alert')
+  assert.equal(kindOf({ bot: herdrBot, herdrLive: { 'local-herdr-t4': 1, t4: 1 } }), 'working')
+  assert.equal(kindOf({ bot: herdrBot, herdrLive: { 'local-herdr-t4': 2, t4: 2 } }), 'idle')
+  // A recorded address still matches when the model route differs.
+  const byAddress = { ...herdrBot, model: 'local-herdr-other/default' }
+  assert.equal(kindOf({ bot: byAddress, herdrLive: { 'local-herdr-t4': 1, t4: 1 } }), 'working')
+  // alert wins over a running/claimed Bot; working merges with running status.
+  assert.equal(kindOf({ bot: herdrBot, statusMap: new Map([['peri', { running: true }]]), herdrLive: { 'local-herdr-t4': 0, t4: 0 } }), 'alert')
+  assert.equal(kindOf({ bot: herdrBot, statusMap: new Map([['peri', { running: true }]]), herdrLive: { 'local-herdr-t4': 2, t4: 2 } }), 'working')
+  assert.equal(kindOf({ bot: herdrBot, herdrLive: { 'local-herdr-t4': 1, t4: 1 } }), 'working')
+  assert.equal(kindOf({ herdrLive: { 'local-herdr-t4': 0, t4: 0 } }), 'idle', 'ordinary Bots ignore Herdr live status')
+})
+
 test('TeamSidebar loads open tasks through the lazy poller, shows the task row, and clears it on unsubscribe', async () => {
   const calls = []
-  fetchMock = async (url) => {
+  const endpoints = []
+  fetchMock = async (url, init) => {
     calls.push(url)
+    if (url === 'api/bot') {
+      const body = JSON.parse(init?.body ?? '{}')
+      endpoints.push(body.endpoint)
+      return { ok: true, json: async () => ({ ok: true, value: { available: false, machines: [], terminals: [] } }) }
+    }
     return {
       ok: true,
       json: async () => ({
@@ -368,7 +398,8 @@ test('TeamSidebar loads open tasks through the lazy poller, shows the task row, 
     expand(TeamSidebar(props))
     for (let i = 0; i < 5; i += 1) await tick()
     assert.equal(subscribeCalls, 1)
-    assert.deepEqual(calls, ['api/rs-board.read?view=tasks&state=open&limit=200'])
+    assert.deepEqual(calls.filter(url => url !== 'api/bot'), ['api/rs-board.read?view=tasks&state=open&limit=200'])
+    assert.ok(endpoints.includes('herdr-live'), 'the same lazy live poller also polls herdr-live')
     const tree = expand(TeamSidebar(props))
     const line = walk(tree, node => hasClass(node, 'bt-row-preview') && hasClass(node, 'bt-row-task'))
     assert.equal(line.length, 1)
