@@ -2,7 +2,7 @@
 // mounts as the `ds-bot/quest` subpath plugin, and the browser half is bundled into
 // ds-bot/client.js for the DSH Web page.
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -58,7 +58,14 @@ function mountHost(profileDir) {
   return { routes, sections, handlers, provided }
 }
 
-test('the ds-bot/quest host entry mounts its prompt section, hook and RPC route', async () => {
+async function callRpc(route, body) {
+  const res = response()
+  route.handler(request(JSON.stringify(body)), res)
+  await new Promise(resolve => setTimeout(resolve, 20))
+  return { status: res.status, body: JSON.parse(res.body) }
+}
+
+test('the ds-bot/quest host entry mounts its prompt section, hook and RPC route with mode on by default', async () => {
   assert.equal(name, 'quest')
   assert.deepEqual(inject, ['webServer', 'systemPrompt'])
   const pkg = JSON.parse(readFileSync(join(PLUGIN, 'package.json'), 'utf8'))
@@ -73,40 +80,63 @@ test('the ds-bot/quest host entry mounts its prompt section, hook and RPC route'
     assert.deepEqual([...routes.keys()], ['/quest/rpc'])
     assert.deepEqual(sections.map(section => section.name), ['quest-mode-protocol'])
     assert.equal(sections[0].order, 650)
-    assert.equal(sections[0].text({ agent: { id: 'sess-1' } }), '')
+    assert.match(sections[0].text({ agent: { id: 'sess-1' } }), /Quest mode protocol/)
+    assert.equal(sections[0].text({ agent: { id: '' } }), '')
+    assert.equal(sections[0].text({ agent: {} }), '')
+    assert.equal(sections[0].text({}), '')
     assert.equal(typeof handlers.get('agent/pre-step'), 'function')
     const questService = provided.get('dsBotQuestMode')
     assert.equal(typeof questService?.isOn, 'function')
-    assert.equal(questService.isOn('sess-1'), false)
-    assert.equal(questService.isOn('other-session'), false)
+    assert.equal(questService.isOn('sess-1'), true)
+    assert.equal(questService.isOn('other-session'), true)
     assert.equal(questService.isOn(''), false)
+    assert.equal(questService.isOn(null), false)
+    assert.equal(questService.isOn(undefined), false)
+    assert.equal(questService.isOn('x'.repeat(201)), false)
     assert.match(questIdForMessage({ id: 'message-1' }), /^q_[0-9a-f]{8}$/)
 
-    // Turning the mode on through the merged RPC route persists to the profile and
-    // makes the protocol section emit text for that session.
-    const res = response()
-    routes.get('/quest/rpc').handler(request(JSON.stringify({ method: 'setMode', args: { sessionId: 'sess-1', on: true } })), res)
-    await new Promise(resolve => setTimeout(resolve, 20))
-    assert.equal(res.status, 200)
-    assert.deepEqual(JSON.parse(res.body), { ok: true, value: { on: true } })
+    // Reading RPC state defaults to on and writes no redundant entry.
+    const route = routes.get('/quest/rpc')
+    const initial = await callRpc(route, { method: 'state', args: { sessionId: 'sess-1' } })
+    assert.equal(initial.status, 200)
+    assert.deepEqual(initial.body, { ok: true, value: { on: true } })
+    assert.equal(existsSync(join(dir, 'quest', 'state.json')), false)
+
+    // Turning the mode off through the RPC persists only the explicit off session.
+    const off = await callRpc(route, { method: 'setMode', args: { sessionId: 'sess-1', on: false } })
+    assert.equal(off.status, 200)
+    assert.deepEqual(off.body, { ok: true, value: { on: false } })
+    assert.equal(sections[0].text({ agent: { id: 'sess-1' } }), '')
+    assert.match(sections[0].text({ agent: { id: 'other-session' } }), /Quest mode protocol/)
+    assert.equal(questService.isOn('sess-1'), false)
+    assert.equal(questService.isOn('other-session'), true)
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'quest', 'state.json'), 'utf8')), {
+      version: 1,
+      sessions: { 'sess-1': { on: false } },
+    })
+    const offState = await callRpc(route, { method: 'state', args: { sessionId: 'sess-1' } })
+    assert.deepEqual(offState.body, { ok: true, value: { on: false } })
+
+    // Turning it back on restores the default without keeping an on:true entry.
+    const on = await callRpc(route, { method: 'setMode', args: { sessionId: 'sess-1', on: true } })
+    assert.deepEqual(on.body, { ok: true, value: { on: true } })
     assert.match(sections[0].text({ agent: { id: 'sess-1' } }), /Quest mode protocol/)
-    assert.equal(sections[0].text({ agent: { id: 'other-session' } }), '')
-    assert.equal(questService.isOn('sess-1'), true)
-    assert.equal(questService.isOn('other-session'), false)
-    const state = JSON.parse(readFileSync(join(dir, 'quest', 'state.json'), 'utf8'))
-    assert.deepEqual(state, { version: 1, sessions: { 'sess-1': { on: true } } })
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'quest', 'state.json'), 'utf8')), {
+      version: 1,
+      sessions: {},
+    })
+    const invalid = await callRpc(route, { method: 'state', args: { sessionId: '' } })
+    assert.equal(invalid.body.ok, false)
+    assert.equal(invalid.body.error.code, 'INVALID_ARGUMENT')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
 })
 
-test('the quest host pre-step tags every human message in one step with its own quest id', async () => {
+test('the quest host pre-step tags every human message by default and stops for explicitly off sessions', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
   try {
     const { routes, handlers, provided } = mountHost(dir)
-    const res = response()
-    routes.get('/quest/rpc').handler(request(JSON.stringify({ method: 'setMode', args: { sessionId: 'sess-1', on: true } })), res)
-    await new Promise(resolve => setTimeout(resolve, 20))
     assert.equal(provided.get('dsBotQuestMode').isOn('sess-1'), true)
 
     const first = { id: 'm1', role: 'user', content: [{ type: 'text', text: 'first task' }], source: { kind: 'user' } }
@@ -128,6 +158,68 @@ test('the quest host pre-step tags every human message in one step with its own 
     // A step with one human message still gets its quest id.
     const single = await preStep({ agent }, async () => ({ kind: 'enter', messages: [second] }))
     assert.equal(textOf(single.messages[0]), `[${id2}] second task`)
+
+    // Invalid session ids never receive tags.
+    const untagged = { id: 'm3', role: 'user', content: [{ type: 'text', text: 'no session' }], source: { kind: 'user' } }
+    for (const id of ['', undefined]) {
+      const invalidAgent = { id, session: { deriveMessages: () => [] } }
+      const unchanged = await preStep({ agent: invalidAgent }, async () => ({ kind: 'enter', messages: [untagged] }))
+      assert.equal(textOf(unchanged.messages[0]), 'no session')
+    }
+
+    // Turning the mode off stops tagging for that session only.
+    const off = await callRpc(routes.get('/quest/rpc'), { method: 'setMode', args: { sessionId: 'sess-1', on: false } })
+    assert.deepEqual(off.body, { ok: true, value: { on: false } })
+    const disabled = await preStep({ agent }, async () => ({ kind: 'enter', messages: [first] }))
+    assert.equal(textOf(disabled.messages[0]), 'first task')
+    const otherAgent = { id: 'sess-2', session: { deriveMessages: () => [] } }
+    const other = await preStep({ agent: otherAgent }, async () => ({ kind: 'enter', messages: [first] }))
+    assert.equal(textOf(other.messages[0]), `[${id1}] first task`)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('quest mode loads legacy on:true state as default-on and persists explicit off sessions across restarts', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
+  try {
+    mkdirSync(join(dir, 'quest'), { recursive: true })
+    writeFileSync(join(dir, 'quest', 'state.json'), JSON.stringify({
+      version: 1,
+      sessions: {
+        'sess-on': { on: true },
+        'sess-off': { on: false },
+        '': { on: false },
+        ['x'.repeat(201)]: { on: false },
+      },
+    }))
+    const first = mountHost(dir)
+    const service = first.provided.get('dsBotQuestMode')
+    assert.equal(service.isOn('sess-on'), true)
+    assert.equal(service.isOn('sess-off'), false)
+    assert.equal(service.isOn('fresh-session'), true)
+    assert.equal(service.isOn(''), false)
+    assert.match(first.sections[0].text({ agent: { id: 'sess-on' } }), /Quest mode protocol/)
+    assert.equal(first.sections[0].text({ agent: { id: 'sess-off' } }), '')
+    const offState = await callRpc(first.routes.get('/quest/rpc'), { method: 'state', args: { sessionId: 'sess-off' } })
+    assert.deepEqual(offState.body, { ok: true, value: { on: false } })
+    const onState = await callRpc(first.routes.get('/quest/rpc'), { method: 'state', args: { sessionId: 'sess-on' } })
+    assert.deepEqual(onState.body, { ok: true, value: { on: true } })
+
+    // Re-enabling the off session clears its entry and drops invalid/legacy rows on save.
+    const enabled = await callRpc(first.routes.get('/quest/rpc'), { method: 'setMode', args: { sessionId: 'sess-off', on: true } })
+    assert.deepEqual(enabled.body, { ok: true, value: { on: true } })
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'quest', 'state.json'), 'utf8')), { version: 1, sessions: {} })
+
+    // An explicit off persists and reloads in a fresh plugin instance.
+    const off = await callRpc(first.routes.get('/quest/rpc'), { method: 'setMode', args: { sessionId: 'sess-on', on: false } })
+    assert.deepEqual(off.body, { ok: true, value: { on: false } })
+    const second = mountHost(dir)
+    const reloaded = second.provided.get('dsBotQuestMode')
+    assert.equal(reloaded.isOn('sess-on'), false)
+    assert.equal(reloaded.isOn('sess-off'), true)
+    assert.equal(second.sections[0].text({ agent: { id: 'sess-on' } }), '')
+    assert.match(second.sections[0].text({ agent: { id: 'sess-off' } }), /Quest mode protocol/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
