@@ -55,7 +55,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     previous.current = current
     if (current) actions.followPanel?.(current)
   }, [current])
-  // Entering a conversation opens its Thread map by default; a panel the user closed
+  // Entering a conversation opens its Task chain by default; a panel the user closed
   // stays closed while the same Bot or group stays on screen.
   const entered = useRef(null)
   useEffect(() => {
@@ -64,7 +64,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     const subject = owner?.id ?? null
     if (subject === null || entered.current === subject) return
     entered.current = subject
-    actions.enterThreadMap?.(current)
+    actions.enterTaskChain?.(current)
   }, [current, roster])
   const open = ui.details ? { id: ui.details, view: ui.view ?? 'details', renaming: ui.renaming, tab: ui.tab, side: ui.side, task: ui.task, fileTab: ui.fileTab, agentChat: ui.agentChat, taskTimeline: ui.taskTimeline } : null
   // A panel that no longer fits folds away: its state stays open, it just is not

@@ -620,3 +620,41 @@ test('teamActions.closeNewChat and closeExchange only dismiss their own overlay'
   assert.equal(ui.getSnapshot().exchange, null)
   assert.equal(ui.getSnapshot().details, 'bot-1')
 })
+
+test('Overlays opens the Task chain by default when entering a conversation', () => {
+  const { react } = createRuntime()
+  const effects = []
+  react.useEffect = fn => { effects.push(fn) }
+  const { Overlays } = loadModule(react)
+  const calls = []
+  const roster = { bots: [], rooms: [], byId: { 'bot-1': { id: 'bot-1', name: 'Chief' } }, roomsById: {}, exchangeTurns: {}, prefs: {} }
+  Overlays({
+    useRoster: select => select(roster),
+    useUi: select => select({ leftDrawer: false, panelYield: false }),
+    useSessions: select => select({ byId: { 'bot-1': { id: 'bot-1', retainedBy: { mainView: 1 } } } }),
+    useSessionStatus: select => select(new Map()),
+    useActivity: select => select({}),
+    useWork: select => select({ approvals: [], rooms: {}, waiting: {} }),
+    useComputer: select => select({ asks: {} }),
+    useRegistry: select => select(0),
+    useBrowserPages: select => select({}),
+    useBrowserTabs: select => select({}),
+    useBrowserHolds: select => select({}),
+    useUpdate: select => select({}),
+    useFrame: select => select({ viewport: 1400, sidebarWidth: 280, collapsedWidth: 0 }),
+    useSidebarPref: select => select('open'),
+    useSettingsShellHeld: select => select(false),
+    actions: {
+      enterTaskChain: id => calls.push(['enterTaskChain', id]),
+      enterThreadMap: id => calls.push(['enterThreadMap', id]),
+      followPanel: id => calls.push(['followPanel', id]),
+    },
+  })
+  for (const fn of effects.splice(0)) {
+    try {
+      const clean = fn()
+      if (typeof clean === 'function') clean()
+    } catch { /* DOM-only effects are not part of this check */ }
+  }
+  assert.deepEqual(calls, [['enterTaskChain', 'bot-1']], 'entering a conversation opens the Task chain, not the Thread map')
+})
