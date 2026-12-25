@@ -282,7 +282,6 @@ function TaskRow({
   togglesList = false,
   opensTimeline = false,
   itemsId = null,
-  followingLabel = '',
   current = false,
   nodeById,
   roster = null,
@@ -355,7 +354,6 @@ function TaskRow({
   const ariaText = [
     stateLabel,
     assignee !== '' ? `@${assignee}` : '',
-    followingLabel,
     needsLabel,
     todoLabel,
     missingLabel,
@@ -364,10 +362,9 @@ function TaskRow({
   const lineOne = h('span', { className: 'bt-tchain-row-head' },
     h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`),
     h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title))
-  const rootMeta = root && (assignee !== '' || followingLabel !== '' || hintNodes.length > 0)
+  const rootMeta = root && (assignee !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
         assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, agentAvatar(assignee, roster), `@${assignee}`) : null,
-        followingLabel !== '' ? h('span', { className: 'bt-tchain-following' }, followingLabel) : null,
         ...hintNodes)
     : null
   const liveNode = live
@@ -745,7 +742,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       opensTimeline,
       expanded: false,
       itemsId: null,
-      followingLabel: '',
       current: selectedId === node.id,
       nodeById,
       roster,
@@ -775,7 +771,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     }, row)
   }
 
-  const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
+  const renderTreeBranch = (treeNode, root = false) => {
     if (!root) return renderSubtaskBranch(treeNode)
     const node = treeNode.node
     const nodeDepth = treeNode.depth
@@ -794,7 +790,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       opensTimeline,
       expanded,
       itemsId,
-      followingLabel,
       current: selectedId === node.id,
       nodeById,
       roster,
@@ -836,7 +831,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const renderChain = ({ rootId, descendants }) => {
     const rootTree = chainTree.trees.get(rootId)
     if (!rootTree) return null
-    const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
     return h('section', {
       key: rootId,
       className: 'bt-tchain-chain',
@@ -848,7 +842,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
         'data-root-task': 'true',
         'data-has-children': rootTree.children.length > 0 ? 'true' : 'false',
         'data-descendants': String(descendants),
-      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : '')))
+      }, renderTreeBranch(rootTree, true)))
   }
 
   const groupSections = taskGroups.map(({ key, chains }) => {

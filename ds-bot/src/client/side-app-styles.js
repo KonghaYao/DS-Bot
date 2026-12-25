@@ -471,7 +471,6 @@ export const SIDE_APP_CSS = `
 .bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none}
 .bt-tchain-row-actions .bt-tchain-ack svg{width:14px;height:14px}
 .bt-tchain-ack:disabled{opacity:.5;cursor:default}
-.bt-tchain-following{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-tchain-chevron{grid-column:1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:3px 0 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);cursor:pointer}
 .bt-tchain-chevron:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}

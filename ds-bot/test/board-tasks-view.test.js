@@ -465,7 +465,11 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
   assert.equal(nodes(root157Hit, node => node.type === 'button' && node !== root157Hit).length, 0, 'the root row has no nested buttons')
   assert.equal(byClass(root157, 'bt-tchain-row-actions').length, 0, 'unmatched roots without acknowledge add no action buttons')
   assert.equal(byClass(root157, 'bt-tchain-toggle').length, 0)
-  assert.equal(textOf(byClass(root157, 'bt-tchain-following')[0]), '3 following tasks')
+  assert.equal(byClass(root157, 'bt-tchain-following').length, 0, 'root rows render no following-task badge')
+  assert.equal(textOf(root157).includes('following task'), false)
+  assert.doesNotMatch(root157Hit.props['aria-label'], /following task/i)
+  assert.doesNotMatch(root157Hit.props.title, /following task/i)
+  assert.equal(textOf(byClass(root157, 'bt-tchain-assignee')[0]), '@lead', 'root meta keeps the assignee without the following badge')
   const node159 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '159')
   const node160 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '160')
   const node161 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '161')
@@ -914,7 +918,10 @@ test('root row clicks fold and unfold the whole list and keep the folded state a
   const section157 = () => byClass(view.tree, 'bt-tchain-chain').find(section => section.props['data-root-id'] === '157')
   const rootHit = () => byClass(byClass(section157(), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
   const items = () => byClass(section157(), 'bt-tchain-items')[0]
-  assert.match(textOf(byClass(section157(), 'bt-tchain-following')[0]), /2 following tasks/)
+  assert.equal(byClass(section157(), 'bt-tchain-following').length, 0, 'root rows render no following-task badge')
+  assert.equal(byClass(section157(), 'bt-tchain-meta').length, 0, 'a root with no assignee or hints renders no meta row')
+  assert.doesNotMatch(rootHit().props['aria-label'], /following task/i)
+  assert.doesNotMatch(rootHit().props.title, /following task/i)
   assert.equal(byClass(section157(), 'bt-tchain-toggle').length, 0)
 
   rootHit().props.onClick()
@@ -1909,6 +1916,7 @@ test('task id badges carry claimed/completed state colors and muted styles stay 
   assert.doesNotMatch(judgmentRule[0], /#{1}[0-9a-f]{3,8}/i)
   assert.equal(css.includes('.bt-tchain-details'), false, 'unused Details button styles are gone')
   assert.equal(css.includes('.bt-tchain-chat'), false, 'Agent chat button styles are gone')
+  assert.equal(css.includes('.bt-tchain-following'), false, 'the following-task badge style is gone')
   assert.ok(css.includes('.bt-tchain-dialog-body{'))
   assert.ok(css.includes('.bt-tchain-node{'))
   assert.ok(css.includes('.bt-tchain-items>.bt-tchain-node::before{'))
@@ -1934,6 +1942,7 @@ test('task id badges carry claimed/completed state colors and muted styles stay 
   assert.match(boardApp, /descendants\.map\(renderSubtaskBranch\)/)
   assert.equal((boardApp.match(/className: 'bt-tchain-items'/g) ?? []).length, 1, 'only the root renders a descendant list')
   assert.doesNotMatch(boardApp, /renderTreeBranch\(child|chainTree\.parentOf/, 'tree branches never recurse into nested lists and locate does not chase deep ancestors')
+  assert.doesNotMatch(boardApp, /followingLabel|bt-tchain-following|1 following task|\{count\} following tasks/, 'no following-task badge logic remains')
   // Task detail dialog: markdown sections, badge tones, metadata grid and scoped markdown typography.
   const dialogCss = css.slice(css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'), css.indexOf('.bt-tchain-todo-flag'))
   assert.ok(dialogCss.length > 0)
