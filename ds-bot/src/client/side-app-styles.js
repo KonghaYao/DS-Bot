@@ -468,10 +468,6 @@ export const SIDE_APP_CSS = `
 .bt-tchain-root-body{position:relative;background:transparent}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}
-.bt-tchain-details{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
-.bt-tchain-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-tchain-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
-.bt-tchain-details-compact{height:20px;padding:0 5px;font-size:10.5px;line-height:14px}
 .bt-tchain-chat{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:88px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-chat:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-chat:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -629,6 +625,6 @@ export const SIDE_APP_CSS = `
 .bt-tchain-todo-flag{flex:none;background:var(--bt-accent-soft);color:var(--bt-accent)}
 .bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
 .bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
-@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
 @media (prefers-reduced-motion:reduce){.bt-tchain-chat{transition:none}}
 `

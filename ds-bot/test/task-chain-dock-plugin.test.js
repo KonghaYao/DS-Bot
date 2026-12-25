@@ -19,6 +19,8 @@ test('the plugin conversation face installs the shared Task chain dock CSS and r
   assert.match(dock, /className: root \? 'bt-tcd-item bt-tcd-item-root' : 'bt-tcd-item'/)
   assert.match(dock, /'data-root-task': root \? 'true' : undefined/)
   assert.match(dock, /'data-parent-task': node\.parent \? node\.parent : undefined/)
+  assert.match(dock, /className: 'bt-tcd-ack'/)
+  assert.doesNotMatch(dock, /bt-tcd-details|t\('Details'\)/, 'the dock no longer renders a Details button')
 })
 
 test('the shared Task chain dock stylesheet keeps tree, state and More rules on DS Bot tokens', () => {
@@ -34,6 +36,11 @@ test('the shared Task chain dock stylesheet keeps tree, state and More rules on 
   assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-item-root\[data-has-children=true\]\{/, 'no accent frame rule on root items')
   assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-list>\.bt-tcd-item-root\[data-has-children=true\]/, 'no root inner separator')
   assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-item-root>\.bt-tcd-row \.bt-tcd-row-title\{font-weight:600\}/)
+  assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-details/, 'unused Details button styles are gone')
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-ack\{[^}]*box-sizing:border-box;[^}]*flex:none;[^}]*height:22px;[^}]*padding:0 6px;[^}]*border-radius:6px;[^}]*background:var\(--bt-accent\)[^}]*font-size:10\.5px;[^}]*font-weight:500/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-ack:hover\{[^}]*background:var\(--bt-accent\)[^}]*opacity:\.88/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-ack:focus-visible\{[^}]*outline:2px solid var\(--bt-accent\)/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-ack:disabled\{[^}]*opacity:\.5/)
   assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-state\[data-state=canceled\]\{[^}]*var\(--bt-ink-3\)/)
   assert.match(TASK_CHAIN_DOCK_CSS, /@media \(max-width:520px\)\{\.bt-tcd-lead\{display:none\}/)
   assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\[class\*="_/, 'shared dock CSS does not depend on DSH private class names')

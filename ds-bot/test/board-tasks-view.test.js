@@ -429,14 +429,9 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
   assert.equal(root157.props['data-depth'], 0)
   assert.equal(root157.props['data-parent-id'], undefined)
   assert.equal(root157.props.role, undefined)
-  assert.ok(hasClass(root157, 'has-details'), 'the root row reserves space for its details button')
+  assert.equal(hasClass(root157, 'has-details'), false, 'no details layout class remains on root rows')
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0, 'task rows render no Details button')
   assert.equal(byClass(root157, 'bt-tchain-items').length, 0, 'children lists stay outside the row button')
-  const root157Details = byClass(root157, 'bt-tchain-details')[0]
-  assert.ok(root157Details)
-  assert.equal(root157Details.type, 'button')
-  assert.equal(textOf(root157Details), 'Details')
-  assert.equal(root157Details.props['aria-haspopup'], 'dialog')
-  assert.match(root157Details.props['aria-label'], /Task details: #157 Task 157 title/)
   const root157Hit = byClass(root157, 'bt-tchain-row-hit')[0]
   assert.equal(root157Hit.type, 'button')
   assert.equal(root157Hit.props['aria-expanded'], true)
@@ -448,13 +443,9 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
   assert.equal(root157Chevron.props['aria-expanded'], true)
   assert.equal(root157Chevron.props['aria-controls'], 'task-chain-items-157')
   assert.equal(root157Chevron.props['aria-label'], 'Collapse task list')
-  assert.equal(byClass(root157Hit, 'bt-tchain-details').length, 0, 'details is not nested inside the root row button')
   assert.equal(byClass(root157Hit, 'bt-tchain-chevron').length, 0, 'the chevron is not nested inside the row button')
   assert.equal(nodes(root157Hit, node => node.type === 'button' && node !== root157Hit).length, 0, 'the root row has no nested buttons')
-  const root157Actions = byClass(root157, 'bt-tchain-row-actions')[0]
-  assert.ok(root157Actions)
-  assert.ok(nodes(root157Actions, node => node === root157Details || node.type === 'button').some(node => node === root157Details))
-  assert.equal(hasClass(root157, 'has-details'), true)
+  assert.equal(byClass(root157, 'bt-tchain-row-actions').length, 0, 'unmatched roots without acknowledge add no action buttons')
   assert.equal(byClass(root157, 'bt-tchain-toggle').length, 0)
   assert.equal(textOf(byClass(root157, 'bt-tchain-following')[0]), '3 following tasks')
   const node159 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '159')
@@ -487,8 +478,8 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
 
   const lonelyRoot = byClass(lonelySection, 'bt-tchain-root-body')[0]
   assert.equal(lonelyRoot.props['data-task-id'], '170')
-  assert.equal(hasClass(lonelyRoot, 'has-details'), true)
-  assert.equal(byClass(lonelySection, 'bt-tchain-details').length, 1, 'every root keeps a details button')
+  assert.equal(hasClass(lonelyRoot, 'has-details'), false)
+  assert.equal(byClass(lonelySection, 'bt-tchain-details').length, 0, 'lonely roots render no Details button')
   assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
   assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
   assert.equal(byClass(lonelyRoot, 'bt-tchain-chevron').length, 0)
@@ -584,13 +575,15 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
   assert.equal(byClass(section157(), 'bt-tchain-items')[0].props.hidden, false)
   assert.equal(root157HitNow().props['aria-expanded'], true)
 
-  // The independent Details button opens the root task dialog.
-  byClass(byClass(section157(), 'bt-tchain-root-body')[0], 'bt-tchain-details')[0].props.onClick()
+  // A focus request opens the root task dialog.
+  requestTaskChainFocus('157')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #157: Task 157 title')
   assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 157/)
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
+  assert.equal(rawDialogs(view.tree).length, 0)
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0)
 
   // A root with no descendants opens its dialog directly from the row click.
   byClass(section170(), 'bt-tchain-row-hit')[0].props.onClick()
@@ -680,7 +673,7 @@ test('root chains render under status groups in priority order with only claimed
   assert.equal(headOf('claimed')().props['aria-expanded'], true)
   assert.equal(bodyOf('claimed')().props.hidden, false)
 
-  // Inside a group the #287 root-row / details / child dialog interactions still work.
+  // Inside a group the root-row folding and child fallback dialog interactions still work.
   const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
   const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
   const root402Hit = () => byClass(byClass(section('402'), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0]
@@ -697,11 +690,12 @@ test('root chains render under status groups in priority order with only claimed
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #403: Task 403 title')
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
-  byClass(section('402'), 'bt-tchain-details')[0].props.onClick()
+  requestTaskChainFocus('402')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #402: Task 402 title')
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0)
   view.unmount()
 })
 
@@ -848,11 +842,12 @@ test('task rows show the short title and dialogs show the full description witho
   assert.match(byClass(row('157'), 'bt-tchain-row-hit')[0].props['aria-label'], /^Task 157: Short heading/)
   assert.equal(byClass(row('157'), 'bt-tchain-row-hit')[0].props.title, 'Full description line\nSecond detail line')
 
-  // Root with descendants: the row toggles the list, Details opens the dialog.
+  // Root with descendants: the row toggles the list, a focus request opens the dialog.
   byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
   assert.equal(rawDialogs(view.tree).length, 0)
-  byClass(row('157'), 'bt-tchain-details')[0].props.onClick()
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0)
+  requestTaskChainFocus('157')
   await settle()
   const dialog157 = dialogOf(view.tree)
   assert.ok(dialog157)
@@ -1050,14 +1045,15 @@ test('locating a task in a folded chain and group expands both, switches the dia
   assert.match(textOf(dialogBodyOf(view.tree)), /Full body for 159/)
   assert.deepEqual(JSON.parse(JSON.stringify(scrollCalls)), [{ block: 'nearest' }])
 
-  // Children link from root157's details dialog targets folded child 159 and expands its root list.
+  // Children link from root157's focus dialog targets folded child 159 and expands its root list.
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
+  requestTaskChainFocus('157')
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #157: Task 157 title')
   rootHit('157').props.onClick()
   await settle()
   assert.equal(itemsOf('157').props.hidden, true)
-  byClass(section('157'), 'bt-tchain-details')[0].props.onClick()
-  await settle()
   const rootLinks = byClass(dialogBodyOf(view.tree), 'bt-tchain-link')
   assert.deepEqual(rootLinks.map(link => textOf(link)), ['#159'])
   rootLinks[0].props.onClick({ stopPropagation() {} })
@@ -1345,8 +1341,8 @@ test('blocked or reasoned root tasks show a decision note outside the row button
   await settle()
   assert.equal(byClass(section('195'), 'bt-tchain-items')[0].props.hidden, false)
 
-  // Opening the root dialog via Details keeps the Blocked section and the row note.
-  byClass(section('195'), 'bt-tchain-details')[0].props.onClick()
+  // Opening the root dialog via a focus request keeps the Blocked section and the row note.
+  requestTaskChainFocus('195')
   await settle()
   const detail = dialogBodyOf(view.tree)
   assert.ok(detail)
@@ -1396,7 +1392,7 @@ test('linked Thread Map to-dos appear on task rows and toggle from the task deta
   assert.equal(byClass(row('170'), 'bt-tchain-todo-flag').length, 0)
   assert.equal(textOf(view.tree).includes('Deleted task todo'), false, 'links to missing tasks are not shown')
 
-  byClass(row('157'), 'bt-tchain-details')[0].props.onClick()
+  requestTaskChainFocus('157')
   await settle()
   const detail = dialogBodyOf(view.tree)
   assert.ok(detail)
@@ -1572,8 +1568,8 @@ test('task dialogs render markdown sections, a status badge, a metadata grid and
   fetchImpl = routeFetch({ board: payload, linked })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
-  const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
-  byClass(section('159'), 'bt-tchain-details')[0].props.onClick()
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0)
+  requestTaskChainFocus('159')
   await settle()
 
   const rawOpenDialog = rawDialogs(view.tree)[0]
@@ -1801,7 +1797,7 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   await settle()
 
   // Child rows open the root timeline for the clicked task; the separate Agent Chat
-  // button still opens the matched assignee's chat, and Details opens the TaskDialog.
+  // button still opens the matched assignee's chat, and focus requests open the TaskDialog.
   byClass(row('103'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
   assert.deepEqual(timelineCalls.at(-1), ['103', 'sess-tree'])
@@ -1810,7 +1806,8 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   await settle()
   assert.deepEqual(calls.at(-1), ['bot-deploy', 'sess-tree'])
   assert.deepEqual(timelineCalls.at(-1), ['103', 'sess-tree'])
-  byClass(row('103'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0, 'no Details button renders on any task row')
+  requestTaskChainFocus('103')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #103: Join')
   const completedBadge = byClass(dialogBodyOf(view.tree), 'bt-tchain-badge')[0]
@@ -1825,7 +1822,7 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   await settle()
   assert.deepEqual(timelineCalls.at(-1), ['102', 'sess-tree'])
   assert.equal(rawDialogs(view.tree).length, 0)
-  byClass(row('102'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  requestTaskChainFocus('102')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #102: Other branch')
   const claimedBadge = byClass(dialogBodyOf(view.tree), 'bt-tchain-badge')[0]
@@ -1857,13 +1854,13 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.match(judgmentRule[0], /var\(--bt-warn\)/)
   assert.match(judgmentRule[0], /border-radius:6px/)
   assert.doesNotMatch(judgmentRule[0], /#{1}[0-9a-f]{3,8}/i)
-  assert.ok(css.includes('.bt-tchain-details{'))
+  assert.equal(css.includes('.bt-tchain-details'), false, 'unused Details button styles are gone')
+  assert.ok(css.includes('.bt-tchain-chat{'))
   assert.ok(css.includes('.bt-tchain-dialog-body{'))
   assert.ok(css.includes('.bt-tchain-node{'))
   assert.ok(css.includes('.bt-tchain-items>.bt-tchain-node::before{'))
   assert.ok(css.includes('.bt-tchain-chevron{'))
   assert.ok(css.includes('.bt-tchain-row-actions{'))
-  assert.ok(css.includes('.bt-tchain-details-compact{'))
   assert.ok(css.includes('.bt-tchain-ack{'))
   assert.ok(!css.includes('.bt-tchain-toggle'))
   assert.ok(css.includes('.bt-tchain-group-head{'))
@@ -1872,7 +1869,9 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(css.includes('.bt-tchain-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-top:10px}'))
   assert.match(css, /\.bt-tchain-chains\{[^}]*flex:1 0 auto[^}]*min-height:100%[^}]*box-sizing:border-box\}/)
   assert.ok(css.includes('.bt-tchain-group[data-group=claimed]{flex:1 0 auto}'))
-  assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
+  assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
+  const boardApp = readFileSync(new URL('../src/client/board-tasks-app.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(boardApp, /detailsButtonFor|bt-tchain-details|has-details/, 'no unused Details button code remains')
   // Task detail dialog: markdown sections, badge tones, metadata grid and scoped markdown typography.
   const dialogCss = css.slice(css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'), css.indexOf('.bt-tchain-todo-flag'))
   assert.ok(dialogCss.length > 0)
@@ -1912,7 +1911,7 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(dialogCss.includes('.bt-tchain-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'))
 })
 
-test('task rows open the root timeline while Agent Chat buttons, chevron, details and dialogs stay available', async () => {
+test('task rows open the root timeline while Agent Chat buttons, chevrons and row actions stay available', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -1952,6 +1951,7 @@ test('task rows open the root timeline while Agent Chat buttons, chevron, detail
   const section = id => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === id)
   const rowHit = id => byClass(row(id), 'bt-tchain-row-hit')[0]
   const assigneeOf = id => byClass(row(id), 'bt-tchain-assignee')[0]
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0, 'no task row renders a Details button')
 
   // Assignees stay plain text; row clicks open the clicked task's root timeline.
   assert.equal(assigneeOf('101').type, 'span')
@@ -1988,9 +1988,8 @@ test('task rows open the root timeline while Agent Chat buttons, chevron, detail
   assert.deepEqual(calls, [['bot-chief', 'subject-1']])
   assert.deepEqual(timelineCalls, [['101', 'subject-1']])
 
-  // Details remains reachable on the matched root and assignee stays plain text in the dialog.
-  const rootDetails = byClass(row('101'), 'bt-tchain-details')[0]
-  rootDetails.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  // A focus request opens the root task dialog; assignee stays plain text in the dialog.
+  requestTaskChainFocus('101')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #101: Root task')
   const dialogMetaVal = byClass(dialogBodyOf(view.tree), 'bt-tchain-meta-val')[0]
@@ -2006,34 +2005,24 @@ test('task rows open the root timeline while Agent Chat buttons, chevron, detail
   assert.equal(rawDialogs(view.tree).length, 0)
   const leafChat = byClass(row('103'), 'bt-tchain-chat')[0]
   assert.ok(leafChat)
+  assert.equal(byClass(row('103'), 'bt-tchain-details').length, 0, 'leaf rows have no Details button')
   leafChat.props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.deepEqual(calls.at(-1), ['bot-chief', 'subject-1'])
-  const leafDetails = byClass(row('103'), 'bt-tchain-details-compact')[0]
-  assert.ok(leafDetails)
-  leafDetails.props.onClick({ stopPropagation() {}, preventDefault() {} })
-  await settle()
-  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #103: Leaf task')
-  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
-  await settle()
 
-  // Matched completed child: row click opens the root timeline; chat and details stay separate.
+  // Matched completed child: row click opens the root timeline; chat and acknowledge stay separate.
   rowHit('102').props.onClick()
   await settle()
   assert.deepEqual(timelineCalls.at(-1), ['102', 'subject-1'])
   const childChat = byClass(row('102'), 'bt-tchain-chat')[0]
   assert.ok(childChat)
+  assert.ok(byClass(row('102'), 'bt-tchain-ack')[0], 'completed child keeps Acknowledge')
+  assert.equal(byClass(row('102'), 'bt-tchain-details').length, 0, 'completed child has no Details button')
   childChat.props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.deepEqual(calls.at(-1), ['bot-deploy', 'subject-1'])
-  assert.ok(byClass(row('102'), 'bt-tchain-details-compact')[0])
-  byClass(row('102'), 'bt-tchain-details-compact')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
-  await settle()
-  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #102: Child task')
-  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
-  await settle()
 
-  // Unmatched root and child still open the root timeline, keep Details, and have no Agent Chat button.
+  // Unmatched root and child still open the root timeline, render no Details button, and have no Agent Chat button.
   assert.equal(assigneeOf('104').type, 'span')
   assert.equal(textOf(assigneeOf('104')), '@Ghost')
   assert.equal(byClass(row('104'), 'bt-tchain-chat').length, 0)
@@ -2041,19 +2030,15 @@ test('task rows open the root timeline while Agent Chat buttons, chevron, detail
   await settle()
   assert.deepEqual(timelineCalls.at(-1), ['104', 'subject-1'])
   assert.equal(rawDialogs(view.tree).length, 0)
-  assert.ok(byClass(row('104'), 'bt-tchain-details')[0], 'unmatched root keeps Details')
+  assert.equal(byClass(row('104'), 'bt-tchain-details').length, 0, 'unmatched root has no Details button')
 
   const child105 = row('105')
   assert.equal(byClass(child105, 'bt-tchain-chat').length, 0)
-  assert.ok(byClass(child105, 'bt-tchain-details')[0], 'unmatched child keeps a compact Details button')
+  assert.equal(byClass(child105, 'bt-tchain-details').length, 0, 'unmatched child has no Details button')
   rowHit('105').props.onClick()
   await settle()
   assert.deepEqual(timelineCalls.at(-1), ['105', 'subject-1'])
-  byClass(child105, 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
-  await settle()
-  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #105: Unmatched child')
-  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
-  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0)
 
   // Every row button contains no nested button.
   for (const id of ['101', '102', '103', '104', '105']) {
@@ -2178,7 +2163,8 @@ test('task dialog offers acknowledge for completed tasks and surfaces archive fa
   const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'subject-1' })
   await settle()
   const row = byClass(view.tree, 'bt-tchain-row')[0]
-  byClass(row, 'bt-tchain-details-compact')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  assert.equal(byClass(row, 'bt-tchain-details').length, 0, 'the completed row renders no Details button')
+  byClass(row, 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
   const dialog = dialogOf(view.tree)
   const dialogAck = byClass(dialog, 'bt-tchain-ack')[0]
@@ -2270,14 +2256,15 @@ test('explicit parent hierarchy renders one big-task container with parent-only,
   assert.deepEqual(chatCalls, [['bot-chief', 'sess-h']])
   assert.deepEqual(timelineCalls.at(-1), ['500', 'sess-h'])
 
-  // TaskDialog children follow the explicit parent hierarchy, and needs still show.
-  byClass(row('500'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  // A focus request opens the TaskDialog; children follow the explicit parent hierarchy, and needs still show.
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0, 'big-task rows render no Details button')
+  requestTaskChainFocus('500')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #500: Big task')
   assert.deepEqual(byClass(dialogBodyOf(view.tree), 'bt-tchain-link').map(link => textOf(link)), ['#501', '#503', '#504'])
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
-  byClass(row('504'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  requestTaskChainFocus('504')
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #504: Needs child')
   assert.deepEqual(byClass(dialogBodyOf(view.tree), 'bt-tchain-link').map(link => textOf(link)), ['#500'])
@@ -2543,17 +2530,12 @@ test('agent grouping mode groups tasks by assignee with progress, folding, hiera
   await settle()
   assert.equal(agentBody('bot:bot-coder').props.hidden, false)
 
-  // Row clicks open the big-task timeline for the clicked task; Details, Agent Chat and Acknowledge stay separate.
+  // Row clicks open the big-task timeline for the clicked task; Agent Chat and Acknowledge stay separate.
+  assert.equal(byClass(view.tree, 'bt-tchain-details').length, 0, 'agent rows render no Details button')
   byClass(rowIn('bot:bot-coder', '703'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
   assert.deepEqual(timelineCalls, [['703', 'sess-a']])
   assert.equal(rawDialogs(view.tree).length, 0)
-  byClass(rowIn('bot:bot-coder', '703'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
-  await settle()
-  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #703: Frontend child')
-  assert.deepEqual(byClass(dialogBodyOf(view.tree), 'bt-tchain-link').map(link => textOf(link)), ['#704'])
-  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
-  await settle()
   byClass(rowIn('bot:bot-chief', '700'), 'bt-tchain-chat')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.deepEqual(chatCalls, [['bot-chief', 'sess-a']])
