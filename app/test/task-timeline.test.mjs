@@ -583,6 +583,188 @@ test('TaskTimelineView collapses long root requirements, expands from text/butto
   await shortView.unmount()
 })
 
+test('each timeline node content block folds independently, keeps state across polling, and resets per task', async () => {
+  resetHarness()
+  const longText = (label) => `# ${label}\n\n` + `${label} line.\n\n`.repeat(20)
+  const longResult = Array.from({ length: 18 }, (_, index) => `Result step ${index + 1}`).join('\n')
+  const longSession = 'session-' + 'segment-'.repeat(28)
+  const payloadFor = (rootId, extra = null) => ({
+    rootId,
+    requestedId: rootId,
+    message: { ...rootMessage, id: rootId, text: 'Short requirement', task: { ...rootMessage.task, title: 'Short root', state: 'claimed', needs: [] } },
+    root: { id: rootId, title: 'Short root', state: 'claimed', needs: [] },
+    tasks: [{ id: rootId, title: 'Short root', state: 'claimed', needs: [] }],
+    replies: [
+      { id: 'c-long', text: longText('Long comment'), createdAt: '2026-12-24T00:00:02.000Z', author: { name: 'Coder', kind: 'agent' }, taskId: rootId, taskTitle: 'Short root', taskState: 'claimed', isSubtask: false },
+      { id: 'c-short', text: 'Short comment', createdAt: '2026-12-24T00:00:03.000Z', author: { name: 'lead', kind: 'person' }, taskId: rootId, taskTitle: 'Short root', taskState: 'claimed', isSubtask: false },
+      ...(extra ? [extra] : []),
+    ],
+    events: [
+      { type: 'task.completed', cursor: '4', createdAt: '2026-12-24T00:00:04.000Z', payload: { result: longResult }, actor: { name: 'Chief', kind: 'agent' }, message: { id: rootId }, taskId: rootId, taskTitle: 'Short root', taskState: 'claimed', isSubtask: false },
+    ],
+    subagentSessions: [
+      { sessionId: longSession, label: 'Explorer', state: 'started', at: '2026-12-24T00:00:05.000Z', taskId: rootId, taskTitle: 'Short root', taskState: 'claimed', isSubtask: false },
+    ],
+  })
+  let payload = payloadFor('200')
+  fetchImpl = routeFetch({ timeline: () => payload })
+  const view = await mount({ taskId: '200', sessionId: 'sess-main', roster: rosterOf(), actions: {} })
+  await settle()
+  const nodeByMarker = marker => byClass('bt-timeline-node').find(el => el.getAttribute('data-marker') === marker)
+  const commentLong = () => nodeByMarker('comment-bot')
+  const commentShort = () => nodeByMarker('comment-human')
+  const eventNode = () => nodeByMarker('event-completed')
+  const subagentNode = () => nodeByMarker('subagent')
+  const commentLongContent = () => commentLong().querySelector('.bt-timeline-node-md')
+  const commentShortContent = () => commentShort().querySelector('.bt-timeline-node-md')
+  const eventContent = () => eventNode().querySelector('.bt-timeline-detail')
+  const subagentContent = () => subagentNode().querySelector('.bt-timeline-session')
+  const blockOf = node => node.querySelector('.bt-timeline-node-block')
+  const toggleOf = node => node.querySelector('.bt-timeline-block-toggle')
+
+  // Before overflow is measured nothing changes and the root short text has no control.
+  assert.equal(document.body.querySelector('.bt-timeline-req-toggle'), null)
+  assert.equal(document.body.querySelector('.bt-timeline-block-toggle'), null)
+  assert.equal(commentLongContent().getAttribute('data-collapsed'), null)
+  assert.equal(eventContent().getAttribute('data-collapsed'), null)
+  assert.equal(subagentContent().getAttribute('data-collapsed'), null)
+
+  commentLongContent().scrollHeight = 420
+  eventContent().scrollHeight = 420
+  subagentContent().scrollHeight = 420
+  commentShortContent().scrollHeight = 60
+  await React.act(async () => { window.dispatchEvent(new window.Event('resize')) })
+  await settle()
+
+  // Long comment, long event detail, and long subagent session each fold on their own.
+  for (const [node, content, label] of [
+    [commentLong(), commentLongContent(), 'comment'],
+    [eventNode(), eventContent(), 'event'],
+    [subagentNode(), subagentContent(), 'subagent'],
+  ]) {
+    assert.equal(blockOf(node).getAttribute('data-overflow'), 'true', `${label} block overflow`)
+    assert.equal(blockOf(node).getAttribute('data-expanded'), 'false', `${label} block starts collapsed`)
+    assert.equal(content.getAttribute('data-collapsed'), 'true', `${label} content collapsed attribute`)
+    assert.equal(content.getAttribute('data-overflow'), 'true')
+    const toggle = toggleOf(node)
+    assert.ok(toggle, `${label} block shows a toggle`)
+    assert.ok(toggle.classList.contains('bt-timeline-req-toggle'), `${label} toggle shares the header toggle class`)
+    assert.equal(text(toggle), 'Show more')
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false')
+    assert.equal(toggle.getAttribute('aria-controls'), content.id)
+    assert.ok(content.id.length > 0)
+  }
+  const ids = [commentLongContent().id, eventContent().id, subagentContent().id]
+  assert.equal(new Set(ids).size, 3, 'each block gets its own aria-controls id')
+  // Node head/time/meta stay outside the fold.
+  assert.ok(commentLong().querySelector('.bt-timeline-time'))
+  assert.ok(commentLong().querySelector('.bt-timeline-node-meta'))
+  assert.equal(text(eventNode()).includes('Completed'), true)
+  assert.ok(subagentNode().querySelector('.bt-timeline-node-icon')?.querySelector('svg'))
+
+  // Short content gets no control or collapsed styling even when measured short.
+  assert.equal(toggleOf(commentShort()), null)
+  assert.equal(blockOf(commentShort()).getAttribute('data-overflow'), 'false')
+  assert.equal(commentShortContent().getAttribute('data-collapsed'), null)
+  assert.equal(document.body.querySelector('.bt-timeline-req-body').querySelector('.bt-timeline-req-toggle'), null, 'short root requirement keeps no control')
+
+  // Clicking the collapsed long comment text expands only that node.
+  await click(commentLongContent())
+  await settle()
+  assert.equal(blockOf(commentLong()).getAttribute('data-expanded'), 'true')
+  assert.equal(commentLongContent().getAttribute('data-collapsed'), null)
+  assert.equal(text(toggleOf(commentLong())), 'Show less')
+  assert.equal(toggleOf(commentLong()).getAttribute('aria-expanded'), 'true')
+  assert.equal(blockOf(eventNode()).getAttribute('data-expanded'), 'false')
+  assert.equal(eventContent().getAttribute('data-collapsed'), 'true')
+  assert.equal(blockOf(subagentNode()).getAttribute('data-expanded'), 'false')
+
+  // Clicking a link inside collapsed content is ignored, not prevented.
+  let linkPrevented = 0
+  reactProps(eventContent()).onClick({
+    target: { closest: selector => (selector.includes('a') ? { tagName: 'A' } : null) },
+    preventDefault() { linkPrevented += 1 },
+    stopPropagation() {},
+  })
+  await settle()
+  assert.equal(blockOf(eventNode()).getAttribute('data-expanded'), 'false')
+  assert.equal(eventContent().getAttribute('data-collapsed'), 'true')
+  assert.equal(linkPrevented, 0)
+
+  // Another node expands independently; the button collapses a node again.
+  await click(eventContent())
+  await settle()
+  assert.equal(blockOf(eventNode()).getAttribute('data-expanded'), 'true')
+  assert.equal(eventContent().getAttribute('data-collapsed'), null)
+  assert.equal(text(toggleOf(eventNode())), 'Show less')
+  await click(toggleOf(commentLong()))
+  await settle()
+  assert.equal(blockOf(commentLong()).getAttribute('data-expanded'), 'false')
+  assert.equal(commentLongContent().getAttribute('data-collapsed'), 'true')
+  assert.equal(text(toggleOf(commentLong())), 'Show more')
+  await click(toggleOf(commentLong()))
+  await settle()
+  assert.equal(blockOf(commentLong()).getAttribute('data-expanded'), 'true')
+  await click(subagentContent())
+  await settle()
+  assert.equal(blockOf(subagentNode()).getAttribute('data-expanded'), 'true')
+
+  // A polling refresh keeps expanded keys and folds a newly arrived node by default.
+  const newComment = {
+    id: 'c-new',
+    text: longText('New comment'),
+    createdAt: '2026-12-24T00:00:06.000Z',
+    author: { name: 'Coder', kind: 'agent' },
+    taskId: '200',
+    taskTitle: 'Short root',
+    taskState: 'claimed',
+    isSubtask: false,
+  }
+  payload = payloadFor('200', newComment)
+  await React.act(async () => { intervals[0].fn() })
+  await settle(10)
+  assert.equal(blockOf(commentLong()).getAttribute('data-expanded'), 'true', 'polling keeps the expanded comment')
+  assert.equal(text(toggleOf(commentLong())), 'Show less')
+  assert.equal(blockOf(eventNode()).getAttribute('data-expanded'), 'true', 'polling keeps the expanded event')
+  assert.equal(blockOf(subagentNode()).getAttribute('data-expanded'), 'true', 'polling keeps the expanded subagent')
+  assert.ok(byClass('bt-timeline-node').length >= 5, 'the new node joins the existing nodes')
+  const newContent = Array.from(document.body.querySelectorAll('.bt-timeline-node-md')).find(el => el.textContent.includes('New comment'))
+  assert.ok(newContent, 'new node content renders after polling')
+  assert.equal(newContent.getAttribute('data-collapsed'), null)
+  assert.equal(newContent.parentNode.getAttribute('data-overflow'), 'false')
+  newContent.scrollHeight = 420
+  await React.act(async () => { window.dispatchEvent(new window.Event('resize')) })
+  await settle()
+  assert.equal(newContent.parentNode.getAttribute('data-overflow'), 'true')
+  assert.equal(newContent.parentNode.getAttribute('data-expanded'), 'false', 'new node defaults collapsed')
+  assert.equal(newContent.getAttribute('data-collapsed'), 'true')
+  assert.equal(text(newContent.parentNode.querySelector('.bt-timeline-block-toggle')), 'Show more')
+
+  // Switching tasks resets every node's expanded state, even for the same node keys.
+  payload = payloadFor('300')
+  await view.rerender({ taskId: '300', sessionId: 'sess-main', roster: rosterOf(), actions: {} })
+  await settle(10)
+  const freshLong = () => nodeByMarker('comment-bot').querySelector('.bt-timeline-node-md')
+  const freshEvent = () => nodeByMarker('event-completed').querySelector('.bt-timeline-detail')
+  const freshSubagent = () => nodeByMarker('subagent').querySelector('.bt-timeline-session')
+  for (const element of [freshLong(), freshEvent(), freshSubagent()]) {
+    assert.equal(element.parentNode.getAttribute('data-expanded'), 'false')
+    assert.equal(element.getAttribute('data-collapsed'), null)
+  }
+  freshLong().scrollHeight = 420
+  freshEvent().scrollHeight = 420
+  freshSubagent().scrollHeight = 420
+  await React.act(async () => { window.dispatchEvent(new window.Event('resize')) })
+  await settle()
+  for (const element of [freshLong(), freshEvent(), freshSubagent()]) {
+    assert.equal(element.parentNode.getAttribute('data-expanded'), 'false', 'new task nodes start collapsed')
+    assert.equal(element.parentNode.getAttribute('data-overflow'), 'true')
+    assert.equal(element.getAttribute('data-collapsed'), 'true')
+    assert.equal(text(element.parentNode.querySelector('.bt-timeline-block-toggle')), 'Show more')
+  }
+  await view.unmount()
+})
+
 test('task timeline stays in the lazy BotPanel side app and keeps the eager bundle within budget', () => {
   const panel = readFileSync(join(REPO, 'ds-bot/src/client/browser-pane.js'), 'utf8')
   assert.match(panel, /import \{ TaskTimelineView \} from '\.\/task-timeline-app\.js'/)

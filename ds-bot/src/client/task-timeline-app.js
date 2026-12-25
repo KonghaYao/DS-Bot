@@ -411,7 +411,92 @@ function postErrorText(failure) {
   return message === '' ? t('Could not post comment') : `${t('Could not post comment')}: ${message}`
 }
 
-function TimelineNode({ node, markdownLabels }) {
+/**
+ * One shared clamp/expand block used by the root requirement and every timeline
+ * node content. Overflow is measured from the rendered content; short blocks keep
+ * no control, and expanded state is owned by the parent keyed by `blockKey`.
+ */
+export function ExpandableTimelineBlock({
+  blockKey,
+  id,
+  className,
+  wrapperClassName = 'bt-timeline-block',
+  expanded = false,
+  onExpandedChange = () => {},
+  measureKey = '',
+  children,
+}) {
+  const [overflow, setOverflow] = useState(false)
+  const bodyRef = useRef(null)
+  const measure = useCallback(() => {
+    const node = bodyRef.current
+    if (!node) {
+      setOverflow(false)
+      return
+    }
+    const height = Number(node.scrollHeight) || 0
+    setOverflow(height > REQUIREMENT_COLLAPSED_MAX_HEIGHT)
+  }, [])
+
+  useLayoutEffect(() => {
+    measure()
+  }, [measure, blockKey, measureKey])
+
+  useEffect(() => {
+    const run = () => measure()
+    run()
+    const win = typeof window !== 'undefined' ? window : null
+    win?.addEventListener?.('resize', run)
+    let observer = null
+    if (typeof ResizeObserver === 'function' && bodyRef.current) {
+      observer = new ResizeObserver(run)
+      observer.observe(bodyRef.current)
+    }
+    return () => {
+      win?.removeEventListener?.('resize', run)
+      observer?.disconnect?.()
+    }
+  }, [measure, blockKey, measureKey])
+
+  const collapsed = overflow && !expanded
+  const onContentClick = (event) => {
+    if (!collapsed) return
+    const target = event?.target
+    if (target && typeof target.closest === 'function' && target.closest('a,button,input,textarea,select,[role=link],[role=button]')) return
+    onExpandedChange(blockKey, true)
+  }
+
+  return h('div', {
+    className: wrapperClassName,
+    'data-block-key': blockKey,
+    'data-expanded': expanded ? 'true' : 'false',
+    'data-overflow': overflow ? 'true' : 'false',
+  },
+    h('div', {
+      id,
+      ref: bodyRef,
+      className,
+      'data-collapsed': collapsed ? 'true' : undefined,
+      'data-overflow': overflow ? 'true' : 'false',
+      onClick: onContentClick,
+    }, children),
+    overflow
+      ? h('div', { className: 'bt-timeline-req-toggle-row bt-timeline-block-toggle-row' },
+          h('button', {
+            type: 'button',
+            className: 'bt-timeline-req-toggle bt-timeline-block-toggle',
+            'aria-expanded': expanded,
+            'aria-controls': id,
+            onClick: (event) => {
+              event?.preventDefault?.()
+              event?.stopPropagation?.()
+              onExpandedChange(blockKey, !expanded)
+            },
+          }, expanded ? t('Show less') : t('Show more')))
+      : null)
+}
+
+function TimelineNode({ node, markdownLabels, expanded = false, onExpandedChange = () => {}, blockId }) {
   const taskLabel = node.taskTitle ? `#${node.taskId} ${node.taskTitle}` : `#${node.taskId}`
   const deliveryType = DELIVERY_TYPE_KEY[node.kind] || ''
   const marker = node.kind === 'comment'
@@ -437,6 +522,40 @@ function TimelineNode({ node, markdownLabels }) {
       meta.push(h('span', { key: 'state', className: 'bt-timeline-substate', 'data-state': node.subState || 'unknown' }, node.stateLabel))
     }
   }
+  let content = null
+  if (node.kind === 'comment') {
+    content = h(ExpandableTimelineBlock, {
+      blockKey: node.key,
+      id: blockId,
+      wrapperClassName: 'bt-timeline-block bt-timeline-node-block',
+      className: 'bt-timeline-md bt-timeline-node-md bt-timeline-block-content',
+      expanded,
+      onExpandedChange,
+      measureKey: node.text,
+    }, h(MarkdownText, { text: node.text, labels: markdownLabels }))
+  } else if (node.kind === 'event') {
+    if (node.detail !== '') {
+      content = h(ExpandableTimelineBlock, {
+        blockKey: node.key,
+        id: blockId,
+        wrapperClassName: 'bt-timeline-block bt-timeline-node-block',
+        className: 'bt-timeline-detail bt-timeline-block-content',
+        expanded,
+        onExpandedChange,
+        measureKey: node.detail,
+      }, node.detail)
+    }
+  } else if (node.sessionId !== '') {
+    content = h(ExpandableTimelineBlock, {
+      blockKey: node.key,
+      id: blockId,
+      wrapperClassName: 'bt-timeline-block bt-timeline-node-block',
+      className: 'bt-timeline-session bt-timeline-block-content',
+      expanded,
+      onExpandedChange,
+      measureKey: node.sessionId,
+    }, node.sessionId)
+  }
   return h('article', {
     className: 'bt-timeline-node',
     'data-kind': node.kind,
@@ -461,12 +580,7 @@ function TimelineNode({ node, markdownLabels }) {
       h('span', { key: 'type', className: 'bt-timeline-tag', 'data-kind': 'type' }, t(deliveryType)),
       timeNode),
     meta.length > 0 ? h('div', { className: 'bt-timeline-node-meta' }, meta) : null,
-    node.kind === 'comment'
-      ? h('div', { className: 'bt-timeline-md bt-timeline-node-md' },
-          h(MarkdownText, { text: node.text, labels: markdownLabels }))
-      : node.kind === 'event'
-        ? (node.detail !== '' ? h('div', { className: 'bt-timeline-detail' }, node.detail) : null)
-        : (node.sessionId !== '' ? h('div', { className: 'bt-timeline-session' }, node.sessionId) : null))
+    content)
 }
 
 export function TaskTimelineView({
@@ -482,8 +596,7 @@ export function TaskTimelineView({
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
-  const [reqExpanded, setReqExpanded] = useState(false)
-  const [reqOverflow, setReqOverflow] = useState(false)
+  const [expandedBlocks, setExpandedBlocks] = useState(() => new Set())
 
   const aliveRef = useRef(true)
   const taskRef = useRef(taskId)
@@ -496,7 +609,6 @@ export function TaskTimelineView({
   const sendingRef = useRef(false)
   const rootIdRef = useRef('')
   const inputRef = useRef(null)
-  const reqBodyRef = useRef(null)
 
   useEffect(() => {
     aliveRef.current = true
@@ -551,8 +663,7 @@ export function TaskTimelineView({
     setSending(false)
     sendingRef.current = false
     setSendError('')
-    setReqExpanded(false)
-    setReqOverflow(false)
+    setExpandedBlocks(new Set())
     if (!taskId) return undefined
     void loadLatestRef.current?.({ quiet: false, force: true })
     return undefined
@@ -599,40 +710,36 @@ export function TaskTimelineView({
   rootIdRef.current = timeline.rootId
   const root = timeline.root
   const requirementId = `bt-timeline-req-${timeline.rootId || 'root'}`
+  const rootBlockKey = timeline.rootId ? `root:${timeline.rootId}` : 'root'
+  const blockKeys = useMemo(() => {
+    const keys = new Set()
+    if (timeline.rootId) keys.add(rootBlockKey)
+    for (const node of timeline.nodes) keys.add(node.key)
+    return keys
+  }, [timeline, rootBlockKey])
 
-  const measureRequirement = useCallback(() => {
-    const node = reqBodyRef.current
-    if (!node) {
-      setReqOverflow(false)
-      return
-    }
-    const height = Number(node.scrollHeight) || 0
-    setReqOverflow(height > REQUIREMENT_COLLAPSED_MAX_HEIGHT)
+  const onExpandedChange = useCallback((key, next) => {
+    setExpandedBlocks((previous) => {
+      if (previous.has(key) === next) return previous
+      const updated = new Set(previous)
+      if (next) updated.add(key)
+      else updated.delete(key)
+      return updated
+    })
   }, [])
 
-  useLayoutEffect(() => {
-    measureRequirement()
-  }, [measureRequirement, taskId, root?.id, root?.text])
-
   useEffect(() => {
-    if (!taskId) {
-      setReqOverflow(false)
-      return undefined
-    }
-    const measure = () => measureRequirement()
-    measure()
-    const win = typeof window !== 'undefined' ? window : null
-    win?.addEventListener?.('resize', measure)
-    let observer = null
-    if (typeof ResizeObserver === 'function' && reqBodyRef.current) {
-      observer = new ResizeObserver(measure)
-      observer.observe(reqBodyRef.current)
-    }
-    return () => {
-      win?.removeEventListener?.('resize', measure)
-      observer?.disconnect?.()
-    }
-  }, [measureRequirement, taskId, root?.id, root?.text])
+    setExpandedBlocks((previous) => {
+      if (previous.size === 0) return previous
+      let changed = false
+      const next = new Set()
+      for (const key of previous) {
+        if (blockKeys.has(key)) next.add(key)
+        else changed = true
+      }
+      return changed ? next : previous
+    })
+  }, [blockKeys])
 
   useLayoutEffect(() => {
     const node = inputRef.current
@@ -677,12 +784,6 @@ export function TaskTimelineView({
   const labels = mdLabels()
   const sendDisabled = sending || draft.trim() === '' || timeline.rootId === ''
   const placeholder = t('Add a comment…')
-  const onRequirementClick = (event) => {
-    if (!reqOverflow || reqExpanded) return
-    const target = event?.target
-    if (target && typeof target.closest === 'function' && target.closest('a,button,input,textarea,select,[role=link],[role=button]')) return
-    setReqExpanded(true)
-  }
 
   const metaItems = []
   if (root) {
@@ -720,32 +821,15 @@ export function TaskTimelineView({
                 `${t('From subtask #{id}', { id: timeline.requestedId })}${timeline.requestedTitle !== '' ? ` · ${timeline.requestedTitle}` : ''}`)
             : null),
         h('h2', { className: 'bt-timeline-req-title' }, root.title),
-        h('div', {
-          className: 'bt-timeline-req-body',
-          'data-expanded': reqExpanded ? 'true' : 'false',
-          'data-overflow': reqOverflow ? 'true' : 'false',
-        },
-          h('div', {
-            id: requirementId,
-            ref: reqBodyRef,
-            className: 'bt-timeline-md bt-timeline-req-md',
-            'data-collapsed': reqOverflow && !reqExpanded ? 'true' : undefined,
-            onClick: onRequirementClick,
-          }, h(MarkdownText, { text: root.text || root.title, labels })),
-          reqOverflow
-            ? h('div', { className: 'bt-timeline-req-toggle-row' },
-                h('button', {
-                  type: 'button',
-                  className: 'bt-timeline-req-toggle',
-                  'aria-expanded': reqExpanded,
-                  'aria-controls': requirementId,
-                  onClick: (event) => {
-                    event?.preventDefault?.()
-                    event?.stopPropagation?.()
-                    setReqExpanded(value => !value)
-                  },
-                }, reqExpanded ? t('Show less') : t('Show more')))
-            : null),
+        h(ExpandableTimelineBlock, {
+          blockKey: rootBlockKey,
+          id: requirementId,
+          wrapperClassName: 'bt-timeline-req-body bt-timeline-block',
+          className: 'bt-timeline-md bt-timeline-req-md bt-timeline-block-content',
+          expanded: expandedBlocks.has(rootBlockKey),
+          onExpandedChange,
+          measureKey: root.text || root.title,
+        }, h(MarkdownText, { text: root.text || root.title, labels })),
         metaItems.length > 0 ? h('div', { className: 'bt-timeline-meta' }, metaItems) : null)
     : null
 
@@ -771,7 +855,13 @@ export function TaskTimelineView({
       timeline.nodes.length > 0
         ? h('div', { className: 'bt-timeline-list', role: 'list' },
             timeline.nodes.map(node => h('div', { key: node.key, className: 'bt-timeline-item', role: 'listitem' },
-              h(TimelineNode, { node, markdownLabels: labels }))))
+              h(TimelineNode, {
+                node,
+                markdownLabels: labels,
+                expanded: expandedBlocks.has(node.key),
+                onExpandedChange,
+                blockId: `bt-timeline-node-${String(node.key).replace(/[^A-Za-z0-9_-]+/g, '-')}`,
+              }))))
         : h('div', { className: 'bt-timeline-empty', role: 'status' }, t('No timeline entries yet')))
   }
 

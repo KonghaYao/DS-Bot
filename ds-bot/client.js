@@ -116667,7 +116667,88 @@ function postErrorText(failure) {
   const message = hostText(errorMessageOf3(failure));
   return message === "" ? t("Could not post comment") : `${t("Could not post comment")}: ${message}`;
 }
-function TimelineNode({ node, markdownLabels }) {
+function ExpandableTimelineBlock({
+  blockKey,
+  id,
+  className,
+  wrapperClassName = "bt-timeline-block",
+  expanded = false,
+  onExpandedChange = () => {
+  },
+  measureKey = "",
+  children
+}) {
+  const [overflow, setOverflow] = (0, import_react140.useState)(false);
+  const bodyRef = (0, import_react140.useRef)(null);
+  const measure = (0, import_react140.useCallback)(() => {
+    const node = bodyRef.current;
+    if (!node) {
+      setOverflow(false);
+      return;
+    }
+    const height = Number(node.scrollHeight) || 0;
+    setOverflow(height > REQUIREMENT_COLLAPSED_MAX_HEIGHT);
+  }, []);
+  (0, import_react140.useLayoutEffect)(() => {
+    measure();
+  }, [measure, blockKey, measureKey]);
+  (0, import_react140.useEffect)(() => {
+    const run2 = () => measure();
+    run2();
+    const win = typeof window !== "undefined" ? window : null;
+    win?.addEventListener?.("resize", run2);
+    let observer2 = null;
+    if (typeof ResizeObserver === "function" && bodyRef.current) {
+      observer2 = new ResizeObserver(run2);
+      observer2.observe(bodyRef.current);
+    }
+    return () => {
+      win?.removeEventListener?.("resize", run2);
+      observer2?.disconnect?.();
+    };
+  }, [measure, blockKey, measureKey]);
+  const collapsed = overflow && !expanded;
+  const onContentClick = (event) => {
+    if (!collapsed) return;
+    const target = event?.target;
+    if (target && typeof target.closest === "function" && target.closest("a,button,input,textarea,select,[role=link],[role=button]")) return;
+    onExpandedChange(blockKey, true);
+  };
+  return (0, import_react140.createElement)(
+    "div",
+    {
+      className: wrapperClassName,
+      "data-block-key": blockKey,
+      "data-expanded": expanded ? "true" : "false",
+      "data-overflow": overflow ? "true" : "false"
+    },
+    (0, import_react140.createElement)("div", {
+      id,
+      ref: bodyRef,
+      className,
+      "data-collapsed": collapsed ? "true" : void 0,
+      "data-overflow": overflow ? "true" : "false",
+      onClick: onContentClick
+    }, children),
+    overflow ? (0, import_react140.createElement)(
+      "div",
+      { className: "bt-timeline-req-toggle-row bt-timeline-block-toggle-row" },
+      (0, import_react140.createElement)("button", {
+        type: "button",
+        className: "bt-timeline-req-toggle bt-timeline-block-toggle",
+        "aria-expanded": expanded,
+        "aria-controls": id,
+        onClick: (event) => {
+          event?.preventDefault?.();
+          event?.stopPropagation?.();
+          onExpandedChange(blockKey, !expanded);
+        }
+      }, expanded ? t("Show less") : t("Show more"))
+    ) : null
+  );
+}
+function TimelineNode({ node, markdownLabels, expanded = false, onExpandedChange = () => {
+}, blockId }) {
   const taskLabel = node.taskTitle ? `#${node.taskId} ${node.taskTitle}` : `#${node.taskId}`;
   const deliveryType = DELIVERY_TYPE_KEY[node.kind] || "";
   const marker = node.kind === "comment" ? node.authorKind === "agent" ? "comment-bot" : node.authorKind === "person" ? "comment-human" : "comment-unknown" : node.kind === "event" ? `event-${String(node.eventType ?? "").replace(/^task\./, "") || "unknown"}` : "subagent";
@@ -116688,6 +116769,40 @@ function TimelineNode({ node, markdownLabels }) {
     if (node.stateLabel !== "") {
       meta.push((0, import_react140.createElement)("span", { key: "state", className: "bt-timeline-substate", "data-state": node.subState || "unknown" }, node.stateLabel));
     }
+  }
+  let content = null;
+  if (node.kind === "comment") {
+    content = (0, import_react140.createElement)(ExpandableTimelineBlock, {
+      blockKey: node.key,
+      id: blockId,
+      wrapperClassName: "bt-timeline-block bt-timeline-node-block",
+      className: "bt-timeline-md bt-timeline-node-md bt-timeline-block-content",
+      expanded,
+      onExpandedChange,
+      measureKey: node.text
+    }, (0, import_react140.createElement)(import_dsh_client_ui_primitives.MarkdownText, { text: node.text, labels: markdownLabels }));
+  } else if (node.kind === "event") {
+    if (node.detail !== "") {
+      content = (0, import_react140.createElement)(ExpandableTimelineBlock, {
+        blockKey: node.key,
+        id: blockId,
+        wrapperClassName: "bt-timeline-block bt-timeline-node-block",
+        className: "bt-timeline-detail bt-timeline-block-content",
+        expanded,
+        onExpandedChange,
+        measureKey: node.detail
+      }, node.detail);
+    }
+  } else if (node.sessionId !== "") {
+    content = (0, import_react140.createElement)(ExpandableTimelineBlock, {
+      blockKey: node.key,
+      id: blockId,
+      wrapperClassName: "bt-timeline-block bt-timeline-node-block",
+      className: "bt-timeline-session bt-timeline-block-content",
+      expanded,
+      onExpandedChange,
+      measureKey: node.sessionId
+    }, node.sessionId);
   }
   return (0, import_react140.createElement)(
     "article",
@@ -116716,11 +116831,7 @@ function TimelineNode({ node, markdownLabels }) {
       timeNode
     ),
     meta.length > 0 ? (0, import_react140.createElement)("div", { className: "bt-timeline-node-meta" }, meta) : null,
-    node.kind === "comment" ? (0, import_react140.createElement)(
-      "div",
-      { className: "bt-timeline-md bt-timeline-node-md" },
-      (0, import_react140.createElement)(import_dsh_client_ui_primitives.MarkdownText, { text: node.text, labels: markdownLabels })
-    ) : node.kind === "event" ? node.detail !== "" ? (0, import_react140.createElement)("div", { className: "bt-timeline-detail" }, node.detail) : null : node.sessionId !== "" ? (0, import_react140.createElement)("div", { className: "bt-timeline-session" }, node.sessionId) : null
+    content
   );
 }
 function TaskTimelineView({
@@ -116736,8 +116847,7 @@ function TaskTimelineView({
   const [draft, setDraft] = (0, import_react140.useState)("");
   const [sending, setSending] = (0, import_react140.useState)(false);
   const [sendError, setSendError] = (0, import_react140.useState)("");
-  const [reqExpanded, setReqExpanded] = (0, import_react140.useState)(false);
-  const [reqOverflow, setReqOverflow] = (0, import_react140.useState)(false);
+  const [expandedBlocks, setExpandedBlocks] = (0, import_react140.useState)(() => /* @__PURE__ */ new Set());
   const aliveRef = (0, import_react140.useRef)(true);
   const taskRef = (0, import_react140.useRef)(taskId);
   taskRef.current = taskId;
@@ -116749,7 +116859,6 @@ function TaskTimelineView({
   const sendingRef = (0, import_react140.useRef)(false);
   const rootIdRef = (0, import_react140.useRef)("");
   const inputRef = (0, import_react140.useRef)(null);
-  const reqBodyRef = (0, import_react140.useRef)(null);
   (0, import_react140.useEffect)(() => {
     aliveRef.current = true;
     return () => {
@@ -116800,8 +116909,7 @@ function TaskTimelineView({
     setSending(false);
     sendingRef.current = false;
     setSendError("");
-    setReqExpanded(false);
-    setReqOverflow(false);
+    setExpandedBlocks(/* @__PURE__ */ new Set());
     if (!taskId) return void 0;
     void loadLatestRef.current?.({ quiet: false, force: true });
     return void 0;
@@ -116846,37 +116954,34 @@ function TaskTimelineView({
   rootIdRef.current = timeline.rootId;
   const root = timeline.root;
   const requirementId = `bt-timeline-req-${timeline.rootId || "root"}`;
-  const measureRequirement = (0, import_react140.useCallback)(() => {
-    const node = reqBodyRef.current;
-    if (!node) {
-      setReqOverflow(false);
-      return;
-    }
-    const height = Number(node.scrollHeight) || 0;
-    setReqOverflow(height > REQUIREMENT_COLLAPSED_MAX_HEIGHT);
+  const rootBlockKey = timeline.rootId ? `root:${timeline.rootId}` : "root";
+  const blockKeys = (0, import_react140.useMemo)(() => {
+    const keys = /* @__PURE__ */ new Set();
+    if (timeline.rootId) keys.add(rootBlockKey);
+    for (const node of timeline.nodes) keys.add(node.key);
+    return keys;
+  }, [timeline, rootBlockKey]);
+  const onExpandedChange = (0, import_react140.useCallback)((key, next) => {
+    setExpandedBlocks((previous) => {
+      if (previous.has(key) === next) return previous;
+      const updated = new Set(previous);
+      if (next) updated.add(key);
+      else updated.delete(key);
+      return updated;
+    });
   }, []);
-  (0, import_react140.useLayoutEffect)(() => {
-    measureRequirement();
-  }, [measureRequirement, taskId, root?.id, root?.text]);
   (0, import_react140.useEffect)(() => {
-    if (!taskId) {
-      setReqOverflow(false);
-      return void 0;
-    }
-    const measure = () => measureRequirement();
-    measure();
-    const win = typeof window !== "undefined" ? window : null;
-    win?.addEventListener?.("resize", measure);
-    let observer2 = null;
-    if (typeof ResizeObserver === "function" && reqBodyRef.current) {
-      observer2 = new ResizeObserver(measure);
-      observer2.observe(reqBodyRef.current);
-    }
-    return () => {
-      win?.removeEventListener?.("resize", measure);
-      observer2?.disconnect?.();
-    };
-  }, [measureRequirement, taskId, root?.id, root?.text]);
+    setExpandedBlocks((previous) => {
+      if (previous.size === 0) return previous;
+      let changed = false;
+      const next = /* @__PURE__ */ new Set();
+      for (const key of previous) {
+        if (blockKeys.has(key)) next.add(key);
+        else changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, [blockKeys]);
   (0, import_react140.useLayoutEffect)(() => {
     const node = inputRef.current;
     if (!node || !node.style) return;
@@ -116914,12 +117019,6 @@ function TaskTimelineView({
   const labels2 = mdLabels();
   const sendDisabled = sending || draft.trim() === "" || timeline.rootId === "";
   const placeholder = t("Add a comment…");
-  const onRequirementClick = (event) => {
-    if (!reqOverflow || reqExpanded) return;
-    const target = event?.target;
-    if (target && typeof target.closest === "function" && target.closest("a,button,input,textarea,select,[role=link],[role=button]")) return;
-    setReqExpanded(true);
-  };
   const metaItems = [];
   if (root) {
     if (root.assignee !== "") {
@@ -116975,36 +117074,15 @@ function TaskTimelineView({
       ) : null
     ),
     (0, import_react140.createElement)("h2", { className: "bt-timeline-req-title" }, root.title),
-    (0, import_react140.createElement)(
-      "div",
-      {
-        className: "bt-timeline-req-body",
-        "data-expanded": reqExpanded ? "true" : "false",
-        "data-overflow": reqOverflow ? "true" : "false"
-      },
-      (0, import_react140.createElement)("div", {
-        id: requirementId,
-        ref: reqBodyRef,
-        className: "bt-timeline-md bt-timeline-req-md",
-        "data-collapsed": reqOverflow && !reqExpanded ? "true" : void 0,
-        onClick: onRequirementClick
-      }, (0, import_react140.createElement)(import_dsh_client_ui_primitives.MarkdownText, { text: root.text || root.title, labels: labels2 })),
-      reqOverflow ? (0, import_react140.createElement)(
-        "div",
-        { className: "bt-timeline-req-toggle-row" },
-        (0, import_react140.createElement)("button", {
-          type: "button",
-          className: "bt-timeline-req-toggle",
-          "aria-expanded": reqExpanded,
-          "aria-controls": requirementId,
-          onClick: (event) => {
-            event?.preventDefault?.();
-            event?.stopPropagation?.();
-            setReqExpanded((value) => !value);
-          }
-        }, reqExpanded ? t("Show less") : t("Show more"))
-      ) : null
-    ),
+    (0, import_react140.createElement)(ExpandableTimelineBlock, {
+      blockKey: rootBlockKey,
+      id: requirementId,
+      wrapperClassName: "bt-timeline-req-body bt-timeline-block",
+      className: "bt-timeline-md bt-timeline-req-md bt-timeline-block-content",
+      expanded: expandedBlocks.has(rootBlockKey),
+      onExpandedChange,
+      measureKey: root.text || root.title
+    }, (0, import_react140.createElement)(import_dsh_client_ui_primitives.MarkdownText, { text: root.text || root.title, labels: labels2 })),
     metaItems.length > 0 ? (0, import_react140.createElement)("div", { className: "bt-timeline-meta" }, metaItems) : null
   ) : null;
   let body;
@@ -117045,7 +117123,13 @@ function TaskTimelineView({
         timeline.nodes.map((node) => (0, import_react140.createElement)(
           "div",
           { key: node.key, className: "bt-timeline-item", role: "listitem" },
-          (0, import_react140.createElement)(TimelineNode, { node, markdownLabels: labels2 })
+          (0, import_react140.createElement)(TimelineNode, {
+            node,
+            markdownLabels: labels2,
+            expanded: expandedBlocks.has(node.key),
+            onExpandedChange,
+            blockId: `bt-timeline-node-${String(node.key).replace(/[^A-Za-z0-9_-]+/g, "-")}`
+          })
         ))
       ) : (0, import_react140.createElement)("div", { className: "bt-timeline-empty", role: "status" }, t("No timeline entries yet"))
     );
@@ -118488,6 +118572,11 @@ var BROWSER_CSS = `
 .bt-timeline-req-toggle{display:inline-flex;align-items:center;height:22px;padding:0;border:0;border-radius:4px;background:none;color:var(--bt-accent);font:inherit;font-size:11.5px;line-height:16px;font-weight:500;cursor:pointer}
 .bt-timeline-req-toggle:hover{text-decoration:underline;text-underline-offset:2px}
 .bt-timeline-req-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
+.bt-timeline-block{min-width:0}
+.bt-timeline-block-content,.bt-timeline-node-md,.bt-timeline-detail,.bt-timeline-session{position:relative;max-height:150px;overflow:hidden}
+.bt-timeline-block[data-expanded=true] .bt-timeline-block-content{max-height:none;overflow:visible}
+.bt-timeline-block-content[data-collapsed=true],.bt-timeline-node-md[data-collapsed=true],.bt-timeline-detail[data-collapsed=true],.bt-timeline-session[data-collapsed=true]{cursor:pointer}
+.bt-timeline-node-md[data-collapsed=true]::after,.bt-timeline-detail[data-collapsed=true]::after,.bt-timeline-session[data-collapsed=true]::after,.bt-timeline-block-content[data-collapsed=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;background:linear-gradient(to bottom,transparent,var(--bt-main) 88%);pointer-events:none}
 .bt-timeline-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .bt-timeline-meta-item{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:16px}
 .bt-timeline-meta-key{color:var(--bt-ink-3);white-space:nowrap}
