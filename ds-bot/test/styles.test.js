@@ -497,6 +497,13 @@ test('main-Bot block is a full-width card with a larger name and visible states'
   assert.equal(chip.style.getPropertyValue('display'), 'inline-block')
   assert.equal(chip.style.getPropertyValue('max-width'), '100%')
   assert.equal(chip.style.getPropertyValue('box-sizing'), 'border-box')
+  const tileChip = ruleOf('.bt-tile .bt-chip')
+  assert.ok(tileChip)
+  assert.equal(tileChip.style.getPropertyValue('margin-top'), '3px')
+  assert.equal(tileChip.style.getPropertyValue('padding'), '1px 8px')
+  assert.equal(tileChip.style.getPropertyValue('border'), '0px')
+  assert.equal(tileChip.style.getPropertyValue('color'), 'var(--bt-ink-2)')
+  assert.equal(tileChip.style.getPropertyValue('background'), 'var(--bt-tag-bg)')
 })
 
 test('plugin mode reserves the Windows DSH caption-menu band above the sidebar top row (#2901, #2896)', () => {
