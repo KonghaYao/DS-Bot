@@ -1,63 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { brandHtml, install } from '../src/host/branding.js'
-import { installTitle } from '../src/client/branding.js'
-
-test('the browser title stays AOS 公司 after the host script updates it', () => {
-  let callback
-  let disconnected = false
-  class Observer {
-    constructor(fn) { callback = fn }
-    observe() {}
-    disconnect() { disconnected = true }
-  }
-  const document = { title: 'DeepSeek Harness', head: { querySelector: () => ({}) } }
-  const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'AOS 公司')
-  document.title = 'DeepSeek Harness'
-  callback()
-  assert.equal(document.title, 'AOS 公司')
-  dispose()
-  assert.equal(disconnected, true)
-})
-
-test('a document without a title element still gets the AOS 公司 title', () => {
-  class Observer {
-    observe() { assert.fail('nothing to observe') }
-    disconnect() {}
-  }
-  const document = { title: 'DeepSeek Harness', head: { querySelector: () => null } }
-  const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'AOS 公司')
-  assert.doesNotThrow(dispose)
-})
-
-test('a title element created by setting document.title is observed', () => {
-  let observed = null
-  let callback
-  class Observer {
-    constructor(fn) { callback = fn }
-    observe(target) { observed = target }
-    disconnect() {}
-  }
-  let currentTitle = ''
-  let titleElement = null
-  const document = {
-    get title() { return currentTitle },
-    set title(value) {
-      currentTitle = value
-      titleElement ??= { tagName: 'TITLE' }
-    },
-    head: { querySelector: () => titleElement },
-  }
-  const dispose = installTitle(document, Observer)
-  assert.equal(document.title, 'AOS 公司')
-  assert.equal(observed, titleElement)
-  document.title = 'DeepSeek Harness'
-  callback()
-  assert.equal(document.title, 'AOS 公司')
-  dispose()
-})
 
 test('the Web index and install metadata use AOS 公司 branding', () => {
   const html = brandHtml(`<!doctype html><head>
@@ -68,12 +12,17 @@ test('the Web index and install metadata use AOS 公司 branding', () => {
     <link rel="icon" href="./favicon.svg" media="(prefers-color-scheme: light)" />
     <title>DeepSeek Harness</title>
   </head>`)
-  assert.match(html, /<title>AOS 公司<\/title>/)
+  assert.match(html, /<title>DeepSeek Harness<\/title>/)
   assert.match(html, /content="AOS 公司"/)
   assert.match(html, /href="\.\/ds-bot\/manifest\.webmanifest"/)
   assert.match(html, /href="\.\/ds-bot\/apple-touch-icon\.png"/)
   assert.equal(html.match(/href="\.\/ds-bot\/icon\.svg"/g)?.length, 2)
-  assert.doesNotMatch(html, /DeepSeek Harness|content="DSH"/)
+  assert.doesNotMatch(html, /content="DSH"/)
+})
+
+test('ds-bot does not install a client-side page title override', () => {
+  const source = readFileSync(new URL('../src/client/index.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(source, /installTitle|document\.title/)
 })
 
 test('the PWA routes serve a scoped manifest and original AOS 公司 icons', () => {

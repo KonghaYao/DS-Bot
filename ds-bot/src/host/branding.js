@@ -19,9 +19,9 @@ const MANIFEST = JSON.stringify({
 
 // Keep every URL relative to the index or manifest. A reverse proxy that mounts
 // DSH below a path prefix then resolves the same routes without configuration.
+// The page title stays untouched: DSH and other plugins own it.
 export function brandHtml(html) {
   return html
-    .replace('<title>DeepSeek Harness</title>', '<title>AOS 公司</title>')
     .replace('content="DSH"', 'content="AOS 公司"')
     .replace('href="./manifest.webmanifest"', 'href="./ds-bot/manifest.webmanifest"')
     .replace('href="./apple-touch-icon.png"', 'href="./ds-bot/apple-touch-icon.png"')

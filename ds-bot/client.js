@@ -118754,18 +118754,6 @@ function listedOpener({ list, open, refresh, current: current2, begin, done, fai
   };
 }
 
-// src/client/branding.js
-function installTitle(document2, Observer = globalThis.MutationObserver) {
-  const update = () => {
-    if (document2.title !== "AOS 公司") document2.title = "AOS 公司";
-  };
-  update();
-  const title = document2.head?.querySelector("title") ?? null;
-  const observer2 = new Observer(update);
-  if (title !== null) observer2.observe(title, { childList: true, characterData: true, subtree: true });
-  return () => observer2.disconnect();
-}
-
 // src/client/agent-new.js
 function agentSessionToReuse(list, latest, pending2) {
   if (pending2 !== void 0 && list.byId[pending2] === void 0) return pending2;
@@ -121979,7 +121967,6 @@ function installQuestClient(ctx) {
   return () => fiber.dispose();
 }
 function apply(ctx) {
-  ctx.effect(() => installTitle(document), "ds-bot: window title");
   ctx.effect(() => {
     const initialLocale = ctx.get("locale");
     let offInitial = initialLocale ? installLocale(initialLocale) : null;
