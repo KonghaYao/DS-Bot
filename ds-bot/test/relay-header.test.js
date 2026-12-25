@@ -67,8 +67,13 @@ test('relay previews keep only a short opening for the inline line and leave the
   assert.equal(relayPreview(`${'x'.repeat(24)}y`), `${'x'.repeat(24)}…`)
 })
 
-test('event previews render as one inline ellipsis line inside the centered event row', () => {
+test('event previews render as one inline ellipsis line inside the left-aligned event row', () => {
   const css = readFileSync(new URL('../src/client/styles.js', import.meta.url), 'utf8')
+  const rowRule = /\.bt-event:not\(\.dsb-tool\)\{[^}]*\}/.exec(css)?.[0] ?? ''
+  assert.ok(rowRule, 'event row rule exists')
+  assert.match(rowRule, /display:flex/)
+  assert.match(rowRule, /justify-content:flex-start/)
+  assert.doesNotMatch(rowRule, /justify-content:center/)
   const rule = /\.bt-event:not\(\.dsb-tool\)>span\.bt-event-preview\{[^}]*\}/.exec(css)?.[0] ?? ''
   assert.ok(rule, 'event preview rule exists')
   assert.match(rule, /white-space:nowrap/)
@@ -78,4 +83,6 @@ test('event previews render as one inline ellipsis line inside the centered even
   assert.doesNotMatch(rule, /flex:1 1 100%|-webkit-line-clamp|-webkit-box|display:block/)
   assert.match(css, /\.bt-event:not\(\.dsb-tool\):has\(>\.bt-event-preview\)\{flex-wrap:nowrap/)
   assert.match(css, /\.bt-event:not\(\.dsb-tool\)>span\.bt-event-preview::before\{content:'·'/)
+  const failCss = readFileSync(new URL('../src/client/turn-error.js', import.meta.url), 'utf8')
+  assert.match(failCss, /\.bt-event\.bt-fail-row\{margin:6px auto;max-width:min\(580px,92%\);text-align:left/)
 })
