@@ -1247,6 +1247,11 @@ export const BROWSER_CSS = `
 .bt-timeline-req-toggle{display:inline-flex;align-items:center;height:22px;padding:0;border:0;border-radius:4px;background:none;color:var(--bt-accent);font:inherit;font-size:11.5px;line-height:16px;font-weight:500;cursor:pointer}
 .bt-timeline-req-toggle:hover{text-decoration:underline;text-underline-offset:2px}
 .bt-timeline-req-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
+.bt-timeline-block{min-width:0}
+.bt-timeline-block-content,.bt-timeline-node-md,.bt-timeline-detail,.bt-timeline-session{position:relative;max-height:150px;overflow:hidden}
+.bt-timeline-block[data-expanded=true] .bt-timeline-block-content{max-height:none;overflow:visible}
+.bt-timeline-block-content[data-collapsed=true],.bt-timeline-node-md[data-collapsed=true],.bt-timeline-detail[data-collapsed=true],.bt-timeline-session[data-collapsed=true]{cursor:pointer}
+.bt-timeline-node-md[data-collapsed=true]::after,.bt-timeline-detail[data-collapsed=true]::after,.bt-timeline-session[data-collapsed=true]::after,.bt-timeline-block-content[data-collapsed=true]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;background:linear-gradient(to bottom,transparent,var(--bt-main) 88%);pointer-events:none}
 .bt-timeline-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .bt-timeline-meta-item{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:16px}
 .bt-timeline-meta-key{color:var(--bt-ink-3);white-space:nowrap}
