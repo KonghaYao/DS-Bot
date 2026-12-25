@@ -154,7 +154,6 @@ test('wide worker rows use an idle status dot, keep preview and controls, and le
   assert.equal(hasClass(nameKids[0], 'bt-row-status'), true, 'status dot leads the title line')
   assert.equal(hasClass(nameKids[1], 'bt-row-title'), true)
   assert.equal(walk(name, node => hasClass(node, 'bt-row-status')).length, 1)
-  assert.equal(idle.props['data-lite'], 'two')
   assert.equal(textOf(walk(idle, node => hasClass(node, 'bt-row-preview'))[0]), 'Draft preview')
   assert.doesNotMatch(idle.props['aria-label'], /Task #/)
   idle.props.onClick()
@@ -165,14 +164,12 @@ test('wide worker rows use an idle status dot, keep preview and controls, and le
   assert.equal(walk(rail, node => hasClass(node, 'bt-row-status')).length, 0)
   const railMark = walk(rail, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)
   assert.ok(railMark.length > 0, 'rail keeps its avatar')
-  assert.equal(rail.props['data-lite'], undefined)
 
   const herdrBot = { id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default' }
   const herdr = renderBotRow({ bot: herdrBot })
   assert.equal(walk(herdr, node => hasClass(node, 'bt-row-status')).length, 0, 'Herdr row keeps its avatar')
   assert.ok(walk(herdr, node => hasClass(node, 'bt-mark')).length > 0)
   assert.equal(walk(herdr, node => hasClass(node, 'bt-row-preview')).length, 0, 'Herdr row keeps no preview line')
-  assert.equal(herdr.props['data-lite'], undefined)
 
   const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] } })
   const mainTile = walk(main, node => hasClass(node, 'bt-tile'))
@@ -185,7 +182,6 @@ test('wide worker rows without a second line render a compact single-line lite i
   const opened = []
   const bare = renderBotRow({ preview: '', onOpen: id => opened.push(id) })
   assert.equal(hasClass(bare, 'bt-row'), true)
-  assert.equal(bare.props['data-lite'], 'one')
   assert.equal(bare.props.draggable, true)
   assert.equal(bare.props['data-bot-id'], 'writer')
   assert.equal(walk(bare, node => hasClass(node, 'bt-mark')).length, 0)
@@ -201,16 +197,13 @@ test('wide worker rows without a second line render a compact single-line lite i
   assert.deepEqual(opened, ['writer'])
 
   const withPreview = renderBotRow({ preview: 'Now previewing' })
-  assert.equal(withPreview.props['data-lite'], 'two')
   assert.equal(textOf(walk(withPreview, node => hasClass(node, 'bt-row-preview'))[0]), 'Now previewing')
 
   const running = renderBotRow({ preview: '', statusMap: new Map([['writer', { running: true }]]) })
-  assert.equal(running.props['data-lite'], 'two')
   assert.equal(walk(running, node => hasClass(node, 'bt-row-preview')).length, 1, 'a running line fills the second line')
 
   const taskMap = mapOpenTasksByBot([row(89, 'claimed', { for: 'principal+Writer', title: 'Task fills the second line' })])
   const withTask = renderBotRow({ botTasks: taskMap, preview: '' })
-  assert.equal(withTask.props['data-lite'], 'two')
   assert.equal(walk(withTask, node => hasClass(node, 'bt-row-task')).length, 1)
 })
 
@@ -277,9 +270,10 @@ test('a worker task line overrides the preview, truncates inline, and keeps the 
 })
 
 test('status dot CSS uses theme tokens, blinks when working, and honors reduced motion', () => {
-  assert.match(SIDEBAR_CSS, /\.bt-row\[data-lite\]\{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px\}/)
+  assert.match(SIDEBAR_CSS, /\.bt-row:has\(\.bt-row-status\)\{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px\}/)
   assert.doesNotMatch(SIDEBAR_CSS, /\.bt-row-status\{[^}]*margin:/, 'the status dot is inline on the title line, not a fixed column')
-  assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*background:var\(--bt-ink-3\)/)
+  assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*width:7px;height:7px/)
+  assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*background:var\(--bt-ink-2\)/)
   assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=working\]\{[^}]*background:var\(--bt-green\)[^}]*animation:bt-row-status-blink/)
   assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=alert\]\{background:var\(--bt-star\)\}/)
   assert.match(SIDEBAR_CSS, /@keyframes bt-row-status-blink\{/)
@@ -331,9 +325,10 @@ test('TeamSidebar loads open tasks through the lazy poller, shows the task row, 
     return getSnapshot()
   }
   const bot = { id: 'writer', name: 'Writer', createdAt: 1 }
+  const idle = { id: 'idle', name: 'Idle', createdAt: 2 }
   const roster = {
-    bots: [bot], rooms: [], agents: [], sections: [],
-    byId: { writer: bot }, roomsById: {}, agentsById: {}, exchangeTurns: {},
+    bots: [idle, bot], rooms: [], agents: [], sections: [],
+    byId: { writer: bot, idle }, roomsById: {}, agentsById: {}, exchangeTurns: {},
     questions: {}, views: {}, learning: {}, secretRequests: {}, connectorRequests: {}, mailRequests: {},
     prefs: {}, botTails: {}, ready: true,
   }
@@ -367,14 +362,18 @@ test('TeamSidebar loads open tasks through the lazy poller, shows the task row, 
     assert.equal(textOf(walk(line[0], node => hasClass(node, 'bt-row-task-title'))[0]), 'Board task for Writer')
     assert.equal(textOf(line[0]), 'Task #99 Board task for Writer')
     assert.equal(line[0].props['data-task'], '99')
-    assert.equal(walk(tree, node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind'], 'working')
-    assert.match(walk(tree, node => node.props?.['data-bot-id'] === 'writer')[0].props['aria-label'], /Task #99 · Board task for Writer/)
+    const rowIds = node => walk(node, child => child.type === 'button' && hasClass(child, 'bt-row') && child.props?.['data-bot-id'] !== undefined).map(child => child.props['data-bot-id'])
+    assert.deepEqual(rowIds(tree), ['writer', 'idle'], 'a claimed task moves the working Bot above the idle Bot')
+    const writerRow = walk(tree, node => node.props?.['data-bot-id'] === 'writer')[0]
+    assert.equal(walk(writerRow, node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind'], 'working')
+    assert.match(writerRow.props['aria-label'], /Task #99 · Board task for Writer/)
 
     unsubscribe()
     unsubscribe = null
     for (let i = 0; i < 3; i += 1) await tick()
     const cleared = expand(TeamSidebar(props))
     assert.equal(walk(cleared, node => hasClass(node, 'bt-row-task')).length, 0, 'unsubscribing clears the task row')
+    assert.deepEqual(rowIds(cleared), ['idle', 'writer'], 'without an active task the saved order returns')
     assert.equal(walk(cleared, node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind'], 'idle')
   } finally {
     unsubscribe?.()
