@@ -65,11 +65,13 @@ const useNullJson = () => 'null'
 let taskByBot = {}
 let taskNotify = null
 let taskStop = null
+let taskView = null
 const subscribeBotTasks = (notify) => {
   taskNotify = notify
   let stopped = false
   import('./sidebar-tasks.js').then(mod => {
     if (stopped) return
+    taskView = mod.renderSectionTasks
     taskStop = mod.watchSidebarTasks((tasks) => {
       taskByBot = tasks
       taskNotify?.()
@@ -786,6 +788,7 @@ const SectionBlock = memo(function SectionBlock({ section, entries, rowProps, ma
               openSecMenu('section', rect.left, rect.bottom + 4)
             },
           }, h(DotsIcon)))),
+  section.collapsed && taskView ? taskView(h, botsInSec, roster, rowProps.botTasks, t, actions) : null,
   h('div', {
     className: 'bt-sec-body',
     inert: section.collapsed ? true : undefined,
@@ -2335,6 +2338,13 @@ export const SIDEBAR_CSS = `
 .bt-row-task{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-row-task-id{flex:none;padding:0 5px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
 .bt-row-task-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-sec-tasks{display:flex;flex-direction:column;gap:2px;padding:0 6px 4px 24px}
+.bt-sec-task{display:flex;align-items:center;gap:6px;min-width:0;width:100%;box-sizing:border-box;min-height:26px;padding:2px 6px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:18px;text-align:left;cursor:pointer}
+.bt-sec-task:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-sec-task:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-sec-task .bt-row-task{flex:1 1 auto}
+.bt-sec-task .bt-row-task-title{flex:1 1 auto}
+.bt-sec-task-bot{flex:none;margin-left:auto;max-width:42%;color:var(--bt-ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
    loop while the install runs. */

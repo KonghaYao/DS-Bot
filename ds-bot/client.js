@@ -31294,6 +31294,7 @@ __export(sidebar_tasks_exports, {
   fetchOpenBoardTasks: () => fetchOpenBoardTasks,
   mapOpenTasksByBot: () => mapOpenTasksByBot,
   normalizeOpenTasks: () => normalizeOpenTasks,
+  renderSectionTasks: () => renderSectionTasks,
   selectTaskForBot: () => selectTaskForBot,
   taskActorName: () => taskActorName,
   taskLine: () => taskLine,
@@ -31407,6 +31408,40 @@ function mapOpenTasksByBot(input) {
 function taskLine(task, label = "Task") {
   if (task === null || task === void 0) return "";
   return task.title ? `${label} #${task.id} · ${task.title}` : `${label} #${task.id}`;
+}
+function renderSectionTasks(h133, bots, roster, botTasks, t2, actions) {
+  const rows2 = bots.filter((bot) => !(roster.mainBotId === bot.id || roster.mainBotIds?.includes(bot.id))).map((bot) => ({ bot, task: botTasks?.[bot.name?.trim().toLowerCase()] })).filter((row) => row.task);
+  if (rows2.length === 0) return null;
+  return h133(
+    "div",
+    { className: "bt-sec-tasks" },
+    rows2.map(({ bot, task }) => {
+      const label = `${bot.name} · ${t2("Task")} #${task.id} · ${task.full}`;
+      return h133(
+        "button",
+        {
+          type: "button",
+          className: "bt-sec-task",
+          "data-task": task.id,
+          title: label,
+          "aria-label": label,
+          onClick: (event) => {
+            event.stopPropagation();
+            actions.openSession(bot.id);
+          },
+          onKeyDown: (event) => event.stopPropagation()
+        },
+        h133(
+          "span",
+          { className: "bt-row-preview bt-row-task" },
+          h133("span", { className: "bt-row-task-id" }, `${t2("Task")} #${task.id}`),
+          " ",
+          h133("span", { className: "bt-row-task-title" }, task.title),
+          h133("span", { className: "bt-sec-task-bot" }, bot.name)
+        )
+      );
+    })
+  );
 }
 async function fetchOpenBoardTasks(signal, fetchImpl) {
   const request2 = fetchImpl ?? (typeof fetch === "function" ? fetch : null);
@@ -72466,11 +72501,13 @@ var useNullJson = () => "null";
 var taskByBot = {};
 var taskNotify = null;
 var taskStop = null;
+var taskView = null;
 var subscribeBotTasks = (notify2) => {
   taskNotify = notify2;
   let stopped = false;
   Promise.resolve().then(() => (init_sidebar_tasks(), sidebar_tasks_exports)).then((mod) => {
     if (stopped) return;
+    taskView = mod.renderSectionTasks;
     taskStop = mod.watchSidebarTasks((tasks) => {
       taskByBot = tasks;
       taskNotify?.();
@@ -73243,6 +73280,7 @@ var SectionBlock = memo(function SectionBlock2({ section, entries: entries2, row
         }, (0, import_react62.createElement)(DotsIcon))
       )
     ),
+    section.collapsed && taskView ? taskView(import_react62.createElement, botsInSec, roster, rowProps.botTasks, t, actions) : null,
     (0, import_react62.createElement)(
       "div",
       {
@@ -74750,6 +74788,13 @@ var SIDEBAR_CSS = `
 .bt-row-task{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-row-task-id{flex:none;padding:0 5px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
 .bt-row-task-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-sec-tasks{display:flex;flex-direction:column;gap:2px;padding:0 6px 4px 24px}
+.bt-sec-task{display:flex;align-items:center;gap:6px;min-width:0;width:100%;box-sizing:border-box;min-height:26px;padding:2px 6px;border:0;border-radius:6px;background:transparent;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:18px;text-align:left;cursor:pointer}
+.bt-sec-task:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-sec-task:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-sec-task .bt-row-task{flex:1 1 auto}
+.bt-sec-task .bt-row-task-title{flex:1 1 auto}
+.bt-sec-task-bot{flex:none;margin-left:auto;max-width:42%;color:var(--bt-ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
    loop while the install runs. */

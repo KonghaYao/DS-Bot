@@ -4,7 +4,7 @@ import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { mapOpenTasksByBot, normalizeOpenTasks } from '../src/client/sidebar-tasks.js'
+import { mapOpenTasksByBot, normalizeOpenTasks, renderSectionTasks } from '../src/client/sidebar-tasks.js'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const tick = () => new Promise(resolve => setImmediate(resolve))
@@ -301,6 +301,10 @@ test('task badge CSS uses theme tokens and keeps the title single-line ellipsize
   assert.match(SIDEBAR_CSS, /\.bt-row-task-id\{[^}]*border-radius:(?:999px|4px)/)
   assert.match(SIDEBAR_CSS, /\.bt-row-task-title\{[^}]*min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
   assert.doesNotMatch(SIDEBAR_CSS, /\.bt-row-task-(?:id|title)\{[^}]*#[0-9a-f]{3,8}/i)
+  assert.match(SIDEBAR_CSS, /\.bt-sec-tasks\{[^}]*display:flex;[^}]*flex-direction:column/)
+  assert.match(SIDEBAR_CSS, /\.bt-sec-task\{[^}]*display:flex;[^}]*cursor:pointer/)
+  assert.match(SIDEBAR_CSS, /\.bt-sec-task-bot\{[^}]*color:var\(--bt-ink-3\)/)
+  assert.doesNotMatch(SIDEBAR_CSS, /\.bt-sec-task[^{]*\{[^}]*#[0-9a-f]{3,8}/i)
 })
 
 test('a task badge shows only on wide worker rows, not rail, Herdr or the Main tile', () => {
@@ -315,6 +319,135 @@ test('a task badge shows only on wide worker rows, not rail, Herdr or the Main t
   assert.equal(walk(herdr, node => hasClass(node, 'bt-row-task')).length, 0)
   const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] }, botTasks: writerTasks })
   assert.equal(walk(main, node => hasClass(node, 'bt-row-task-id')).length, 0)
+})
+
+test('collapsed section task rows list only members with open tasks in member order', () => {
+  const h = (type, props, ...children) => ({ type, props: { ...props, children } })
+  const t = key => (key === 'Task' ? 'Task' : key)
+  const opened = []
+  const actions = { openSession: id => opened.push(id) }
+  const ana = { id: 'ana', name: 'Ana' }
+  const ben = { id: 'ben', name: 'Ben' }
+  const main = { id: 'chief', name: 'Chief' }
+  const cy = { id: 'cy', name: 'Cy' }
+  const roster = { mainBotIds: ['chief'] }
+  const botTasks = {
+    ana: { id: '11', title: 'First task title', full: 'First task title and full body' },
+    cy: { id: '22', title: 'Second task', full: 'Second task' },
+  }
+  const list = expand(renderSectionTasks(h, [ana, ben, main, cy], roster, botTasks, t, actions))
+  assert.equal(hasClass(list, 'bt-sec-tasks'), true)
+  const rows = walk(list, node => hasClass(node, 'bt-sec-task'))
+  assert.equal(rows.length, 2, 'members without a task and the Main Bot are skipped')
+  assert.deepEqual(rows.map(row => row.props['data-task']), ['11', '22'], 'rows keep section member order')
+  assert.equal(rows.every(row => row.type === 'button' && row.props.type === 'button'), true)
+  const first = expand(rows[0])
+  assert.equal(textOf(first), 'Task #11 First task titleAna')
+  assert.equal(walk(first, node => hasClass(node, 'bt-row-task-id'))[0]?.type, 'span')
+  assert.equal(walk(first, node => hasClass(node, 'bt-row-task-title'))[0]?.type, 'span')
+  assert.equal(walk(first, node => node.type === 'button' || node.type === 'a').length, 1, 'no nested interactive element')
+  assert.match(first.props.title, /Ana/)
+  assert.match(first.props.title, /Task #11/)
+  assert.equal(first.props.title.includes('First task title and full body'), true, 'tooltip carries the full title')
+  assert.equal(first.props['aria-label'], first.props.title, 'aria-label carries member and full task info')
+  let stopped = 0
+  first.props.onClick({ stopPropagation: () => { stopped += 1 } })
+  assert.equal(stopped, 1, 'the task click stops propagating to the section')
+  assert.deepEqual(opened, ['ana'])
+  let keyStopped = 0
+  first.props.onKeyDown({ stopPropagation: () => { keyStopped += 1 } })
+  assert.equal(keyStopped, 1, 'keyboard activation does not bubble into section shortcuts')
+  assert.equal(renderSectionTasks(h, [ana, ben], { mainBotIds: [] }, {}, t, actions), null, 'no tasks renders nothing')
+  assert.equal(renderSectionTasks(h, [main], { mainBotIds: ['chief'] }, { chief: botTasks.ana }, t, actions), null, 'Main Bot tasks are not listed')
+})
+
+test('a collapsed section shows its members tasks outside the body and opens the member chat on click', async () => {
+  const opened = []
+  const saved = []
+  const tasks = [
+    row(120, 'claimed', { for: 'principal+Writer', title: 'Collapsed task title', createdAt: 10 }),
+    row(121, 'claimed', { for: 'principal+Reviewer', title: 'Review task', createdAt: 5 }),
+  ]
+  fetchMock = async () => ({ ok: true, json: async () => ({ tasks }) })
+  const original = react.useSyncExternalStore
+  let unsubscribe = null
+  react.useSyncExternalStore = (subscribe, getSnapshot) => {
+    if (subscribe.name === 'subscribeBotTasks' && unsubscribe === null) {
+      unsubscribe = subscribe(() => {})
+    }
+    return getSnapshot()
+  }
+  const writer = { id: 'writer', name: 'Writer', sectionId: 'sec-1', createdAt: 1 }
+  const reviewer = { id: 'reviewer', name: 'Reviewer', sectionId: 'sec-1', createdAt: 2 }
+  const idle = { id: 'idle', name: 'Idle', sectionId: 'sec-1', createdAt: 3 }
+  const roster = {
+    bots: [writer, reviewer, idle], rooms: [], agents: [], sections: [{ id: 'sec-1', name: 'Ops', collapsed: true }],
+    byId: { writer, reviewer, idle }, roomsById: {}, agentsById: {}, exchangeTurns: {},
+    questions: {}, views: {}, learning: {}, secretRequests: {}, connectorRequests: {}, mailRequests: {},
+    prefs: {}, botTails: {}, ready: true,
+  }
+  const actions = {
+    openSession: id => opened.push(id),
+    saveSection: payload => { saved.push(payload) },
+    openMenu() {}, openPalette() {}, openNewChat() {}, toggleLeftHidden() {}, syncHerdr() {},
+    openInbox() {}, setLeftDrawer() {}, clearUnread() {}, reportError() {},
+  }
+  const props = {
+    actions,
+    useSidebarPref: pick => pick('open'),
+    useRoster: pick => pick(roster),
+    useUi: pick => pick({ unread: {} }),
+    useRegistry: pick => pick({}),
+    useSessions: pick => pick({ ids: [], byId: {}, projectionsBySession: {} }),
+    useBotCompletions: pick => pick({}),
+    useUpdate: () => ({}),
+    useSessionStatus: pick => pick(new Map()),
+    useSessionRetainInfo: (_id, pick) => pick({}),
+    useActivity: pick => pick({}),
+    useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
+  }
+  try {
+    expand(TeamSidebar(props))
+    for (let i = 0; i < 5; i += 1) await tick()
+    const tree = expand(TeamSidebar(props))
+    const section = walk(tree, node => hasClass(node, 'bt-sec'))[0]
+    assert.ok(section)
+    const body = walk(section, node => hasClass(node, 'bt-sec-body'))[0]
+    assert.equal(body.props['aria-hidden'], true, 'collapsed body stays hidden')
+    assert.equal(walk(body, node => hasClass(node, 'bt-sec-task')).length, 0, 'task list is not inside the lazily unmounted body')
+    const list = walk(section, node => hasClass(node, 'bt-sec-tasks'))[0]
+    assert.ok(list, 'collapsed section keeps the member task list outside the body')
+    const rows = walk(list, node => hasClass(node, 'bt-sec-task'))
+    assert.equal(rows.length, 2, 'only members with a task are listed')
+    const byTitle = new Map(rows.map((row) => [textOf(walk(row, node => hasClass(node, 'bt-row-task-title'))[0]), row]))
+    assert.ok(byTitle.has('Collapsed task title'))
+    assert.ok(byTitle.has('Review task'))
+    const writerRow = byTitle.get('Collapsed task title')
+    assert.equal(textOf(walk(writerRow, node => hasClass(node, 'bt-row-task-id'))[0]), 'Task #120')
+    assert.equal(textOf(walk(writerRow, node => hasClass(node, 'bt-sec-task-bot'))[0]), 'Writer')
+    assert.match(writerRow.props.title, /Writer/)
+    assert.match(writerRow.props.title, /Task #120/)
+    assert.match(writerRow.props.title, /Collapsed task title/)
+    assert.match(writerRow.props['aria-label'], /Writer.*Task #120/)
+    let stopped = 0
+    writerRow.props.onClick({ stopPropagation: () => { stopped += 1 } })
+    assert.equal(stopped, 1, 'task click does not reach the section head or drag handlers')
+    assert.deepEqual(opened, ['writer'], 'clicking a task opens that member chat')
+    assert.deepEqual(saved, [], 'clicking a task does not collapse or expand the section')
+    const reviewerRow = byTitle.get('Review task')
+    reviewerRow.props.onClick({ stopPropagation: () => {} })
+    assert.deepEqual(opened, ['writer', 'reviewer'])
+    assert.equal(saved.length, 0)
+
+    // Expanding the section hides the collapsed list; the member rows carry the task line.
+    const expandedRoster = { ...roster, sections: [{ id: 'sec-1', name: 'Ops', collapsed: false }] }
+    const expanded = expand(TeamSidebar({ ...props, useRoster: pick => pick(expandedRoster) }))
+    assert.equal(walk(expanded, node => hasClass(node, 'bt-sec-tasks')).length, 0, 'expanded section has no duplicate task list')
+    assert.ok(walk(expanded, node => hasClass(node, 'bt-row-task')).length >= 2, 'expanded member rows already show task lines')
+  } finally {
+    unsubscribe?.()
+    react.useSyncExternalStore = original
+  }
 })
 
 test('TeamSidebar loads open tasks through the lazy poller, shows the task row, and clears it on unsubscribe', async () => {
