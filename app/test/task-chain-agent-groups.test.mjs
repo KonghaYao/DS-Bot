@@ -181,6 +181,7 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
   assert.match(boardApp, /className: 'bt-tchain-live'/)
   assert.match(boardApp, /const flattenDescendants = \(treeNode, out = \[\]\) => \{/)
   assert.match(boardApp, /descendants\.map\(renderSubtaskBranch\)/)
+  assert.doesNotMatch(boardApp, /followingLabel|bt-tchain-following|1 following task|\{count\} following tasks/, 'no following-task badge logic remains')
   assert.equal((boardApp.match(/className: 'bt-tchain-items'/g) ?? []).length, 1, 'only the root renders a descendant list')
   assert.doesNotMatch(boardApp, /renderTreeBranch\(child|chainTree\.parentOf/, 'no nested lists and no deep-ancestor collapse walks')
   assert.match(boardApp, /'data-state': stateKey, title: stateLabel/)
@@ -191,6 +192,7 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
   assert.doesNotMatch(boardApp, /replyLabel !== '' \? h\('span'/)
 
   const css = sourceOf('../ds-bot/src/client/side-app-styles.js')
+  assert.equal(css.includes('.bt-tchain-following'), false, 'the following-task badge style is gone')
   assert.doesNotMatch(css, /bt-tchain-chat|bt-tchain-seg|bt-tchain-agent|bt-tchain-bigtask|bt-tchain-parenttask|bt-tchain-row-live|bt-tchain-live-node|bt-tchain-live-item|bt-tchain-state|bt-tchain-replies/)
   assert.equal((css.match(/\.bt-tchain-items\{/g) ?? []).length, 1, 'one indentation and tree-line layer remains')
   const chainCss = css.slice(css.indexOf('.bt-tchain-root{'), css.indexOf('.bt-tchain-judgment{'))
@@ -363,6 +365,12 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   // Root rows allow multiline and never show live status or an independent active row.
   assert.equal(rowOf('1000').getAttribute('data-root-task'), 'true')
   assert.equal(rowOf('1000').querySelectorAll('.bt-tchain-meta').length, 1)
+  assert.equal(rowOf('1000').querySelectorAll('.bt-tchain-following').length, 0, 'root rows render no following-task badge')
+  assert.equal(hitOf('1000').textContent.includes('following task'), false)
+  assert.equal(hitOf('1000').getAttribute('aria-label').includes('following task'), false)
+  assert.equal(hitOf('1000').getAttribute('title').includes('following task'), false)
+  assert.ok(rowOf('1000').querySelector('.bt-tchain-meta').textContent.includes('Chief'), 'root meta keeps its assignee')
+  assert.equal(rowOf('1000').querySelector('.bt-name-ava') !== null, true, 'root meta keeps its inline avatar')
   assert.equal(rowOf('1000').querySelectorAll('.bt-tchain-sub').length, 0)
   assert.equal(rowOf('1000').querySelectorAll('.bt-tchain-live').length, 0)
   const rootHead1000 = hitOf('1000').querySelector('.bt-tchain-row-head')

@@ -103958,7 +103958,6 @@ var SIDE_APP_CSS = `
 .bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none}
 .bt-tchain-row-actions .bt-tchain-ack svg{width:14px;height:14px}
 .bt-tchain-ack:disabled{opacity:.5;cursor:default}
-.bt-tchain-following{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-tchain-chevron{grid-column:1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:3px 0 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);cursor:pointer}
 .bt-tchain-chevron:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -115362,7 +115361,6 @@ function TaskRow4({
   togglesList = false,
   opensTimeline = false,
   itemsId = null,
-  followingLabel = "",
   current: current2 = false,
   nodeById,
   roster = null,
@@ -115428,7 +115426,6 @@ function TaskRow4({
   const ariaText = [
     stateLabel,
     assignee !== "" ? `@${assignee}` : "",
-    followingLabel,
     needsLabel,
     todoLabel,
     missingLabel,
@@ -115440,11 +115437,10 @@ function TaskRow4({
     (0, import_react139.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title),
     (0, import_react139.createElement)("span", { className: "bt-tchain-id", "data-state": stateKey, title: stateLabel }, `#${node.id}`)
   );
-  const rootMeta = root && (assignee !== "" || followingLabel !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
+  const rootMeta = root && (assignee !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-meta" },
     assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, agentAvatar2(assignee, roster), `@${assignee}`) : null,
-    followingLabel !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-following" }, followingLabel) : null,
     ...hintNodes
   ) : null;
   const liveNode = live ? (0, import_react139.createElement)(
@@ -115804,7 +115800,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
       opensTimeline,
       expanded: false,
       itemsId: null,
-      followingLabel: "",
       current: selectedId === node.id,
       nodeById,
       roster,
@@ -115833,7 +115828,7 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
       "data-flattened": depth > 1 ? "true" : void 0
     }, row);
   };
-  const renderTreeBranch = (treeNode, root = false, followingLabel = "") => {
+  const renderTreeBranch = (treeNode, root = false) => {
     if (!root) return renderSubtaskBranch(treeNode);
     const node = treeNode.node;
     const nodeDepth = treeNode.depth;
@@ -115852,7 +115847,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
       opensTimeline,
       expanded,
       itemsId,
-      followingLabel,
       current: selectedId === node.id,
       nodeById,
       roster,
@@ -115891,7 +115885,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
   const renderChain = ({ rootId, descendants }) => {
     const rootTree = chainTree.trees.get(rootId);
     if (!rootTree) return null;
-    const followingLabel = descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants });
     return (0, import_react139.createElement)(
       "section",
       {
@@ -115905,7 +115898,7 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
         "data-root-task": "true",
         "data-has-children": rootTree.children.length > 0 ? "true" : "false",
         "data-descendants": String(descendants)
-      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : ""))
+      }, renderTreeBranch(rootTree, true))
     );
   };
   const groupSections = taskGroups.map(({ key, chains }) => {
