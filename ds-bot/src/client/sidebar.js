@@ -65,19 +65,18 @@ const useNullJson = () => 'null'
 let taskByBot = {}
 let taskNotify = null
 let taskStop = null
-let taskGeneration = 0
 const subscribeBotTasks = (notify) => {
   taskNotify = notify
-  const own = ++taskGeneration
+  let stopped = false
   import('./sidebar-tasks.js').then(mod => {
-    if (own !== taskGeneration) return
+    if (stopped) return
     taskStop = mod.watchSidebarTasks((tasks) => {
       taskByBot = tasks
       taskNotify?.()
     })
   }).catch(() => {})
   return () => {
-    taskGeneration += 1
+    stopped = true
     taskStop?.()
     taskStop = null
     taskNotify = null
@@ -145,6 +144,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
 // table into the first-load bundle. The route prefix is the only thing needed here.
 export const isHerdrBot = bot => String(bot?.model ?? bot?.appliedModel).startsWith('local-herdr-')
 const isHerdrEntry = entry => entry.kind === 'bot' && isHerdrBot(entry.item)
+const taskOf = (botTasks, bot) => botTasks?.[bot.name?.trim().toLowerCase()]
 
 // The machine a herdr Bot belongs to: the address before '/', '' for this machine,
 // falling back to the route slug (local-herdr-<machine>-<terminal>) for older Bots.
@@ -169,13 +169,10 @@ const failedTextOf = failed => failed
  * created/updated counts, partial or full failures, and an empty live scan.
  */
 export function herdrSyncStatus(result) {
-  const nested = result !== null && typeof result === 'object' && !Array.isArray(result)
-    && result.live === undefined && result.created === undefined
-    && result.value !== null && typeof result.value === 'object' && !Array.isArray(result.value)
-    ? result.value
-    : result
+  const nested = result?.value && typeof result.value === 'object' && !Array.isArray(result.value)
+    && !Array.isArray(result) && result.live === undefined && result.created === undefined ? result.value : result
   const failedStatus = error => ({ tone: 'bad', text: t('Server sync failed: {error}', { error }), detail: '' })
-  if (nested === null || typeof nested !== 'object' || Array.isArray(nested)) return failedStatus(hostText('Request failed'))
+  if (!nested || typeof nested !== 'object' || Array.isArray(nested)) return failedStatus(hostText('Request failed'))
   if (nested.ok === false) {
     const reason = typeof nested.error === 'string' ? nested.error : nested.error?.message
     return failedStatus(hostText(typeof reason === 'string' && reason.trim() !== '' ? reason.trim() : 'Request failed'))
@@ -233,7 +230,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
     background: false,
     replied: finished,
   })
-  const task = botTasks?.[String(bot.name ?? '').trim().toLowerCase()]
+  const task = taskOf(botTasks, bot)
   const indicator = alert || task?.blocked ? 'alert' : running || away || task?.state === 'claimed' ? 'working' : 'idle'
   const taskText = task ? `${t('Task')} #${task.id} · ${task.title}` : ''
   const waitLine = waitLineOf(asks.blocking)
@@ -295,7 +292,7 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
               : preview ? h('span', { className: 'bt-row-preview' }, preview) : null
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
-    'data-bot-id': id, 'data-lite': lite ? (secondLine ? 'two' : 'one') : undefined,
+    'data-bot-id': id,
     title: wide && !dense ? undefined : [bot.name, ...statusLines].join('\n'),
     'data-status': wide && statusLines.length > 0 ? statusLines.join('\n') : undefined,
     'data-dragging': dragging ? 'true' : undefined,
@@ -1001,12 +998,22 @@ export function TeamSidebar(props) {
     }
     return JSON.stringify(stamps)
   })
-  const teamOrder = useMemo(() => {
+  const statusMap = (props.useSessionStatus ?? useEmptyArrayJson)(map => map)
+  const workIds = useGroupWork(props.useWork, rooms => Object.values(rooms).flat().map(entry => entry.botId))
+  const [herdrEntries, order, viewOrder] = useMemo(() => {
     const stamps = JSON.parse(updated)
-    return orderedTeamEntries(roster, id => stamps[id])
-  }, [roster, updated])
-  const herdrEntries = useMemo(() => teamOrder.filter(isHerdrEntry), [teamOrder])
-  const order = useMemo(() => teamOrder.filter(entry => !isHerdrEntry(entry)), [teamOrder])
+    const teamOrder = orderedTeamEntries(roster, id => stamps[id])
+    const herdrEntries = teamOrder.filter(isHerdrEntry)
+    const order = teamOrder.filter(entry => !isHerdrEntry(entry))
+    const rank = (bot) => {
+      const task = taskOf(botTasks, bot)
+      return waitsOf(roster, { botId: bot.id }).any || task?.blocked ? 0
+        : statusMap?.get?.(currentPart(bot))?.running || workIds.includes(bot.id) || task?.state === 'claimed' ? 1 : 2
+    }
+    const bots = order.filter(entry => entry.kind === 'bot').sort((a, b) => rank(a.item) - rank(b.item))
+    let index = 0
+    return [herdrEntries, order, order.map(entry => (entry.kind === 'bot' ? bots[index++] : entry))]
+  }, [roster, updated, botTasks, statusMap, workIds])
   const sections = useMemo(() => {
     const sections = roster.sections ?? []
     return sectionFolds ? sections.map(section => {
@@ -1016,12 +1023,12 @@ export function TeamSidebar(props) {
   }, [roster.sections, sectionFolds])
   const sectionSet = useMemo(() => new Set(sections.map(sec => sec.id)), [sections])
   const ungrouped = useMemo(
-    () => order.filter(entry => !entry.item.sectionId || !sectionSet.has(entry.item.sectionId)),
-    [order, sectionSet],
+    () => viewOrder.filter(entry => !entry.item.sectionId || !sectionSet.has(entry.item.sectionId)),
+    [viewOrder, sectionSet],
   )
   const entriesBySection = useMemo(() => {
     const map = new Map()
-    for (const entry of order) {
+    for (const entry of viewOrder) {
       const secId = entry.item.sectionId
       if (!secId || !sectionSet.has(secId)) continue
       let list = map.get(secId)
@@ -1029,15 +1036,11 @@ export function TeamSidebar(props) {
       list.push(entry)
     }
     return map
-  }, [order, sectionSet])
+  }, [viewOrder, sectionSet])
   const main = roster.byId[roster.mainBotId]
   // In wide mode, section expand/collapse animates via CSS grid-template-rows; only
   // reorder/membership changes (and rail fold switches, which mount/unmount rows) glide.
-  const glideKey = useMemo(
-    () => `${sections.map(s => (wideContent ? s.id : `${s.id}:${s.collapsed ? 1 : 0}`)).join(',')}|${herdrShownOpen ? '1' : '0'}:${herdrEntries.map(entry => entry.item.id).join(',')}|${order.map(entry => `${entry.item.id}:${entry.item.sectionId ?? ''}`).join(',')}`,
-    [sections, herdrEntries, herdrShownOpen, order, wideContent],
-  )
-  useListGlide(listRef, wideContent, glideKey)
+  useListGlide(listRef, wideContent, `${sections.map(s => (wideContent ? s.id : `${s.id}:${s.collapsed ? 1 : 0}`)).join(',')}|${herdrShownOpen ? '1' : '0'}:${herdrEntries.map(entry => entry.item.id).join(',')}|${viewOrder.map(entry => `${entry.item.id}:${entry.item.sectionId ?? ''}`).join(',')}`)
   useLandOnMainBot(roster, useSessions, actions)
   useReportReady(roster.ready, roster)
   const dragItemRef = useRef(null)
@@ -2321,8 +2324,8 @@ export const SIDEBAR_CSS = `
 .bt-rail .bt-row{position:relative}
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
-.bt-row[data-lite]{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
-.bt-row-status{flex:none;width:10px;height:10px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
+.bt-row:has(.bt-row-status){min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
+.bt-row-status{flex:none;width:7px;height:7px;border-radius:50%;corner-shape:round;background:var(--bt-ink-2);box-sizing:border-box}
 .bt-row-status[data-kind=working]{background:var(--bt-green);animation:bt-row-status-blink 1.2s ease-in-out infinite}
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}

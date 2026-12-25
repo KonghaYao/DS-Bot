@@ -72141,12 +72141,11 @@ var useNullJson = () => "null";
 var taskByBot = {};
 var taskNotify = null;
 var taskStop = null;
-var taskGeneration = 0;
 var subscribeBotTasks = (notify2) => {
   taskNotify = notify2;
-  const own = ++taskGeneration;
+  let stopped = false;
   Promise.resolve().then(() => (init_sidebar_tasks(), sidebar_tasks_exports)).then((mod) => {
-    if (own !== taskGeneration) return;
+    if (stopped) return;
     taskStop = mod.watchSidebarTasks((tasks) => {
       taskByBot = tasks;
       taskNotify?.();
@@ -72154,7 +72153,7 @@ var subscribeBotTasks = (notify2) => {
   }).catch(() => {
   });
   return () => {
-    taskGeneration += 1;
+    stopped = true;
     taskStop?.();
     taskStop = null;
     taskNotify = null;
@@ -72180,6 +72179,7 @@ function dropHalf(event) {
 var sameBotRow = (a, b2) => a.bot === b2.bot && a.wide === b2.wide && a.marked === b2.marked && a.actions === b2.actions && a.canDrag === b2.canDrag && a.dragging === b2.dragging && a.dropPos === b2.dropPos && a.onDragStart === b2.onDragStart && a.onDragOverRow === b2.onDragOverRow && a.onDropRow === b2.onDropRow && a.onKeyDownRow === b2.onKeyDownRow && a.useSessions === b2.useSessions && a.useBotCompletions === b2.useBotCompletions && a.useSessionStatus === b2.useSessionStatus && a.useSessionRetainInfo === b2.useSessionRetainInfo && a.useActivity === b2.useActivity && a.useWork === b2.useWork && a.botTasks === b2.botTasks && a.roster.mainBotId === b2.roster.mainBotId && a.roster.mainBotIds === b2.roster.mainBotIds && a.roster.byId === b2.roster.byId && a.roster.roomsById === b2.roster.roomsById && a.roster.exchangeTurns === b2.roster.exchangeTurns && a.roster.botTails?.[a.bot.id]?.preview === b2.roster.botTails?.[b2.bot.id]?.preview && a.roster.secretRequests?.[a.bot.id] === b2.roster.secretRequests?.[b2.bot.id] && a.roster.inbox === b2.roster.inbox;
 var isHerdrBot = (bot) => String(bot?.model ?? bot?.appliedModel).startsWith("local-herdr-");
 var isHerdrEntry = (entry) => entry.kind === "bot" && isHerdrBot(entry.item);
+var taskOf = (botTasks, bot) => botTasks?.[bot.name?.trim().toLowerCase()];
 function herdrMachineOf(bot) {
   const address = bot?.herdr?.address;
   if (address) {
@@ -72192,9 +72192,9 @@ function herdrMachineOf(bot) {
 var listCount = (value) => Array.isArray(value) ? value.length : Number.isFinite(Number(value)) && Number(value) > 0 ? Math.round(Number(value)) : 0;
 var failedTextOf = (failed) => failed.map((item) => typeof item === "string" ? item : [item?.address, item?.error].filter(Boolean).map(String).join(": ")).filter(Boolean).join("; ");
 function herdrSyncStatus(result) {
-  const nested = result !== null && typeof result === "object" && !Array.isArray(result) && result.live === void 0 && result.created === void 0 && result.value !== null && typeof result.value === "object" && !Array.isArray(result.value) ? result.value : result;
+  const nested = result?.value && typeof result.value === "object" && !Array.isArray(result.value) && !Array.isArray(result) && result.live === void 0 && result.created === void 0 ? result.value : result;
   const failedStatus = (error) => ({ tone: "bad", text: t("Server sync failed: {error}", { error }), detail: "" });
-  if (nested === null || typeof nested !== "object" || Array.isArray(nested)) return failedStatus(hostText("Request failed"));
+  if (!nested || typeof nested !== "object" || Array.isArray(nested)) return failedStatus(hostText("Request failed"));
   if (nested.ok === false) {
     const reason = typeof nested.error === "string" ? nested.error : nested.error?.message;
     return failedStatus(hostText(typeof reason === "string" && reason.trim() !== "" ? reason.trim() : "Request failed"));
@@ -72243,7 +72243,7 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
     background: false,
     replied: finished
   });
-  const task = botTasks?.[String(bot.name ?? "").trim().toLowerCase()];
+  const task = taskOf(botTasks, bot);
   const indicator = alert || task?.blocked ? "alert" : running || away || task?.state === "claimed" ? "working" : "idle";
   const taskText = task ? `${t("Task")} #${task.id} · ${task.title}` : "";
   const waitLine = waitLineOf(asks.blocking);
@@ -72313,7 +72313,6 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       "aria-label": label,
       "aria-current": active ? "page" : void 0,
       "data-bot-id": id,
-      "data-lite": lite ? secondLine ? "two" : "one" : void 0,
       title: wide && !dense ? void 0 : [bot.name, ...statusLines].join("\n"),
       "data-status": wide && statusLines.length > 0 ? statusLines.join("\n") : void 0,
       "data-dragging": dragging ? "true" : void 0,
@@ -73113,12 +73112,21 @@ function TeamSidebar(props) {
     }
     return JSON.stringify(stamps);
   });
-  const teamOrder = (0, import_react62.useMemo)(() => {
+  const statusMap = (props.useSessionStatus ?? useEmptyArrayJson)((map) => map);
+  const workIds = useGroupWork(props.useWork, (rooms) => Object.values(rooms).flat().map((entry) => entry.botId));
+  const [herdrEntries, order, viewOrder] = (0, import_react62.useMemo)(() => {
     const stamps = JSON.parse(updated);
-    return orderedTeamEntries(roster, (id) => stamps[id]);
-  }, [roster, updated]);
-  const herdrEntries = (0, import_react62.useMemo)(() => teamOrder.filter(isHerdrEntry), [teamOrder]);
-  const order = (0, import_react62.useMemo)(() => teamOrder.filter((entry) => !isHerdrEntry(entry)), [teamOrder]);
+    const teamOrder = orderedTeamEntries(roster, (id) => stamps[id]);
+    const herdrEntries2 = teamOrder.filter(isHerdrEntry);
+    const order2 = teamOrder.filter((entry) => !isHerdrEntry(entry));
+    const rank = (bot) => {
+      const task = taskOf(botTasks, bot);
+      return waitsOf(roster, { botId: bot.id }).any || task?.blocked ? 0 : statusMap?.get?.(currentPart(bot))?.running || workIds.includes(bot.id) || task?.state === "claimed" ? 1 : 2;
+    };
+    const bots = order2.filter((entry) => entry.kind === "bot").sort((a, b2) => rank(a.item) - rank(b2.item));
+    let index = 0;
+    return [herdrEntries2, order2, order2.map((entry) => entry.kind === "bot" ? bots[index++] : entry)];
+  }, [roster, updated, botTasks, statusMap, workIds]);
   const sections = (0, import_react62.useMemo)(() => {
     const sections2 = roster.sections ?? [];
     return sectionFolds ? sections2.map((section) => {
@@ -73128,12 +73136,12 @@ function TeamSidebar(props) {
   }, [roster.sections, sectionFolds]);
   const sectionSet = (0, import_react62.useMemo)(() => new Set(sections.map((sec) => sec.id)), [sections]);
   const ungrouped = (0, import_react62.useMemo)(
-    () => order.filter((entry) => !entry.item.sectionId || !sectionSet.has(entry.item.sectionId)),
-    [order, sectionSet]
+    () => viewOrder.filter((entry) => !entry.item.sectionId || !sectionSet.has(entry.item.sectionId)),
+    [viewOrder, sectionSet]
   );
   const entriesBySection = (0, import_react62.useMemo)(() => {
     const map = /* @__PURE__ */ new Map();
-    for (const entry of order) {
+    for (const entry of viewOrder) {
       const secId = entry.item.sectionId;
       if (!secId || !sectionSet.has(secId)) continue;
       let list = map.get(secId);
@@ -73144,13 +73152,9 @@ function TeamSidebar(props) {
       list.push(entry);
     }
     return map;
-  }, [order, sectionSet]);
+  }, [viewOrder, sectionSet]);
   const main = roster.byId[roster.mainBotId];
-  const glideKey = (0, import_react62.useMemo)(
-    () => `${sections.map((s) => wideContent ? s.id : `${s.id}:${s.collapsed ? 1 : 0}`).join(",")}|${herdrShownOpen ? "1" : "0"}:${herdrEntries.map((entry) => entry.item.id).join(",")}|${order.map((entry) => `${entry.item.id}:${entry.item.sectionId ?? ""}`).join(",")}`,
-    [sections, herdrEntries, herdrShownOpen, order, wideContent]
-  );
-  useListGlide(listRef, wideContent, glideKey);
+  useListGlide(listRef, wideContent, `${sections.map((s) => wideContent ? s.id : `${s.id}:${s.collapsed ? 1 : 0}`).join(",")}|${herdrShownOpen ? "1" : "0"}:${herdrEntries.map((entry) => entry.item.id).join(",")}|${viewOrder.map((entry) => `${entry.item.id}:${entry.item.sectionId ?? ""}`).join(",")}`);
   useLandOnMainBot(roster, useSessions, actions);
   useReportReady(roster.ready, roster);
   const dragItemRef = (0, import_react62.useRef)(null);
@@ -74407,8 +74411,8 @@ var SIDEBAR_CSS = `
 .bt-rail .bt-row{position:relative}
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
-.bt-row[data-lite]{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
-.bt-row-status{flex:none;width:10px;height:10px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
+.bt-row:has(.bt-row-status){min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
+.bt-row-status{flex:none;width:7px;height:7px;border-radius:50%;corner-shape:round;background:var(--bt-ink-2);box-sizing:border-box}
 .bt-row-status[data-kind=working]{background:var(--bt-green);animation:bt-row-status-blink 1.2s ease-in-out infinite}
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}

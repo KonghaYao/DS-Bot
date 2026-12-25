@@ -331,6 +331,21 @@ test('Sync Herdr shows the empty scan, partial failure, refusal, and thrown erro
   }
 })
 
+test('active-first sorting leaves Herdr Bot order unchanged', () => {
+  const h1 = herd('h1', { createdAt: 20 })
+  const h2 = herd('h2', { createdAt: 10 })
+  const view = sidebar({
+    bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }, h1, h2],
+    rosterExtra: { mainBotId: 'chief', mainBotIds: ['chief'] },
+    statusMap: new Map([['h2', { running: true }]]),
+  })
+  openWideHerdr(view)
+  const body = herdrBody(view.tree)
+  const ids = walk(body, node => node.type === 'button' && node.props?.['data-bot-id'] !== undefined && hasClass(node, 'bt-row'))
+    .map(node => node.props['data-bot-id'])
+  assert.deepEqual(ids, ['h1', 'h2'], 'Herdr keeps its own activity order even when a later row is running')
+})
+
 test('the read-only sidebar disables Sync Herdr', () => {
   const view = sidebar({
     bots: [{ id: 'chief', name: 'Chief', createdAt: 1 }],
@@ -605,7 +620,6 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
   const writerStatus = walk(writerRow, node => hasClass(node, 'bt-row-status'))
   assert.equal(writerStatus.length, 1)
   assert.equal(writerStatus[0].props['data-kind'], 'idle')
-  assert.equal(writerRow.props['data-lite'], 'two')
   assert.equal(walk(walk(writerRow, node => hasClass(node, 'bt-row-name'))[0], node => hasClass(node, 'bt-row-status')).length, 1, 'status dot sits on the title line')
   assert.equal(walk(writerRow, node => hasClass(node, 'bt-row-preview')).length, 1)
   assert.equal(walk(writerRow, node => hasClass(node, 'bt-agent-badge')).length, 1)
