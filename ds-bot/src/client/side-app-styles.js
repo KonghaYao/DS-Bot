@@ -479,8 +479,11 @@ export const SIDE_APP_CSS = `
 .bt-tchain-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-tchain-chevron svg{width:12px;height:12px;transition:transform .12s ease}
 .bt-tchain-chevron[aria-expanded=true] svg{transform:rotate(90deg)}
+.bt-tchain-node{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
 .bt-tchain-items[hidden]{display:none}
+.bt-tchain-items>.bt-tchain-node{position:relative}
+.bt-tchain-items>.bt-tchain-node::before{content:"";position:absolute;left:-10px;top:17px;width:8px;height:.5px;background:var(--bt-line);pointer-events:none}
 .bt-tchain-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:2px}
 .bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px;grid-column:2;grid-row:1;min-width:0}
 .bt-tchain-row-head{display:flex;align-items:center;gap:5px;min-width:0}

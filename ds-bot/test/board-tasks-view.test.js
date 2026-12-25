@@ -361,7 +361,7 @@ test('fetchBoardTasks stops on a repeated cursor and reports 404, non-JSON, and 
   await assert.rejects(() => fetchBoardTasks(), /network down/)
 })
 
-test('BoardTasksView renders root tasks with a flat collapsible list and opens canonical dialogs', async () => {
+test('BoardTasksView renders nested dependency trees and opens canonical dialogs', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -400,12 +400,20 @@ test('BoardTasksView renders root tasks with a flat collapsible list and opens c
   assert.equal(items.props.id, 'task-chain-items-157')
   assert.equal(items.props.role, 'list')
   assert.equal(items.props.hidden, false)
-  assert.equal(nodes(items.children, node => hasClass(node, 'bt-tchain-items')).length, 0, 'no third level: lists are never nested')
+  assert.equal(items.props['data-parent-id'], '157')
+  const nestedItems = byClass(mainSection, 'bt-tchain-items').find(list => list.props.id === 'task-chain-items-159')
+  assert.ok(nestedItems, 'grandchildren get their own nested dependency list')
+  assert.equal(nestedItems.props.hidden, false)
+  assert.equal(nestedItems.props['data-parent-id'], '159')
+  assert.deepEqual(items.children.filter(node => hasClass(node, 'bt-tchain-node')).map(node => node.props['data-node-id']), ['159', '160'], 'root 157 has two top-level child nodes')
 
   const root157 = byClass(mainSection, 'bt-tchain-root-body')[0]
   assert.equal(root157.props['data-task-id'], '157')
+  assert.equal(root157.props['data-depth'], 0)
+  assert.equal(root157.props['data-parent-id'], undefined)
   assert.equal(root157.props.role, undefined)
   assert.ok(hasClass(root157, 'has-details'), 'the root row reserves space for its details button')
+  assert.equal(byClass(root157, 'bt-tchain-items').length, 0, 'children lists stay outside the row button')
   const root157Details = byClass(root157, 'bt-tchain-details')[0]
   assert.ok(root157Details)
   assert.equal(root157Details.type, 'button')
@@ -432,16 +440,33 @@ test('BoardTasksView renders root tasks with a flat collapsible list and opens c
   assert.equal(hasClass(root157, 'has-details'), true)
   assert.equal(byClass(root157, 'bt-tchain-toggle').length, 0)
   assert.equal(textOf(byClass(root157, 'bt-tchain-following')[0]), '3 following tasks')
-  const childRows = nodes(items, node => node.props?.role === 'listitem')
-  assert.deepEqual(childRows.map(row => row.props['data-task-id']), ['159', '160', '161'])
-  // 160 is a grandchild in the DAG but sits flat in the same single list.
-  assert.equal(childRows.find(row => row.props['data-task-id'] === '160').props['data-task-id'], '160')
+  const node159 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '159')
+  const node160 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '160')
+  const node161 = byClass(mainSection, 'bt-tchain-node').find(node => node.props['data-node-id'] === '161')
+  assert.ok(node159 && node160 && node161)
+  assert.equal(node159.props.role, 'listitem')
+  assert.ok(byClass(node159, 'bt-tchain-items').includes(nestedItems), '161 nests inside 159, not in a flat list')
+  assert.equal(byClass(node160, 'bt-tchain-items').length, 0)
+  assert.deepEqual(byClass(nestedItems, 'bt-tchain-row').map(row => row.props['data-task-id']), ['161'])
+  const childRows = byClass(mainSection, 'bt-tchain-row').filter(row => row.props['data-depth'] > 0)
+  assert.deepEqual(childRows.map(row => [row.props['data-task-id'], row.props['data-depth'], row.props['data-parent-id']]), [
+    ['159', 1, '157'],
+    ['161', 2, '159'],
+    ['160', 1, '157'],
+  ])
   for (const child of childRows) {
     const childHit = byClass(child, 'bt-tchain-row-hit')[0]
     assert.equal(childHit.props['aria-haspopup'], 'dialog')
     assert.equal(childHit.props['aria-expanded'], undefined)
     assert.equal(nodes(childHit, node => node.type === 'button' && node !== childHit).length, 0)
   }
+  const row159Chevron = byClass(byClass(mainSection, 'bt-tchain-row').find(row => row.props['data-task-id'] === '159'), 'bt-tchain-chevron')[0]
+  assert.ok(row159Chevron, 'non-root nodes with children get an independent chevron')
+  assert.equal(row159Chevron.props['aria-expanded'], true)
+  assert.equal(row159Chevron.props['aria-controls'], 'task-chain-items-159')
+  assert.equal(row159Chevron.props['aria-label'], 'Collapse task list')
+  assert.equal(byClass(byClass(mainSection, 'bt-tchain-row').find(row => row.props['data-task-id'] === '160'), 'bt-tchain-chevron').length, 0)
+  assert.equal(byClass(byClass(mainSection, 'bt-tchain-row').find(row => row.props['data-task-id'] === '161'), 'bt-tchain-chevron').length, 0)
 
   const lonelyRoot = byClass(lonelySection, 'bt-tchain-root-body')[0]
   assert.equal(lonelyRoot.props['data-task-id'], '170')
@@ -455,7 +480,7 @@ test('BoardTasksView renders root tasks with a flat collapsible list and opens c
   assert.equal(lonelyHit.props['aria-expanded'], undefined)
 
   const rows = byClass(view.tree, 'bt-tchain-row')
-  assert.deepEqual(rows.map(row => row.props['data-task-id']), ['157', '159', '160', '161', '170'])
+  assert.deepEqual(rows.map(row => row.props['data-task-id']), ['157', '159', '161', '160', '170'])
   const row159 = rows.find(row => row.props['data-task-id'] === '159')
   assert.equal(row159.props['data-state'], 'completed')
   const row159Text = textOf(row159)
@@ -1661,6 +1686,112 @@ test('task dialogs fall back to the title or task id when the description is emp
   view.unmount()
 })
 
+test('nested dependency trees collapse per node, keep multi-parent joins once, and preserve row actions', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('100', { state: 'claimed', title: 'Root', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('101', { state: 'claimed', title: 'Branch', needs: ['100'], for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('102', { state: 'claimed', title: 'Other branch', needs: ['100'] }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('103', { state: 'completed', title: 'Join', needs: ['101', '102'], for: 'local:user:konghayao+deploy' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('104', { state: 'claimed', title: 'Leaf', needs: ['103'], for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const calls = []
+  const actions = { openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]) }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' }] }
+  const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'sess-tree' })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const node = id => byClass(view.tree, 'bt-tchain-node').find(item => item.props['data-node-id'] === id)
+  const list = id => byClass(view.tree, 'bt-tchain-items').find(item => item.props.id === `task-chain-items-${id}`)
+  const rows = byClass(view.tree, 'bt-tchain-row')
+  assert.deepEqual(
+    rows.map(item => [item.props['data-task-id'], item.props['data-depth'], item.props['data-parent-id']]),
+    [['100', 0, undefined], ['101', 1, '100'], ['103', 2, '101'], ['104', 3, '103'], ['102', 1, '100']],
+  )
+  assert.equal(rows.filter(item => item.props['data-task-id'] === '103').length, 1, 'a join appears once')
+  assert.ok(byClass(node('101'), 'bt-tchain-items').includes(list('101')))
+  assert.ok(byClass(list('101'), 'bt-tchain-node').some(child => child.props['data-node-id'] === '103'), 'join nests under primary parent 101')
+  assert.equal(byClass(node('102'), 'bt-tchain-items').length, 0, 'secondary parent does not duplicate the join')
+  assert.equal(textOf(byClass(row('103'), 'bt-tchain-needs')[0]), 'Needs: #101, #102', 'the other parent stays visible in needs')
+  assert.deepEqual(byClass(row('103'), 'bt-tchain-need').map(span => textOf(span)), ['#101', '#102'])
+  assert.equal(byClass(row('102'), 'bt-tchain-chevron').length, 0)
+  assert.ok(byClass(row('103'), 'bt-tchain-ack')[0], 'completed nested rows keep acknowledge')
+
+  let stopped = 0
+  let prevented = 0
+  const chevron101 = () => byClass(row('101'), 'bt-tchain-chevron')[0]
+  assert.equal(chevron101().props['aria-expanded'], true)
+  assert.equal(chevron101().props['aria-controls'], 'task-chain-items-101')
+  chevron101().props.onClick({ stopPropagation() { stopped += 1 }, preventDefault() { prevented += 1 } })
+  await settle()
+  assert.equal(stopped, 1)
+  assert.equal(prevented, 1)
+  assert.equal(list('101').props.hidden, true)
+  assert.equal(list('103').props.hidden, false)
+  assert.equal(chevron101().props['aria-expanded'], false)
+  assert.deepEqual(calls, [])
+  assert.equal(rawDialogs(view.tree).length, 0)
+
+  // Poll refresh keeps the per-node collapse state.
+  intervals[0].fn()
+  await settle()
+  assert.equal(list('101').props.hidden, true)
+
+  // Matched row click still opens Agent chat without touching the chevron state.
+  byClass(row('101'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(calls, [['bot-chief', 'sess-tree']])
+  assert.equal(list('101').props.hidden, true)
+  assert.equal(rawDialogs(view.tree).length, 0)
+
+  chevron101().props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(list('101').props.hidden, false)
+  byClass(row('103'), 'bt-tchain-chevron')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(list('103').props.hidden, true)
+  chevron101().props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(list('101').props.hidden, true)
+  chevron101().props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(list('101').props.hidden, false)
+  assert.equal(list('103').props.hidden, true, 'ancestor toggling keeps the child node collapse state')
+
+  // Locating a deep task expands every collapsed ancestor.
+  requestTaskChainFocus('104')
+  await settle()
+  assert.equal(list('101').props.hidden, false)
+  assert.equal(list('103').props.hidden, false)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #104: Leaf')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Child row/details clicks keep Agent chat vs TaskDialog behavior.
+  byClass(row('103'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(calls.at(-1), ['bot-deploy', 'sess-tree'])
+  assert.equal(rawDialogs(view.tree).length, 0)
+  byClass(row('103'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #103: Join')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  byClass(row('104'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(calls.at(-1), ['bot-chief', 'sess-tree'])
+  byClass(row('102'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #102: Other branch')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  view.unmount()
+})
+
 test('waiting dots use the yellow star token and muted styles stay scoped to row buttons', () => {
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
   assert.ok(css.includes('.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}'))
@@ -1679,6 +1810,8 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.doesNotMatch(judgmentRule[0], /#{1}[0-9a-f]{3,8}/i)
   assert.ok(css.includes('.bt-tchain-details{'))
   assert.ok(css.includes('.bt-tchain-dialog-body{'))
+  assert.ok(css.includes('.bt-tchain-node{'))
+  assert.ok(css.includes('.bt-tchain-items>.bt-tchain-node::before{'))
   assert.ok(css.includes('.bt-tchain-chevron{'))
   assert.ok(css.includes('.bt-tchain-row-actions{'))
   assert.ok(css.includes('.bt-tchain-details-compact{'))

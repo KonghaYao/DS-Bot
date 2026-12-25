@@ -1,6 +1,6 @@
-// DSH Board tasks as roots with a flat list of descendants: pure normalization,
-// DAG construction (needs edges, multi-parent support, cycle tolerance) and chain
-// ownership for the read-only Task chain side app. No DOM or network access here.
+// DSH Board tasks as root dependency trees: pure normalization, DAG construction
+// (needs edges, multi-parent support, cycle tolerance), chain ownership and nested
+// tree building for the Task chain surfaces. No DOM or network access here.
 
 const textOf = value => (typeof value === 'string' ? value : '')
 
@@ -379,6 +379,92 @@ export function buildTaskChain(tasks) {
     hasCycle: remaining.length > 0 || broken.length > 0,
     brokenEdges: broken,
   }
+}
+
+/**
+ * Build one nested dependency tree per root chain. Every node appears once, in the
+ * tree of its primary root (rootOf). A node with several same-root parents nests
+ * under its deepest same-root parent (ties keep the first parent in parents order);
+ * its other prerequisites stay visible in node.needs. Cross-root parents never pull
+ * a node into another root's tree, missing parents are skipped, and requiring a
+ * strictly smaller parent depth keeps cycle-broken graphs finite.
+ *
+ * Returns { trees, parentOf, childrenOf, nodeById }; every tree node is
+ * { id, node, parentId, rootId, depth, children } where depth is its nesting depth.
+ */
+export function buildTaskChainTree(chain) {
+  const listed = Array.isArray(chain?.nodes) ? chain.nodes : []
+  const nodeById = new Map()
+  for (const raw of listed) {
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) continue
+    const id = raw.id === null || raw.id === undefined ? '' : String(raw.id).trim()
+    if (id === '' || nodeById.has(id)) continue
+    nodeById.set(id, id === raw.id ? raw : { ...raw, id })
+  }
+  const rootMap = chain?.rootOf instanceof Map ? chain.rootOf : new Map()
+  const rootOf = (id) => {
+    const root = rootMap.get(id)
+    const mapped = root === null || root === undefined ? '' : String(root).trim()
+    return mapped !== '' && nodeById.has(mapped) ? mapped : id
+  }
+  const depthOf = (node) => (Number.isFinite(node?.depth) ? node.depth : 0)
+
+  const parentOf = new Map()
+  const childrenByParent = new Map([...nodeById.keys()].map(id => [id, []]))
+  for (const [id, node] of nodeById) {
+    const rootId = rootOf(id)
+    if (rootId === id) {
+      parentOf.set(id, null)
+      continue
+    }
+    let primary = null
+    let bestDepth = -Infinity
+    for (const rawParent of Array.isArray(node.parents) ? node.parents : []) {
+      const parentId = rawParent === null || rawParent === undefined ? '' : String(rawParent).trim()
+      const parent = nodeById.get(parentId)
+      if (parent === undefined || parentId === id || rootOf(parentId) !== rootId) continue
+      const parentDepth = depthOf(parent)
+      if (!(parentDepth < depthOf(node))) continue
+      if (primary === null || parentDepth > bestDepth) {
+        primary = parentId
+        bestDepth = parentDepth
+      }
+    }
+    if (primary === null) primary = rootId
+    parentOf.set(id, primary)
+    childrenByParent.get(primary)?.push(id)
+  }
+
+  const childrenOf = new Map([...childrenByParent].map(([id, kids]) => [id, [...kids]]))
+
+  const placed = new Set()
+  const buildTreeNode = (id, rootId, depth) => {
+    placed.add(id)
+    const node = nodeById.get(id)
+    const children = []
+    for (const kid of childrenByParent.get(id) ?? []) {
+      if (!placed.has(kid)) children.push(buildTreeNode(kid, rootId, depth + 1))
+    }
+    return { id, node, parentId: parentOf.get(id) ?? null, rootId, depth, children }
+  }
+  const rootOrder = []
+  if (Array.isArray(chain?.roots)) {
+    for (const rawRoot of chain.roots) {
+      const rootId = rawRoot === null || rawRoot === undefined ? '' : String(rawRoot).trim()
+      if (nodeById.has(rootId) && !rootOrder.includes(rootId)) rootOrder.push(rootId)
+    }
+  }
+  for (const id of nodeById.keys()) {
+    if (rootOf(id) === id && !rootOrder.includes(id)) rootOrder.push(id)
+  }
+  const trees = new Map()
+  for (const rootId of rootOrder) {
+    if (!placed.has(rootId)) trees.set(rootId, buildTreeNode(rootId, rootId, 0))
+  }
+  for (const id of nodeById.keys()) {
+    if (!placed.has(id)) trees.set(id, buildTreeNode(id, id, 0))
+  }
+  return { trees, parentOf, childrenOf, nodeById }
 }
 
 // Root chain display order: needs-human first, then claimed together with completed,
