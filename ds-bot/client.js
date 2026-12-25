@@ -101317,6 +101317,12 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const visit = useUi((state) => state.visits?.[sessionId]);
   const bot = roster.byId[sessionId];
   const room2 = roster.roomsById[sessionId];
+  const subagent = useSession?.((state) => state?.subagent ?? null) ?? null;
+  const questView = useConversationViews?.((views) => views.some((view2) => view2.id === "quest")) === true;
+  const defaultToQuest = bot !== void 0 && room2 === void 0 && subagent === null && selectedView === null && questView && typeof selectView === "function";
+  (0, import_react111.useEffect)(() => {
+    if (defaultToQuest) selectView("quest");
+  }, [defaultToQuest, selectView, sessionId]);
   const cleanHistory = inlineCleanHistory && !away && typeof actions.earlier === "function" && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room2, room2?.ownParts, sessionId));
   const [cleanHistoryMounted, setCleanHistoryMounted] = (0, import_react111.useState)(false);
   (0, import_react111.useEffect)(() => {

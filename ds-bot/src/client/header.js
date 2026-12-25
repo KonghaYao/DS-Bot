@@ -209,6 +209,15 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const visit = useUi(state => state.visits?.[sessionId])
   const bot = roster.byId[sessionId]
   const room = roster.roomsById[sessionId]
+  const subagent = useSession?.(state => state?.subagent ?? null) ?? null
+  const questView = useConversationViews?.(views => views.some(view => view.id === 'quest')) === true
+  // Quest is the default view for an ordinary Bot chat. The host stores an explicit
+  // choice (for example the header pill returning to raw Chat) and it wins from then on.
+  const defaultToQuest = bot !== undefined && room === undefined && subagent === null
+    && selectedView === null && questView && typeof selectView === 'function'
+  useEffect(() => {
+    if (defaultToQuest) selectView('quest')
+  }, [defaultToQuest, selectView, sessionId])
   const cleanHistory = inlineCleanHistory && !away && typeof actions.earlier === 'function'
     && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room, room?.ownParts, sessionId))
   const [cleanHistoryMounted, setCleanHistoryMounted] = useState(false)

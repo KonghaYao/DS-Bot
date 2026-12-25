@@ -91,6 +91,61 @@ test('a Bot in another Conversation View can return to chat without changing its
   assert.equal(details, 1)
 })
 
+test('an ordinary Bot chat defaults to the Quest view until the user picks another one', () => {
+  const runEffects = () => {
+    const cleanups = []
+    for (const run of effects.splice(0)) {
+      try {
+        const clean = run()
+        if (typeof clean === 'function') cleanups.push(clean)
+      } catch { /* DOM-only effects are ignored in this node harness */ }
+    }
+    for (const clean of cleanups) { try { clean() } catch {} }
+  }
+  const viewAction = state => ({
+    useStore: hook(state),
+    useConversationViews: hook([{ id: 'chat' }, { id: 'quest' }]),
+    selectView: view => { state.view = view },
+  })
+  const picked = { view: null }
+  const started = { ...picked }
+  effects.length = 0
+  header({}, viewAction(started))
+  runEffects()
+  assert.equal(started.view, 'quest', 'a fresh Bot chat starts in Quest')
+
+  const chosen = { view: 'chat' }
+  effects.length = 0
+  header({}, viewAction(chosen))
+  runEffects()
+  assert.equal(chosen.view, 'chat', 'an explicit Chat choice is kept')
+
+  const noQuest = { view: null }
+  effects.length = 0
+  header({}, { ...viewAction(noQuest), useConversationViews: hook([{ id: 'chat' }]) })
+  runEffects()
+  assert.equal(noQuest.view, null, 'nothing switches before the Quest view is registered')
+
+  const room = { view: null }
+  effects.length = 0
+  HeaderPill({
+    sessionId: 'r1',
+    useRoster: hook({ byId: {}, roomsById: { r1: { id: 'r1', name: 'Team', members: [] } } }),
+    useSessions: hook({ byId: {} }),
+    useSessionStatus: hook(new Map()),
+    useSession: hook({}),
+    useActivity: hook({}),
+    useMemoryNews: hook({}),
+    useTurnClock: hook({}),
+    useUi: hook({}),
+    useLive: hook({}),
+    actions: {},
+    ...viewAction(room),
+  })
+  runEffects()
+  assert.equal(room.view, null, 'group chats keep their ordinary transcript')
+})
+
 test('a missing View or navigation face keeps the ordinary Bot header', () => {
   const views = [{ id: 'chat' }, { id: 'trajectory' }]
   for (const view of [null, 'chat', 'uninstalled-plugin']) {
