@@ -195,31 +195,83 @@ test('openers on a panel that fits do not yield', () => {
   assert.equal(ui.getSnapshot().panelYield, false)
 })
 
-test('entering a conversation opens its Thread map by default', () => {
+test('entering a conversation opens its Task chain by default', () => {
   const { ui, actions } = bench(false)
   ui.set(state => ({ ...state, details: null, view: 'details' }))
-  actions.enterThreadMap('chief')
+  actions.enterTaskChain('chief')
   assert.equal(ui.getSnapshot().details, 'chief')
-  assert.equal(ui.getSnapshot().view, 'chat-map')
+  assert.equal(ui.getSnapshot().view, 'task-chain')
   assert.equal(ui.getSnapshot().panelYield, false)
 
   // A panel the user opened to another view is not replaced.
   actions.showDetails('chief')
-  actions.enterThreadMap('writer')
+  actions.enterTaskChain('writer')
   assert.equal(ui.getSnapshot().details, 'chief')
   assert.equal(ui.getSnapshot().view, 'details')
 
   // An id the roster does not know leaves the panel closed.
   ui.set(state => ({ ...state, details: null, view: 'details' }))
-  actions.enterThreadMap('nope')
+  actions.enterTaskChain('nope')
   assert.equal(ui.getSnapshot().details, null)
 
   // A folded panel stays folded: entering does not yield the column by itself.
   const folded = bench(true)
   folded.ui.set(state => ({ ...state, details: null, view: 'details' }))
-  folded.actions.enterThreadMap('chief')
-  assert.equal(folded.ui.getSnapshot().view, 'chat-map')
+  folded.actions.enterTaskChain('chief')
+  assert.equal(folded.ui.getSnapshot().view, 'task-chain')
   assert.equal(folded.ui.getSnapshot().panelYield, false)
+})
+
+test('toggleTaskChain opens, switches, and closes the Task chain panel without a task id', () => {
+  const { ui, actions } = bench(false)
+  ui.set(state => ({ ...state, details: null, view: 'details' }))
+  actions.toggleTaskChain('chief')
+  assert.equal(ui.getSnapshot().details, 'chief')
+  assert.equal(ui.getSnapshot().view, 'task-chain')
+  assert.equal(ui.getSnapshot().panelYield, false)
+  assert.equal(ui.getSnapshot().inbox, false)
+
+  // Toggling the same subject's Task chain closes the panel.
+  actions.toggleTaskChain('chief')
+  assert.equal(ui.getSnapshot().details, null)
+  assert.equal(ui.getSnapshot().view, 'details')
+  assert.equal(ui.getSnapshot().panelYield, false)
+
+  // A toggle for another subject switches the panel to that subject.
+  actions.toggleTaskChain('chief')
+  actions.toggleTaskChain('writer')
+  assert.equal(ui.getSnapshot().details, 'writer')
+  assert.equal(ui.getSnapshot().view, 'task-chain')
+
+  // A missing id is ignored.
+  actions.toggleTaskChain('')
+  assert.equal(ui.getSnapshot().details, 'writer')
+  assert.equal(ui.getSnapshot().view, 'task-chain')
+
+  // With the panel folded, an explicit opener yields the column and stays open.
+  const folded = bench(true)
+  folded.ui.set(state => ({ ...state, details: null, view: 'details' }))
+  folded.actions.toggleTaskChain('chief')
+  assert.equal(folded.ui.getSnapshot().details, 'chief')
+  assert.equal(folded.ui.getSnapshot().view, 'task-chain')
+  assert.equal(folded.ui.getSnapshot().panelYield, true)
+  folded.actions.toggleTaskChain('chief')
+  assert.equal(folded.ui.getSnapshot().details, 'chief')
+  assert.equal(folded.ui.getSnapshot().view, 'task-chain')
+})
+
+test('Thread map keeps its explicit entries and can be toggled from the panel menu or palette', () => {
+  const { ui, actions } = bench(false)
+  ui.set(state => ({ ...state, details: null, view: 'details' }))
+  actions.enterThreadMap('chief')
+  assert.equal(ui.getSnapshot().details, 'chief')
+  assert.equal(ui.getSnapshot().view, 'chat-map')
+  actions.toggleThreadMap('writer')
+  assert.equal(ui.getSnapshot().details, 'writer')
+  assert.equal(ui.getSnapshot().view, 'chat-map')
+  actions.toggleThreadMap('writer')
+  assert.equal(ui.getSnapshot().details, null)
+  assert.equal(ui.getSnapshot().view, 'details')
 })
 
 // A panel shown because the column yielded is not folded: its opener closes it,

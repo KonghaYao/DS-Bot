@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { interactionApprovalOf, isApprovalDrawnInAny } from './approval-match.js'
 import { ComputerIslandPod, computerLeasesOf } from './computer.js'
 import { currentPart, latestMemoryChange } from './text.js'
-import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon, ThreadMapIcon } from './icons.js'
+import { ArrowUpIcon, CloseIcon, ArrowDownIcon, GoalIcon, MemoryIcon, SearchIcon } from './icons.js'
+import { TaskChainIcon } from './side-app-icons.js'
 import { botPendingOf, dmMarkState, lastTurnFailed, latestTurnOf, useBotApprovals, useBotHandoff, BotAvatar, RoomAvatar } from './mark.js'
 import { AgentBadge } from './agent-badge.js'
 import { ActivityIndicator } from './activity-row.js'
@@ -381,7 +382,7 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const goalShown = room !== undefined && goal !== undefined
   const subjectId = bot?.id ?? room?.id ?? sessionId
   const detailsOpen = useUi(state => Boolean(state.details) && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId))
-  const mapOpen = useUi(state => Boolean(state.details) && state.view === 'chat-map' && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId))
+  const chainOpen = useUi(state => Boolean(state.details) && state.view === 'task-chain' && (state.details === sessionId || (roster.byId[state.details]?.id ?? roster.roomsById[state.details]?.id ?? state.details) === subjectId))
   const name = bot?.name ?? room?.name ?? ''
   const useNews = useMemoryNews ?? noNews
   const memoryIds = bot ? [bot.id] : room ? [room.id, ...room.members] : []
@@ -558,16 +559,16 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
     cleanHistory ? h(InlineCleanHistory, { key: `clean-history:${sessionId}`, sessionId, headRef, roster, actions, useUi, onMountedChange: setCleanHistoryMounted }) : null,
     h('span', { className: 'bt-sr', role: 'status' }, memoryNotice ? t('Memory updated') : ''),
     bot !== undefined && extraActions !== null ? extraActions : null,
-    (bot !== undefined || room !== undefined) && typeof actions?.toggleThreadMap === 'function'
+    (bot !== undefined || room !== undefined) && typeof actions?.toggleTaskChain === 'function'
       ? h('button', {
         type: 'button',
         className: 'bt-icon-btn bt-head-search bt-head-map',
-        'aria-label': t('Thread map'),
-        'aria-pressed': mapOpen,
-        'data-thread-map-toggle': '',
-        title: t('Thread map'),
-        onClick: () => actions.toggleThreadMap(sessionId),
-      }, h(ThreadMapIcon))
+        'aria-label': t('Task chain'),
+        'aria-pressed': chainOpen,
+        'data-task-chain-toggle': '',
+        title: t('Task chain'),
+        onClick: () => actions.toggleTaskChain(sessionId),
+      }, h(TaskChainIcon))
       : null,
     room !== undefined
       ? h('button', {

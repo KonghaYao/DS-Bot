@@ -232,9 +232,31 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
       if (!isSideApp(view) && view !== 'workspace') return
       ui.set(state => (state.details && state.view !== view ? { ...state, view, ...(view === 'details' ? { tab: null } : {}), panelYield: yieldTo(state, view) } : state))
     },
-    // Entering a conversation opens its Thread map by default. An already open panel
+    // Entering a conversation opens its Task chain by default. An already open panel
     // keeps the view the user chose, and a panel they closed stays closed for that
     // conversation: overlays calls this only when the conversation on screen changes.
+    enterTaskChain: (id) => {
+      if (!id) return
+      ui.set((state) => {
+        if (state.details) return state
+        const snap = roster.getSnapshot()
+        if (snap.byId?.[id] === undefined && snap.roomsById?.[id] === undefined) return state
+        return { ...state, inbox: false, details: id, view: 'task-chain', renaming: false, tab: null }
+      })
+    },
+    toggleTaskChain: (id, force = false) => {
+      if (!id) return
+      ui.set((state) => {
+        const snap = roster.getSnapshot()
+        const sameSubject = state.details !== null && subjectOf(snap, state.details) === subjectOf(snap, id)
+        const closing = !force && sameSubject && state.view === 'task-chain' && panelFolded?.('task-chain') !== true
+        if (closing) {
+          return { ...state, details: null, view: 'details', renaming: false, tab: null, panelYield: false, ...(state.rightPanel !== undefined ? { rightPanel: null } : {}) }
+        }
+        return { ...state, inbox: false, details: id, view: 'task-chain', renaming: false, tab: null, panelYield: yieldTo(state, 'task-chain') }
+      })
+    },
+    // Thread map keeps its explicit entries from the panel menu and command palette.
     enterThreadMap: (id) => {
       if (!id) return
       ui.set((state) => {

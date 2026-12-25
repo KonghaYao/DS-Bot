@@ -58,6 +58,14 @@ const header = (actions, navigation = {}) => HeaderPill({
   actions,
   ...navigation,
 })
+const collectNodes = (node, match, out = []) => {
+  if (Array.isArray(node)) { node.forEach(child => collectNodes(child, match, out)); return out }
+  if (!node || typeof node !== 'object') return out
+  if (match(node)) out.push(node)
+  collectNodes(node.children, match, out)
+  return out
+}
+
 const sideButton = (node) => {
   if (node === null || typeof node !== 'object') return null
   if (node.props?.['data-bt-right-sidebar'] !== undefined) return node
@@ -73,6 +81,48 @@ const sideButton = (node) => {
 test('the Bot header has no right sidebar button', () => {
   assert.equal(sideButton(header({ hasRightSidebar: () => true, toggleRightSidebar: () => {} })), null)
   assert.equal(sideButton(header({})), null)
+})
+
+test('the header Task chain button toggles the Task chain panel and reflects its active view', () => {
+  const toggled = []
+  const actions = {
+    toggleTaskChain: id => toggled.push(id),
+    toggleThreadMap: () => { throw new Error('the header must not toggle the Thread map') },
+  }
+  const buttonIn = (uiState, extraActions = actions, navigation = {}) => {
+    const tree = header(extraActions, { useUi: hook(uiState), ...navigation })
+    return {
+      tree,
+      buttons: collectNodes(tree, node => node.props?.['data-task-chain-toggle'] !== undefined),
+    }
+  }
+  const closed = buttonIn({})
+  assert.equal(closed.buttons.length, 1)
+  const button = closed.buttons[0]
+  assert.equal(button.type, 'button')
+  assert.match(button.props.className, /bt-icon-btn/)
+  assert.equal(button.props['aria-label'], 'Task chain')
+  assert.equal(button.props.title, 'Task chain')
+  assert.equal(button.props['aria-pressed'], false)
+  const icon = button.children.find(child => typeof child?.type === 'function')
+  assert.ok(icon, 'renders an icon')
+  const svg = icon.type()
+  assert.equal(collectNodes(svg, node => node.type === 'path').length, 5, 'renders the Task chain icon')
+  assert.equal(collectNodes(svg, node => node.type === 'circle').length, 0, 'no longer renders the Thread map icon')
+  button.props.onClick()
+  assert.deepEqual(toggled, ['a'])
+  assert.equal(collectNodes(closed.tree, node => node.props?.['data-thread-map-toggle'] !== undefined).length, 0, 'the header no longer carries a Thread map button')
+
+  assert.equal(buttonIn({ details: 'a', view: 'task-chain' }).buttons[0].props['aria-pressed'], true, 'active while the Task chain panel is open')
+  assert.equal(buttonIn({ details: 'a', view: 'chat-map' }).buttons[0].props['aria-pressed'], false, 'Thread map does not light the Task chain button')
+  assert.equal(buttonIn({ details: 'b', view: 'task-chain' }).buttons[0].props['aria-pressed'], false, 'another subject does not light the button')
+  assert.equal(buttonIn({}, {}).buttons.length, 0, 'no Task chain button when the action is unavailable')
+
+  const roomRoster = { mainBotId: 'a', byId: {}, roomsById: { r1: { id: 'r1', name: 'Team', members: [] } }, exchangeTurns: {}, questions: {} }
+  const roomButton = buttonIn({}, actions, { sessionId: 'r1', useRoster: hook(roomRoster) }).buttons[0]
+  assert.ok(roomButton, 'group chats keep the Task chain button')
+  roomButton.props.onClick()
+  assert.deepEqual(toggled, ['a', 'r1'])
 })
 
 test('another Conversation View keeps its view and the pill opens details', () => {
