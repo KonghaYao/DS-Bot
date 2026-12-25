@@ -160,6 +160,38 @@ export async function apply(ctx, config = {}) {
     }
     return null
   }
+  // DS Bot host notifier for human task comments (optional; absent in a standalone Board).
+  const boardNotifyService = () => {
+    try {
+      return typeof ctx.get === 'function' ? ctx.get('dsBotBoardNotify') : undefined
+    } catch {
+      return undefined
+    }
+  }
+  const notifyHumanTaskComment = async (comment, text) => {
+    try {
+      const service = boardNotifyService()
+      if (service === undefined || service === null || typeof service.notifyTaskComment !== 'function') return
+      const rootMessage = store.read({ view: 'thread', id: comment.id }).message
+      if (!rootMessage?.task) return
+      const timeline = store.read({ view: 'task-timeline', id: rootMessage.id })
+      const taskNode = (timeline.tasks || []).find((item) => item.id === rootMessage.id)
+      await service.notifyTaskComment({
+        messageId: comment.id,
+        text,
+        author: typeof comment.author?.name === 'string'
+          ? comment.author.name
+          : (typeof comment.author?.handle === 'string' ? comment.author.handle : ''),
+        rootTaskId: timeline.rootId,
+        rootTaskTitle: timeline.root?.title ?? rootMessage.task.title ?? '',
+        taskId: rootMessage.id,
+        taskTitle: taskNode?.title ?? rootMessage.task.title ?? '',
+        createdAt: comment.createdAt,
+      })
+    } catch (error) {
+      warn('human task comment notice failed', error)
+    }
+  }
   const relayAllowed = (source) => (
     Boolean(source)
     && source.kind === 'bot'
@@ -236,7 +268,9 @@ export async function apply(ctx, config = {}) {
   )
 
   // Human posts from the Board panel. Same-origin DSH connection auth only; never
-  // accepts forged agent/label/task fields and never dispatches or wakes an Agent.
+  // accepts forged agent/label/task fields and never dispatches an Agent. A human
+  // comment on a task thread notifies Bots through the optional host notifier; other
+  // threads and Agent board_post calls never wake anyone.
   ctx.effect(() =>
     ctx.connection.fetch.register({
       path: '/api/rs-board.post',
@@ -270,14 +304,16 @@ export async function apply(ctx, config = {}) {
           if (!/^[A-Za-z0-9_-]+$/.test(replyTo)) return fail(400, 'Invalid replyTo message id')
         }
         if (!replyTo && !channel) return fail(400, 'channel or replyTo is required')
+        let message
         try {
-          const message = await store.postMessage({ channel, text: raw.text, replyTo })
-          return Response.json({ ok: true, message }, { headers })
+          message = await store.postMessage({ channel, text: raw.text, replyTo })
         } catch (error) {
-          const message = String(error?.message || error || 'Request failed')
-          const status = error?.statusCode || (/不存在/.test(message) ? 404 : 400)
-          return fail(status, message)
+          const reason = String(error?.message || error || 'Request failed')
+          const status = error?.statusCode || (/不存在/.test(reason) ? 404 : 400)
+          return fail(status, reason)
         }
+        await notifyHumanTaskComment(message, raw.text)
+        return Response.json({ ok: true, message }, { headers })
       },
     }),
   )
