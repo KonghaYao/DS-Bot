@@ -19,7 +19,7 @@ const ReactDOMClient = nodeRequire('react-dom/client')
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BoardTasksView } from '../ds-bot/src/client/board-tasks-app.js'\n",
+    contents: "export { BoardTasksView } from '../ds-bot/src/client/board-tasks-app.js'\nexport { requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } from '../ds-bot/src/client/task-chain-focus.js'\n",
     resolveDir: APP,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -89,7 +89,7 @@ const sandbox = {
   Element: window.Element, HTMLElement: window.HTMLElement, Node: window.Node, Event: window.Event,
 }
 runInNewContext(outputFiles[0].text, sandbox)
-const { BoardTasksView } = sandbox.module.exports
+const { BoardTasksView, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = sandbox.module.exports
 
 const settle = async (ms = 0) => {
   await React.act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
@@ -179,6 +179,10 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
   assert.match(boardApp, /if \(!hasWork && !hasActivity\) return null/)
   assert.match(boardApp, /className: 'bt-tchain-sub'/)
   assert.match(boardApp, /className: 'bt-tchain-live'/)
+  assert.match(boardApp, /const flattenDescendants = \(treeNode, out = \[\]\) => \{/)
+  assert.match(boardApp, /descendants\.map\(renderSubtaskBranch\)/)
+  assert.equal((boardApp.match(/className: 'bt-tchain-items'/g) ?? []).length, 1, 'only the root renders a descendant list')
+  assert.doesNotMatch(boardApp, /renderTreeBranch\(child|chainTree\.parentOf/, 'no nested lists and no deep-ancestor collapse walks')
   assert.match(boardApp, /'data-state': stateKey, title: stateLabel/)
   assert.match(boardApp, /title: \[fullText, stateLabel, needsLabel, todoLabel, missingLabel/)
   assert.match(boardApp, /className: 'bt-icon-btn bt-tchain-ack'/)
@@ -186,6 +190,9 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
 
   const css = sourceOf('../ds-bot/src/client/side-app-styles.js')
   assert.doesNotMatch(css, /bt-tchain-chat|bt-tchain-seg|bt-tchain-agent|bt-tchain-bigtask|bt-tchain-parenttask|bt-tchain-row-live|bt-tchain-live-node|bt-tchain-live-item|bt-tchain-state|bt-tchain-replies/)
+  assert.equal((css.match(/\.bt-tchain-items\{/g) ?? []).length, 1, 'one indentation and tree-line layer remains')
+  const chainCss = css.slice(css.indexOf('.bt-tchain-root{'), css.indexOf('.bt-tchain-judgment{'))
+  assert.doesNotMatch(chainCss, /\.bt-tchain-items[^{]*\.bt-tchain-items|data-flattened|data-depth/, 'no nested or depth-based indentation rules')
   assert.equal(/\.bt-tchain-row\[data-state=[^\]]+\] \.bt-tchain-dot/.test(css), false)
   assert.match(css, /\.bt-tchain-row\[data-state=claimed\] \.bt-tchain-id\{background:color-mix\(in srgb,var\(--bt-star\) 15%,transparent\);color:color-mix\(in srgb,var\(--bt-star\) 58%,var\(--bt-ink\)\)\}/)
   assert.match(css, /\.bt-tchain-row\[data-state=completed\] \.bt-tchain-id\{background:color-mix\(in srgb,var\(--bt-green\) 13%,transparent\);color:color-mix\(in srgb,var\(--bt-green\) 58%,var\(--bt-ink\)\)\}/)
@@ -467,4 +474,100 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   assert.equal(rowOf('1000').querySelector('.bt-tchain-id').getAttribute('data-state'), 'completed')
   assert.equal(linesOf('1001').length, 2)
   await view.unmount()
+})
+
+test('task chain flattens every deeper level into the root list and deep locate only expands the root', async () => {
+  for (const host of Array.from(document.body.children)) host.remove()
+  resetTaskChainFocusForTests()
+  fetchCalls = []
+  intervals.length = 0
+  nextIntervalId = 1
+  document.hidden = false
+  storage.clear()
+  const board = {
+    tasks: [
+      boardRow('2000', { state: 'claimed', title: 'Big task', for: 'local:user:k+Chief' }),
+      boardRow('2001', { state: 'ready', title: 'Level one', parent: '2000' }),
+      boardRow('2002', { state: 'completed', title: 'Level two', parent: '2001', for: 'local:user:k+Writer' }),
+      boardRow('2003', { state: 'claimed', title: 'Level three', parent: '2002', for: 'local:user:k+Coder UI' }),
+      boardRow('2004', { state: 'waiting', title: 'Sibling', parent: '2000' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeBoardFetch(() => board)
+  const timelineCalls = []
+  const view = await mountBoard({
+    visible: true,
+    sessionId: 'sess-flat',
+    roster: { bots: [{ id: 'writer', name: 'Writer' }, { id: 'coder', name: 'Coder UI' }] },
+    actions: { openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]) },
+  })
+  const section = rootId => Array.from(document.body.querySelectorAll('.bt-tchain-chain')).find(el => el.getAttribute('data-root-id') === rootId)
+  const items = () => section('2000').querySelector('.bt-tchain-items')
+  const childIds = () => Array.from(items().children).map(el => el.getAttribute('data-node-id'))
+  const rowOf = id => Array.from(document.body.querySelectorAll('.bt-tchain-row')).find(row => row.getAttribute('data-task-id') === id)
+  const hitOf = id => rowOf(id).querySelector('.bt-tchain-row-hit')
+
+  // Every depth renders as a flat listitem under the root's single list, in pre-order.
+  assert.equal(section('2000').querySelectorAll('.bt-tchain-items').length, 1, 'one flat descendant list per root')
+  assert.deepEqual(childIds(), ['2001', '2002', '2003', '2004'], 'pre-order flattening keeps tree order')
+  for (const el of Array.from(items().children)) {
+    assert.equal(el.getAttribute('role'), 'listitem')
+    assert.equal(el.querySelectorAll('.bt-tchain-items').length, 0, 'flattened nodes never nest their own list')
+    assert.equal(el.querySelectorAll('.bt-tchain-chevron').length, 0, 'flattened nodes have no fold chevron')
+  }
+  assert.equal(document.body.querySelectorAll('.bt-tchain-chevron').length, 1, 'only the root keeps a fold chevron')
+  assert.ok(rowOf('2000').querySelector('.bt-tchain-chevron'))
+  assert.deepEqual(
+    ['2001', '2002', '2003', '2004'].map(id => [
+      rowOf(id).getAttribute('data-depth'),
+      rowOf(id).getAttribute('data-parent-task'),
+      rowOf(id).getAttribute('data-flattened'),
+    ]),
+    [
+      ['1', '2000', null],
+      ['2', '2001', 'true'],
+      ['3', '2002', 'true'],
+      ['1', '2000', null],
+    ],
+  )
+
+  // Flattened rows keep the two-line subtask layout, state-colored ids, icon acknowledge and row clicks.
+  assert.equal(hitOf('2003').children.length, 2, 'flattened subtask keeps its two lines')
+  assert.equal(hitOf('2003').querySelector('.bt-tchain-title').textContent, 'Level three')
+  assert.equal(hitOf('2003').querySelector('.bt-tchain-sub').querySelector('.bt-tchain-assignee').textContent, '@Coder UI')
+  assert.equal(hitOf('2003').querySelector('.bt-tchain-id').getAttribute('data-state'), 'claimed')
+  assert.equal(hitOf('2002').querySelector('.bt-tchain-id').getAttribute('data-state'), 'completed')
+  const ack2002 = rowOf('2002').querySelector('.bt-tchain-ack')
+  assert.ok(ack2002, 'flattened completed row keeps the acknowledge icon')
+  assert.equal(ack2002.textContent, '')
+  assert.equal(ack2002.getAttribute('aria-label'), 'Acknowledge')
+  await clickEl(hitOf('2003'))
+  await settle()
+  assert.deepEqual(plain(timelineCalls), [['2003', 'sess-flat']])
+
+  // The root chevron folds and expands every flattened descendant.
+  const chevron = rowOf('2000').querySelector('.bt-tchain-chevron')
+  await clickEl(chevron)
+  await settle()
+  assert.equal(items().hidden, true, 'root folding hides every flattened depth')
+  assert.equal(chevron.getAttribute('aria-expanded'), 'false')
+  await clickEl(chevron)
+  await settle()
+  assert.equal(items().hidden, false)
+  assert.equal(chevron.getAttribute('aria-expanded'), 'true')
+
+  // Locating a deep task while folded expands only the root and selects its flat row.
+  await clickEl(chevron)
+  await settle()
+  assert.equal(items().hidden, true)
+  await React.act(async () => { requestTaskChainFocus('2003') })
+  await settle(10)
+  assert.equal(items().hidden, false, 'deep locate expands the root list')
+  assert.equal(chevron.getAttribute('aria-expanded'), 'true')
+  assert.equal(hitOf('2003').getAttribute('aria-current'), 'true', 'deep locate selects the flattened row')
+  assert.equal(rowOf('2003').classList.contains('is-selected'), true)
+  assert.equal(peekTaskChainFocus(), null, 'locate request is consumed')
+  await view.unmount()
+  resetTaskChainFocusForTests()
 })

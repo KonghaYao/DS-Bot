@@ -388,6 +388,7 @@ function TaskRow({
     'data-parent-task': node.parent ? node.parent : undefined,
     'data-root-task': root ? 'true' : undefined,
     'data-has-children': root ? (hasChildren ? 'true' : 'false') : undefined,
+    'data-flattened': !root && depth > 1 ? 'true' : undefined,
     'data-state': stateKey,
     'data-tone': tone,
     ref: (el) => registerRow(node.id, el),
@@ -597,21 +598,15 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
           return next
         })
       }
-      const reveal = new Set()
-      let ancestor = chainTree.parentOf.get(id) ?? null
-      while (ancestor !== null && ancestor !== undefined) {
-        reveal.add(ancestor)
-        ancestor = chainTree.parentOf.get(ancestor) ?? null
-      }
-      if (rootId === id) reveal.add(id)
-      if (reveal.size > 0) {
-        setCollapsedNodes((previous) => {
-          if (![...reveal].some(nodeId => previous.has(nodeId))) return previous
-          const next = new Set(previous)
-          for (const nodeId of reveal) next.delete(nodeId)
-          return next
-        })
-      }
+      // Every descendant renders flat under its single root list, so only the root
+      // can be folded; locating any deep task only needs its root expanded.
+      const rootKey = String(rootId)
+      setCollapsedNodes((previous) => {
+        if (!previous.has(rootKey)) return previous
+        const next = new Set(previous)
+        next.delete(rootKey)
+        return next
+      })
     }
     setSelectedId(id)
   }
@@ -714,25 +709,31 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     return status
   }
 
-  const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
+  // Every descendant of a root renders as a flat listitem in the root's single
+  // `.bt-tchain-items`, in pre-order, regardless of its nesting depth.
+  const flattenDescendants = (treeNode, out = []) => {
+    for (const child of treeNode.children ?? []) {
+      out.push(child)
+      flattenDescendants(child, out)
+    }
+    return out
+  }
+
+  const renderSubtaskBranch = (treeNode) => {
     const node = treeNode.node
-    const nodeDepth = treeNode.depth
-    const childCount = treeNode.children.length
-    const hasChildren = childCount > 0
-    const expanded = !collapsedNodes.has(node.id)
-    const itemsId = `task-chain-items-${node.id}`
+    const depth = treeNode.depth
     const opensTimeline = typeof actions?.openTaskTimeline === 'function'
     const row = h(TaskRow, {
       node,
-      root,
-      depth: nodeDepth,
+      root: false,
+      depth,
       parentId: treeNode.parentId,
-      hasChildren,
-      togglesList: root && hasChildren && !opensTimeline,
+      hasChildren: false,
+      togglesList: false,
       opensTimeline,
-      expanded,
-      itemsId,
-      followingLabel: root ? followingLabel : '',
+      expanded: false,
+      itemsId: null,
+      followingLabel: '',
       current: selectedId === node.id,
       nodeById,
       linkedTodos: todosFor(node.id),
@@ -742,14 +743,62 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
           else actions.openTaskTimeline(node.id)
           return
         }
-        if (root && hasChildren) toggleNode(node.id)
+        openDetail(node.id)
+      },
+      onToggle: null,
+      registerRow,
+      acknowledge: archivingIds.has(node.id),
+      onAcknowledge: archiveTask,
+      liveStatus: liveStatusForNode(node),
+    })
+    return h('div', {
+      key: node.id,
+      className: 'bt-tchain-node',
+      role: 'listitem',
+      'data-node-id': node.id,
+      'data-parent-task': node.parent ? node.parent : undefined,
+      'data-depth': depth,
+      'data-flattened': depth > 1 ? 'true' : undefined,
+    }, row)
+  }
+
+  const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
+    if (!root) return renderSubtaskBranch(treeNode)
+    const node = treeNode.node
+    const nodeDepth = treeNode.depth
+    const descendants = flattenDescendants(treeNode)
+    const hasChildren = descendants.length > 0
+    const expanded = !collapsedNodes.has(node.id)
+    const itemsId = `task-chain-items-${node.id}`
+    const opensTimeline = typeof actions?.openTaskTimeline === 'function'
+    const row = h(TaskRow, {
+      node,
+      root: true,
+      depth: nodeDepth,
+      parentId: treeNode.parentId,
+      hasChildren,
+      togglesList: hasChildren && !opensTimeline,
+      opensTimeline,
+      expanded,
+      itemsId,
+      followingLabel,
+      current: selectedId === node.id,
+      nodeById,
+      linkedTodos: todosFor(node.id),
+      onActivate: () => {
+        if (opensTimeline) {
+          if (sessionId) actions.openTaskTimeline(node.id, sessionId)
+          else actions.openTaskTimeline(node.id)
+          return
+        }
+        if (hasChildren) toggleNode(node.id)
         else openDetail(node.id)
       },
       onToggle: hasChildren ? () => toggleNode(node.id) : null,
       registerRow,
       acknowledge: archivingIds.has(node.id),
       onAcknowledge: archiveTask,
-      liveStatus: root ? null : liveStatusForNode(node),
+      liveStatus: null,
     })
     const children = hasChildren
       ? h('div', {
@@ -759,14 +808,14 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
           role: 'list',
           'data-parent-id': node.id,
           hidden: !expanded,
-        }, treeNode.children.map(child => renderTreeBranch(child, false)))
+        }, descendants.map(renderSubtaskBranch))
       : null
     return h('div', {
-      key: root ? `root:${node.id}` : node.id,
-      className: root ? 'bt-tchain-node bt-tchain-node-root' : 'bt-tchain-node',
-      role: root ? undefined : 'listitem',
+      key: `root:${node.id}`,
+      className: 'bt-tchain-node bt-tchain-node-root',
       'data-node-id': node.id,
-      ...(root ? { 'data-root-task': 'true', 'data-has-children': hasChildren ? 'true' : 'false' } : { 'data-parent-task': node.parent ? node.parent : undefined }),
+      'data-root-task': 'true',
+      'data-has-children': hasChildren ? 'true' : 'false',
     }, row, children)
   }
 
