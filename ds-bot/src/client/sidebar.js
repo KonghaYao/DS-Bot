@@ -60,6 +60,32 @@ const useFalse = () => false
 const useEmptyArrayJson = () => '[]'
 const useNullJson = () => 'null'
 
+// Open Board tasks for the worker rows. The poller itself is a lazy chunk; this tiny
+// external store bridges its snapshots to React and stops it on unmount.
+let taskByBot = {}
+let taskNotify = null
+let taskStop = null
+let taskGeneration = 0
+const subscribeBotTasks = (notify) => {
+  taskNotify = notify
+  const own = ++taskGeneration
+  import('./sidebar-tasks.js').then(mod => {
+    if (own !== taskGeneration) return
+    taskStop = mod.watchSidebarTasks((tasks) => {
+      taskByBot = tasks
+      taskNotify?.()
+    })
+  }).catch(() => {})
+  return () => {
+    taskGeneration += 1
+    taskStop?.()
+    taskStop = null
+    taskNotify = null
+    taskByBot = {}
+  }
+}
+const useBotTasks = () => useSyncExternalStore(subscribeBotTasks, () => taskByBot)
+
 // What waits for the user in a Bot's own chat or a group chat comes from the host's
 // one list (inbox.js), the same one the inbox page, the phone and the notifications
 // read: a group's cards mark the group's row, not the member's own chat (#1623).
@@ -103,6 +129,7 @@ const sameBotRow = (a, b) => a.bot === b.bot
   && a.useSessionRetainInfo === b.useSessionRetainInfo
   && a.useActivity === b.useActivity
   && a.useWork === b.useWork
+  && a.botTasks === b.botTasks
   && a.roster.mainBotId === b.roster.mainBotId
   && a.roster.mainBotIds === b.roster.mainBotIds
   && a.roster.byId === b.roster.byId
@@ -170,7 +197,7 @@ export function herdrSyncStatus(result) {
   return { tone: 'ok', text: t('Synced {created} new, {updated} updated', { created, updated }), detail: '' }
 }
 
-const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow }) {
+export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotCompletions, useSessionStatus, useSessionRetainInfo, useActivity, useWork, wide, marked, canDrag, dragging, dropPos, onDragStart, onDragOverRow, onDropRow, onKeyDownRow, botTasks }) {
   const id = bot.id
   const part = currentPart(bot)
   const livePreview = useSessions(list => previewOf(list, part, roster.exchangeTurns[part]))
@@ -206,6 +233,9 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     background: false,
     replied: finished,
   })
+  const task = botTasks?.[String(bot.name ?? '').trim().toLowerCase()]
+  const indicator = alert || task?.blocked ? 'alert' : running || away || task?.state === 'claimed' ? 'working' : 'idle'
+  const taskText = task ? `${t('Task')} #${task.id} · ${task.title}` : ''
   const waitLine = waitLineOf(asks.blocking)
   const deferredWaitLine = waitLineOf(asks.deferred)
   // A Bot running in its own chat previews what it is doing, like a group's row.
@@ -235,7 +265,7 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     actions.openMenu({ kind: 'bot', id, x: event.clientX, y: event.clientY })
   }
   const pinned = bot.pinned === true && !tile
-  const label = [bot.name, main ? t('Main Bot') : '', pinned ? t('Pinned') : '', running || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : ''].filter(Boolean).join(', ')
+  const label = [bot.name, main ? t('Main Bot') : '', pinned ? t('Pinned') : '', running || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : '', taskText].filter(Boolean).join(', ')
   if (tile && wide) {
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
@@ -250,6 +280,9 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true)
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow
+  const avatar = wide && !main && !dense
+    ? h('span', { className: 'bt-row-status', 'data-kind': indicator, 'data-state': state, 'aria-hidden': true })
+    : h(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main })
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
     'data-bot-id': id, title: wide && !dense ? undefined : [bot.name, ...statusLines].join('\n'),
@@ -263,16 +296,18 @@ const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, useBotC
     onKeyDown: canDropPin && onKeyDownRow ? event => onKeyDownRow(event, id) : undefined,
     onMouseEnter: wide && !dense ? nameIfCut : undefined, onClick: () => actions.openSession(id), onContextMenu,
   },
-  h(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main }),
+  avatar,
   pinned && !wide ? h(PinMark) : null,
   wide ? h('span', { className: 'bt-row-body' },
     h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine && !dense ? h(AgentBadge, { engine: bot.engine }) : null, pinned ? h(PinMark) : null),
-    dense ? null : waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
-      : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
-        : awayLine ? previewLine('bt-row-preview', h(Shimmer, null, awayLine), awayTime)
-          : deferredWaitLine ? previewLine('bt-row-preview bt-row-preview-wait', deferredWaitLine, askTime)
-            : waitsFor ? previewLine('bt-row-preview', waitsFor, waitsTime)
-              : preview ? h('span', { className: 'bt-row-preview' }, preview) : null) : null,
+    dense ? null : task
+      ? h('span', { className: 'bt-row-preview bt-row-task', 'data-task': task.id, title: task.tooltip || task.title }, taskText)
+      : waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
+        : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
+          : awayLine ? previewLine('bt-row-preview', h(Shimmer, null, awayLine), awayTime)
+            : deferredWaitLine ? previewLine('bt-row-preview bt-row-preview-wait', deferredWaitLine, askTime)
+              : waitsFor ? previewLine('bt-row-preview', waitsFor, waitsTime)
+                : preview ? h('span', { className: 'bt-row-preview' }, preview) : null) : null,
   wide && alert && !active ? h('span', { className: 'bt-unread bt-unread-wait', 'aria-hidden': true })
     : wide && unread && !active ? h('span', { className: 'bt-unread', 'aria-hidden': true })
       : !wide && !active && (alert || unread) ? h('span', { className: `bt-dot${alert ? ' bt-dot-wait' : ''}`, 'aria-hidden': true }) : null)
@@ -936,6 +971,7 @@ export function TeamSidebar(props) {
   const listRef = useRef(null)
   const onListScroll = useAutoHideScrollbar()
   const roster = useRoster(value => value)
+  const botTasks = useBotTasks()
   const markedUnread = useUi(value => value.unread)
   const leftDrawer = useUi(value => value.leftDrawer === true)
   const details = useUi(value => value.details ?? null)
@@ -1629,8 +1665,8 @@ export function TeamSidebar(props) {
   }, [actions])
   const useBotCompletions = props.useBotCompletions ?? useFalse
   const rowProps = useMemo(
-    () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent }),
-    [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent],
+    () => ({ roster, actions: rowActions, useSessions, useUi, useBotCompletions, useSessionStatus: props.useSessionStatus, useSessionRetainInfo: props.useSessionRetainInfo, useActivity: props.useActivity, useWork: props.useWork, wide: wideContent, botTasks }),
+    [roster, rowActions, useSessions, useUi, useBotCompletions, props.useSessionStatus, props.useSessionRetainInfo, props.useActivity, props.useWork, wideContent, botTasks],
   )
   const runHerdrSync = () => {
     if (herdrSyncRun.current || roster.readOnly) return
@@ -2296,6 +2332,11 @@ export const SIDEBAR_CSS = `
 .bt-rail .bt-row{position:relative}
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
+.bt-row-status{flex:none;width:10px;height:10px;margin:0 13px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
+.bt-row-status[data-kind=working]{background:var(--bt-green);animation:bt-row-status-blink 1.2s ease-in-out infinite}
+.bt-row-status[data-kind=alert]{background:var(--bt-star)}
+@keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.bt-row-status[data-kind=working]{animation:none}}
 
 /* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
    loop while the install runs. */
