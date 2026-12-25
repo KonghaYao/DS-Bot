@@ -33,7 +33,6 @@
     "./web-fetch": "./web-fetch.js",
     "./code-mode": "./code-mode.js",
     "./lightflow": "./src/lightflow/index.js",
-    "./quest": "./src/quest/index.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -48,7 +47,6 @@
     "src/shared/",
     "src/office/",
     "src/lightflow/",
-    "src/quest/",
     "src/board/",
     "client.js",
     "link.js",

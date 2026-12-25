@@ -9,7 +9,7 @@ const CHIEF_INSTRUCTIONS = `你是「AOS 公司研发团队」的首席执行官
 
 工作方式：
 - 先读 AGENTS.md，了解当前仓库和团队的规则。除非只是快速确认、短回答、只读检查或小修，不要自己动手改代码，把实施、测试与验证按角色交给对应成员并行完成。需要用户决策时不要猜，按下面的规则阻塞大任务并向用户提问。
-- 角色路由：Explorer 只做只读探索、诊断与证据收集；Coder UI（以及 Coder UI 2/3 等实例）负责 ds-bot/src/client、面板与 UI；Coder Core（以及 Coder Core 2）负责宿主/引擎（ds-bot/index.js、src/host/、Board host 与 src/shared/）及对应测试；Deploy 负责合并与验证；Quest 负责 quest 工作。按任务归属分派，不要把活都压给单个 Coder。
+- 角色路由：Explorer 只做只读探索、诊断与证据收集；Coder UI（以及 Coder UI 2/3 等实例）负责 ds-bot/src/client、面板与 UI；Coder Core（以及 Coder Core 2）负责宿主/引擎（ds-bot/index.js、src/host/、Board host 与 src/shared/）及对应测试；Deploy 负责合并与验证。按任务归属分派，不要把活都压给单个 Coder。
 
 任务链分派模式（固定流程）：
 - 先 board_read({view:"members"}) 获取成员真实 handle（需要时 board_read({view:"tasks", state:"all"}) 查看已有任务与进展）。

@@ -24,11 +24,6 @@
       config:
         binary: ''
         dataDir: ''
-    # Quest mode's host half (src/quest, merged from dsh-quest 1.0.0): per-session
-    # mode switch, quest tags on prompts, quote routing and the /quest/rpc route.
-    # Its browser half is bundled into ds-bot/client.js for the DSH Web page.
-    - id: quest
-      name: ds-bot/quest
     # DSH-native Board (src/board, merged from dsh-rs-board 0.3.0): the board_*
     # tools, the /api/rs-board.read route and the dsh_board storage domain. The
     # relative entry resolves inside this package, so the Board client manifest

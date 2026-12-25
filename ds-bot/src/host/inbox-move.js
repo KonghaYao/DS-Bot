@@ -1,5 +1,5 @@
 // Marks an inbox message id DS Bot itself is moving between inbox lists (part
-// switch, wake reorder, Quest step promotion) while it is removed and reinserted,
+// switch, wake reorder) while it is removed and reinserted,
 // so `agent/inbox/discarded` listeners do not mistake the move for a cancel.
 export function installInboxMove(rt) {
   if (typeof rt.withMovingInboxMessage === 'function') return

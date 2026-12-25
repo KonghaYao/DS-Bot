@@ -15,7 +15,6 @@ import { boundContextSummary, createUserMessage, HarnessError } from '@deepseek-
 import { TOOL_ABORTED } from '@deepseek-ai/dsh-tools'
 import { BACKGROUND_WAIT_MS, STEER_CUT } from './constants.js'
 import { resolveExecutionDefinition } from './dsh-tools-compat.js'
-import { installInboxMove } from './inbox-move.js'
 
 const SHELL_TOOLS = ['pwsh', 'bash']
 const STEER_GRACE_MS = 1000
@@ -49,7 +48,6 @@ const truncateBytes = (text, maxBytes) => {
 
 export function install(rt) {
   const ctx = rt.ctx
-  installInboxMove(rt)
   let jobs
   const attachJobs = (sub) => {
     const own = sub.jobs
@@ -61,16 +59,6 @@ export function install(rt) {
 
   const privateOf = (sessionId) => sessionId !== undefined && rt.chatOwners.has(sessionId) && !rt.groupOwners.has(sessionId)
   const liveAgent = (sessionId) => ctx.get('agents')?.get(sessionId)
-  // Quest mode keeps human input queued and lets it in one message per step
-  // boundary, so the steer cut and shell steer-detach stay off for those sessions.
-  const questOn = (id) => {
-    if (typeof id !== 'string' || id === '') return false
-    try {
-      return ctx.get?.('dsBotQuestMode')?.isOn?.(id) === true
-    } catch {
-      return false
-    }
-  }
 
   // Per-session state kept by the session/event listener below.
   const state = new Map()
@@ -92,7 +80,6 @@ export function install(rt) {
         activeKills: new Map(),
         cutting: false,
         folding: false,
-        promoting: false,
         cutAnchorId: undefined,
         pendingSteerRpcs: new Map(),
         pendingSteerIds: new Map(),
@@ -150,7 +137,7 @@ export function install(rt) {
     const entry = rt.live.get(id)
     const agent = liveAgent(id)
     if (entry === undefined || agent === undefined || !isActiveForeground(id, agent)) return
-    if (questOn(id) || rt.isLocalCliSession?.(id)) return
+    if (rt.isLocalCliSession?.(id)) return
     const botId = rt.chatOwners.get(id)
     const activeInfo = entry.info ?? entry.claimed?.find(item => item?.silent !== true)
     if (rt.isHiddenBotWorkTurn?.(botId, activeInfo)) return
@@ -188,7 +175,7 @@ export function install(rt) {
     const track = state.get(id)
     const agent = liveAgent(id)
     if (track === undefined || !track.cutting || track.cutAnchorId === undefined || track.folding || agent === undefined) return
-    if (questOn(id) || !isActiveForeground(id, agent) || rt.isLocalCliSession?.(id)) return
+    if (!isActiveForeground(id, agent) || rt.isLocalCliSession?.(id)) return
     const botId = rt.chatOwners.get(id)
     const entry = rt.live.get(id)
     const activeInfo = entry?.info ?? entry?.claimed?.find(item => item?.silent !== true)
@@ -238,7 +225,6 @@ export function install(rt) {
   const steerQueued = (id, ids, { kinds = DEFAULT_STEER_KINDS } = {}) => {
     const agent = liveAgent(id)
     if (agent === undefined || !isActiveForeground(id, agent) || agent.status !== 'running') return { steered: 0 }
-    if (questOn(id)) return { steered: 0 }
     const botId = rt.chatOwners.get(id)
     if (Array.isArray(ids) && ids.length === 0) return { steered: 0 }
     const nextTurn = agent.inbox?.nextTurn ?? []
@@ -501,7 +487,6 @@ export function install(rt) {
       : undefined
     const callArgs = effectiveTimeoutMs !== undefined ? { ...args, timeoutMs: effectiveTimeoutMs } : args
 
-    const quest = questOn(sessionId)
     const track = stateOf(sessionId)
     // Proxy exec.signal so a turn cancellation (such as STEER_CUT) after a
     // steer detach cannot reach waitOnJob and kill the promoted job, while
@@ -519,16 +504,15 @@ export function install(rt) {
           signal: nativeController.signal,
         }
 
-    let steeredAt = !quest && (exec.agent.inbox?.nextStep ?? []).some(message => message?.source?.kind === 'user') ? Date.now() : undefined
+    let steeredAt = (exec.agent.inbox?.nextStep ?? []).some(message => message?.source?.kind === 'user') ? Date.now() : undefined
     let steerSignal
     const onSteer = () => {
       if (steeredAt === undefined) steeredAt = Date.now()
       steerSignal?.()
     }
     // Subscribe before calling def.execute so a steer arriving during
-    // approval or before job/registered is never missed. Quest calls keep the
-    // normal backgroundAfterSec wait instead of detaching on a step message.
-    if (!quest) track.steerWaiters.add(onSteer)
+    // approval or before job/registered is never missed.
+    track.steerWaiters.add(onSteer)
 
     let native
     try {
@@ -558,24 +542,23 @@ export function install(rt) {
       runningSince = Date.now()
 
       if (waitMs !== 0 || !capacity) {
-        if (!quest && steeredAt === undefined && (exec.agent.inbox?.nextStep ?? []).some(message => message?.source?.kind === 'user')) {
+        if (steeredAt === undefined && (exec.agent.inbox?.nextStep ?? []).some(message => message?.source?.kind === 'user')) {
           steeredAt = Date.now()
         }
         if (steeredAt === undefined) {
-          const steerPromise = quest ? undefined : new Promise((resolve) => { steerSignal = () => resolve('steered') })
+          const steerPromise = new Promise((resolve) => { steerSignal = () => resolve('steered') })
           // When nativePromote is active, DSH's own waitOnJob owns the
           // timeout so we only wake early on a user steer. Otherwise (e.g.
           // a custom/mock tool without run_in_background), keep the local
           // wait timer as fallback.
-          const racers = [native.then(() => 'native', () => 'native')]
-          if (steerPromise !== undefined) racers.push(steerPromise)
+          const racers = [native.then(() => 'native', () => 'native'), steerPromise]
           if (!nativePromote && Number.isFinite(waitMs) && waitMs > 0) {
             racers.push(new Promise((resolve) => { waitTimer = setTimeout(() => resolve('waited'), waitMs) }))
           }
           const first = await Promise.race(racers)
           if (first !== 'steered' && first !== 'waited') return { detached: false, value: await native }
         }
-        if (!quest && steeredAt !== undefined) {
+        if (steeredAt !== undefined) {
           const remainingGrace = Math.max(0, STEER_GRACE_MS - (Date.now() - steeredAt))
           const capMs = effectiveTimeoutMs ?? (Number.isFinite(waitMs) && waitMs > 0 ? waitMs : Infinity)
           const remainingWait = Number.isFinite(capMs) ? Math.max(0, capMs - (Date.now() - runningSince)) : Infinity
@@ -734,20 +717,17 @@ export function install(rt) {
     }
     const wrappedPrompt = origPrompt === undefined ? undefined : async function (request, ...rest) {
       const id = request?.sessionId
-      // Quest mode never cuts the running turn: every prompt goes to the next-turn
-      // queue, and the step promotion below moves one human message in per step.
-      const normalized = request?.mode === 'steer' && questOn(id) ? { ...request, mode: 'queue' } : request
-      const isTrackableSteer = normalized?.mode === 'steer' && trackable(id)
+      const isTrackableSteer = request?.mode === 'steer' && trackable(id)
       // Never inject native composer steers into a running hidden peer delegation:
       // demote to 'queue' at the shared prompt boundary so user input stays in its own turn.
       if (isTrackableSteer && isHiddenPeerTurn(id)) {
-        return await origPrompt.call(this, { ...normalized, mode: 'queue' }, ...rest)
+        return await origPrompt.call(this, { ...request, mode: 'queue' }, ...rest)
       }
-      const rpcId = isTrackableSteer && typeof normalized?.requestId === 'string' && normalized.requestId !== '' ? normalized.requestId : undefined
+      const rpcId = isTrackableSteer && typeof request?.requestId === 'string' && request.requestId !== '' ? request.requestId : undefined
       const track = rpcId === undefined ? undefined : stateOf(id)
       if (rpcId !== undefined) incMap(track.pendingSteerRpcs, rpcId)
       try {
-        return await origPrompt.call(this, normalized, ...rest)
+        return await origPrompt.call(this, request, ...rest)
       } finally {
         if (rpcId !== undefined) decMap(track.pendingSteerRpcs, rpcId)
       }
@@ -758,15 +738,6 @@ export function install(rt) {
       const isTrackableSteer = isSteer && trackable(id)
       if (isTrackableSteer && isHiddenPeerTurn(id)) {
         throw Object.assign(new Error('Cannot steer during a hidden delegation turn'), { code: 'session/steer-unavailable' })
-      }
-      if (isSteer && questOn(id)) {
-        // A queued row stays queued in Quest mode (the step promotion consumes it
-        // in FIFO order); steering it ahead would put two human messages in one step.
-        const agent = liveAgent(id)
-        if (request?.itemId !== undefined && (agent?.inbox?.nextTurn ?? []).some(message => message?.id === request.itemId)) {
-          return { accepted: true }
-        }
-        return await origUpdateQueue.call(this, request, ...rest)
       }
       const itemId = isTrackableSteer && typeof request?.itemId === 'string' && request.itemId !== '' ? request.itemId : undefined
       const track = itemId === undefined ? undefined : stateOf(id)
@@ -792,65 +763,6 @@ export function install(rt) {
       }
     }, 'ds-bot: steer cut tracking')
   }
-
-  // Quest mode: while a foreground turn runs, move at most one queued human
-  // message from next-turn to next-step when next-step has none, so the model
-  // receives one human message per step (each with its own quest tag/reply)
-  // instead of cutting the running model call or waiting for the whole turn.
-  const canPromoteQuest = (id, agent = liveAgent(id)) => {
-    if (!questOn(id)) return false
-    if (id === undefined || rt.readOnly?.() !== undefined || !privateOf(id)) return false
-    if (rt.taskOwners?.has(id) || rt.isLocalCliSession?.(id)) return false
-    const botId = rt.chatOwners.get(id)
-    if (botId === undefined || (typeof rt.chatOf === 'function' && rt.chatOf(botId) !== id)) return false
-    if (agent === undefined || liveAgent(id) !== agent || agent.status !== 'running') return false
-    const entry = rt.live.get(id)
-    const activeInfo = entry?.info ?? entry?.claimed?.find(item => item?.silent !== true)
-    if (rt.isHiddenBotWorkTurn?.(botId, activeInfo)) return false
-    if (rt.isHandingOff?.(id) || rt.mustIsolateHiddenWork?.(rt.botOf(botId), id)) return false
-    if (rt.waitsForApproval?.(id)) return false
-    if ([...(rt.switchJobs?.() ?? [])].some(job => job?.botId === botId && job.roomId === undefined)) return false
-    return true
-  }
-  const promoteQuestQueued = (id) => {
-    const agent = liveAgent(id)
-    if (!canPromoteQuest(id, agent)) return false
-    const track = stateOf(id)
-    if (track.promoting || track.folding || track.cutting) return false
-    if ((agent.inbox?.nextStep ?? []).some(message => message?.source?.kind === 'user')) return false
-    const queued = (agent.inbox?.nextTurn ?? []).find(message => message?.source?.kind === 'user')
-    if (queued === undefined) return false
-    // Never mutate the inbox inside a session append: DSH emits these events
-    // after the append returns, and the event listeners run synchronously here.
-    track.promoting = true
-    try {
-      return rt.withMovingInboxMessage(queued, () => {
-        if (!agent.inbox.remove(queued.id)) return false
-        try {
-          // Insert directly instead of agent.steer(): its wakingAfterAbort guard
-          // would send the message back to next-turn while an abort is unwinding.
-          agent.inbox.append('next-step', queued)
-        } catch (error) {
-          try { agent.inbox.prepend('next-turn', queued) } catch {}
-          throw error
-        }
-        return true
-      })
-    } catch (error) {
-      rt.warn?.('ds-bot: Quest queue promotion for %s failed: %s', id, error)
-      return false
-    } finally {
-      track.promoting = false
-    }
-  }
-  ctx.on('agent/inbox/inserted', ({ agent } = {}) => {
-    const id = agent?.id ?? agent?.session?.id
-    if (id !== undefined && questOn(id)) promoteQuestQueued(id)
-  })
-  ctx.on('agent/inbox/claimed', ({ agent } = {}) => {
-    const id = agent?.id ?? agent?.session?.id
-    if (id !== undefined && questOn(id)) promoteQuestQueued(id)
-  })
 
   ctx.on('agent/inbox/inserted', ({ agent, message } = {}) => {
     const id = agent?.id ?? agent?.session?.id

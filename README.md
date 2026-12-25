@@ -138,10 +138,6 @@ DS Bot bundles Lightflow's workflow tools: define a YAML DAG, start a run, and l
 
 DS Bot bundles the DSH-native Board (`dsh-rs-board` 0.3.0) inside the `ds-bot` package, so no separate plugin install is needed: the `board_read`, `board_post`, `board_task`, `board_member` and `board_inbox` tools, the `/api/rs-board.read` route, the task chain Side App and the Board panel all ship with it. Board data stays in `$DSH_HOME/storages/dsh_board`. If you installed `dsh-rs-board` separately in a DSH profile before updating, remove that plugin so the bundled copy is the only one mounted; its data is kept. The desktop app retires the old bundle automatically and offers to remove its package on startup.
 
-### Quest mode
-
-The `ds-bot` package bundles Quest mode (merged from `dsh-quest` 1.0.0): Quest mode is on by default only for the main Bot's ordinary private chat, an unquoted prompt starts a new quest and a quoted prompt continues its source quest; the Quest view groups the transcript into collapsible quest sections with quoting, archiving and automatic steer while a turn runs. In the DS Bot desktop app's Bot chat, the main Bot's private chat uses the grouped Quest view by default (it renders the native Chat rows and keeps pre-quest history); other Bot chats, rooms, classic agent sessions and subagent views stay in the normal transcript. DSH Web shows the same view through its slot tree. The host lives in `ds-bot/src/quest/`. See [docs/quest.md](docs/quest.md).
-
 ### Browser
 
 Each bot has its own isolated browser with separate logins, and in the desktop app can import cookies and supported `localStorage` from files or local browsers (including Chrome/Edge, Safari, Brave, Arc, Firefox and Zen). For interactive browsing, set `browserPlugin` to `refs`, `script` or `task` in the DSH profile and restart DS Bot; **Settings → Tools → Browser** explains setup and manages per-site action grants. Posting, uploading, downloading and deleting require approval unless preauthorized; logins, CAPTCHAs and payments hand control back to you.
