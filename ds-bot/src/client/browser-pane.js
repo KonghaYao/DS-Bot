@@ -43,7 +43,7 @@ registerSideApp({
   width: { min: 360, initial: 460, max: 720 },
   icon: TaskChainIcon,
   label: () => t('Task chain'),
-  render: ({ visible, actions, roster, subject }) => h(BoardTasksView, { key: 'task-chain', visible, actions, roster, sessionId: subject }),
+  render: ({ visible, actions, roster, subject, useActivity, useWork }) => h(BoardTasksView, { key: 'task-chain', visible, actions, roster, sessionId: subject, useActivity, useWork }),
 })
 
 registerSideApp({
@@ -74,13 +74,15 @@ registerSideApp({
   icon: TaskTimelineIcon,
   menu: false,
   label: () => t('Task timeline'),
-  render: ({ taskTimeline, roster, actions, visible, subject }) => h(TaskTimelineView, {
+  render: ({ taskTimeline, roster, actions, visible, subject, useActivity, useWork }) => h(TaskTimelineView, {
     key: `task-timeline:${taskTimeline ?? ''}`,
     taskId: taskTimeline,
     sessionId: subject,
     roster,
     actions,
     visible,
+    useActivity,
+    useWork,
   }),
 })
 
@@ -1131,7 +1133,7 @@ export function BotPanel({ pane, leaving, covered, room, overlay, roster, action
         : fileTab && typeof activeFileApp?.render === 'function'
           ? activeFileApp.render({ tab: fileTab, mode: fileTab.mode, onMode: setMode, visible: !leaving, actions: panelActions, openFile, roster, subject: pane.id })
           : customSideApp
-            ? h('div', { key: `side-app:${customSideApp.id}`, className: 'bt-panel-view' }, customSideApp.render({ subject: pane.id, roster, actions: panelActions, visible: !leaving, agentChat: pane.agentChat, taskTimeline: pane.taskTimeline, useSessions, useSessionStatus }))
+            ? h('div', { key: `side-app:${customSideApp.id}`, className: 'bt-panel-view' }, customSideApp.render({ subject: pane.id, roster, actions: panelActions, visible: !leaving, agentChat: pane.agentChat, taskTimeline: pane.taskTimeline, useSessions, useSessionStatus, useActivity, useWork }))
             : view === 'side' && sideChat
               ? h('div', { key: `side:${sideChat.id}`, className: 'bt-panel-view' }, h(SideChatView, { subject: pane.id, chat: sideChat, roster, actions: panelActions }))
               : (hasSubjectDetails || workspace === undefined)
@@ -1258,6 +1260,18 @@ export const BROWSER_CSS = `
 .bt-timeline-meta-val{color:var(--bt-ink-2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .bt-timeline-needs{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-timeline-need{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
+.bt-timeline-live{display:flex;flex-direction:column;gap:2px;min-width:0;margin-top:-8px}
+.bt-timeline-live-row{display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:22px;padding:1px 2px;border:0;border-radius:6px;background:none;color:inherit;font:inherit;text-align:left}
+button.bt-timeline-live-row{cursor:pointer}
+button.bt-timeline-live-row:hover{background:var(--bt-hover)}
+button.bt-timeline-live-row:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-timeline-live-agent{flex:none;max-width:34%;min-width:0;font-size:11.5px;line-height:17px;font-weight:500;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-live-task{flex:none;max-width:42%;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-live-state{display:inline-flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
+.bt-timeline-live-phrase{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-live-state[data-status=alert] .bt-timeline-live-phrase{color:var(--bt-warn)}
+.bt-timeline-live-state[data-status=waiting] .bt-timeline-live-phrase{color:var(--bt-accent)}
+.bt-timeline-live-time{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-timeline-list{position:relative;display:flex;flex-direction:column;gap:18px;margin:0;padding:0 0 0 30px;min-width:0}
 .bt-timeline-list::before{content:"";position:absolute;left:9.5px;top:9px;bottom:9px;width:1px;background:linear-gradient(to bottom,transparent,var(--bt-line-2) 12px,var(--bt-line-2) calc(100% - 12px),transparent);pointer-events:none}
 .bt-timeline-item{min-width:0;list-style:none}

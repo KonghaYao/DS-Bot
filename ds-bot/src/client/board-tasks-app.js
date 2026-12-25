@@ -14,6 +14,7 @@ import { Segmented } from './ui/controls.js'
 import { TaskChainIcon } from './side-app-icons.js'
 import { buildTaskChain, buildTaskChainTree, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
 import { assigneeBotOf, assigneeKey } from './board-assignee.js'
+import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
 import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
 import { consumeTaskChainFocus, peekTaskChainFocus, subscribeTaskChainFocus } from './task-chain-focus.js'
 
@@ -414,6 +415,7 @@ function TaskRow({
   registerRow,
   acknowledge = false,
   onAcknowledge = null,
+  liveStatus = null,
 }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
@@ -519,10 +521,24 @@ function TaskRow({
           node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
       : null),
   actionsNode,
-  judgment)
+  judgment,
+  liveStatus
+    ? h('div', {
+        className: 'bt-tchain-row-live',
+        'data-live-state': liveStatus.status,
+        'data-live-for': node.id,
+        role: 'status',
+      },
+        h('span', { className: 'bt-tchain-live-phrase', title: liveStatus.phrase }, livePhraseNode(liveStatus)),
+        liveElapsedNode(liveStatus, 'bt-tchain-live-time'))
+    : null)
 }
 
-export function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
+export function BoardTasksView({ visible, actions, roster = null, sessionId = null, useActivity, useWork }) {
+  const useReadActivity = useActivity ?? useNoActivity
+  const useReadWork = useWork ?? useNoWork
+  const activityMap = useReadActivity(map => map ?? EMPTY_LIVE_ACTIVITY)
+  const workBots = useReadWork(work => work?.bots ?? EMPTY_LIVE_BOTS)
   const [tasks, setTasks] = useState([])
   const [linkedTodos, setLinkedTodos] = useState([])
   const [loading, setLoading] = useState(false)
@@ -860,6 +876,11 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     }, t('Agent chat'))
   }
 
+  const liveForNode = (node) => {
+    if (!isClaimedState(node?.state)) return null
+    return liveStatusForAssignee({ assignee: node.assignee, roster, workBots, activityMap })
+  }
+
   const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
     const node = treeNode.node
     const nodeDepth = treeNode.depth
@@ -898,6 +919,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       registerRow,
       acknowledge: archivingIds.has(node.id),
       onAcknowledge: archiveTask,
+      liveStatus: liveForNode(node),
     })
     const children = hasChildren
       ? h('div', {
@@ -1005,6 +1027,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       registerRow,
       acknowledge: archivingIds.has(node.id),
       onAcknowledge: archiveTask,
+      liveStatus: liveForNode(node),
     })
     return h('div', {
       key: node.id,

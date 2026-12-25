@@ -242,6 +242,8 @@ const expandSegmented = (node) => {
 const expandComponent = (node) => {
   if (node.type.name === 'Dialog') return expandDialog(node)
   if (node.type.name === 'Segmented') return expandSegmented(node)
+  if (node.type.name === 'Elapsed') return { type: 'span', props: { className: node.props.className }, children: ['· 5s'] }
+  if (node.type.name === 'Shimmer') return { type: 'span', props: { className: 'bt-shimmer' }, children: node.children }
   return node.type(node.props)
 }
 const flatten = (node, out = []) => {
@@ -2598,4 +2600,148 @@ test('agent grouping styles use flat carriers and theme tokens for progress and 
     assert.ok(rule[1].includes(token), `${selector} uses ${token}`)
   }
   assert.doesNotMatch(agentCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'agent grouping CSS uses --bt-* tokens only')
+})
+
+test('claimed task rows show one live status line per claimed task, driven by useWork/useActivity and disappearing when unclaimed', async () => {
+  resetHarness()
+  const hookOf = state => selector => selector(state)
+  const since = Date.now() - 5000
+  const roster = {
+    bots: [
+      { id: 'bot-chief', name: 'Chief', role: 'CEO' },
+      { id: 'bot-coder', name: 'Coder UI', role: 'Frontend' },
+      { id: 'bot-idle', name: 'Idle Bot', role: 'Ops' },
+    ],
+  }
+  const rows = [
+    boardRow('810', { state: 'claimed', title: 'Claimed read', for: 'local:user:k+Chief' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    boardRow('811', { state: 'ready', title: 'Ready task', for: 'local:user:k+Coder UI' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    boardRow('812', { state: 'claimed', title: 'Claimed bash', for: 'local:user:k+Coder UI' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    boardRow('813', { state: 'claimed', title: 'Claimed edit', for: 'local:user:k+Chief' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    boardRow('814', { state: 'completed', title: 'Done task', for: 'local:user:k+Chief' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    boardRow('815', { state: 'claimed', title: 'Claimed idle', for: 'local:user:k+Idle Bot' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+  ]
+  let board = { tasks: rows, cursor: null }
+  fetchImpl = routeFetch({ board: () => board })
+  const timelineCalls = []
+  const chatCalls = []
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]),
+  }
+  let work = { bots: { 'bot-chief': { since, tool: 'read', target: 'foo.ts' }, 'bot-coder': { since, tool: 'bash' } } }
+  let activity = { 'bot-chief': 'working', 'bot-coder': 'waiting' }
+  const view = mount(BoardTasksView, {
+    visible: true,
+    actions,
+    roster,
+    sessionId: 'sess-live',
+    useWork: hookOf(work),
+    useActivity: hookOf(activity),
+  })
+  await settle()
+
+  const rowOf = id => byClass(view.tree, 'bt-tchain-row').find(row => row.props['data-task-id'] === id)
+  const liveIn = id => byClass(rowOf(String(id)), 'bt-tchain-row-live')
+  const liveFor = id => liveIn(id)[0]
+
+  // Only claimed tasks get a live row: one line each, even when one Bot owns two of them.
+  assert.deepEqual(
+    [810, 811, 812, 813, 814, 815].map(id => [id, liveIn(id).length]),
+    [[810, 1], [811, 0], [812, 1], [813, 1], [814, 0], [815, 1]],
+  )
+  assert.equal(byClass(view.tree, 'bt-tchain-row-live').length, 4)
+  assert.equal(liveFor('810').props['data-live-state'], 'working')
+  assert.equal(liveFor('810').props['data-live-for'], '810')
+  assert.equal(liveFor('810').props.role, 'status')
+  assert.match(textOf(liveFor('810')), /Opening a file · foo\.ts/)
+  assert.ok(byClass(liveFor('810'), 'bt-shimmer').length === 1, 'working phrase shimmers')
+  assert.ok(byClass(liveFor('810'), 'bt-tchain-live-time').length === 1, 'working row shows elapsed')
+  assert.match(textOf(byClass(liveFor('810'), 'bt-tchain-live-time')[0]), /·/)
+  assert.match(textOf(liveFor('813')), /Opening a file · foo\.ts/, 'a second claimed task for the same Bot gets its own line')
+
+  assert.equal(liveFor('812').props['data-live-state'], 'waiting')
+  assert.match(textOf(liveFor('812')), /Waiting · Running shell commands/)
+  assert.equal(liveFor('815').props['data-live-state'], 'working')
+  assert.equal(textOf(liveFor('815')), 'Working')
+  assert.ok(byClass(liveFor('815'), 'bt-shimmer').length === 1, 'missing doing falls back to the shimmering Working label')
+  assert.equal(byClass(liveFor('815'), 'bt-tchain-live-time').length, 0, 'no elapsed timer without a work timestamp')
+
+  // The live line sits beside, not inside, the clickable row hit so row clicks stay intact.
+  const hit810 = byClass(rowOf('810'), 'bt-tchain-row-hit')[0]
+  assert.equal(nodes(hit810, node => hasClass(node, 'bt-tchain-row-live')).length, 0)
+  hit810.props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls, [['810', 'sess-live']])
+  byClass(rowOf('810'), 'bt-tchain-chat')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.deepEqual(chatCalls, [['bot-chief', 'sess-live']])
+
+  // Live updates from the work store re-render immediately (no extra timer).
+  const workSince = Date.now() - 9000
+  work = { bots: { 'bot-chief': { since: workSince, tool: 'edit', target: 'app.js' }, 'bot-coder': { since, tool: 'bash' } } }
+  activity = { 'bot-chief': 'working', 'bot-coder': 'waiting' }
+  view.rerender({ visible: true, actions, roster, sessionId: 'sess-live', useWork: hookOf(work), useActivity: hookOf(activity) })
+  await settle()
+  assert.match(textOf(liveFor('810')), /Writing changes · app\.js/)
+  assert.match(textOf(liveFor('813')), /Writing changes · app\.js/)
+  assert.match(textOf(liveFor('812')), /Waiting · Running shell commands/)
+
+  // Agent mode uses the same TaskRow live line for its claimed rows only.
+  const seg = byClass(view.tree, 'bt-tchain-seg')[0]
+  nodes(seg, node => node.type === 'button')[1].props.onClick()
+  await settle(20)
+  const agentRows = byClass(view.tree, 'bt-tchain-row')
+  const agentLiveIds = agentRows.filter(row => byClass(row, 'bt-tchain-row-live').length > 0).map(row => row.props['data-task-id']).sort()
+  assert.deepEqual(agentLiveIds, ['810', '812', '813', '815'])
+  const agentRow810 = agentRows.find(row => row.props['data-task-id'] === '810')
+  assert.match(textOf(byClass(agentRow810, 'bt-tchain-row-live')[0]), /Writing changes · app\.js/)
+
+  // When polling reports the task is no longer claimed, its live line disappears.
+  board = {
+    tasks: board.tasks.map(row => (['810', '812', '813', '815'].includes(row.message.id)
+      ? { ...row, message: { ...row.message, task: { ...row.message.task, state: 'completed' } } }
+      : row)),
+    cursor: null,
+  }
+  intervals[0].fn()
+  await settle(20)
+  assert.equal(byClass(view.tree, 'bt-tchain-row-live').length, 0, 'completed tasks lose their live status')
+  view.unmount()
+})
+
+test('live task status is wired through BotPanel side apps and stays token-driven and flat', () => {
+  const panel = readFileSync(new URL('../src/client/browser-pane.js', import.meta.url), 'utf8')
+  assert.match(panel, /customSideApp\.render\(\{ subject: pane\.id, roster, actions: panelActions, visible: !leaving, agentChat: pane\.agentChat, taskTimeline: pane\.taskTimeline, useSessions, useSessionStatus, useActivity, useWork \}\)/)
+  assert.match(panel, /render: \(\{ visible, actions, roster, subject, useActivity, useWork \}\) => h\(BoardTasksView, \{ key: 'task-chain', visible, actions, roster, sessionId: subject, useActivity, useWork \}\)/)
+  assert.match(panel, /render: \(\{ taskTimeline, roster, actions, visible, subject, useActivity, useWork \}\) => h\(TaskTimelineView, \{/)
+  assert.match(panel, /useActivity,\n\s+useWork,\n\s+\}\)/)
+  assert.match(panel, /\.bt-timeline-live\{/)
+  assert.match(panel, /\.bt-timeline-live-phrase\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
+
+  const app = readFileSync(new URL('../src/client/board-tasks-app.js', import.meta.url), 'utf8')
+  assert.match(app, /import \{ EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork \} from '\.\/board-live-status\.js'/)
+  assert.match(app, /const useReadActivity = useActivity \?\? useNoActivity/)
+  assert.match(app, /const useReadWork = useWork \?\? useNoWork/)
+  assert.match(app, /const activityMap = useReadActivity\(map => map \?\? EMPTY_LIVE_ACTIVITY\)/)
+  assert.match(app, /const workBots = useReadWork\(work => work\?\.bots \?\? EMPTY_LIVE_BOTS\)/)
+  assert.match(app, /if \(!isClaimedState\(node\?\.state\)\) return null/)
+  assert.match(app, /liveStatusForAssignee\(\{ assignee: node\.assignee, roster, workBots, activityMap \}\)/)
+  assert.match(app, /className: 'bt-tchain-row-live'/)
+
+  const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
+  const liveRule = /\.bt-tchain-row-live\{([^}]*)\}/.exec(css)
+  assert.ok(liveRule)
+  assert.match(liveRule[1], /grid-column:2\/-1/)
+  assert.match(liveRule[1], /min-width:0/)
+  assert.doesNotMatch(liveRule[1], /border|background|box-shadow|border-radius/, 'live status adds no card shell or colored frame')
+  assert.match(css, /\.bt-tchain-live-phrase\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
+  const liveCss = css.slice(css.indexOf('.bt-tchain-row-live{'), css.indexOf('.bt-tchain-seg{'))
+  assert.doesNotMatch(liveCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'live status CSS uses --bt-* tokens only')
+
+  const timelineCss = panel.slice(panel.indexOf('.bt-timeline-live{'), panel.indexOf('.bt-timeline-list{'))
+  assert.ok(timelineCss.length > 0)
+  assert.match(timelineCss, /\.bt-timeline-live-row\{/)
+  assert.doesNotMatch(/\.bt-timeline-live\{([^}]*)\}/.exec(timelineCss)[1], /border|background|box-shadow|border-radius/, 'timeline live area adds no card shell')
+  assert.doesNotMatch(timelineCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'timeline live CSS uses --bt-* tokens only')
 })

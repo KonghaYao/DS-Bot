@@ -43,7 +43,21 @@ const { document, window } = dom
 window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
 window.innerWidth = 1280
 window.innerHeight = 800
+window.requestAnimationFrame = cb => { cb(); return 1 }
+window.cancelAnimationFrame = () => {}
 document.hidden = false
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+const storage = new Map()
+const localStorageStub = {
+  getItem: key => (storage.has(key) ? storage.get(key) : null),
+  setItem: (key, value) => { storage.set(key, String(value)) },
+  removeItem: key => { storage.delete(key) },
+}
+window.localStorage = localStorageStub
+let fetchImpl = async () => { throw new Error('fetch not configured') }
+let fetchCalls = []
+const intervals = []
+let nextIntervalId = 1
 const sandbox = {
   module: { exports: {} },
   exports: {},
@@ -56,16 +70,26 @@ const sandbox = {
   window,
   document,
   navigator: { onLine: true },
-  localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
-  fetch: async () => { throw new Error('fetch not configured') },
+  localStorage: localStorageStub,
+  fetch: (...args) => {
+    fetchCalls.push(args)
+    return fetchImpl(...args)
+  },
   setTimeout, clearTimeout,
-  setInterval: () => 1,
-  clearInterval: () => {},
+  setInterval: (fn, ms) => {
+    const entry = { id: nextIntervalId++, fn, ms, cleared: false }
+    intervals.push(entry)
+    return entry.id
+  },
+  clearInterval: (id) => {
+    const entry = intervals.find(item => item.id === id)
+    if (entry) entry.cleared = true
+  },
   AbortController, URL, URLSearchParams, console,
   Element: window.Element, HTMLElement: window.HTMLElement, Node: window.Node, Event: window.Event,
 }
 runInNewContext(outputFiles[0].text, sandbox)
-const { groupTasksByAgent } = sandbox.module.exports
+const { BoardTasksView, groupTasksByAgent } = sandbox.module.exports
 
 const task = (id, state, assignee = '', createdAt = 0) => ({ id, title: `Task ${id}`, state, assignee, createdAt })
 
@@ -158,4 +182,187 @@ test('the desktop build keeps agent grouping in a lazy chunk and within the eage
   assert.match(boardSource, /bt-tchain-agent-group/)
   assert.match(boardSource, /Group tasks by/)
   assert.equal(eagerJs.includes(`assets/${boardChunk}`), false, 'agent grouping chunk is not eager')
+})
+
+const settle = async (ms = 0) => {
+  await React.act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+}
+const reactProps = (el) => {
+  const key = Object.keys(el).find(name => name.startsWith('__reactProps$'))
+  return key ? el[key] : {}
+}
+const clickEl = async (el) => {
+  assert.ok(el, 'expected element to click')
+  await React.act(async () => {
+    reactProps(el).onClick?.({ preventDefault() {}, stopPropagation() {}, currentTarget: el, target: el })
+  })
+}
+const textOfEl = el => el?.textContent ?? ''
+const plain = value => JSON.parse(JSON.stringify(value))
+const jsonResponse = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data })
+const routeBoardFetch = (board) => async (url, init = {}) => {
+  if (String(url).startsWith('api/rs-board.read')) return jsonResponse(typeof board === 'function' ? board() : board)
+  let body = null
+  try { body = JSON.parse(init?.body ?? 'null') } catch { body = null }
+  if (body?.endpoint === 'chat-map-board-todos') return jsonResponse({ ok: true, value: { todos: [] } })
+  throw new Error(`unexpected fetch: ${String(url)}`)
+}
+const mountBoard = async (props) => {
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = ReactDOMClient.createRoot(host)
+  await React.act(async () => { root.render(React.createElement(BoardTasksView, props)) })
+  await settle(10)
+  return {
+    host,
+    async rerender(next) {
+      await React.act(async () => { root.render(React.createElement(BoardTasksView, next)) })
+      await settle(10)
+    },
+    async unmount() {
+      await React.act(async () => { root.unmount() })
+      host.remove()
+    },
+  }
+}
+const makeStore = (initial) => {
+  let value = initial
+  const listeners = new Set()
+  return {
+    get: () => value,
+    set(next) {
+      value = next
+      for (const fn of [...listeners]) fn()
+    },
+    subscribe(fn) {
+      listeners.add(fn)
+      return () => listeners.delete(fn)
+    },
+  }
+}
+const boardRow = (id, task, message = {}) => ({
+  message: {
+    id,
+    text: `Task ${id} title\nBody for ${id}`,
+    channel: 'dsh/DS-Bot',
+    createdAt: '2026-12-24T02:00:00.000Z',
+    author: { name: 'lead' },
+    labels: { area: 'ui' },
+    task,
+    ...message,
+  },
+  replies: 0,
+  last: null,
+})
+
+test('BoardTasksView shows one live status line under each claimed task in status and agent views', async () => {
+  for (const host of Array.from(document.body.children)) host.remove()
+  fetchCalls = []
+  intervals.length = 0
+  nextIntervalId = 1
+  document.hidden = false
+  storage.clear()
+  const now = Date.now()
+  const workStore = makeStore({
+    bots: {
+      chief: { since: now - 4000, tool: 'read', target: 'foo.ts' },
+      coder: { since: now - 2000, tool: 'bash' },
+    },
+  })
+  const activityStore = makeStore({ chief: 'working', coder: 'working' })
+  const useWork = selector => React.useSyncExternalStore(workStore.subscribe, () => selector(workStore.get()))
+  const useActivity = selector => React.useSyncExternalStore(activityStore.subscribe, () => selector(activityStore.get()))
+  const roster = {
+    bots: [
+      { id: 'chief', name: 'Chief', role: 'CEO' },
+      { id: 'coder', name: 'Coder UI', role: 'Frontend' },
+      { id: 'writer', name: 'Writer', role: 'Docs' },
+    ],
+  }
+  let board = {
+    tasks: [
+      boardRow('900', { state: 'claimed', title: 'Build chain', for: 'local:user:k+Chief' }),
+      boardRow('901', { state: 'ready', title: 'Ready child', for: 'local:user:k+Coder UI', needs: ['900'] }),
+      boardRow('902', { state: 'claimed', title: 'UI child', for: 'local:user:k+Coder UI', needs: ['900'] }),
+      boardRow('903', { state: 'claimed', title: 'Second Chief task', for: 'local:user:k+Chief' }),
+      boardRow('904', { state: 'completed', title: 'Done task', for: 'local:user:k+Chief' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeBoardFetch(() => board)
+  const timelineCalls = []
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: () => {},
+  }
+  const view = await mountBoard({
+    visible: true,
+    actions,
+    roster,
+    sessionId: 'sess-live',
+    useWork,
+    useActivity,
+  })
+
+  const rows = () => Array.from(document.body.querySelectorAll('.bt-tchain-row'))
+  const liveIn = id => {
+    const row = rows().find(item => item.getAttribute('data-task-id') === id)
+    return row ? Array.from(row.querySelectorAll('.bt-tchain-row-live')) : []
+  }
+  const liveFor = id => liveIn(id)[0]
+  assert.equal(rows().length, 5)
+  assert.deepEqual(['900', '901', '902', '903', '904'].map(id => liveIn(id).length), [1, 0, 1, 1, 0], 'only claimed tasks show a live line')
+  assert.equal(document.body.querySelectorAll('.bt-tchain-row-live').length, 3)
+  assert.ok(liveFor('900').textContent.includes('Opening a file · foo.ts'))
+  assert.ok(liveFor('900').querySelector('.bt-shimmer'), 'live status shimmers while working')
+  assert.ok(liveFor('900').querySelector('.bt-tchain-live-time'), 'live status shows elapsed')
+  assert.ok(liveFor('903').textContent.includes('Opening a file · foo.ts'), 'a second claimed task for the same Bot gets its own line')
+  assert.ok(liveFor('902').textContent.includes('Running shell commands'))
+  const hit900 = rows().find(item => item.getAttribute('data-task-id') === '900').querySelector('.bt-tchain-row-hit')
+  assert.equal(hit900.querySelector('.bt-tchain-row-live'), null, 'the live line is outside the clickable row hit')
+  await clickEl(hit900)
+  await settle()
+  assert.deepEqual(plain(timelineCalls), [['900', 'sess-live']], 'row clicks still open the task timeline')
+
+  // Store updates re-render the live line; waiting activity adds a clear label.
+  await React.act(async () => {
+    workStore.set({
+      bots: {
+        chief: { since: now - 8000, tool: 'edit', target: 'app.js' },
+        coder: { since: now - 5000, tool: 'bash' },
+      },
+    })
+    activityStore.set({ chief: 'working', coder: 'waiting' })
+  })
+  await settle()
+  assert.ok(liveFor('900').textContent.includes('Writing changes · app.js'))
+  assert.ok(liveFor('903').textContent.includes('Writing changes · app.js'))
+  assert.ok(liveFor('902').textContent.includes('Waiting · Running shell commands'))
+  assert.equal(liveFor('902').getAttribute('data-live-state'), 'waiting')
+
+  // The By-agent view uses the same TaskRow live line for claimed rows.
+  const seg = document.body.querySelector('.bt-tchain-seg')
+  const agentButton = Array.from(seg.querySelectorAll('button')).find(button => textOfEl(button) === 'By agent')
+  await clickEl(agentButton)
+  await settle(10)
+  assert.equal(document.body.querySelector('.bt-tchain').getAttribute('data-mode'), 'agent')
+  const agentLive = rows().filter(row => row.querySelector('.bt-tchain-row-live')).map(row => row.getAttribute('data-task-id')).sort()
+  assert.deepEqual(agentLive, ['900', '902', '903'])
+
+  // When polling reports the tasks completed, their live lines disappear.
+  board = {
+    tasks: board.tasks.map(row => (['900', '902', '903', '904'].includes(row.message.id)
+      ? { ...row, message: { ...row.message, task: { ...row.message.task, state: 'completed' } } }
+      : row)),
+    cursor: null,
+  }
+  await React.act(async () => { intervals[0].fn() })
+  await settle(10)
+  assert.equal(document.body.querySelectorAll('.bt-tchain-row-live').length, 0, 'completed tasks lose their live status')
+
+  const css = readFileSync(join(APP, '../ds-bot/src/client/side-app-styles.js'), 'utf8')
+  assert.match(css, /\.bt-tchain-row-live\{[^}]*grid-column:2\/-1/)
+  assert.match(css, /\.bt-tchain-live-phrase\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
+  assert.doesNotMatch(/\.bt-tchain-row-live\{([^}]*)\}/.exec(css)[1], /border|background|box-shadow|border-radius/, 'live status stays flat without a card shell')
+  await view.unmount()
 })

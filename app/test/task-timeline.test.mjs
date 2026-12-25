@@ -844,7 +844,7 @@ test('task timeline stays in the lazy BotPanel side app and keeps the eager bund
   assert.match(panel, /import \{ TaskTimelineView \} from '\.\/task-timeline-app\.js'/)
   assert.match(panel, /id: 'task-timeline'/)
   assert.match(panel, /menu: false/)
-  assert.match(panel, /render: \(\{ taskTimeline, roster, actions, visible, subject \}\)/)
+  assert.match(panel, /render: \(\{ taskTimeline, roster, actions, visible, subject, useActivity, useWork \}\)/)
   const overlaysLazy = readFileSync(join(APP, 'ui/src/overlays-lazy.js'), 'utf8')
   assert.match(overlaysLazy, /taskTimeline: ui\.taskTimeline/)
   assert.match(overlaysLazy, /import\('\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/browser-pane\.js'\)/)
@@ -878,4 +878,181 @@ test('task timeline stays in the lazy BotPanel side app and keeps the eager bund
     assert.match(panelSource, /bt-timeline/)
     assert.match(panelSource, /task-timeline/)
   }
+})
+
+test('TaskTimelineView renders claimed tasks and active subagents in a live area below the root header', async () => {
+  resetHarness()
+  const makeStore = (initial) => {
+    let value = initial
+    const listeners = new Set()
+    return {
+      get: () => value,
+      set(next) {
+        value = next
+        for (const fn of [...listeners]) fn()
+      },
+      subscribe(fn) {
+        listeners.add(fn)
+        return () => listeners.delete(fn)
+      },
+    }
+  }
+  const workStore = makeStore({ bots: {} })
+  const activityStore = makeStore({})
+  const useWork = selector => React.useSyncExternalStore(workStore.subscribe, () => selector(workStore.get()))
+  const useActivity = selector => React.useSyncExternalStore(activityStore.subscribe, () => selector(activityStore.get()))
+  const roster = {
+    byId: {
+      'bot-chief': { id: 'bot-chief', name: 'Chief' },
+      'bot-coder': { id: 'bot-coder', name: 'Coder UI' },
+      'bot-writer': { id: 'bot-writer', name: 'Writer' },
+    },
+    bots: [
+      { id: 'bot-chief', name: 'Chief' },
+      { id: 'bot-coder', name: 'Coder UI' },
+      { id: 'bot-writer', name: 'Writer' },
+    ],
+    prefs: {},
+  }
+  const livePayload = () => ({
+    rootId: '700',
+    requestedId: '700',
+    message: {
+      ...rootMessage,
+      id: '700',
+      text: 'Big root requirement',
+      task: { title: 'Big task', state: 'claimed', needs: [], for: 'local:user:k+Chief' },
+    },
+    root: { id: '700', title: 'Big task', state: 'claimed', needs: [] },
+    tasks: [
+      { id: '700', title: 'Big task', state: 'claimed', needs: [] },
+      { id: '701', title: 'Claimed child', state: 'claimed', needs: ['700'], assignee: 'Coder UI' },
+      { id: '702', title: 'Ready child', state: 'ready', needs: ['700'], assignee: 'Coder UI' },
+      { id: '703', title: 'Done child', state: 'completed', needs: ['700'], assignee: 'Writer' },
+    ],
+    replies: [],
+    events: [
+      {
+        type: 'task.claimed', cursor: '1', createdAt: '2026-12-24T00:00:05.000Z',
+        taskId: '701', taskTitle: 'Claimed child', taskState: 'claimed', isSubtask: true,
+        message: { id: '701' },
+      },
+    ],
+    subagentSessions: [
+      { sessionId: 'sub-1', label: 'Explorer', state: 'started', at: '2026-12-24T00:00:06.000Z', taskId: '701', taskTitle: 'Claimed child', taskState: 'claimed', isSubtask: true },
+      { sessionId: 'sub-2', label: 'Done Worker', state: 'ended', at: '2026-12-24T00:00:07.000Z', taskId: '701', taskTitle: 'Claimed child', taskState: 'claimed', isSubtask: true },
+      { sessionId: 'sub-3', label: 'Ready Worker', state: 'started', at: '2026-12-24T00:00:08.000Z', taskId: '702', taskTitle: 'Ready child', taskState: 'ready', isSubtask: true },
+    ],
+  })
+  let payload = livePayload()
+  fetchImpl = routeFetch({ timeline: () => payload })
+  const now = Date.now()
+  workStore.set({
+    bots: {
+      'bot-chief': { since: now - 4000, tool: 'read', target: 'foo.ts' },
+      'bot-coder': { since: now - 2000, tool: 'bash' },
+    },
+  })
+  activityStore.set({ 'bot-chief': 'working', 'bot-coder': 'working' })
+  const chatCalls = []
+  const actions = { openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]) }
+  const view = await mount({
+    taskId: '700',
+    sessionId: 'sess-main',
+    roster,
+    actions,
+    useWork,
+    useActivity,
+  })
+  await settle(10)
+
+  const live = () => document.body.querySelector('.bt-timeline-live')
+  const rows = () => Array.from(document.body.querySelectorAll('.bt-timeline-live-row'))
+  assert.ok(live(), 'live area renders when claimed tasks exist')
+  const scroll = document.body.querySelector('.bt-timeline-scroll')
+  const children = Array.from(scroll.children)
+  const reqIndex = children.findIndex(el => el.classList.contains('bt-timeline-req'))
+  const liveIndex = children.findIndex(el => el.classList.contains('bt-timeline-live'))
+  const listIndex = children.findIndex(el => el.classList.contains('bt-timeline-list'))
+  assert.ok(reqIndex >= 0 && liveIndex > reqIndex && listIndex > liveIndex, 'live area sits below the root requirement header and above the timeline list')
+
+  assert.equal(rows().length, 3, 'claimed root, claimed child and active subagent each get one row')
+  assert.deepEqual(rows().map(row => row.getAttribute('data-live-kind')), ['task', 'task', 'subagent'])
+  assert.deepEqual(rows().map(row => row.getAttribute('data-task-id')), ['700', '701', '701'])
+  for (const row of rows()) {
+    assert.ok(row.querySelector('.bt-timeline-live-agent'), 'live row names the agent')
+    assert.ok(row.querySelector('.bt-timeline-live-task'), 'live row names the task id and title')
+    assert.ok(row.querySelector('.bt-timeline-live-state'), 'live row includes its status line')
+    assert.ok(row.querySelector('.bt-shimmer'), 'live row shimmers while working')
+    assert.ok(row.querySelector('.bt-timeline-live-time'), 'live row shows elapsed')
+  }
+  const [rootRow, childRow, subRow] = rows()
+  assert.ok(text(rootRow).includes('Chief'))
+  assert.ok(text(rootRow).includes('#700 Big task'))
+  assert.ok(text(rootRow).includes('Opening a file · foo.ts'))
+  assert.ok(text(childRow).includes('Coder UI'))
+  assert.ok(text(childRow).includes('#701 Claimed child'))
+  assert.ok(text(childRow).includes('Running shell commands'))
+  assert.ok(text(subRow).includes('Explorer'))
+  assert.ok(text(subRow).includes('#701 Claimed child'))
+  assert.ok(text(subRow).includes('Running shell commands'))
+  assert.equal(live().textContent.includes('Ready Worker'), false, 'subagents of ready tasks stay hidden')
+  assert.equal(live().textContent.includes('Done Worker'), false, 'ended subagents stay hidden')
+  assert.equal(rows().some(row => row.getAttribute('data-task-id') === '702'), false, 'ready tasks are not shown')
+  assert.equal(rows().some(row => row.getAttribute('data-task-id') === '703'), false, 'completed tasks are not shown')
+
+  // Each live row opens its Bot's Agent chat, using assigneeBotOf.
+  await click(childRow)
+  assert.deepEqual(plain(chatCalls), [['bot-coder', 'sess-main']])
+  await click(rootRow)
+  assert.deepEqual(plain(chatCalls), [['bot-coder', 'sess-main'], ['bot-chief', 'sess-main']])
+
+  // With no work entry the row falls back to the shimmering Working label.
+  await React.act(async () => {
+    workStore.set({ bots: {} })
+    activityStore.set({})
+  })
+  await settle()
+  assert.ok(text(rows()[0]).includes('Working'))
+  assert.ok(rows()[0].querySelector('.bt-shimmer'))
+  assert.equal(rows()[0].querySelector('.bt-timeline-live-time'), null, 'no elapsed without a work timestamp')
+
+  // Store updates re-render live rows immediately: changed tool/activity.
+  await React.act(async () => {
+    workStore.set({
+      bots: {
+        'bot-chief': { since: now - 8000, tool: 'edit', target: 'app.js' },
+        'bot-coder': { since: now - 5000, tool: 'bash' },
+      },
+    })
+    activityStore.set({ 'bot-chief': 'working', 'bot-coder': 'waiting' })
+  })
+  await settle()
+  assert.ok(text(rows()[0]).includes('Writing changes · app.js'))
+  assert.ok(text(rows()[1]).includes('Waiting · Running shell commands'))
+  assert.equal(rows()[1].getAttribute('data-live-state'), 'waiting')
+
+  // When polling reports the task completed, its row and its subagent row disappear.
+  payload = {
+    ...payload,
+    tasks: payload.tasks.map(task => (task.id === '701' ? { ...task, state: 'completed' } : task)),
+    subagentSessions: payload.subagentSessions.map(sub => (sub.taskId === '701' ? { ...sub, taskState: 'completed' } : sub)),
+  }
+  await React.act(async () => { intervals[0].fn() })
+  await settle(10)
+  assert.equal(rows().length, 1, 'completed task and its subagent rows disappear')
+  assert.equal(rows()[0].getAttribute('data-task-id'), '700')
+  assert.equal(live().textContent.includes('Claimed child'), false)
+
+  // Once no claimed task remains the whole live area is gone.
+  payload = {
+    ...payload,
+    message: { ...payload.message, task: { ...payload.message.task, state: 'completed' } },
+    root: { ...payload.root, state: 'completed' },
+    tasks: payload.tasks.map(task => ({ ...task, state: 'completed' })),
+  }
+  await React.act(async () => { intervals[0].fn() })
+  await settle(10)
+  assert.equal(live(), null, 'no claimed tasks means no live area')
+  await view.unmount()
 })
