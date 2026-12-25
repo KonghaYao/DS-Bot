@@ -21,15 +21,15 @@ const LazyDesktopQueueDock = createRetryableLazy(loadMod, m => m.DesktopQueueDoc
 
 export function DesktopQueueDock(props) {
   const everActiveRef = useRef(false)
-  const { sessionId, useSessionQueues, pendingQueue = EMPTY_ROWS, hiddenQueueIds = null, actions, classic = false } = props
+  const { sessionId, useSessionQueues, pendingQueue = EMPTY_ROWS, hiddenQueueIds = null, classic = false } = props
   const hasQueued = useSessionQueues?.(map => {
     const rows = map?.[sessionId]
     return Array.isArray(rows) && rows.some(row => row && typeof row.id === 'string' && OWN_QUEUE_KINDS.has(row.source?.kind) && !isRowHidden(row, hiddenQueueIds))
   }) ?? false
-  // The same lazy chunk also carries the desktop Task chain dock, which appears
-  // above the composer for team chats (including Quest) even with an empty queue;
-  // Classic and action-less embeddings keep the queue-only gate.
-  const canTaskChain = !classic && typeof actions?.openTaskChain === 'function'
+  // The same lazy chunk also carries the desktop Task chain dock, which always
+  // appears above the composer for team chats (including Quest), even with no
+  // queued rows and regardless of the host actions; Classic keeps the queue gate.
+  const canTaskChain = !classic
   if (hasQueued || pendingQueue.length > 0 || canTaskChain) everActiveRef.current = true
   if (!everActiveRef.current) return null
   return h(Suspense, { fallback: null }, h(LazyDesktopQueueDock, props))

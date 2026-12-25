@@ -70,7 +70,7 @@ export function DesktopQueueDock({
 
   return h(Fragment, null,
     // Sits above the queue dock and the composer; Classic keeps the queue alone.
-    !classic ? h(TaskChainDock, { sessionId, actions }) : null,
+    !classic ? h(TaskChainDock) : null,
     h(QueueDockPresenter, {
       queue,
       pendingQueue,

@@ -307,7 +307,7 @@ test('Bot chat Retry waits for a same-code credential block from another session
 
 test('with Enter sending on, a plain Enter sends the draft and clears it', async () => {
   const { sent, tree } = view({ enterToSend: true })
-  assert.equal(all(tree(), node => node.props?.role === 'tablist').length, 0)
+  assert.equal(all(tree(), node => node.props?.role === 'tablist' && node.props?.className !== 'bt-tcd-tablist').length, 0, 'only the always-on Task chain dock carries a tablist')
   assert.equal(new URL(sse.get('b1').url, 'http://localhost').searchParams.has('stats'), false)
   const event = enter()
   textarea(tree()).props.onKeyDown(event)
