@@ -86,6 +86,29 @@ export function parseHerdrTerminals(payload) {
   return out
 }
 
+/** Machines `hc ls` reports, keeping their connection state (`connected`, …). */
+export function parseHerdrMachines(payload) {
+  const machines = Array.isArray(payload?.machines) ? payload.machines : []
+  const out = []
+  const seen = new Set()
+  for (const entry of machines) {
+    const name = textOf(entry?.name ?? entry?.id).trim()
+    const state = textOf(entry?.state).trim()
+    if (name === '' || seen.has(name)) continue
+    seen.add(name)
+    out.push({ name, state })
+  }
+  return out
+}
+
+/** The full `hc ls` result: machines plus live agent terminals. */
+export function parseHerdrSnapshot(payload) {
+  return {
+    machines: parseHerdrMachines(payload),
+    terminals: parseHerdrTerminals(payload),
+  }
+}
+
 /** One bounded `hc` invocation: stdout, stderr and the exit state, never a throw. */
 export function defaultHerdrRun(file, args, { timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS, signal } = {}) {
   const launch = launchOf(file, args)
@@ -98,30 +121,54 @@ export function defaultHerdrRun(file, args, { timeoutMs = DEFAULT_COMMAND_TIMEOU
 }
 
 /**
- * Ask `hc ls` for the live agent terminals. Every failure — no `hc`, a stopped
- * herdr server, broken JSON — degrades to no terminals without a warning: feature
- * discovery must not turn a host without herdr into an error stream.
+ * Ask `hc ls` for machines and live agent terminals, telling a successful scan
+ * apart from a failed or unavailable one. Failures never throw and never look
+ * like an empty successful scan: callers keep their last live data and skip
+ * deletions when `ok` is false.
  */
-export async function scanHerdrTerminals({
+export async function scanHerdrSnapshot({
   findExecutable = findExecutableOnPath,
   command = HERDR_COMMAND,
   run = defaultHerdrRun,
   timeoutMs = DEFAULT_COMMAND_TIMEOUT_MS,
   signal,
 } = {}) {
+  const failed = error => ({ ok: false, available: false, error, machines: [], terminals: [] })
   let file
   try {
     file = findExecutable(command) ?? command
   } catch {
-    return []
+    return failed('hc is not available')
   }
   try {
     const result = await run(file, ['ls', '--json'], { timeoutMs, signal })
-    if (result?.ok !== true) return []
-    return parseHerdrTerminals(JSON.parse(String(result.stdout ?? '')))
-  } catch {
-    return []
+    if (result?.ok !== true) {
+      const detail = String(result?.stderr || result?.stdout || result?.error?.message || '').trim().split(/\r?\n/u)[0]
+      return failed(detail || 'hc ls failed')
+    }
+    let payload
+    try {
+      payload = JSON.parse(String(result.stdout ?? ''))
+    } catch {
+      return failed('hc returned output that was not JSON')
+    }
+    if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
+      return failed('hc returned an unexpected listing')
+    }
+    const snapshot = parseHerdrSnapshot(payload)
+    return { ok: true, available: true, error: null, ...snapshot }
+  } catch (error) {
+    return failed(String(error?.message ?? error ?? 'hc ls failed'))
   }
+}
+
+/**
+ * Ask `hc ls` for the live agent terminals only. Every failure — no `hc`, a
+ * stopped herdr server, broken JSON — degrades to no terminals without a warning.
+ */
+export async function scanHerdrTerminals(options) {
+  const snapshot = await scanHerdrSnapshot(options)
+  return snapshot.ok ? snapshot.terminals : []
 }
 
 const agentError = (message, code = 'LOCAL_AGENT_ERROR') => Object.assign(new Error(message), { code })

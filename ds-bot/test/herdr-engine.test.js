@@ -20,8 +20,10 @@ import {
   cleanHerdrScreen,
   herdrRouteOf,
   parseHerdrTerminals,
+  parseHerdrSnapshot,
   promptTextOf,
   replyFromBaseline,
+  scanHerdrSnapshot,
   scanHerdrTerminals,
 } from '../src/host/local-agents/herdr.js'
 import { LocalAgentAdapter } from '../src/host/local-agents/adapter.js'
@@ -588,8 +590,23 @@ test('the local-agents list discovers live agent terminals and forgets gone ones
     probeVersion: async () => ({ ok: false, version: undefined }),
     probeSignIn: async () => null,
     // The real scanner, against the fake `hc` this test put on PATH.
-    herdrScan: scanHerdrTerminals,
+    herdrScan: scanHerdrSnapshot,
     now: () => 10_000,
+  })
+  const live = await rt.localAgentsEndpoint('herdr-live', {})
+  assert.equal(live.available, true)
+  assert.deepEqual(live.machines, [{ name: 'kk', state: 'connected' }])
+  assert.deepEqual(live.terminals.map(terminal => terminal.route).sort(), ['local-herdr-kk-t1d', 'local-herdr-t4'])
+  const liveT4 = live.terminals.find(terminal => terminal.route === 'local-herdr-t4')
+  assert.deepEqual(liveT4, {
+    route: 'local-herdr-t4',
+    address: 't4',
+    agent: 'peri',
+    cwd: '/Users/me/work',
+    where: 'peri / 1',
+    name: 'Herdr · t4 · peri',
+    status: 'done',
+    turn: 3,
   })
   const first = await rt.localAgentsEndpoint('local-agents', {})
   assert.deepEqual(first.herdr.map(agent => agent.route).sort(), ['local-herdr-kk-t1d', 'local-herdr-t4'])
@@ -610,6 +627,58 @@ test('the local-agents list discovers live agent terminals and forgets gone ones
   const second = await rt.localAgentsEndpoint('local-agents', {})
   assert.deepEqual(second.herdr.map(agent => agent.route), ['local-herdr-t4'])
   assert.equal(llm.listProviders().some(provider => provider.id === 'local-herdr-kk-t1d'), false)
+})
+
+test('scanHerdrSnapshot keeps machine states and tells failure apart from an empty listing', async () => {
+  const payload = {
+    machines: [
+      { name: 'pclab2', state: 'connected' },
+      { name: 'kk', state: 'disconnected' },
+      { name: '', state: 'connected' },
+      { name: 'pclab2', state: 'duplicate' },
+    ],
+    terminals: [
+      { address: 'pclab2/t2f', agent: 'peri', state: 'live', cwd: '/w', status: 'working', turn: 7, where: 'code / 2' },
+      { address: '', agent: 'peri', state: 'live' },
+    ],
+  }
+  assert.deepEqual(parseHerdrSnapshot(payload), {
+    machines: [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'disconnected' }],
+    terminals: [{ address: 'pclab2/t2f', agent: 'peri', cwd: '/w', status: 'working', turn: 7, where: 'code / 2' }],
+  })
+  const ok = await scanHerdrSnapshot({
+    findExecutable: () => '/bin/hc',
+    run: async () => ({ ok: true, stdout: JSON.stringify(payload) }),
+  })
+  assert.equal(ok.ok, true)
+  assert.equal(ok.available, true)
+  assert.equal(ok.error, null)
+  assert.deepEqual(ok.machines, [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'disconnected' }])
+  assert.equal(ok.terminals.length, 1)
+  assert.equal(ok.terminals[0].status, 'working')
+
+  const empty = await scanHerdrSnapshot({
+    findExecutable: () => '/bin/hc',
+    run: async () => ({ ok: true, stdout: JSON.stringify({ machines: [], terminals: [] }) }),
+  })
+  assert.equal(empty.ok, true, 'an empty listing is still a successful scan')
+  assert.deepEqual(empty.terminals, [])
+  assert.deepEqual(empty.machines, [])
+
+  const failures = [
+    scanHerdrSnapshot({ findExecutable: () => { throw new Error('missing') } }),
+    scanHerdrSnapshot({ findExecutable: () => '/bin/hc', run: async () => ({ ok: false, stderr: 'hc: no server' }) }),
+    scanHerdrSnapshot({ findExecutable: () => '/bin/hc', run: async () => ({ ok: true, stdout: 'not json' }) }),
+    scanHerdrSnapshot({ findExecutable: () => '/bin/hc', run: async () => ({ ok: true, stdout: '[]' }) }),
+  ]
+  for (const snapshot of await Promise.all(failures)) {
+    assert.equal(snapshot.ok, false)
+    assert.equal(snapshot.available, false)
+    assert.equal(typeof snapshot.error, 'string')
+    assert.deepEqual(snapshot.machines, [])
+    assert.deepEqual(snapshot.terminals, [])
+  }
+  assert.deepEqual(await scanHerdrTerminals({ findExecutable: () => '/bin/hc', run: async () => ({ ok: false }) }), [])
 })
 
 test('scanning without hc degrades to no terminals', async (t) => {

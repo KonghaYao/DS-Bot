@@ -26,7 +26,16 @@ const TEAM = {
 
 const terminal = (address, agent, cwd = '', where = '') => ({ address, agent, cwd, where, status: '', turn: null })
 
-function start(t, { saved, terminals = [] } = {}) {
+const until = async (check, ms = 4000) => {
+  const stop = Date.now() + ms
+  while (Date.now() < stop) {
+    if (await check()) return true
+    await delay(10)
+  }
+  throw new Error('condition was not met in time')
+}
+
+function start(t, { saved, terminals = [], machines = [], autoSync = false, pollMs, scanner = true } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'dsb-herdr-sync-'))
   if (saved !== undefined) writeFileSync(join(home, 'state.json'), JSON.stringify(saved))
   const owner = new Context()
@@ -56,15 +65,24 @@ function start(t, { saved, terminals = [] } = {}) {
     return register(options)
   }
   let current = [...terminals]
+  let currentMachines = [...machines]
+  let scanFailed = false
   const scans = []
   const herdrScan = async () => {
     scans.push(current.map(entry => entry.address))
-    return current
+    if (scanFailed) return { ok: false, error: 'hc unavailable', machines: currentMachines, terminals: [] }
+    return { ok: true, machines: currentMachines, terminals: current }
   }
-  const rt = createRuntime(ctx, { home, herdrScan })
+  const rt = createRuntime(ctx, {
+    home,
+    ...(scanner ? { herdrScan } : {}),
+    herdrAutoSync: autoSync,
+    herdrPollMs: pollMs === undefined ? 0 : pollMs,
+  })
   const delivered = []
   const updates = []
   const creates = []
+  const deletes = []
   const originalDeliver = rt.deliver
   rt.deliver = async (...args) => {
     delivered.push(args)
@@ -79,6 +97,11 @@ function start(t, { saved, terminals = [] } = {}) {
   rt.createBot = async (...args) => {
     creates.push(args[0])
     return await originalCreate(...args)
+  }
+  const originalDelete = rt.deleteBot
+  rt.deleteBot = async (...args) => {
+    deletes.push(args[0])
+    return await originalDelete(...args)
   }
   const call = async (endpoint, payload = {}) => {
     const response = await route.fetch(new Request('http://localhost/api/bot', {
@@ -104,8 +127,11 @@ function start(t, { saved, terminals = [] } = {}) {
     delivered,
     updates,
     creates,
+    deletes,
     scans,
     setTerminals: (next) => { current = [...next] },
+    setMachines: (next) => { currentMachines = [...next] },
+    setScanFailed: (value) => { scanFailed = value === true },
     home,
     stop,
   }
@@ -129,6 +155,7 @@ test('a first sync binds each live terminal to its own Bot without greeting the 
     created: ['herdr-compose 1 · peri', 't4 · nico'],
     updated: [],
     rebound: [],
+    removed: [],
     unchanged: 0,
     failed: [],
   })
@@ -161,11 +188,11 @@ test('a first sync binds each live terminal to its own Bot without greeting the 
   assert.doesNotMatch(nico.instructions, /终端工作目录/)
   assert.match(nico.instructions, /你是运行在 herdr 终端 t4 里的 nico agent/)
 
-  // No greeting, no update, and the only terminal access was the scan.
+  // No greeting, no update, and the terminal access was the scan.
   await delay(50)
   assert.deepEqual(host.delivered, [])
   assert.equal(host.updates.length, 0)
-  assert.deepEqual(host.scans, [['pclab2/t1n', 't4']])
+  assert.deepEqual(host.scans.at(-1), ['pclab2/t1n', 't4'])
 })
 
 test('herdr names prefix the where label and fall back to the terminal', () => {
@@ -225,7 +252,7 @@ test('a repeated sync is a no-op', async (t) => {
 
   const second = await host.call('herdr-sync', {})
   assert.deepEqual(second.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: [], unchanged: 1, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: [], removed: [], unchanged: 1, failed: [],
   })
   assert.equal(host.updates.length, 0, 'nothing changed, so updateBot was not called')
   const botsAfter = await host.bots()
@@ -249,7 +276,7 @@ test('an existing Bot on the same route keeps its name and is not updated', asyn
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: [], unchanged: 1, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: [], removed: [], unchanged: 1, failed: [],
   })
   assert.equal(host.updates.length, 0)
   const bots = await host.bots()
@@ -279,7 +306,7 @@ test('a unique orphan Bot with a user-given name is rebound to the new terminal 
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: ['My Peri'], unchanged: 0, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: ['My Peri'], removed: [], unchanged: 0, failed: [],
   })
   const bots = await host.bots()
   assert.equal(bots.length, 2, 'no Bot added or removed')
@@ -318,7 +345,7 @@ test('an orphan rebound from an old automatic name gets the new terminal-first n
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: ['t10 · peri'], unchanged: 0, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: ['t10 · peri'], removed: [], unchanged: 0, failed: [],
   })
   const rebound = await host.byId('synced')
   assert.equal(rebound.name, 't10 · peri')
@@ -334,7 +361,7 @@ test('an orphan rebound from an old automatic name gets the new terminal-first n
   assert.equal(host.creates.length, 0)
 })
 
-test('an ambiguous orphan match creates a new Bot and keeps the orphans', async (t) => {
+test('an ambiguous orphan match creates a new Bot and removes the confirmed-gone orphans', async (t) => {
   const oldA = herdrRouteOf('t8')
   const oldB = herdrRouteOf('t9')
   const saved = {
@@ -358,17 +385,19 @@ test('an ambiguous orphan match creates a new Bot and keeps the orphans', async 
   assert.equal(result.ok, true)
   assert.deepEqual(result.value.rebound, [])
   assert.deepEqual(result.value.created, ['t10 · peri'])
-  // The two offline orphans keep their models and migrate their old automatic names.
-  assert.deepEqual(result.value.updated, ['t8 · peri', 't9 · peri'])
-  assert.equal(host.updates.length, 2)
+  assert.deepEqual(result.value.updated, [])
+  assert.deepEqual(result.value.removed, ['peri · t8', 'peri · t9'])
+  assert.equal(host.updates.length, 0)
+  assert.equal(host.deletes.length, 2)
   const bots = await host.bots()
-  assert.deepEqual(bots.map(bot => bot.name).sort(), ['Chief', 't10 · peri', 't8 · peri', 't9 · peri'])
-  assert.equal((await host.byId('a')).model, `${oldA}/default`)
-  assert.equal((await host.byId('b')).model, `${oldB}/default`)
+  assert.deepEqual(bots.map(bot => bot.name).sort(), ['Chief', 't10 · peri'])
 })
 
-test('Bots whose terminal is gone stay in the team', async (t) => {
+test('Bots whose terminal is gone are removed, except non-herdr and disconnected-machine Bots', async (t) => {
   const oldRoute = herdrRouteOf('gone')
+  const remoteRoute = herdrRouteOf('pclab2/t2d')
+  const disconnectedRoute = herdrRouteOf('kk/t9')
+  const unknownRoute = herdrRouteOf('other/t1')
   const saved = {
     ...TEAM,
     bots: {
@@ -377,22 +406,40 @@ test('Bots whose terminal is gone stay in the team', async (t) => {
         id: 'synced', sessionId: 'synced', name: 'peri · gone', role: 'Herdr peri agent', instructions: '', model: `${oldRoute}/default`, createdAt: 2,
         herdr: { agent: 'peri', address: 'gone', route: oldRoute, cwd: '/w', where: '' },
       },
-      custom: { id: 'custom', sessionId: 'custom', name: 'Writer', role: 'Copy', instructions: '', createdAt: 3 },
+      remote: {
+        id: 'remote', sessionId: 'remote', name: 't2d · peri', role: 'Herdr peri agent', instructions: '', model: `${remoteRoute}/default`, createdAt: 3,
+        herdr: { agent: 'peri', address: 'pclab2/t2d', route: remoteRoute, cwd: '/w', where: '' },
+      },
+      offlineMachine: {
+        id: 'offlineMachine', sessionId: 'offlineMachine', name: 't9 · peri', role: 'Herdr peri agent', instructions: '', model: `${disconnectedRoute}/default`, createdAt: 4,
+        herdr: { agent: 'peri', address: 'kk/t9', route: disconnectedRoute, cwd: '/w', where: '' },
+      },
+      unknownMachine: {
+        id: 'unknownMachine', sessionId: 'unknownMachine', name: 't1 · peri', role: 'Herdr peri agent', instructions: '', model: `${unknownRoute}/default`, createdAt: 5,
+        herdr: { agent: 'peri', address: 'other/t1', route: unknownRoute, cwd: '/w', where: '' },
+      },
+      custom: { id: 'custom', sessionId: 'custom', name: 'Writer', role: 'Copy', instructions: '', createdAt: 6 },
     },
   }
-  const host = start(t, { saved, terminals: [] })
+  const host = start(t, {
+    saved,
+    terminals: [],
+    machines: [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'disconnected' }],
+  })
   t.after(host.stop)
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 0, created: [], updated: ['gone · peri'], rebound: [], unchanged: 0, failed: [],
+    ok: true, live: 0, created: [], updated: [], rebound: [], removed: ['peri · gone', 't2d · peri'], unchanged: 0, failed: [],
   })
   const bots = await host.bots()
-  assert.equal(bots.length, 3)
-  assert.equal((await host.byId('synced')).name, 'gone · peri')
+  assert.deepEqual(bots.map(bot => bot.name).sort(), ['Chief', 'Writer', 't1 · peri', 't9 · peri'])
+  assert.equal(await host.byId('synced'), undefined)
+  assert.equal(await host.byId('remote'), undefined)
+  assert.equal((await host.byId('offlineMachine')).name, 't9 · peri')
+  assert.equal((await host.byId('unknownMachine')).name, 't1 · peri')
   assert.equal((await host.byId('custom')).name, 'Writer')
-  assert.equal(host.updates.length, 1)
-  assert.deepEqual(host.updates[0][1], { name: 'gone · peri' })
+  assert.equal(host.deletes.length, 2)
   assert.equal(host.creates.length, 0)
 })
 
@@ -415,13 +462,16 @@ test('one terminal failing does not stop the others', async (t) => {
   assert.deepEqual(result.value.failed, [{ address: 't4', error: 'disk full' }])
 })
 
-test('a read-only window refuses herdr-sync, which is a write endpoint', async (t) => {
+test('a read-only window refuses herdr-sync but reads herdr-live', async (t) => {
   const host = start(t, { saved: TEAM, terminals: [terminal('t4', 'peri', '/w', '')] })
   t.after(host.stop)
 
   const routes = new Map(host.rt.channelRoutes().map(entry => [entry.endpoint, entry]))
   assert.deepEqual(routes.get('herdr-sync'), {
     endpoint: 'herdr-sync', domain: 'herdr', kind: 'registered', readOnly: false,
+  })
+  assert.deepEqual(routes.get('herdr-live'), {
+    endpoint: 'herdr-live', domain: 'herdr', kind: 'registered', readOnly: true,
   })
 
   for (let i = 0; host.scans.length === 0 && i < 100; i += 1) await delay(10)
@@ -432,6 +482,13 @@ test('a read-only window refuses herdr-sync, which is a write endpoint', async (
   assert.equal(refused.error.code, 'bot/read-only')
   assert.equal(host.creates.length, 0)
   assert.equal(host.scans.length, scansBefore, 'a refused sync never scans')
+
+  const live = await host.call('herdr-live', {})
+  assert.equal(live.ok, true)
+  assert.equal(live.value.available, true)
+  assert.deepEqual(live.value.terminals.map(entry => entry.address), ['t4'])
+  assert.equal(host.scans.length, scansBefore + 1, 'herdr-live refreshes its scan')
+  assert.equal(host.creates.length, 0, 'reading live state never syncs Bots')
 
   // The local endpoint refuses on its own too.
   await assert.rejects(
@@ -458,7 +515,7 @@ test('an existing Bot still carrying its old automatic name is renamed to the te
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: ['t1n · peri'], rebound: [], unchanged: 0, failed: [],
+    ok: true, live: 1, created: [], updated: ['t1n · peri'], rebound: [], removed: [], unchanged: 0, failed: [],
   })
   assert.equal(host.updates.length, 1, 'the rename and the metadata update share one updateBot call')
   assert.deepEqual(host.updates[0][1], {
@@ -474,7 +531,7 @@ test('an existing Bot still carrying its old automatic name is renamed to the te
   host.updates.length = 0
   const again = await host.call('herdr-sync', {})
   assert.deepEqual(again.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: [], unchanged: 1, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: [], removed: [], unchanged: 1, failed: [],
   })
   assert.equal(host.updates.length, 0)
   assert.equal((await host.byId('synced')).name, 't1n · peri')
@@ -567,7 +624,7 @@ test('two machines with the same terminal name get deduped Bot names', async (t)
 
   const again = await host.call('herdr-sync', {})
   assert.deepEqual(again.value, {
-    ok: true, live: 2, created: [], updated: [], rebound: [], unchanged: 2, failed: [],
+    ok: true, live: 2, created: [], updated: [], rebound: [], removed: [], unchanged: 2, failed: [],
   })
 })
 
@@ -593,7 +650,7 @@ test('same-route metadata changes update only bot.herdr, and the store keeps it 
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: ['t4 · peri'], rebound: [], unchanged: 0, failed: [],
+    ok: true, live: 1, created: [], updated: ['t4 · peri'], rebound: [], removed: [], unchanged: 0, failed: [],
   })
   assert.equal(host.updates.length, 1)
   assert.equal(host.updates[0][1].model, undefined, 'the model is not touched when only metadata changed')
@@ -672,7 +729,7 @@ test('both old automatic name shapes are migrated, including the old herdr fallb
   host.updates.length = 0
   const again = await host.call('herdr-sync', {})
   assert.deepEqual(again.value, {
-    ok: true, live: 3, created: [], updated: [], rebound: [], unchanged: 3, failed: [],
+    ok: true, live: 3, created: [], updated: [], rebound: [], removed: [], unchanged: 3, failed: [],
   })
   assert.equal(host.updates.length, 0)
 })
@@ -693,7 +750,7 @@ test('a legacy-looking name without herdr metadata is left alone', async (t) => 
   t.after(host.stop)
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: [], unchanged: 1, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: [], removed: [], unchanged: 1, failed: [],
   })
   assert.equal(host.updates.length, 0)
   assert.equal((await host.byId('manual')).name, 'peri · pclab2/t1n')
@@ -723,7 +780,7 @@ test('offline old automatic names migrate in a stable order with dedupe', async 
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 0, created: [], updated: ['t1d · peri', 't1d · peri 2'], rebound: [], unchanged: 0, failed: [],
+    ok: true, live: 0, created: [], updated: ['t1d · peri', 't1d · peri 2'], rebound: [], removed: [], unchanged: 0, failed: [],
   })
   assert.equal(host.updates.length, 2)
   assert.deepEqual(host.updates.map(call => call[1]), [{ name: 't1d · peri' }, { name: 't1d · peri 2' }])
@@ -735,7 +792,7 @@ test('offline old automatic names migrate in a stable order with dedupe', async 
   host.updates.length = 0
   const again = await host.call('herdr-sync', {})
   assert.deepEqual(again.value, {
-    ok: true, live: 0, created: [], updated: [], rebound: [], unchanged: 0, failed: [],
+    ok: true, live: 0, created: [], updated: [], rebound: [], removed: [], unchanged: 0, failed: [],
   })
   assert.equal(host.updates.length, 0)
 })
@@ -762,7 +819,7 @@ test('offline user-renamed or metadata-less Bots are not migrated', async (t) =>
   t.after(host.stop)
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 0, created: [], updated: [], rebound: [], unchanged: 0, failed: [],
+    ok: true, live: 0, created: [], updated: [], rebound: [], removed: [], unchanged: 0, failed: [],
   })
   assert.equal(host.updates.length, 0)
   assert.equal((await host.byId('renamed')).name, 'Peri')
@@ -784,7 +841,7 @@ test('where-based names dedupe across machines and stay stable on repeated sync'
 
   const again = await host.call('herdr-sync', {})
   assert.deepEqual(again.value, {
-    ok: true, live: 2, created: [], updated: [], rebound: [], unchanged: 2, failed: [],
+    ok: true, live: 2, created: [], updated: [], rebound: [], removed: [], unchanged: 2, failed: [],
   })
   assert.equal(host.updates.length, 0)
 })
@@ -839,7 +896,7 @@ test('previous-generation terminal-first names migrate to where-based names', as
   host.updates.length = 0
   const again = await host.call('herdr-sync', {})
   assert.deepEqual(again.value, {
-    ok: true, live: 3, created: [], updated: [], rebound: [], unchanged: 3, failed: [],
+    ok: true, live: 3, created: [], updated: [], rebound: [], removed: [], unchanged: 3, failed: [],
   })
   assert.equal(host.updates.length, 0)
 })
@@ -862,7 +919,7 @@ test('a current where-based name is never migrated again', async (t) => {
 
   const result = await host.call('herdr-sync', {})
   assert.deepEqual(result.value, {
-    ok: true, live: 1, created: [], updated: [], rebound: [], unchanged: 1, failed: [],
+    ok: true, live: 1, created: [], updated: [], rebound: [], removed: [], unchanged: 1, failed: [],
   })
   assert.equal(host.updates.length, 0)
   assert.equal((await host.byId('current')).name, 'code 2 · peri')
@@ -989,4 +1046,164 @@ test('herdr name helpers split the terminal segment and reproduce all three old 
   const legacy = herdrLegacyBaseNames(whereAgent)
   assert.deepEqual(legacy, ['peri · t4y', 't4y · peri'])
   assert.equal(legacy.includes(herdrBotName({ bots: [] }, whereAgent)), false)
+})
+
+test('herdr-live reports machine states and live terminal status, keeping the last state on scan failure', async (t) => {
+  const host = start(t, {
+    saved: TEAM,
+    machines: [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'disconnected' }],
+    terminals: [{ ...terminal('pclab2/t2f', 'peri', '/w', 'code / 2'), status: 'working', turn: 7 }],
+  })
+  t.after(host.stop)
+
+  const first = await host.call('herdr-live', {})
+  assert.equal(first.ok, true)
+  assert.deepEqual(first.value, {
+    available: true,
+    machines: [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'disconnected' }],
+    terminals: [{
+      route: herdrRouteOf('pclab2/t2f'),
+      address: 'pclab2/t2f',
+      agent: 'peri',
+      cwd: '/w',
+      where: 'code / 2',
+      name: 'Herdr · pclab2/t2f · peri',
+      status: 'working',
+      turn: 7,
+    }],
+  })
+  assert.equal(host.creates.length, 0, 'herdr-live never creates Bots')
+
+  host.setTerminals([{ ...terminal('pclab2/t2f', 'peri', '/w', 'code / 2'), status: 'done', turn: 8 }])
+  host.setMachines([{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'connected' }])
+  const second = await host.call('herdr-live', {})
+  assert.equal(second.value.terminals[0].status, 'done')
+  assert.equal(second.value.terminals[0].turn, 8)
+  assert.deepEqual(second.value.machines, [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'connected' }])
+
+  host.setScanFailed(true)
+  const failed = await host.call('herdr-live', {})
+  assert.equal(failed.ok, true)
+  assert.equal(failed.value.available, false)
+  assert.deepEqual(failed.value.machines, [{ name: 'pclab2', state: 'connected' }, { name: 'kk', state: 'connected' }])
+  assert.equal(failed.value.terminals.length, 1, 'a failed scan keeps the last live terminals')
+  assert.equal(failed.value.terminals[0].address, 'pclab2/t2f')
+  assert.equal(failed.value.terminals[0].status, 'done')
+  assert.equal(failed.value.terminals[0].turn, 8)
+})
+
+test('herdr-live degrades without hc and the periodic refresh only runs after hc succeeds', async (t) => {
+  const unavailable = start(t, { saved: TEAM, scanner: false })
+  t.after(unavailable.stop)
+  const empty = await unavailable.call('herdr-live', {})
+  assert.equal(empty.ok, true)
+  assert.deepEqual(empty.value, { available: false, machines: [], terminals: [] })
+  await delay(60)
+  assert.equal(unavailable.scans.length, 0)
+
+  const host = start(t, {
+    saved: TEAM,
+    pollMs: 20,
+    terminals: [terminal('t4', 'peri', '/w', 'peri / 1')],
+  })
+  t.after(host.stop)
+  await until(() => host.scans.length >= 2)
+  host.setTerminals([{ ...terminal('t4', 'peri', '/w', 'peri / 1'), status: 'working', turn: 3 }])
+  await until(() => host.scans.length >= 4)
+  const live = await host.call('herdr-live', {})
+  assert.equal(live.value.terminals[0].status, 'working')
+  assert.equal(live.value.terminals[0].turn, 3)
+})
+
+test('herdr sync refreshes its scan first and does not delete Bots when that scan fails', async (t) => {
+  const oldRoute = herdrRouteOf('gone')
+  const saved = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      synced: {
+        id: 'synced', sessionId: 'synced', name: 'gone · peri', role: 'Herdr peri agent', instructions: '',
+        model: `${oldRoute}/default`, createdAt: 2,
+        herdr: { agent: 'peri', address: 'gone', route: oldRoute, cwd: '/w', where: '' },
+      },
+    },
+  }
+  const host = start(t, { saved, terminals: [terminal('t4', 'peri', '/w', '')] })
+  t.after(host.stop)
+  await until(() => host.scans.length >= 1)
+  host.setScanFailed(true)
+  const scansBefore = host.scans.length
+  const failed = await host.call('herdr-sync', {})
+  assert.equal(failed.ok, true)
+  assert.equal(failed.value.ok, false)
+  assert.equal(typeof failed.value.error, 'string')
+  assert.equal(host.scans.length, scansBefore + 1, 'manual sync ran its own scan')
+  assert.ok(await host.byId('synced'), 'a failed scan deletes nothing')
+  assert.equal(host.deletes.length, 0)
+  assert.equal(host.creates.length, 0)
+
+  host.setScanFailed(false)
+  host.setTerminals([terminal('t5', 'peri', '/other', 'peri / 1')])
+  const synced = await host.call('herdr-sync', {})
+  assert.equal(synced.value.ok, true)
+  assert.deepEqual(synced.value.created, ['peri 1 · peri'])
+  assert.deepEqual(synced.value.removed, ['gone · peri'])
+  assert.equal(await host.byId('synced'), undefined)
+})
+
+test('the host reconciles herdr Bots automatically at startup and on live changes without looping', async (t) => {
+  const oldRoute = herdrRouteOf('gone')
+  const saved = {
+    ...TEAM,
+    bots: {
+      ...TEAM.bots,
+      gone: {
+        id: 'gone', sessionId: 'gone', name: 'gone · peri', role: 'Herdr peri agent', instructions: '',
+        model: `${oldRoute}/default`, createdAt: 2,
+        herdr: { agent: 'peri', address: 'gone', route: oldRoute, cwd: '/w', where: '' },
+      },
+      custom: { id: 'custom', sessionId: 'custom', name: 'Writer', role: 'Copy', instructions: '', createdAt: 3 },
+    },
+  }
+  const host = start(t, {
+    saved,
+    autoSync: true,
+    pollMs: 25,
+    terminals: [terminal('t4', 'peri', '/new', 'code / 2')],
+  })
+  t.after(host.stop)
+
+  await until(async () => {
+    const bots = await host.bots()
+    return bots.some(bot => bot.name === 'code 2 · peri') && !bots.some(bot => bot.id === 'gone')
+  })
+  assert.equal(host.creates.length, 1)
+  assert.equal(host.deletes.length, 1)
+  const afterStartup = { creates: host.creates.length, updates: host.updates.length, deletes: host.deletes.length }
+
+  await delay(150)
+  assert.deepEqual(
+    { creates: host.creates.length, updates: host.updates.length, deletes: host.deletes.length },
+    afterStartup,
+    'unchanged live terminals and status-only changes never re-run the sync',
+  )
+
+  const scansBefore = host.scans.length
+  host.setTerminals([{ ...terminal('t4', 'peri', '/new', 'code / 2'), status: 'working', turn: 4 }])
+  await until(() => host.scans.length >= scansBefore + 2)
+  assert.deepEqual(
+    { creates: host.creates.length, updates: host.updates.length, deletes: host.deletes.length },
+    afterStartup,
+    'a status/turn change refreshes live state without reconciling Bots',
+  )
+
+  host.setTerminals([terminal('t5', 'nico', '/w', 'math / 1')])
+  await until(async () => {
+    const bots = await host.bots()
+    return bots.some(bot => bot.name === 'math 1 · nico') && !bots.some(bot => bot.name === 'code 2 · peri')
+  })
+  assert.equal(host.creates.length, 2)
+  assert.equal(host.deletes.length, 2)
+  assert.deepEqual((await host.bots()).map(bot => bot.name).sort(), ['Chief', 'Writer', 'math 1 · nico'])
+  assert.equal(host.updates.length, 0)
 })

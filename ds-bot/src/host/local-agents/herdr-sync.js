@@ -1,12 +1,31 @@
 // Turn every live herdr terminal into its own DS Bot. The sync only uses what the
-// last `hc ls` scan reported: it never starts, stops or writes to a terminal, and it
-// never deletes a Bot. A Bot made here records where it came from in `bot.herdr` so
-// a later sync can follow the same terminal when its address or route changes.
+// last `hc ls` scan reported: it never starts, stops or writes to a terminal. A Bot
+// made here records where it came from in `bot.herdr` so a later sync can follow the
+// same terminal when its address or route changes, and remove it once its terminal
+// is confirmed gone on a connected machine.
 import { ROLE_MAX } from '../constants.js'
 import { herdrBotName, herdrLegacyBaseNames } from '../../shared/herdr-name.js'
 import { splitRef } from '../text.js'
+import { HERDR_ROUTE_PREFIX } from './engines.js'
 
 const textOf = value => (typeof value === 'string' ? value.trim() : '')
+
+/** The remote machine an address belongs to, or '' for this host. */
+export function herdrMachineOfAddress(address) {
+  const text = textOf(address)
+  const slash = text.indexOf('/')
+  return slash > 0 ? text.slice(0, slash).toLowerCase() : ''
+}
+
+/** Whether the machine an address belongs to is confirmed connected by the scan. */
+export function herdrMachineConnected(address, machines) {
+  const machine = herdrMachineOfAddress(address)
+  // This host answered `hc ls`, so its own terminals are confirmed by a successful scan.
+  if (machine === '') return true
+  const list = Array.isArray(machines) ? machines : []
+  const entry = list.find(item => textOf(item?.name).toLowerCase() === machine)
+  return textOf(entry?.state).toLowerCase() === 'connected'
+}
 
 /** Normalized `bot.herdr` metadata, or undefined when the value is not one. */
 export function cleanHerdrMeta(value) {
@@ -44,9 +63,19 @@ export function herdrInstructionsOf({ address, where, agent, cwd } = {}) {
   return `你是运行在 herdr 终端 ${terminalLabel}里的 ${agentName} agent，通过 hc 桥接进 DS Bot。你的聊天消息会被粘贴到这个终端，回复来自终端屏幕。${dir === '' ? '' : `\n终端工作目录：${dir}。`}\n\n回答保持简短直接，先给结论再说细节；涉及命令或文件时给出路径。不要假装自己拥有 DS Bot 工具或文件权限，你的能力来自 ${agentName} 终端本身。`
 }
 
-/** The `herdr-sync` channel route: a write, so a read-only window refuses it. */
+/**
+ * The herdr channel routes: `herdr-live` is a read-only refresh of live state;
+ * `herdr-sync` is a write, so a read-only window refuses it.
+ */
 export function herdrSyncRoutes(rt) {
   return {
+    'herdr-live': {
+      readOnly: true,
+      handler: async () => {
+        await rt.load()
+        return await rt.localAgentsEndpoint('herdr-live', {})
+      },
+    },
     'herdr-sync': {
       handler: async () => {
         await rt.load()
@@ -58,12 +87,14 @@ export function herdrSyncRoutes(rt) {
 
 /**
  * Bind the live terminals to Bots and report what changed. `terminals` are the
- * specs the scan built for the live herdr routes.
+ * specs the scan built for the live herdr routes, `machines` the connection
+ * states from the same scan, and `scanOk` false guarantees no changes or removals.
  */
-export async function syncHerdrBots({ rt, state, terminals }) {
+export async function syncHerdrBots({ rt, state, terminals, machines, scanOk = true }) {
   const live = [...(Array.isArray(terminals) ? terminals : [])]
     .sort((a, b) => String(a.address ?? '').localeCompare(String(b.address ?? '')))
-  const result = { ok: true, live: live.length, created: [], updated: [], rebound: [], unchanged: 0, failed: [] }
+  const result = { ok: true, live: live.length, created: [], updated: [], rebound: [], removed: [], unchanged: 0, failed: [] }
+  if (scanOk !== true) return { ...result, ok: false, error: 'Herdr scan failed; no changes were made' }
   const bots = () => Object.values(state.bots ?? {}).filter(bot => bot !== null && typeof bot === 'object')
   const routeOfBot = (bot) => {
     const ref = bot?.model ?? bot?.appliedModel
@@ -71,6 +102,7 @@ export async function syncHerdrBots({ rt, state, terminals }) {
     return splitRef(ref)?.provider ?? ref
   }
   const liveRoutes = new Set(live.map(spec => spec?.route).filter(route => typeof route === 'string'))
+  const liveAddresses = new Set(live.map(spec => textOf(spec?.address)).filter(address => address !== ''))
   const claimed = new Set()
   const handled = new Set()
 
@@ -166,11 +198,39 @@ export async function syncHerdrBots({ rt, state, terminals }) {
     }
   }
 
+  // Mirrored Bots whose terminal is gone on a connected machine are removed. Main
+  // Bots, non-herdr Bots and Bots on a disconnected/unconfirmed machine stay.
+  const isMainBot = bot => (Array.isArray(state.mainBotIds) && state.mainBotIds.includes(bot.id))
+    || (typeof rt.isMain === 'function' && rt.isMain(bot.id) === true)
+  const removalCandidates = []
+  for (const bot of bots()) {
+    if (handled.has(bot.id) || claimed.has(bot.id) || isMainBot(bot)) continue
+    const meta = cleanHerdrMeta(bot.herdr)
+    if (meta === undefined) continue
+    const route = routeOfBot(bot)
+    if (typeof route !== 'string' || !route.startsWith(HERDR_ROUTE_PREFIX)) continue
+    if (liveRoutes.has(route) || liveAddresses.has(meta.address)) continue
+    if (!herdrMachineConnected(meta.address, machines)) continue
+    removalCandidates.push({ bot, meta })
+  }
+  removalCandidates.sort((a, b) => `${a.meta.address}\u0000${a.meta.agent}\u0000${String(a.bot.id)}`
+    .localeCompare(`${b.meta.address}\u0000${b.meta.agent}\u0000${String(b.bot.id)}`))
+  const removedIds = new Set()
+  for (const { bot, meta } of removalCandidates) {
+    try {
+      await rt.deleteBot(bot.id)
+      removedIds.add(bot.id)
+      result.removed.push(bot.name)
+    } catch (error) {
+      result.failed.push({ address: meta.address, error: String(error?.message ?? error) })
+    }
+  }
+
   // Bots whose terminal is offline still carry the old automatic name; rename them
   // too, in a stable order, unless the user chose the name or the Bot is not hers.
   const offline = bots()
     .filter((bot) => {
-      if (handled.has(bot.id)) return false
+      if (handled.has(bot.id) || removedIds.has(bot.id)) return false
       const meta = cleanHerdrMeta(bot.herdr)
       if (meta === undefined) return false
       const route = routeOfBot(bot)
