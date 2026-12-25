@@ -72468,8 +72468,17 @@ function ActivityIndicator({ sessionId, away = false, useRoster, useSessionStatu
     if (!running || bot === void 0) return "";
     const entry = work.bots?.[bot.id];
     if (!entry || entry.switching === true || entry.roomId !== void 0) return "";
-    if (entry.tool !== "read" && entry.tool !== "cli") return "";
-    return JSON.stringify({ tool: entry.tool, note: entry.note ?? "" });
+    if (entry.tool === "read" || entry.tool === "cli") {
+      return JSON.stringify({ kind: "local", tool: entry.tool, note: entry.note ?? "" });
+    }
+    if (bot.engine) return "";
+    return JSON.stringify({
+      kind: "model",
+      tool: entry.tool ?? "",
+      said: entry.said ?? "",
+      note: entry.note ?? "",
+      target: entry.target ?? ""
+    });
   }) ?? "";
   const localSeen = (0, import_react59.useRef)({ key: "", at: 0 });
   if (localSeen.current.key !== localWorkKey) {
@@ -72478,6 +72487,7 @@ function ActivityIndicator({ sessionId, away = false, useRoster, useSessionStatu
   const localNote = (0, import_react59.useMemo)(() => {
     if (!localWorkKey) return null;
     const parsed = JSON.parse(localWorkKey);
+    if (parsed.kind === "model") return { label: workPhrase(parsed), state: "working" };
     return localActivityNote(parsed.note, parsed.tool);
   }, [localWorkKey]);
   const waitingLocal = localNote?.waiting === true;
@@ -120126,12 +120136,22 @@ function createQuestPlugin() {
     color: var(--dsw-alias-label-primary);
   }
   .dq-column {
+    position: relative;
     width: 100%;
     max-width: var(--dsh-chat-content-width, 748px);
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    --bt-flow-gap: 0px;
+  }
+  .dq-column > [data-bt-running] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
   }
   .dq-button:focus-visible,
   .dq-quest-toggle:focus-visible,
@@ -121910,6 +121930,14 @@ function createQuestPlugin() {
       );
     }));
   }
+  function questColumn(...children) {
+    return h134(
+      "div",
+      { className: "dq-column", "data-bt-flow": "" },
+      ...children,
+      h134("div", { "data-bt-running": "" })
+    );
+  }
   function QuestView({
     sessionId,
     useSession,
@@ -122250,9 +122278,7 @@ function createQuestPlugin() {
       return h134(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-        h134(
-          "div",
-          { className: "dq-column" },
+        questColumn(
           h134("div", { className: "dq-state-card" }, qt("view.subagent"))
         )
       );
@@ -122261,9 +122287,7 @@ function createQuestPlugin() {
       return h134(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-        h134(
-          "div",
-          { className: "dq-column" },
+        questColumn(
           h134("div", { className: "dq-state-card" }, qt("view.mainOnly"))
         )
       );
@@ -122272,9 +122296,7 @@ function createQuestPlugin() {
       return h134(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-        h134(
-          "div",
-          { className: "dq-column" },
+        questColumn(
           h134("div", { className: "dq-state-card" }, qt("view.loading"))
         )
       );
@@ -122283,9 +122305,7 @@ function createQuestPlugin() {
       return h134(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-        h134(
-          "div",
-          { className: "dq-column" },
+        questColumn(
           h134(
             "div",
             { className: "dq-state-card", "data-error": "true", role: "alert" },
@@ -122306,9 +122326,7 @@ function createQuestPlugin() {
       return h134(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-        h134(
-          "div",
-          { className: "dq-column" },
+        questColumn(
           h134(
             "div",
             {
@@ -122333,9 +122351,7 @@ function createQuestPlugin() {
       return h134(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-        h134(
-          "div",
-          { className: "dq-column" },
+        questColumn(
           h134("div", { className: "dq-state-card" }, qt("view.loadingThread"))
         )
       );
@@ -122357,9 +122373,7 @@ function createQuestPlugin() {
     return h134(
       "div",
       { className: "dq-view", ref: rootRef, "data-quest-view": "" },
-      h134(
-        "div",
-        { className: "dq-column" },
+      questColumn(
         hasMore ? h134("div", { className: "dq-older" }, h134("button", {
           type: "button",
           className: "dq-button",

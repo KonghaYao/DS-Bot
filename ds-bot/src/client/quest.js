@@ -137,12 +137,22 @@ export function createQuestPlugin() {
     color: var(--dsw-alias-label-primary);
   }
   .dq-column {
+    position: relative;
     width: 100%;
     max-width: var(--dsh-chat-content-width, 748px);
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 12px;
+    --bt-flow-gap: 0px;
+  }
+  .dq-column > [data-bt-running] {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    overflow: hidden;
   }
   .dq-button:focus-visible,
   .dq-quest-toggle:focus-visible,
@@ -2010,6 +2020,12 @@ export function createQuestPlugin() {
     }));
   }
 
+  function questColumn(...children) {
+    return h('div', { className: 'dq-column', 'data-bt-flow': '' },
+      ...children,
+      h('div', { 'data-bt-running': '' }));
+  }
+
   function QuestView({
     sessionId, useSession, useQuestChat, useQuestEligible = () => true, loadOlder, t: qt, inputActions,
   }) {
@@ -2373,25 +2389,25 @@ export function createQuestPlugin() {
 
     if (subagent !== null) {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-        h('div', { className: 'dq-column' },
+        questColumn(
           h('div', { className: 'dq-state-card' }, qt('view.subagent'))));
     }
 
     if (!questEligible) {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-        h('div', { className: 'dq-column' },
+        questColumn(
           h('div', { className: 'dq-state-card' }, qt('view.mainOnly'))));
     }
 
     if (mode.status === 'loading') {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-        h('div', { className: 'dq-column' },
+        questColumn(
           h('div', { className: 'dq-state-card' }, qt('view.loading'))));
     }
 
     if (mode.status === 'error') {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-        h('div', { className: 'dq-column' },
+        questColumn(
           h('div', { className: 'dq-state-card', 'data-error': 'true', role: 'alert' },
             h('span', null, qt('view.modeError')),
             h('span', { className: 'dq-state-detail' }, String(mode.error ?? '')),
@@ -2404,7 +2420,7 @@ export function createQuestPlugin() {
 
     if (!mode.on) {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-        h('div', { className: 'dq-column' },
+        questColumn(
           h('div', {
             className: 'dq-state-card',
             role: mode.error === null ? undefined : 'alert',
@@ -2421,7 +2437,7 @@ export function createQuestPlugin() {
 
     if (snapshot === undefined) {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-        h('div', { className: 'dq-column' },
+        questColumn(
           h('div', { className: 'dq-state-card' }, qt('view.loadingThread'))));
     }
 
@@ -2445,7 +2461,7 @@ export function createQuestPlugin() {
     };
 
     return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
-      h('div', { className: 'dq-column' },
+      questColumn(
         hasMore
           ? h('div', { className: 'dq-older' }, h('button', {
             type: 'button',
