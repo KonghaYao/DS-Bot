@@ -305,7 +305,7 @@ export function createQuestPlugin() {
     overflow: hidden;
     color: var(--dsw-alias-label-primary);
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 400;
     line-height: 20px;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -344,7 +344,7 @@ export function createQuestPlugin() {
     gap: 5px;
     color: var(--dsw-alias-label-tertiary);
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 400;
     letter-spacing: 0.02em;
   }
   .dq-kicker[data-running='true'] {
