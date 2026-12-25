@@ -53534,7 +53534,7 @@ var COMPUTER_CSS = `
 @media (max-width:768px){.bt-sel.bt-level-pick{width:100%;min-width:0;max-width:100%}}
 `;
 
-// node_modules/deep-view/src/react/ui.js
+// ../../../ds-bot/node_modules/deep-view/src/react/ui.js
 var import_react26 = require("react");
 var FallbackMarkdown = ({ text }) => (0, import_react26.createElement)("span", null, String(text ?? ""));
 var ViewUi = (0, import_react26.createContext)({ t: (key) => key, Markdown: FallbackMarkdown });
@@ -53601,7 +53601,7 @@ function useOptionKeys2(count, onPick, ownRef) {
   return count > 0 && listening2 <= 1;
 }
 
-// node_modules/deep-view/src/core/formula.js
+// ../../../ds-bot/node_modules/deep-view/src/core/formula.js
 var FUNCTIONS = {
   min: { args: [1, Infinity], run: (...values) => Math.min(...values.map(num)) },
   max: { args: [1, Infinity], run: (...values) => Math.max(...values.map(num)) },
@@ -53882,7 +53882,7 @@ function evaluate(tree, lookup) {
   }
 }
 
-// node_modules/deep-view/src/core/views.js
+// ../../../ds-bot/node_modules/deep-view/src/core/views.js
 var LAYOUT = ["stack", "row"];
 var DISPLAY = ["text", "metric", "table", "chart", "progress", "callout", "sources", "html"];
 var INPUT_TYPES = ["slider", "choice", "toggle", "number"];
@@ -54514,7 +54514,7 @@ function validateForm(node, values) {
   return { fields };
 }
 
-// node_modules/deep-view/src/react/chart.js
+// ../../../ds-bot/node_modules/deep-view/src/react/chart.js
 var import_react27 = require("react");
 var PALETTE = ["var(--dv-accent)", "var(--dv-ink-tangerine)", "var(--dv-ink-green)", "var(--dv-ink-violet)", "var(--dv-ink-sky)", "var(--dv-ink-rose)", "var(--dv-ink-yellow)", "var(--dv-ink-cyan)", "var(--dv-ink-magenta)"];
 var colorAt = (index) => PALETTE[index % PALETTE.length];
@@ -54953,7 +54953,7 @@ var CHART_CSS = `
 @media (prefers-reduced-motion:reduce){.dv-chart-mark,.dv-chart-dot{transition:none}.dv-chart-tip{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/frame.js
+// ../../../ds-bot/node_modules/deep-view/src/react/frame.js
 var import_react28 = require("react");
 var THEME_VARS = [
   ["--view-ink", "--bt-ink", "--dv-ink"],
@@ -55035,7 +55035,7 @@ var HTML_CSS = `
 .dv-view-frame-stopped{margin:0;font-size:13px;line-height:18px;color:var(--dv-ink-2)}
 `;
 
-// node_modules/deep-view/src/react/card.js
+// ../../../ds-bot/node_modules/deep-view/src/react/card.js
 var import_react29 = require("react");
 var mdLabels2 = (ui) => ({ code: { copyLabel: ui.t("Copy"), copiedLabel: ui.t("Copied") }, footnotes: ui.t("Footnotes") });
 var TONES2 = ["good", "warn", "bad"];
@@ -55777,7 +55777,7 @@ ${CHART_CSS}
 ${HTML_CSS}
 `;
 
-// node_modules/deep-view/src/react/styles.js
+// ../../../ds-bot/node_modules/deep-view/src/react/styles.js
 var THEME_CSS = `
 body{
 --dv-ink:var(--dsw-alias-label-primary);
@@ -55875,10 +55875,10 @@ button.dv-q-opt:active{background:var(--dv-active)}
 @media (prefers-reduced-motion:reduce){.dv-q,.dv-view-bare,.dv-q-submit,.dv-menu,.dv-q-check{animation:none}}
 `;
 
-// node_modules/deep-view/src/react/index.js
+// ../../../ds-bot/node_modules/deep-view/src/react/index.js
 var DEEP_VIEW_CSS2 = THEME_CSS + QUESTION_CSS + WIDGET_CSS;
 
-// node_modules/deep-view/src/core/reply.js
+// ../../../ds-bot/node_modules/deep-view/src/core/reply.js
 var REPLY_KIND = "user-question-reply";
 var REPLY_SOURCE_KIND = "deep-view-reply";
 function viewCardText(args) {
@@ -80117,7 +80117,7 @@ var GROUP_SETTINGS_CSS = `
 @media (prefers-reduced-motion:reduce){.bt-gs-pick{animation:none}}
 `;
 
-// node_modules/qrcode-generator/dist/qrcode.mjs
+// ../../../ds-bot/node_modules/qrcode-generator/dist/qrcode.mjs
 var qrcode = function(typeNumber, errorCorrectionLevel) {
   const PAD0 = 236;
   const PAD1 = 17;
@@ -101966,9 +101966,10 @@ var SIDE_APP_CSS = `
 .bt-tchain-bar{padding:6px 10px;gap:6px}
 .bt-tchain-heading{font-size:12.5px;line-height:18px;font-weight:600;color:var(--bt-ink);white-space:nowrap}
 .bt-tchain-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-tchain-scroll{padding-top:10px}
-.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-top:10px}
+.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0;flex:1 0 auto;min-height:100%;box-sizing:border-box}
 .bt-tchain-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt-tchain-group[data-group=claimed]{flex:1 0 auto}
 .bt-tchain-group-head{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:18px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-group-head:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-group-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -112634,6 +112635,7 @@ var TASK_STATE_KEY = {
   failed: "Failed",
   canceled: "Canceled"
 };
+var CLAIMED_GROUP = "claimed";
 var TASK_GROUP_LABEL_KEY = {
   "needs-human": "Needs your decision",
   claimed: "Claimed",
@@ -112960,7 +112962,7 @@ function BoardTasksView({ visible, actions }) {
   const [todoPending, setTodoPending] = (0, import_react136.useState)(0);
   const [selectedId, setSelectedId] = (0, import_react136.useState)(null);
   const [collapsedRoots, setCollapsedRoots] = (0, import_react136.useState)(() => /* @__PURE__ */ new Set());
-  const [expandedGroups, setExpandedGroups] = (0, import_react136.useState)(() => /* @__PURE__ */ new Set(["claimed"]));
+  const [expandedGroups, setExpandedGroups] = (0, import_react136.useState)(() => /* @__PURE__ */ new Set([CLAIMED_GROUP]));
   const loadRef = (0, import_react136.useRef)(null);
   const rowRefs = (0, import_react136.useRef)(/* @__PURE__ */ new Map());
   const pendingScrollRef = (0, import_react136.useRef)(null);
@@ -113080,7 +113082,9 @@ function BoardTasksView({ visible, actions }) {
       return next;
     });
   };
+  const isGroupExpanded = (groupKey) => groupKey === CLAIMED_GROUP || expandedGroups.has(groupKey);
   const toggleGroup = (groupKey) => {
+    if (groupKey === CLAIMED_GROUP) return;
     setExpandedGroups((previous) => {
       const next = new Set(previous);
       if (next.has(groupKey)) next.delete(groupKey);
@@ -113093,7 +113097,7 @@ function BoardTasksView({ visible, actions }) {
     const rootId = chain.rootOf.get(id);
     if (rootId !== void 0) {
       const groupKey = groupByRootId.get(rootId);
-      if (groupKey !== void 0 && !expandedGroups.has(groupKey)) {
+      if (groupKey !== void 0 && !isGroupExpanded(groupKey)) {
         setExpandedGroups((previous) => {
           if (previous.has(groupKey)) return previous;
           const next = new Set(previous);
@@ -113204,7 +113208,7 @@ function BoardTasksView({ visible, actions }) {
     );
   };
   const groupSections = taskGroups.map(({ key, chains }) => {
-    const expanded = expandedGroups.has(key);
+    const expanded = isGroupExpanded(key);
     const bodyId = `task-chain-group-${key}`;
     const groupLabel = t(TASK_GROUP_LABEL_KEY[key] || "Other");
     return (0, import_react136.createElement)(

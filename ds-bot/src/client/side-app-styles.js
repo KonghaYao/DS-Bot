@@ -450,9 +450,10 @@ export const SIDE_APP_CSS = `
 .bt-tchain-bar{padding:6px 10px;gap:6px}
 .bt-tchain-heading{font-size:12.5px;line-height:18px;font-weight:600;color:var(--bt-ink);white-space:nowrap}
 .bt-tchain-count{font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-tchain-scroll{padding-top:10px}
-.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0}
+.bt-tchain-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-top:10px}
+.bt-tchain-chains{display:flex;flex-direction:column;gap:10px;min-width:0;flex:1 0 auto;min-height:100%;box-sizing:border-box}
 .bt-tchain-group{display:flex;flex-direction:column;gap:4px;min-width:0}
+.bt-tchain-group[data-group=claimed]{flex:1 0 auto}
 .bt-tchain-group-head{display:flex;align-items:center;gap:6px;width:100%;min-width:0;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:12px;line-height:18px;font-weight:600;text-align:left;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-group-head:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-group-head:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}

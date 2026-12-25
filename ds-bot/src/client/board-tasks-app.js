@@ -24,6 +24,8 @@ const TASK_STATE_KEY = {
   canceled: 'Canceled',
 }
 
+const CLAIMED_GROUP = 'claimed'
+
 const TASK_GROUP_LABEL_KEY = {
   'needs-human': 'Needs your decision',
   claimed: 'Claimed',
@@ -311,7 +313,7 @@ export function BoardTasksView({ visible, actions }) {
   const [todoPending, setTodoPending] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
   const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
-  const [expandedGroups, setExpandedGroups] = useState(() => new Set(['claimed']))
+  const [expandedGroups, setExpandedGroups] = useState(() => new Set([CLAIMED_GROUP]))
   const loadRef = useRef(null)
   const rowRefs = useRef(new Map())
   const pendingScrollRef = useRef(null)
@@ -436,7 +438,9 @@ export function BoardTasksView({ visible, actions }) {
       return next
     })
   }
+  const isGroupExpanded = (groupKey) => groupKey === CLAIMED_GROUP || expandedGroups.has(groupKey)
   const toggleGroup = (groupKey) => {
+    if (groupKey === CLAIMED_GROUP) return
     setExpandedGroups((previous) => {
       const next = new Set(previous)
       if (next.has(groupKey)) next.delete(groupKey)
@@ -449,7 +453,7 @@ export function BoardTasksView({ visible, actions }) {
     const rootId = chain.rootOf.get(id)
     if (rootId !== undefined) {
       const groupKey = groupByRootId.get(rootId)
-      if (groupKey !== undefined && !expandedGroups.has(groupKey)) {
+      if (groupKey !== undefined && !isGroupExpanded(groupKey)) {
         setExpandedGroups((previous) => {
           if (previous.has(groupKey)) return previous
           const next = new Set(previous)
@@ -567,7 +571,7 @@ export function BoardTasksView({ visible, actions }) {
   }
 
   const groupSections = taskGroups.map(({ key, chains }) => {
-    const expanded = expandedGroups.has(key)
+    const expanded = isGroupExpanded(key)
     const bodyId = `task-chain-group-${key}`
     const groupLabel = t(TASK_GROUP_LABEL_KEY[key] || 'Other')
     return h('section', {
