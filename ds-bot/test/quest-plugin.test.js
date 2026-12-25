@@ -31,11 +31,12 @@ function response() {
   }
 }
 
-function mountHost(profileDir, { origin = 'http://localhost:1234', omitGetOrigin = false } = {}) {
+function mountHost(profileDir, { origin = 'http://localhost:1234', omitGetOrigin = false, roster } = {}) {
   const routes = new Map()
   const sections = []
   const handlers = new Map()
   const provided = new Map()
+  if (roster !== undefined) provided.set('dsBotRoster', roster)
   const ctx = {
     effect(fn) { const dispose = fn(); return () => { try { dispose?.() } catch {} } },
     systemPrompt: { section(definition) { sections.push(definition); return () => {} } },
@@ -252,6 +253,148 @@ test('quest mode loads legacy on:true state as default-on and persists explicit 
     assert.equal(reloaded.isOn('sess-off'), true)
     assert.equal(second.sections[0].text({ agent: { id: 'sess-on' } }), '')
     assert.match(second.sections[0].text({ agent: { id: 'sess-off' } }), /Quest mode protocol/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('quest mode is on only for the main Bot private chat and off for every other session', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
+  try {
+    const main = 'main-chat'
+    const { routes, sections, handlers, provided } = mountHost(dir, { roster: { isMainChat: id => id === main } })
+    const service = provided.get('dsBotQuestMode')
+    const route = routes.get('/quest/rpc')
+    const preStep = handlers.get('agent/pre-step')
+    const prompt = sections[0]
+    const textOf = message => message.content.map(block => block.text ?? '').join('')
+    const step = async (sessionId, message) => preStep(
+      { agent: { id: sessionId, session: { deriveMessages: () => [] } } },
+      async () => ({ kind: 'enter', messages: [message] }),
+    )
+    const userMessage = id => ({ id, role: 'user', content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } })
+
+    // The main Bot's own chat keeps the existing default-on behavior.
+    assert.equal(service.isOn(main), true)
+    assert.match(prompt.text({ agent: { id: main } }), /Quest mode protocol/)
+    const mainMessage = userMessage('main-message')
+    const mainDecision = await step(main, mainMessage)
+    assert.equal(textOf(mainDecision.messages[0]), `[${questIdForMessage(mainMessage)}] hello`)
+    const mainState = await callRpc(route, { method: 'state', args: { sessionId: main } })
+    assert.deepEqual(mainState.body, { ok: true, value: { on: true } })
+
+    for (const sessionId of [
+      'other-bot-chat',
+      'agent-mode-session',
+      'subagent-session',
+      'group-room',
+      'group-member',
+      'background-task',
+    ]) {
+      assert.equal(service.isOn(sessionId), false, sessionId)
+      assert.equal(prompt.text({ agent: { id: sessionId } }), '', sessionId)
+      const message = userMessage(`msg-${sessionId}`)
+      const decision = await step(sessionId, message)
+      assert.equal(textOf(decision.messages[0]), 'hello', sessionId)
+      const state = await callRpc(route, { method: 'state', args: { sessionId } })
+      assert.deepEqual(state.body, { ok: true, value: { on: false } }, sessionId)
+      const enable = await callRpc(route, { method: 'setMode', args: { sessionId, on: true } })
+      assert.deepEqual(enable.body, { ok: true, value: { on: false } }, sessionId)
+      const disable = await callRpc(route, { method: 'setMode', args: { sessionId, on: false } })
+      assert.deepEqual(disable.body, { ok: true, value: { on: false } }, sessionId)
+    }
+    assert.equal(existsSync(join(dir, 'quest', 'state.json')), false, 'ineligible sessions write no state entries')
+
+    // The main Bot can still be turned off explicitly and back on.
+    const off = await callRpc(route, { method: 'setMode', args: { sessionId: main, on: false } })
+    assert.deepEqual(off.body, { ok: true, value: { on: false } })
+    assert.equal(service.isOn(main), false)
+    assert.equal(prompt.text({ agent: { id: main } }), '')
+    const offDecision = await step(main, userMessage('main-off-message'))
+    assert.equal(textOf(offDecision.messages[0]), 'hello')
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'quest', 'state.json'), 'utf8')), {
+      version: 1,
+      sessions: { [main]: { on: false } },
+    })
+    const on = await callRpc(route, { method: 'setMode', args: { sessionId: main, on: true } })
+    assert.deepEqual(on.body, { ok: true, value: { on: true } })
+    assert.equal(service.isOn(main), true)
+    assert.match(prompt.text({ agent: { id: main } }), /Quest mode protocol/)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('legacy state.json on entries for non-main sessions stay forced off', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
+  try {
+    mkdirSync(join(dir, 'quest'), { recursive: true })
+    writeFileSync(join(dir, 'quest', 'state.json'), JSON.stringify({
+      version: 1,
+      sessions: {
+        'main-chat': { on: true },
+        'main-off': { on: false },
+        'other-chat': { on: true },
+      },
+    }))
+    const { routes, sections, provided } = mountHost(dir, {
+      roster: { isMainChat: id => id === 'main-chat' || id === 'main-off' },
+    })
+    const service = provided.get('dsBotQuestMode')
+    assert.equal(service.isOn('main-chat'), true)
+    assert.equal(service.isOn('main-off'), false)
+    assert.equal(service.isOn('other-chat'), false)
+    assert.match(sections[0].text({ agent: { id: 'main-chat' } }), /Quest mode protocol/)
+    assert.equal(sections[0].text({ agent: { id: 'main-off' } }), '')
+    assert.equal(sections[0].text({ agent: { id: 'other-chat' } }), '')
+
+    const route = routes.get('/quest/rpc')
+    const state = await callRpc(route, { method: 'state', args: { sessionId: 'other-chat' } })
+    assert.deepEqual(state.body, { ok: true, value: { on: false } })
+    const attempt = await callRpc(route, { method: 'setMode', args: { sessionId: 'other-chat', on: true } })
+    assert.deepEqual(attempt.body, { ok: true, value: { on: false } })
+    assert.equal(service.isOn('other-chat'), false)
+    const mainOff = await callRpc(route, { method: 'setMode', args: { sessionId: 'main-chat', on: false } })
+    assert.deepEqual(mainOff.body, { ok: true, value: { on: false } })
+    assert.equal(service.isOn('main-chat'), false)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('quest re-checks dsBotRoster on every call when it is provided after mounting', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
+  try {
+    const { routes, sections, handlers, provided } = mountHost(dir)
+    const service = provided.get('dsBotQuestMode')
+    const prompt = sections[0]
+    assert.equal(service.isOn('sess-1'), true)
+    assert.equal(service.isOn('main-session'), true)
+
+    provided.set('dsBotRoster', { isMainChat: id => id === 'main-session' })
+    assert.equal(service.isOn('sess-1'), false)
+    assert.equal(service.isOn('main-session'), true)
+    assert.equal(prompt.text({ agent: { id: 'sess-1' } }), '')
+    assert.match(prompt.text({ agent: { id: 'main-session' } }), /Quest mode protocol/)
+    const preStep = handlers.get('agent/pre-step')
+    const message = { id: 'm1', role: 'user', content: [{ type: 'text', text: 'hello' }], source: { kind: 'user' } }
+    const unchanged = await preStep(
+      { agent: { id: 'sess-1', session: { deriveMessages: () => [] } } },
+      async () => ({ kind: 'enter', messages: [message] }),
+    )
+    assert.equal(unchanged.messages[0].content.map(block => block.text ?? '').join(''), 'hello')
+    const state = await callRpc(routes.get('/quest/rpc'), { method: 'state', args: { sessionId: 'sess-1' } })
+    assert.deepEqual(state.body, { ok: true, value: { on: false } })
+    const attempt = await callRpc(routes.get('/quest/rpc'), { method: 'setMode', args: { sessionId: 'sess-1', on: true } })
+    assert.deepEqual(attempt.body, { ok: true, value: { on: false } })
+    assert.equal(existsSync(join(dir, 'quest', 'state.json')), false)
+
+    // A roster without the lookup keeps the standalone default; a throwing lookup stays off.
+    provided.set('dsBotRoster', {})
+    assert.equal(service.isOn('sess-1'), true)
+    provided.set('dsBotRoster', { isMainChat() { throw new Error('boom') } })
+    assert.equal(service.isOn('sess-1'), false)
+    assert.equal(prompt.text({ agent: { id: 'sess-1' } }), '')
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
