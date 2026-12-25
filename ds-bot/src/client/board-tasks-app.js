@@ -10,10 +10,11 @@ import { CheckIcon, ChevronRightIcon, CopyIcon, RefreshIcon } from './icons.js'
 import { Dialog } from './ui/dialog.js'
 import { TaskChainIcon } from './side-app-icons.js'
 import { buildTaskChain, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
-import { fetchBoardTasks } from './board-tasks-fetch.js'
+import { assigneeBotOf } from './board-assignee.js'
+import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
 import { consumeTaskChainFocus, peekTaskChainFocus, subscribeTaskChainFocus } from './task-chain-focus.js'
 
-export { BOARD_TASKS_ROUTE, BOARD_TASKS_LIMIT, BOARD_TASKS_MAX_PAGES, BOARD_TASKS_MAX_ROWS, fetchBoardTasks } from './board-tasks-fetch.js'
+export { BOARD_TASKS_ROUTE, BOARD_TASKS_LIMIT, BOARD_TASKS_MAX_PAGES, BOARD_TASKS_MAX_ROWS, BOARD_TASK_ARCHIVE_ROUTE, archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
 export const BOARD_TASKS_POLL_MS = 5000
 
 const TASK_STATE_KEY = {
@@ -24,19 +25,20 @@ const TASK_STATE_KEY = {
   completed: 'Completed',
   failed: 'Failed',
   canceled: 'Canceled',
+  archived: 'Archived',
 }
 
 const CLAIMED_GROUP = 'claimed'
 
 const TASK_GROUP_LABEL_KEY = {
   'needs-human': 'Needs your decision',
-  claimed: 'Claimed',
+  claimed: 'Claimed & completed',
   ready: 'Ready',
   waiting: 'Waiting',
   failed: 'Failed',
   unknown: 'Other',
   canceled: 'Canceled',
-  completed: 'Completed',
+  archived: 'Archived',
 }
 
 const stateKeyOf = (state) => {
@@ -111,7 +113,7 @@ function LinkedTodoRow({ item, busy, onToggle }) {
     tags.length > 0 ? h('span', { className: 'bt-tchain-todo-meta' }, tags) : null))
 }
 
-export function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose, copied = false, onCopy = () => {} }) {
+export function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose, copied = false, onCopy = () => {}, onAcknowledge = null, acknowledgeBusy = false, archiveError = '' }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
   const fullText = node.text || node.title || `#${node.id}`
@@ -146,16 +148,31 @@ export function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [
       h('span', { className: 'bt-tchain-badge', 'data-state': stateKey },
         h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
         h('span', null, stateLabel)),
-      h('button', {
-        type: 'button',
-        className: 'bt-soft bt-soft-sm bt-with-icon bt-tchain-copy',
-        'data-copied': copied || undefined,
-        'aria-label': copied ? t('Copied') : t('Copy task content'),
-        title: copied ? t('Copied') : t('Copy task content'),
-        onClick: copyContent,
-      },
-      copied ? h(CheckIcon) : h(CopyIcon),
-      h('span', { 'aria-live': 'polite' }, copied ? t('Copied') : t('Copy')))),
+      h('div', { className: 'bt-tchain-detail-actions' },
+        stateKey === 'completed' && typeof onAcknowledge === 'function'
+          ? h('button', {
+              type: 'button',
+              className: 'bt-soft bt-soft-sm bt-with-icon bt-tchain-ack',
+              disabled: acknowledgeBusy,
+              'aria-busy': acknowledgeBusy || undefined,
+              'aria-label': t('Acknowledge'),
+              title: t('Acknowledge'),
+              onClick: () => onAcknowledge(node.id),
+            }, acknowledgeBusy ? h(CheckIcon) : null, t('Acknowledge'))
+          : null,
+        h('button', {
+          type: 'button',
+          className: 'bt-soft bt-soft-sm bt-with-icon bt-tchain-copy',
+          'data-copied': copied || undefined,
+          'aria-label': copied ? t('Copied') : t('Copy task content'),
+          title: copied ? t('Copied') : t('Copy task content'),
+          onClick: copyContent,
+        },
+        copied ? h(CheckIcon) : h(CopyIcon),
+        h('span', { 'aria-live': 'polite' }, copied ? t('Copied') : t('Copy'))))),
+    archiveError !== ''
+      ? h('div', { className: 'bt-tchain-archive-error', role: 'alert' }, `${t('Could not archive task')}: ${archiveError}`)
+      : null,
     h('div', { className: 'bt-tchain-desc bt-tchain-md' }, markdown(fullText)),
     metaFields.length > 0
       ? h('dl', { className: 'bt-tchain-meta-grid' },
@@ -248,6 +265,8 @@ function TaskRow({
   root = false,
   expanded = false,
   hasChildren = false,
+  togglesList = false,
+  opensAgentChat = false,
   itemsId = null,
   detailsButton = null,
   followingLabel = '',
@@ -255,7 +274,10 @@ function TaskRow({
   nodeById,
   linkedTodos = [],
   onActivate,
+  onToggle = null,
   registerRow,
+  acknowledge = false,
+  onAcknowledge = null,
 }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
@@ -272,6 +294,42 @@ function TaskRow({
   const judgment = judgmentOf(node, stateKey, root)
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
   const showsList = root && hasChildren
+  const isCompleted = stateKey === 'completed'
+  const chevron = showsList
+    ? h('button', {
+        type: 'button',
+        className: 'bt-tchain-chevron',
+        'aria-expanded': expanded,
+        'aria-controls': itemsId,
+        'aria-label': expanded ? t('Collapse task list') : t('Expand task list'),
+        title: expanded ? t('Collapse task list') : t('Expand task list'),
+        onClick: (event) => {
+          event?.preventDefault?.()
+          event?.stopPropagation?.()
+          if (typeof onToggle === 'function') onToggle()
+          else onActivate(node.id)
+        },
+      }, h(ChevronRightIcon))
+    : null
+  const actionsNode = detailsButton || (isCompleted && typeof onAcknowledge === 'function')
+    ? h('div', { className: 'bt-tchain-row-actions' },
+        detailsButton,
+        isCompleted && typeof onAcknowledge === 'function'
+          ? h('button', {
+              type: 'button',
+              className: 'bt-soft bt-soft-sm bt-tchain-ack',
+              disabled: acknowledge,
+              'aria-busy': acknowledge || undefined,
+              'aria-label': t('Acknowledge'),
+              title: t('Acknowledge'),
+              onClick: (event) => {
+                event?.preventDefault?.()
+                event?.stopPropagation?.()
+                onAcknowledge(node.id)
+              },
+            }, t('Acknowledge'))
+          : null)
+    : null
 
   return h('div', {
     role: root ? undefined : 'listitem',
@@ -287,20 +345,19 @@ function TaskRow({
     'data-tone': tone,
     ref: (el) => registerRow(node.id, el),
   },
-  detailsButton,
+  chevron,
   h('button', {
     type: 'button',
     className: 'bt-cmap-row-hit bt-tchain-row-hit',
     'aria-current': current ? 'true' : undefined,
-    'aria-expanded': showsList ? expanded : undefined,
-    'aria-controls': showsList ? itemsId : undefined,
-    'aria-haspopup': showsList ? undefined : 'dialog',
+    'aria-expanded': togglesList ? expanded : undefined,
+    'aria-controls': togglesList ? itemsId : undefined,
+    'aria-haspopup': showsList || opensAgentChat ? undefined : 'dialog',
     'aria-label': `${t('Task {id}: {title}', { id: node.id, title })} · ${stateLabel}`,
     title: fullText,
     onClick: () => onActivate(node.id),
   },
     h('span', { className: 'bt-tchain-row-head' },
-      showsList ? h('span', { className: 'bt-tchain-disclosure', 'aria-hidden': true }, h(ChevronRightIcon)) : null,
       h('span', { className: 'bt-tchain-id' }, `#${node.id}`),
       h('span', { className: 'bt-tchain-state' },
         h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
@@ -316,10 +373,11 @@ function TaskRow({
           missingLabel !== '' ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
           node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
       : null),
+  actionsNode,
   judgment)
 }
 
-export function BoardTasksView({ visible, actions }) {
+export function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   const [tasks, setTasks] = useState([])
   const [linkedTodos, setLinkedTodos] = useState([])
   const [loading, setLoading] = useState(false)
@@ -328,6 +386,9 @@ export function BoardTasksView({ visible, actions }) {
   const [todoPending, setTodoPending] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
+  const [archivingIds, setArchivingIds] = useState(() => new Set())
+  const [archiveError, setArchiveError] = useState('')
+  const archivingRef = useRef(new Set())
   const copyTimerRef = useRef(null)
   const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
   const [expandedGroups, setExpandedGroups] = useState(() => new Set([CLAIMED_GROUP]))
@@ -376,8 +437,15 @@ export function BoardTasksView({ visible, actions }) {
     let generation = 0
     let running = false
     let controller = null
-    const load = () => {
-      if (disposed || running) return
+    const load = (force = false) => {
+      if (disposed) return Promise.resolve()
+      if (running && !force) return Promise.resolve()
+      if (running && force) {
+        generation += 1
+        controller?.abort()
+        controller = null
+        running = false
+      }
       running = true
       const own = ++generation
       controller = typeof AbortController === 'function' ? new AbortController() : null
@@ -408,8 +476,8 @@ export function BoardTasksView({ visible, actions }) {
           setTodosError(errorMessageOf(failure))
         },
       )
-      Promise.all([tasksDone, todosDone]).then(() => {
-        if (stale()) return
+      return Promise.all([tasksDone, todosDone]).then(() => {
+        if (own !== generation) return
         running = false
         controller = null
       })
@@ -551,6 +619,32 @@ export function BoardTasksView({ visible, actions }) {
   const todosFor = id => todosByTaskId.get(id) ?? []
   const selectedNode = selectedId !== null ? nodeById.get(selectedId) ?? null : null
   const closeDetail = () => setSelectedId(null)
+  const openAssigneeFor = (node) => {
+    if (!node || typeof actions?.openAgentChat !== 'function') return false
+    const bot = assigneeBotOf(node.assignee, roster)
+    if (!bot) return false
+    if (sessionId) actions.openAgentChat(bot.id, sessionId)
+    else actions.openAgentChat(bot.id)
+    return true
+  }
+  const archiveTask = async (id) => {
+    const taskId = typeof id === 'string' ? id.trim() : ''
+    if (taskId === '' || archivingRef.current.has(taskId)) return
+    archivingRef.current.add(taskId)
+    setArchivingIds(new Set(archivingRef.current))
+    setArchiveError('')
+    try {
+      await archiveBoardTask(taskId)
+      if (!aliveRef.current) return
+      setTasks(previous => previous.map(task => (task.id === taskId ? { ...task, state: 'archived' } : task)))
+      await loadRef.current?.(true)
+    } catch (failure) {
+      if (aliveRef.current) setArchiveError(errorMessageOf(failure))
+    } finally {
+      archivingRef.current.delete(taskId)
+      if (aliveRef.current) setArchivingIds(new Set(archivingRef.current))
+    }
+  }
   const copyTaskContent = (text, id) => {
     void Promise.resolve(writeClipboard(text)).then((ok) => {
       if (!aliveRef.current || ok === false) return
@@ -569,20 +663,28 @@ export function BoardTasksView({ visible, actions }) {
   const showError = error !== '' && tasks.length === 0
   const showErrorStatus = error !== '' && tasks.length > 0
 
+  const detailsButtonFor = (node, compact = false) => h('button', {
+    type: 'button',
+    className: compact ? 'bt-tchain-details bt-tchain-details-compact' : 'bt-tchain-details',
+    'aria-haspopup': 'dialog',
+    'aria-label': t('Task details: {title}', { title: `#${node.id} ${node.title || node.id}` }),
+    title: t('Details'),
+    onClick: (event) => {
+      event?.preventDefault?.()
+      event?.stopPropagation?.()
+      openDetail(node.id)
+    },
+  }, t('Details'))
+
   const renderChain = ({ rootId, root, items, descendants }) => {
     const expanded = !collapsedRoots.has(rootId)
     const itemsId = `task-chain-items-${rootId}`
     const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
-    const detailsButton = descendants > 0
-      ? h('button', {
-          type: 'button',
-          className: 'bt-tchain-details',
-          'aria-haspopup': 'dialog',
-          'aria-label': t('Task details: {title}', { title: `#${rootId} ${root.title || rootId}` }),
-          title: t('Details'),
-          onClick: () => openDetail(rootId),
-        }, t('Details'))
-      : null
+    const rootMatched = root.assignee !== '' && assigneeBotOf(root.assignee, roster) !== null
+    const rootOpensChat = rootMatched && typeof actions?.openAgentChat === 'function'
+    const rootDetails = descendants > 0
+      ? detailsButtonFor(root)
+      : rootMatched ? detailsButtonFor(root, true) : null
     return h('section', {
       key: rootId,
       className: 'bt-tchain-chain',
@@ -593,15 +695,25 @@ export function BoardTasksView({ visible, actions }) {
           node: root,
           root: true,
           hasChildren: descendants > 0,
+          togglesList: descendants > 0 && !rootOpensChat,
+          opensAgentChat: rootOpensChat,
           expanded,
           itemsId,
-          detailsButton,
+          detailsButton: rootDetails,
           followingLabel: descendants > 0 ? followingLabel : '',
           current: selectedId === rootId,
           nodeById,
           linkedTodos: todosFor(rootId),
-          onActivate: descendants > 0 ? () => toggleRoot(rootId) : () => openDetail(rootId),
+          onActivate: () => {
+            if (!openAssigneeFor(root)) {
+              if (descendants > 0) toggleRoot(rootId)
+              else openDetail(rootId)
+            }
+          },
+          onToggle: descendants > 0 ? () => toggleRoot(rootId) : null,
           registerRow,
+          acknowledge: archivingIds.has(rootId),
+          onAcknowledge: archiveTask,
         })),
       descendants > 0
         ? h('div', {
@@ -609,15 +721,25 @@ export function BoardTasksView({ visible, actions }) {
             className: 'bt-tchain-items',
             role: 'list',
             hidden: !expanded,
-          }, items.map(node => h(TaskRow, {
-            key: node.id,
-            node,
-            current: selectedId === node.id,
-            nodeById,
-            linkedTodos: todosFor(node.id),
-            onActivate: () => openDetail(node.id),
-            registerRow,
-          })))
+          }, items.map(node => {
+            const matched = node.assignee !== '' && assigneeBotOf(node.assignee, roster) !== null
+            const opensChat = matched && typeof actions?.openAgentChat === 'function'
+            return h(TaskRow, {
+              key: node.id,
+              node,
+              opensAgentChat: opensChat,
+              detailsButton: matched ? detailsButtonFor(node, true) : null,
+              current: selectedId === node.id,
+              nodeById,
+              linkedTodos: todosFor(node.id),
+              onActivate: () => {
+                if (!openAssigneeFor(node)) openDetail(node.id)
+              },
+              registerRow,
+              acknowledge: archivingIds.has(node.id),
+              onAcknowledge: archiveTask,
+            })
+          }))
         : null)
   }
 
@@ -672,6 +794,11 @@ export function BoardTasksView({ visible, actions }) {
           h('button', { type: 'button', className: 'bt-sapp-retry', onClick: () => loadRef.current?.() }, t('Retry')))
       : null,
 
+    archiveError !== ''
+      ? h('div', { className: 'bt-sapp-status bt-cmap-status bt-tchain-archive-status', 'data-status': 'error', role: 'alert' },
+          h('span', { className: 'bt-cmap-status-msg' }, `${t('Could not archive task')}: ${archiveError}`))
+      : null,
+
     showSkeleton
       ? h('div', { className: 'bt-cmap-skel', 'aria-busy': true },
           h('div', { className: 'bt-cmap-skel-card' }),
@@ -704,6 +831,9 @@ export function BoardTasksView({ visible, actions }) {
           onClose: closeDetail,
           copied: copiedId === selectedNode.id,
           onCopy: () => copyTaskContent(selectedNode.text || selectedNode.title || `#${selectedNode.id}`, selectedNode.id),
+          onAcknowledge: archiveTask,
+          acknowledgeBusy: archivingIds.has(selectedNode.id),
+          archiveError,
         })
       : null)
 }

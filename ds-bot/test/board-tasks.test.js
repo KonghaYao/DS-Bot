@@ -356,7 +356,7 @@ test('missing needs and broken cycles stay attached to exactly one root chain', 
   assert.equal(new Set(all).size, 4)
 })
 
-test('orderTaskChains puts needs-human roots first, then active states, failed, unknown, canceled, and completed last', () => {
+test('orderTaskChains puts needs-human roots first, mixes completed with claimed, then other states and archived last', () => {
   const chain = buildTaskChain(normalizeBoardTasks([
     row(10, { state: 'blocked' }),
     row(11, { state: 'claimed', blocked: { reason: 'Approve plan' } }),
@@ -369,11 +369,12 @@ test('orderTaskChains puts needs-human roots first, then active states, failed, 
     row(17, { state: 'canceled' }),
     row(18, { state: 'completed' }),
     row(19, { state: 'completed', blocked: { reason: 'Closed with note' } }),
+    row(20, { state: 'archived' }),
   ]))
-  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'])
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'])
   const ordered = orderTaskChains(chain.chains)
-  assert.deepEqual(ordered.map(entry => entry.rootId), ['11', '10', '9', '12', '13', '14', '15', '16', '17', '19', '18'])
-  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19'], 'input is not mutated')
+  assert.deepEqual(ordered.map(entry => entry.rootId), ['11', '10', '9', '19', '18', '12', '13', '14', '15', '16', '17', '20'])
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20'], 'input is not mutated')
 })
 
 test('orderTaskChains orders the same bucket newest first and numeric/string ids descending', () => {
@@ -397,15 +398,16 @@ test('orderTaskChains orders the same bucket newest first and numeric/string ids
   assert.deepEqual(orderTaskChains(ties).map(entry => entry.items[0].id), ['first', 'second'])
 })
 
-test('orderTaskChains keeps completed roots last and does not promote a root for a blocked child', () => {
+test('orderTaskChains mixes completed with claimed by time and does not promote a root for a blocked child', () => {
   const built = buildTaskChain(normalizeBoardTasks([
     row(30, { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
     row(31, { state: 'blocked', needs: ['30'], blocked: { reason: 'Child stuck' } }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
     row(32, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
     row(40, { state: 'completed' }, {}, { createdAt: '2026-12-24T00:00:09.000Z' }),
+    row(41, { state: 'archived' }, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
   ]))
   const ordered = orderTaskChains(built.chains)
-  assert.deepEqual(ordered.map(entry => entry.rootId), ['32', '30', '40'])
+  assert.deepEqual(ordered.map(entry => entry.rootId), ['40', '32', '30', '41'])
   assert.deepEqual(ordered.find(entry => entry.rootId === '30').items.map(node => node.id), ['31'])
 })
 
@@ -439,6 +441,7 @@ test('groupTaskChains buckets roots by status priority and keeps within-group or
     row(307, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:27.000Z' }),
     row(308, { state: 'blocked' }, {}, { createdAt: '2026-12-24T00:00:28.000Z' }),
     row(309, { state: 'claimed', blocked: { reason: 'Decision' } }, {}, { createdAt: '2026-12-24T00:00:29.000Z' }),
+    row(310, { state: 'archived' }, {}, { createdAt: '2026-12-24T00:00:30.000Z' }),
   ]))
   const groups = groupTaskChains(chain.chains)
   assert.deepEqual(groups.map(group => group.key), [
@@ -449,13 +452,15 @@ test('groupTaskChains buckets roots by status priority and keeps within-group or
     'failed',
     'unknown',
     'canceled',
-    'completed',
+    'archived',
   ])
   // Both blocked and non-completed blockedReason roots land in needs-human, newest first.
   assert.deepEqual(groups[0].chains.map(item => item.rootId), ['309', '308'])
-  assert.deepEqual(groups[1].chains.map(item => item.rootId), ['307'])
-  assert.deepEqual(groups[7].chains.map(item => item.rootId), ['301', '300'])
-  assert.equal(taskChainGroupOf(chain.chains.find(item => item.rootId === '301')), 'completed')
+  // Claimed and completed roots share one bucket ordered by time/id, newest first.
+  assert.deepEqual(groups[1].chains.map(item => item.rootId), ['307', '301', '300'])
+  assert.deepEqual(groups[7].chains.map(item => item.rootId), ['310'])
+  assert.equal(taskChainGroupOf(chain.chains.find(item => item.rootId === '301')), 'claimed')
+  assert.equal(taskChainGroupOf(chain.chains.find(item => item.rootId === '310')), 'archived')
   assert.equal(taskChainGroupOf(chain.chains.find(item => item.rootId === '303')), 'unknown')
   assert.equal(taskChainGroupOf({ root: null }), null)
   assert.deepEqual(groupTaskChains(chain.chains).flatMap(group => group.chains).length, chain.chains.length)

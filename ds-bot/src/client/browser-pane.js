@@ -17,7 +17,7 @@ export { Favicon, GlobeIcon, PanelMenu, PlusTabIcon, menuItemFor, sideAppMenuIte
 import { SideChatView } from './side-chat.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from './side-model.js'
 import { FileIcon, SideIcon, ThreadMapIcon } from './icons.js'
-import { CanvasIcon, LivePreviewIcon, ReaderIcon, TaskChainIcon } from './side-app-icons.js'
+import { AgentChatIcon, CanvasIcon, LivePreviewIcon, ReaderIcon, TaskChainIcon } from './side-app-icons.js'
 import { ImportCard, ImportMenu, PreviewCard, RemoteDebugCard, SafariPermissionCard, orderImportSources, siteMatchesHost, useCookieImportFlow } from './cookie-import-ui.js'
 import { attachSideAppView, defaultWidthOf, getSideApp, isFileApp, isSideAppAvailable, registerSideApp, sideAppsVersion, subscribeSideApps, tabLabels, widthRangeOf } from './side-apps.js'
 import { focusTargetOnClose, openerBeforeOpen } from './panel-focus.js'
@@ -26,6 +26,7 @@ import { LivePreviewView } from './live-preview-app.js'
 import { ReaderView } from './reader-app.js'
 import { ChatMapView } from './chat-map-app.js'
 import { BoardTasksView } from './board-tasks-app.js'
+import { AgentChatView } from './agent-chat-app.js'
 import { t } from './i18n.js'
 import { rectsOverlap } from './browser-overlap.js'
 import { browserPaneMode } from './browser-plugin-mode.js'
@@ -41,7 +42,26 @@ registerSideApp({
   width: { min: 360, initial: 460, max: 720 },
   icon: TaskChainIcon,
   label: () => t('Task chain'),
-  render: ({ visible, actions }) => h(BoardTasksView, { key: 'task-chain', visible, actions }),
+  render: ({ visible, actions, roster, subject }) => h(BoardTasksView, { key: 'task-chain', visible, actions, roster, sessionId: subject }),
+})
+
+registerSideApp({
+  id: 'agent-chat',
+  pluginId: 'ds-bot',
+  order: 81,
+  title: 'Agent chat',
+  width: { min: 340, initial: 420, max: 640 },
+  icon: AgentChatIcon,
+  menu: false,
+  label: () => t('Agent chat'),
+  render: ({ agentChat, roster, actions, visible, useSessionStatus }) => h(AgentChatView, {
+    key: `agent-chat:${agentChat ?? ''}`,
+    botId: agentChat,
+    roster,
+    actions,
+    visible,
+    useSessionStatus,
+  }),
 })
 
 // Bind built-in file Side Apps lazily when the panel chunk loads, keeping Canvas
@@ -978,6 +998,7 @@ export function BotPanel({ pane, leaving, covered, room, overlay, roster, action
     for (const name of ['openFiles', 'openFile', 'openChanges', 'newTerminal']) {
       if (actions[name]) next[name] = (...args) => { if (viewRef.current !== 'workspace') beginSwitchRef.current('workspace'); return actions[name](...args) }
     }
+    if (actions.openAgentChat) next.openAgentChat = (...args) => { if (viewRef.current !== 'agent-chat') beginSwitchRef.current('agent-chat'); return actions.openAgentChat(...args) }
     return next
   }, [actions])
   // The note is good for the one switch it was made for. A view change without a note
@@ -1089,7 +1110,7 @@ export function BotPanel({ pane, leaving, covered, room, overlay, roster, action
         : fileTab && typeof activeFileApp?.render === 'function'
           ? activeFileApp.render({ tab: fileTab, mode: fileTab.mode, onMode: setMode, visible: !leaving, actions: panelActions, openFile, roster, subject: pane.id })
           : customSideApp
-            ? h('div', { key: `side-app:${customSideApp.id}`, className: 'bt-panel-view' }, customSideApp.render({ subject: pane.id, roster, actions: panelActions, visible: !leaving, useSessions, useSessionStatus }))
+            ? h('div', { key: `side-app:${customSideApp.id}`, className: 'bt-panel-view' }, customSideApp.render({ subject: pane.id, roster, actions: panelActions, visible: !leaving, agentChat: pane.agentChat, useSessions, useSessionStatus }))
             : view === 'side' && sideChat
               ? h('div', { key: `side:${sideChat.id}`, className: 'bt-panel-view' }, h(SideChatView, { subject: pane.id, chat: sideChat, roster, actions: panelActions }))
               : (hasSubjectDetails || workspace === undefined)
@@ -1141,6 +1162,24 @@ export const BROWSER_CSS = `
 .bt-panel-ghost>.bt-panel-view{position:absolute;inset:0}
 .bt-panel-view{flex:1;min-height:0;display:flex;flex-direction:column;animation:bt-panel-view-in .22s cubic-bezier(.16,1,.3,1)}
 .bt-panel-view[hidden]{display:none}
+.bt-agentchat{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0}
+.bt-agentchat-bar{flex:none}
+.bt-agentchat-who{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.bt-agentchat-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink)}
+.bt-agentchat-tag{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-agentchat-scroll{gap:10px}
+.bt-agentchat-more{align-self:center;flex:none}
+.bt-agentchat-row{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.bt-agentchat-row[data-role=user]{justify-content:flex-end}
+.bt-agentchat-row[data-role=bot]{justify-content:flex-start}
+.bt-agentchat-face{flex:none;display:inline-flex;margin-top:1px}
+.bt-agentchat-md{min-width:0;max-width:100%;overflow-wrap:anywhere;font-size:13px;line-height:19px;color:var(--bt-ink)}
+.bt-agentchat-md .md_markdown>:first-child{margin-top:0}
+.bt-agentchat-md .md_markdown>:last-child{margin-bottom:0}
+.bt-agentchat-user{max-width:85%;padding:7px 12px;border-radius:18px;background:var(--bt-user);color:var(--bt-user-ink);box-sizing:border-box}
+.bt-agentchat-user .md_markdown{color:inherit;font-size:inherit;line-height:inherit}
+.bt-agentchat-bot{flex:1 1 auto;min-width:0;padding-top:1px}
+.bt-agentchat-divider{flex:none;height:.5px;background:var(--bt-line);margin:4px 0}
 .bt-panel-workspace{overflow:hidden}
 @keyframes bt-panel-view-in{from{opacity:0}}
 /* While the panel changes width its views keep their final width on the right edge, so

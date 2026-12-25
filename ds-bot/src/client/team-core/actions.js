@@ -275,6 +275,25 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
         }
       })
     },
+    // Open one Bot's Agent chat in the right-hand panel. An already open panel keeps
+    // its subject; a closed panel opens on the current conversation (sessionId).
+    openAgentChat: (botId, sessionId) => {
+      const target = botId === null || botId === undefined ? '' : String(botId).trim()
+      if (target === '') return
+      ui.set((state) => {
+        const details = state.details ?? sessionId ?? null
+        if (!details) return state
+        return {
+          ...state,
+          details,
+          agentChat: target,
+          view: 'agent-chat',
+          renaming: false,
+          tab: null,
+          panelYield: yieldTo(state, 'agent-chat'),
+        }
+      })
+    },
     // The Canvas, Reader and Live Preview tabs of a subject. A descriptor from a card,
     // a tool result or an unconsumed open names the target; the host proves it again on
     // every read. `auto` opens never move the user off the conversation they are in.

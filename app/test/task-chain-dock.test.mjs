@@ -109,7 +109,7 @@ const {
   resetTaskChainFocusForTests,
 } = sandbox.module.exports
 
-const GROUP_ORDER = ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'completed']
+const GROUP_ORDER = ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'archived']
 const jsonResponse = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data })
 const boardRow = (id, task, message = {}) => ({
   message: {
@@ -213,14 +213,15 @@ const resolveFetch = async (holder, value) => {
   })
 }
 
-test('groupedTaskChains buckets roots in the right-panel status order and defaultTabOf always prefers Claimed', () => {
-  assert.deepEqual(Array.from(TASK_CHAIN_VISIBLE_TABS), ['needs-human', 'claimed', 'failed', 'completed'])
-  assert.deepEqual(Array.from(TASK_CHAIN_MORE_TABS), ['ready', 'waiting', 'unknown', 'canceled'])
+test('groupedTaskChains buckets roots in the right-panel status order, mixes claimed/completed, and defaults to the merged tab', () => {
+  assert.deepEqual(Array.from(TASK_CHAIN_VISIBLE_TABS), ['needs-human', 'claimed', 'failed'])
+  assert.deepEqual(Array.from(TASK_CHAIN_MORE_TABS), ['ready', 'waiting', 'unknown', 'canceled', 'archived'])
   const groups = groupedTaskChains(sampleBoard().tasks)
   assert.deepEqual(Array.from(groups, group => group.key), GROUP_ORDER)
   const claimed = groups.find(group => group.key === 'claimed')
-  assert.deepEqual(Array.from(claimed.chains, chain => chain.rootId), ['101', '103', '100'])
-  assert.equal(claimed.chains[0].descendants, 1)
+  assert.deepEqual(Array.from(claimed.chains, chain => chain.rootId), ['107', '101', '103', '100'])
+  assert.equal(groups.some(group => group.key === 'completed'), false, 'completed does not get its own group')
+  assert.equal(claimed.chains.find(chain => chain.rootId === '101').descendants, 1)
   assert.deepEqual(Array.from(groups.find(group => group.key === 'ready').chains, chain => chain.rootId), ['102'])
   assert.deepEqual(Array.from(groups.find(group => group.key === 'needs-human').chains, chain => chain.rootId), ['105'])
   assert.equal(defaultTabOf(groups), 'claimed')
@@ -241,11 +242,11 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.equal(toggle().getAttribute('aria-controls'), body().id)
     assert.equal(toggle().getAttribute('aria-expanded'), 'true')
     assert.ok(toggle().textContent.includes('Task chain'))
-    assert.ok(toggle().textContent.includes('Claimed · 3'))
+    assert.ok(toggle().textContent.includes('Claimed & completed · 4'))
     assert.equal(body().getAttribute('data-group'), 'claimed')
 
-    assert.deepEqual(tabs().map(el => el.getAttribute('data-tab')), ['needs-human', 'claimed', 'failed', 'completed'])
-    assert.deepEqual(tabs().map(el => el.getAttribute('aria-selected')), ['false', 'true', 'false', 'false'])
+    assert.deepEqual(tabs().map(el => el.getAttribute('data-tab')), ['needs-human', 'claimed', 'failed'])
+    assert.deepEqual(tabs().map(el => el.getAttribute('aria-selected')), ['false', 'true', 'false'])
     assert.equal(tabs().every(el => el.getAttribute('aria-controls') === `${body().id}-list`), true)
     const tabInfo = Object.fromEntries(tabs().map(el => [el.getAttribute('data-tab'), {
       label: el.querySelector('.bt-tcd-tab-label')?.textContent,
@@ -253,9 +254,8 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     }]))
     assert.deepEqual(tabInfo, {
       'needs-human': { label: 'Needs you', count: '1' },
-      claimed: { label: 'Claimed', count: '3' },
+      claimed: { label: 'Claimed & completed', count: '4' },
       failed: { label: 'Failed', count: '1' },
-      completed: { label: 'Completed', count: '1' },
     })
     assert.equal(document.body.textContent.includes('Needs your decision'), false, 'the dock uses the short Needs you label')
     assert.equal(moreButton().getAttribute('aria-haspopup'), 'menu')
@@ -264,16 +264,21 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.equal(document.body.textContent.includes('Ready'), false, 'hidden groups do not appear as tabs before opening More')
     assert.equal(menu(), null)
 
-    assert.deepEqual(rowIds(), ['101', '103', '100'])
-    const firstRow = byClass('bt-tcd-row')[0]
+    assert.deepEqual(rowIds(), ['107', '101', '103', '100'])
+    const completedRow = document.body.querySelector('[data-task-id="107"]')
+    assert.equal(completedRow.querySelector('.bt-tcd-state')?.textContent, 'Completed')
+    const firstRow = document.body.querySelector('[data-task-id="101"]')
     const firstHit = firstRow.querySelector('.bt-tcd-row-hit')
     assert.equal(firstRow.querySelector('.bt-tcd-id')?.textContent, 'Task #101')
+    assert.equal(firstRow.querySelector('.bt-tcd-state')?.textContent, 'Claimed')
     assert.equal(firstRow.querySelector('.bt-tcd-row-title')?.textContent, 'Task 101 title')
     assert.equal(firstHit.getAttribute('title'), 'Task 101 title\nFull body for 101')
-    assert.match(firstHit.getAttribute('aria-label'), /^Task #101: Task 101 title · Claimed$/)
+    assert.match(firstHit.getAttribute('aria-label'), /^Task #101: Task 101 title · Claimed & completed$/)
     assert.equal(firstRow.querySelector('.bt-tcd-assignee')?.textContent, '@Chief')
     assert.equal(firstRow.querySelector('.bt-tcd-following')?.textContent, '1 following task')
-    assert.equal(firstRow.querySelectorAll('button').length, 1)
+    assert.equal(firstRow.querySelectorAll('button').length, 1, 'unmatched rows keep the single row button')
+    assert.equal(completedRow.querySelector('.bt-tcd-ack')?.textContent, 'Acknowledge')
+    assert.equal(completedRow.querySelectorAll('button').length, 2, 'completed row adds only the acknowledge button')
 
     const intervalCount = intervals.length
     await click(tabOf('needs-human'))
@@ -283,10 +288,9 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.match(byClass('bt-tcd-row-hit')[0].getAttribute('aria-label'), /· Needs you$/)
     await click(tabOf('failed'))
     assert.deepEqual(rowIds(), ['106'])
-    await click(tabOf('completed'))
-    assert.deepEqual(rowIds(), ['107'])
     await click(tabOf('claimed'))
-    assert.deepEqual(rowIds(), ['101', '103', '100'])
+    assert.deepEqual(rowIds(), ['107', '101', '103', '100'])
+    assert.equal(tabOf('completed'), undefined, 'completed has no separate tab')
     assert.equal(toggle().getAttribute('aria-expanded'), 'true')
     assert.equal(intervals.length, intervalCount, 'switching tabs does not restart polling')
   } finally {
@@ -294,7 +298,7 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
   }
 })
 
-test('More opens a PopoverMenu with Ready/Waiting/Other/Canceled, selects a hidden group, and closes on pick, outside click, and Escape', async () => {
+test('More opens a PopoverMenu with Ready/Waiting/Other/Canceled/Archived, selects a hidden group, and closes on pick, outside click, and Escape', async () => {
   resetHarness()
   const view = await mountDock({}, async () => jsonResponse(sampleBoard()))
   try {
@@ -302,7 +306,7 @@ test('More opens a PopoverMenu with Ready/Waiting/Other/Canceled, selects a hidd
     assert.ok(menu(), 'More opens the canonical PopoverMenu portal')
     assert.equal(menu().getAttribute('role'), 'menu')
     assert.equal(moreButton().getAttribute('aria-expanded'), 'true')
-    assert.deepEqual(menuItems().map(el => el.getAttribute('data-tab')), ['ready', 'waiting', 'unknown', 'canceled'])
+    assert.deepEqual(menuItems().map(el => el.getAttribute('data-tab')), ['ready', 'waiting', 'unknown', 'canceled', 'archived'])
     const itemInfo = menuItems().map(el => ({
       role: el.getAttribute('role'),
       checked: el.getAttribute('aria-checked'),
@@ -314,6 +318,7 @@ test('More opens a PopoverMenu with Ready/Waiting/Other/Canceled, selects a hidd
       { role: 'menuitemradio', checked: 'false', label: 'Waiting', count: '1' },
       { role: 'menuitemradio', checked: 'false', label: 'Other', count: '1' },
       { role: 'menuitemradio', checked: 'false', label: 'Canceled', count: '1' },
+      { role: 'menuitemradio', checked: 'false', label: 'Archived', count: '0' },
     ])
 
     await click(menuItems().find(el => el.getAttribute('data-tab') === 'ready'))
@@ -355,10 +360,10 @@ test('More opens a PopoverMenu with Ready/Waiting/Other/Canceled, selects a hidd
     assert.equal(document.activeElement, moreEl, 'closing with Escape returns focus to More')
 
     // A visible tab clears the More active state.
-    await click(tabOf('completed'))
-    assert.deepEqual(rowIds(), ['107'])
+    await click(tabOf('failed'))
+    assert.deepEqual(rowIds(), ['106'])
     assert.equal(moreButton().getAttribute('data-active'), null)
-    assert.equal(moreButton().textContent.includes('Completed'), false)
+    assert.equal(moreButton().textContent.includes('Archived'), false)
   } finally {
     await view.unmount()
   }
@@ -369,13 +374,13 @@ test('when Claimed is empty the dock stays on Claimed, and other groups are reac
   const view = await mountDock({}, async () => jsonResponse({
     tasks: [
       boardRow('102', { state: 'ready' }, { createdAt: '2026-12-24T00:00:05.000Z' }),
-      boardRow('107', { state: 'completed' }, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('109', { state: 'archived' }, { createdAt: '2026-12-24T00:00:06.000Z' }),
     ],
     cursor: null,
   }))
   try {
     assert.equal(body().getAttribute('data-group'), 'claimed')
-    assert.ok(toggle().textContent.includes('Claimed · 0'))
+    assert.ok(toggle().textContent.includes('Claimed & completed · 0'))
     assert.equal(tabOf('claimed').getAttribute('aria-selected'), 'true')
     assert.equal(moreButton().getAttribute('data-active'), null)
     assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'No matching Board tasks')
@@ -390,6 +395,13 @@ test('when Claimed is empty the dock stays on Claimed, and other groups are reac
     await click(tabOf('claimed'))
     assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'No matching Board tasks')
     assert.equal(document.body.querySelectorAll('.bt-tcd-row').length, 0)
+    await click(moreButton())
+    await click(menuItems().find(el => el.getAttribute('data-tab') === 'archived'))
+    await settle()
+    assert.equal(body().getAttribute('data-group'), 'archived')
+    assert.deepEqual(rowIds(), ['109'])
+    assert.ok(moreButton().textContent.includes('Archived 1'))
+    assert.equal(document.body.querySelector('[data-task-id="109"]')?.querySelector('.bt-tcd-state')?.textContent, 'Archived')
   } finally {
     await view.unmount()
   }
@@ -401,14 +413,14 @@ test('TaskChainDock stays visible while loading, when empty, and after the first
   const loading = await mountDock({}, () => holder.promise)
   try {
     assert.ok(head(), 'loading does not hide the header')
-    assert.equal(tabs().length, 4)
+    assert.equal(tabs().length, 3)
     assert.equal(body().getAttribute('data-group'), 'claimed')
     assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'Loading Board tasks…')
     await resolveFetch(holder, jsonResponse({ tasks: [], cursor: null }))
     await settle()
     assert.ok(head())
     assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'No Board tasks yet')
-    assert.deepEqual(tabs().map(el => el.querySelector('.bt-tcd-tab-count')?.textContent), ['0', '0', '0', '0'])
+    assert.deepEqual(tabs().map(el => el.querySelector('.bt-tcd-tab-count')?.textContent), ['0', '0', '0'])
   } finally {
     await loading.unmount()
   }
@@ -417,7 +429,7 @@ test('TaskChainDock stays visible while loading, when empty, and after the first
   try {
     await settle()
     assert.ok(head(), 'a failed first load keeps the dock visible')
-    assert.equal(tabs().length, 4)
+    assert.equal(tabs().length, 3)
     assert.equal(document.body.querySelector('.bt-tcd-empty')?.textContent, 'No Board tasks yet')
     assert.equal(all('[role="alert"]').length, 0, 'failures stay silent')
   } finally {
@@ -429,8 +441,8 @@ test('TaskChainDock collapses from its header, hides inline tabs/menu, keeps the
   resetHarness()
   const view = await mountDock({}, async () => jsonResponse(sampleBoard()))
   try {
-    await click(tabOf('completed'))
-    assert.deepEqual(rowIds(), ['107'])
+    await click(tabOf('failed'))
+    assert.deepEqual(rowIds(), ['106'])
     await click(moreButton())
     assert.ok(menu(), 'menu is open before collapsing')
     await click(toggle())
@@ -442,15 +454,15 @@ test('TaskChainDock collapses from its header, hides inline tabs/menu, keeps the
     assert.equal(menu(), null, 'collapsing closes an open More menu')
     assert.equal(storage.get(TASK_CHAIN_DOCK_COLLAPSED_KEY), '1')
     assert.ok(toggle().textContent.includes('Task chain'), 'compact header keeps the title')
-    assert.ok(toggle().textContent.includes('Completed · 1'), 'compact header keeps the active tab and count')
+    assert.ok(toggle().textContent.includes('Failed · 1'), 'compact header keeps the active tab and count')
 
     await click(toggle())
     await settle()
     assert.equal(toggle().getAttribute('aria-expanded'), 'true')
     assert.equal(body().hasAttribute('hidden'), false)
-    assert.equal(tabs().length, 4)
-    assert.equal(body().getAttribute('data-group'), 'completed', 'expanding keeps the chosen tab')
-    assert.deepEqual(rowIds(), ['107'])
+    assert.equal(tabs().length, 3)
+    assert.equal(body().getAttribute('data-group'), 'failed', 'expanding keeps the chosen tab')
+    assert.deepEqual(rowIds(), ['106'])
     assert.equal(storage.get(TASK_CHAIN_DOCK_COLLAPSED_KEY), '0')
   } finally {
     await view.unmount()
@@ -684,15 +696,17 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
 test('the desktop composer mounts the dock with inline header tabs, a More menu, and narrow-safe CSS', () => {
   const queueDock = readFileSync(new URL('../ui/src/queue-dock.js', import.meta.url), 'utf8')
   assert.match(queueDock, /import \{ TaskChainDock \} from '\.\/task-chain-dock\.js'/)
-  assert.match(queueDock, /!classic \? h\(TaskChainDock\) : null/)
+  assert.match(queueDock, /!classic \? h\(TaskChainDock, \{ actions, sessionId, roster \}\) : null/)
+  const composerArea = readFileSync(new URL('../ui/src/composer-area.js', import.meta.url), 'utf8')
+  assert.match(composerArea, /h\(MemoDesktopQueueDock, \{[\s\S]*?roster,\s*\}\)/)
   const lazy = readFileSync(new URL('../ui/src/lazy-client/queue-dock-lazy.js', import.meta.url), 'utf8')
   assert.match(lazy, /const canTaskChain = !classic\n/)
   assert.doesNotMatch(lazy, /openTaskChain/)
   const dock = readFileSync(new URL('../ui/src/task-chain-dock.js', import.meta.url), 'utf8')
   assert.match(dock, /import \{ PopoverMenu, useAnchoredMenu \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/ui\/popover\.js'/)
   assert.match(dock, /import \{ TaskDialog \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/board-tasks-app\.js'/)
-  assert.match(dock, /export const TASK_CHAIN_VISIBLE_TABS = \['needs-human', 'claimed', 'failed', 'completed'\]/)
-  assert.match(dock, /export const TASK_CHAIN_MORE_TABS = \['ready', 'waiting', 'unknown', 'canceled'\]/)
+  assert.match(dock, /export const TASK_CHAIN_VISIBLE_TABS = \['needs-human', 'claimed', 'failed'\]/)
+  assert.match(dock, /export const TASK_CHAIN_MORE_TABS = \['ready', 'waiting', 'unknown', 'canceled', 'archived'\]/)
   assert.match(dock, /'needs-human': 'Needs you'/)
   assert.doesNotMatch(dock, /Needs your decision/, 'dock labels are separate from the right-hand panel group keys')
   assert.doesNotMatch(dock, /openTaskChain|requestTaskChainFocus|canOpen/, 'row clicks stay local and polling needs no host action')
@@ -716,5 +730,187 @@ test('the desktop composer mounts the dock with inline header tabs, a More menu,
   assert.match(css, /\.bt-tcd-empty\{[^}]*min-height:44px/)
   assert.match(css, /\.bt-tcd-row-title\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
   assert.match(css, /\.bt-tcd-more-menu\{min-width:180px\}/)
+  assert.match(css, /\.bt-tcd-state\{/)
+  assert.match(css, /\.bt-tcd-details\{/)
+  assert.match(css, /\.bt-tcd-ack\{/)
+  assert.match(css, /\.bt-tcd-error\{/)
   assert.match(css, /@media \(max-width:520px\)\{\.bt-tcd-lead\{display:none\}/)
+})
+
+test('task chain dock rows open Agent chat for matching assignees, keep details, and fall back to TaskDialog for unmatched rows', async () => {
+  resetHarness()
+  const calls = []
+  const actions = { openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]) }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' }] }
+  const view = await mountDock({ actions, sessionId: 'sess-main', roster }, async () => jsonResponse({
+    tasks: [
+      boardRow('101', { state: 'claimed', title: 'Root task', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('102', { state: 'waiting', title: 'Child task', needs: ['101'], for: 'local:user:konghayao+deploy' }, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('103', { state: 'claimed', title: 'Unmatched root', for: 'local:user:konghayao+Nobody' }, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('104', { state: 'completed', title: 'Done task', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    ],
+    cursor: null,
+  }))
+  try {
+    const row = id => document.body.querySelector(`[data-task-id="${id}"]`)
+    assert.equal(row('101').querySelector('.bt-tcd-assignee')?.textContent, '@Chief')
+    assert.equal(row('101').querySelector('.bt-tcd-assignee')?.tagName, 'SPAN', 'assignee names stay plain text')
+    assert.equal(row('101').querySelector('.bt-tcd-row-hit').querySelector('.bt-tcd-ack'), null)
+    const hit101 = row('101').querySelector('.bt-tcd-row-hit')
+    assert.equal(hit101.querySelector('.bt-tcd-details'), null, 'details is a sibling, not nested in the row button')
+    assert.equal(hit101.querySelectorAll('button').length, 0, 'row button has no nested buttons')
+
+    await click(hit101)
+    await settle()
+    assert.deepEqual(calls, [['bot-chief', 'sess-main']])
+    assert.equal(dialogRoot(), null, 'row click opens Agent chat instead of the dialog')
+    const details101 = row('101').querySelector('.bt-tcd-details')
+    assert.ok(details101, 'matched rows keep a details button')
+    assert.equal(details101.getAttribute('aria-haspopup'), 'dialog')
+    await click(details101)
+    await settle()
+    assert.equal(dialogTitle(), 'Task #101: Root task')
+    assert.deepEqual(calls.length, 1, 'details click does not open Agent chat')
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+
+    // Completed matched row still opens Agent chat from the row and offers acknowledge separately.
+    const row104 = row('104')
+    assert.equal(row104.querySelector('.bt-tcd-state')?.textContent, 'Completed')
+    await click(row104.querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(calls.at(-1), ['bot-chief', 'sess-main'])
+    assert.equal(dialogRoot(), null)
+    assert.ok(row104.querySelector('.bt-tcd-details'))
+    assert.ok(row104.querySelector('.bt-tcd-ack'))
+
+    // Unmatched root keeps the old row-click TaskDialog fallback and has no extra details button.
+    const before = calls.length
+    const row103 = row('103')
+    assert.equal(row103.querySelector('.bt-tcd-assignee')?.tagName, 'SPAN')
+    assert.equal(row103.querySelector('.bt-tcd-assignee')?.textContent, '@Nobody')
+    assert.equal(row103.querySelector('.bt-tcd-details'), null)
+    assert.equal(row103.querySelectorAll('button').length, 1)
+    await click(row103.querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #103: Unmatched root')
+    assert.equal(calls.length, before)
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('task chain dock row click calls openAgentChat with one argument when no session is known', async () => {
+  resetHarness()
+  const calls = []
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }] }
+  const view = await mountDock({ actions: { openAgentChat: (...args) => calls.push(args) }, roster }, async () => jsonResponse({
+    tasks: [boardRow('104', { state: 'claimed', title: 'No session', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:02.000Z' })],
+    cursor: null,
+  }))
+  try {
+    const row = document.body.querySelector('[data-task-id="104"]')
+    assert.equal(row.querySelector('.bt-tcd-assignee')?.textContent, '@Chief')
+    await click(row.querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(calls, [['bot-chief']])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('task chain dock acknowledge archives completed rows, handles failure, and shows the Archived group in More', async () => {
+  resetHarness()
+  let archived = false
+  let archiveMode = 'pending'
+  const archivePending = Promise.withResolvers()
+  const archiveCalls = []
+  const boardReads = []
+  const handler = async (url, init = {}) => {
+    if (String(url).startsWith('api/rs-board.read')) {
+      boardReads.push(String(url))
+      return jsonResponse({
+        tasks: [
+          boardRow('201', { state: archived ? 'archived' : 'completed', title: 'Done task', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:06.000Z' }),
+          boardRow('202', { state: 'claimed', title: 'Active task', for: 'local:user:konghayao+Deploy' }, { createdAt: '2026-12-24T00:00:05.000Z' }),
+        ],
+        cursor: null,
+      })
+    }
+    if (String(url) === 'api/rs-board.archive') {
+      archiveCalls.push({ url: String(url), init, body: JSON.parse(init.body ?? '{}') })
+      if (archiveMode === 'pending') return archivePending.promise
+      if (archiveMode === 'fail') return jsonResponse({ ok: false, error: 'Archive refused' })
+      archived = true
+      return jsonResponse({ ok: true, message: 'Archived' })
+    }
+    throw new Error(`unexpected fetch: ${String(url)}`)
+  }
+  const chatCalls = []
+  const actions = { openAgentChat: (...args) => chatCalls.push(args) }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy' }] }
+  const view = await mountDock({ actions, sessionId: 'sess-main', roster }, handler)
+  try {
+    const row = id => document.body.querySelector(`[data-task-id="${id}"]`)
+    const ack = () => row('201').querySelector('.bt-tcd-ack')
+    assert.equal(ack().tagName, 'BUTTON')
+    assert.equal(ack().textContent, 'Acknowledge')
+    assert.equal(row('202').querySelector('.bt-tcd-ack'), null, 'claimed rows offer no acknowledge')
+
+    archiveMode = 'pending'
+    await React.act(async () => {
+      reactProps(ack()).onClick({ stopPropagation() {}, preventDefault() {} })
+    })
+    await settle()
+    assert.equal(archiveCalls.length, 1)
+    assert.equal(archiveCalls[0].url, 'api/rs-board.archive')
+    assert.deepEqual(archiveCalls[0].body, { id: '201' })
+    assert.equal(archiveCalls[0].init.method, 'POST')
+    assert.equal(archiveCalls[0].init.credentials, 'same-origin')
+    assert.equal(archiveCalls[0].init.cache, 'no-store')
+    assert.equal(ack().disabled, true, 'pending acknowledge disables the button')
+    await click(ack())
+    await settle()
+    assert.equal(archiveCalls.length, 1, 'pending acknowledge ignores repeated clicks')
+    assert.deepEqual(chatCalls, [], 'acknowledge never opens Agent chat')
+
+    archiveMode = 'fail'
+    await React.act(async () => {
+      archivePending.resolve(jsonResponse({ ok: false, error: 'Archive refused' }))
+      await new Promise(resolve => setTimeout(resolve, 0))
+    })
+    await settle(10)
+    assert.equal(ack().disabled, false, 'failure restores the acknowledge button')
+    const error = document.body.querySelector('.bt-tcd-error')
+    assert.ok(error)
+    assert.equal(error.getAttribute('role'), 'alert')
+    assert.ok(error.textContent.includes('Archive refused'))
+    assert.equal(archived, false)
+
+    archiveMode = 'ok'
+    const readsBefore = boardReads.length
+    await click(ack())
+    await settle(20)
+    assert.equal(archiveCalls.length, 2)
+    assert.equal(boardReads.length, readsBefore + 1, 'archive success refreshes Board tasks')
+    assert.equal(document.body.querySelector('.bt-tcd-error'), null)
+    assert.deepEqual(rowIds(), ['202'], 'archived task leaves the claimed/completed tab')
+    await click(moreButton())
+    const archivedItem = menuItems().find(el => el.getAttribute('data-tab') === 'archived')
+    assert.ok(archivedItem)
+    assert.equal(archivedItem.querySelector('.bt-menu-hint')?.textContent, '1')
+    await click(archivedItem)
+    await settle()
+    assert.equal(body().getAttribute('data-group'), 'archived')
+    assert.deepEqual(rowIds(), ['201'])
+    const archivedRow = row('201')
+    assert.equal(archivedRow.querySelector('.bt-tcd-state')?.textContent, 'Archived')
+    assert.equal(archivedRow.querySelector('.bt-tcd-ack'), null, 'archived rows do not acknowledge again')
+    assert.ok(archivedRow.querySelector('.bt-tcd-details'))
+    assert.deepEqual(chatCalls, [])
+  } finally {
+    await view.unmount()
+  }
 })

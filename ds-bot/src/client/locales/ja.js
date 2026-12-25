@@ -4787,3 +4787,17 @@ Object.assign(JA, {
 Object.assign(JA, {
   'Copy task content': 'タスクの内容をコピー',
 })
+
+// Agent chat Side App
+Object.assign(JA, {
+  'Agent chat': 'Agent チャット',
+  'Could not load chat': 'チャットを読み込めませんでした',
+})
+
+// Task chain merged groups and acknowledgement
+Object.assign(JA, {
+  'Claimed & completed': '担当中・完了',
+  'Acknowledge': '承認',
+  'Archived': 'アーカイブ済み',
+  'Could not archive task': 'タスクをアーカイブできませんでした',
+})

@@ -4210,3 +4210,17 @@ Object.assign(ZH, {
 Object.assign(ZH, {
   'Copy task content': '复制任务内容',
 })
+
+// Agent chat Side App
+Object.assign(ZH, {
+  'Agent chat': 'Agent 对话',
+  'Could not load chat': '无法加载对话',
+})
+
+// Task chain merged groups and acknowledgement
+Object.assign(ZH, {
+  'Claimed & completed': '已认领与已完成',
+  'Acknowledge': '认可',
+  'Archived': '已归档',
+  'Could not archive task': '无法归档任务',
+})

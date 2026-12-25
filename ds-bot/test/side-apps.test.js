@@ -397,3 +397,12 @@ test('readableMarkdown blocks remote images across CommonMark, GFM tables, Setex
   const multilineCode = apps.readableMarkdown('`code start\n2. <div> end `')
   assert.ok(multilineCode.includes('2. <div> end `'))
 })
+
+test('a plugin Side App with menu:false stays registered but is hidden from the panel menu', () => {
+  const dispose = apps.registerSideApp({ id: 'plugin:hidden', label: 'Hidden', menu: false, render: () => null })
+  assert.equal(apps.isSideApp('plugin:hidden'), true)
+  assert.ok(apps.listSideApps().some(item => item.id === 'plugin:hidden'))
+  assert.equal(apps.menuSideApps().some(item => item.id === 'plugin:hidden'), false)
+  dispose()
+  assert.equal(apps.isSideApp('plugin:hidden'), false)
+})

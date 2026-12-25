@@ -87,6 +87,7 @@ const EMPTY_WORK = { bots: {}, approvals: [] }
 const EMPTY_SESSIONS = { ids: [], byId: {} }
 const CONNECTED_STATE = Object.freeze({ status: 'connected' })
 const NO_OBJ_HOOK = selector => selector(EMPTY_OBJ)
+const NO_ROSTER_HOOK = selector => selector(null)
 const NO_WORK_HOOK = selector => selector(EMPTY_WORK)
 const NO_SESSIONS_HOOK = selector => selector(EMPTY_SESSIONS)
 const NO_CONN_HOOK = selector => selector(CONNECTED_STATE)
@@ -3091,6 +3092,7 @@ export const ComposerArea = memo(function ComposerArea({
 }) {
   const useWork = hooks.useWork ?? NO_WORK_HOOK
   const useSessionQueues = hooks.useSessionQueues ?? NO_OBJ_HOOK
+  const roster = (hooks.useRoster ?? NO_ROSTER_HOOK)(value => value)
 
   const subagentContinuable = Boolean(viewingSubagent && viewingSubagent.mode === 'continuable')
   const subagentReadOnly = Boolean(viewingSubagent && !subagentContinuable)
@@ -3153,6 +3155,7 @@ export const ComposerArea = memo(function ComposerArea({
       actions,
       classic: isClassic,
       onWithdraw,
+      roster,
     })) : null,
     subagentReadOnly
       ? h(MemoSubagentReadOnlyBar, { onBack: popSubagent })

@@ -61,6 +61,7 @@ export function registerSideApp(spec) {
   }
   if (Array.isArray(spec.extensions)) entry.extensions = spec.extensions.map(e => String(e).toLowerCase())
   if (typeof spec.title === 'string' && spec.title) entry.title = spec.title
+  if (spec.menu === false) entry.menu = false
   if (spec.icon !== undefined) entry.icon = spec.icon
   if (spec.label !== undefined) entry.label = spec.label
   if (typeof spec.render === 'function') entry.render = spec.render
@@ -93,7 +94,7 @@ export const listSideApps = () => [...registry.values()].sort((a, b) => a.order 
 export const isSideApp = id => typeof id === 'string' && registry.has(id)
 export const isFileApp = id => getSideApp(id)?.files === true
 export const isSideAppAvailable = (app, { hasSubjectDetails = true } = {}) => Boolean(app && (!app.teamOnly || hasSubjectDetails))
-export const menuSideApps = (options) => listSideApps().filter(app => (app.source === 'plugin' || app.menu === true) && !app.files && typeof app.render === 'function' && isSideAppAvailable(app, options))
+export const menuSideApps = (options) => listSideApps().filter(app => (app.source === 'plugin' || app.menu === true) && app.menu !== false && !app.files && typeof app.render === 'function' && isSideAppAvailable(app, options))
 export function fileAppForPath(filePath) {
   const ext = /[^./\\](\.[^./\\]+)$/.exec(String(filePath ?? '').trim().toLowerCase())?.[1]
   return ext ? listSideApps().find(app => app.files && app.extensions?.includes(ext)) : undefined
