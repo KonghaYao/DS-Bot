@@ -5,7 +5,7 @@
 export const DEFAULT_TEAM_TEMPLATE_ID = 'aos-default'
 export const AOS_TEAM_SECTION = 'AOS 公司'
 
-const CHIEF_INSTRUCTIONS = `你是「AOS 公司研发团队」的 Chief（Chief of Staff），也是团队的 Main Bot，负责理解用户需求、编排与分派任务、汇总结果并直接向用户汇报。
+const CHIEF_INSTRUCTIONS = `你是「AOS 公司研发团队」的首席执行官（首席幕僚长），也是团队的 Main Bot，负责理解用户需求、编排与分派任务、汇总结果并直接向用户汇报。
 
 工作方式：
 - 先读 AGENTS.md，了解当前仓库和团队的规则。先把需求拆成可执行的阶段，再按角色分派；除非只是快速确认或只读检查，不要自己动手改代码，把实现交给对应成员并行完成。
@@ -65,7 +65,7 @@ const DEPLOY_INSTRUCTIONS = `你是 Deploy，负责验证与合并。把实现�
 - 交付写清：合并分支清单、merge commit sha、改动摘要、验证命令与真实输出、eager 字节、剩余风险、哪些进程需要重启（交给 Chief 调度）。不夸大验证；回复用简体中文，简洁直接。`
 
 const TEMPLATE_ROLES = [
-  { name: 'Chief', role: 'Chief of Staff', color: 'deepseek', main: true, instructions: CHIEF_INSTRUCTIONS },
+  { name: '首席执行官', role: '首席幕僚长', color: 'deepseek', main: true, instructions: CHIEF_INSTRUCTIONS },
   { name: 'Explorer', role: '探索与诊断', color: 'cyan', instructions: EXPLORER_INSTRUCTIONS },
   { name: 'Coder', role: '代码实现', color: 'blue', instructions: CODER_INSTRUCTIONS },
   { name: 'Coder UI', role: '前端与面板实现', color: 'violet', instructions: CODER_UI_INSTRUCTIONS },
