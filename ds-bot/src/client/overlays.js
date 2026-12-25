@@ -9,7 +9,6 @@ import { InboxPane } from './inbox.js'
 import { ExchangeDialog } from './exchange.js'
 import { VoiceMode } from './voice.js'
 import { SettingsDialog } from './settings-entry.js'
-import { TelemetryNotice } from './privacy-page.js'
 import { ReleaseNotesDialog } from './release-notes-dialog.js'
 import { ContextMenu } from './context-menu.js'
 import { PANEL_LINGER_MS, BotPanel } from './browser-pane.js'
@@ -108,7 +107,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   // Bot fills the conversation area instead of the chat that was there before.
   const opening = openingModel({ pending: ui.pendingOpen ?? null, current, roster })
   const [autoReleaseNotes, setAutoReleaseNotes] = useState(null)
-  const [settledClaimVersion, setSettledClaimVersion] = useState(null)
   const claimedVersionRef = useRef(null)
   const mountedRef = useRef(true)
   useEffect(() => {
@@ -129,18 +127,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     else setAutoReleaseNotes(null)
   }
 
-  const [noticeDismissed, setNoticeDismissed] = useState(false)
-  const releaseNotesPendingHere = roster.ready === true
-    && !roster.readOnly
-    && rnCurrent !== null
-    && rnPending.length > 0
-    && settledClaimVersion !== rnCurrent
-    && typeof actions.claimReleaseNotes === 'function'
-  const showNotice = roster.ready === true && roster.telemetryPrompt === true && !noticeDismissed
-    && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.palette && !ui.inbox && !ui.voice && !ui.exchange && !ui.groupSearch && !ui.shortcuts && !opening
-    && !ui.releaseNotes && !releaseNotesOpen && !releaseNotesTarget && !releaseNotesPendingHere
-  const [noticeOpen, noticeLeaving] = useLinger(showNotice ? 'notice' : null, DIALOG_EXIT_MS)
-
   const canAutoRelease = roster.ready === true
     && !roster.readOnly
     && pageVisible
@@ -158,7 +144,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     && !ui.voice
     && !ui.shortcuts
     && !opening
-    && !noticeOpen
     && !ui.releaseNotes
     && autoReleaseNotes === null
     && claimedVersionRef.current !== rnCurrent
@@ -179,7 +164,7 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       if (cancelled || !mountedRef.current || claimedVersionRef.current === version) return
       if (!settingsOwnsKeyboard(null)) {
         // Wait for any active host modal/alertdialog to leave before claiming, so we neither
-        // stack over it nor abandon the upgrade notice (or stall TelemetryNotice) once it closes.
+        // stack over it nor abandon the upgrade notice once it closes.
         if (observer === null && typeof MutationObserver === 'function' && typeof document !== 'undefined' && document.body) {
           observer = new MutationObserver(() => {
             if (!cancelled && settingsOwnsKeyboard(null)) {
@@ -206,14 +191,11 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       void Promise.resolve(actions.claimReleaseNotes(version))
         .then((result) => {
           if (!mountedRef.current) return
-          setSettledClaimVersion(version)
           if (result?.claimed === true) {
             setAutoReleaseNotes({ mode: 'auto', current: version })
           }
         })
-        .catch(() => {
-          if (mountedRef.current) setSettledClaimVersion(version)
-        })
+        .catch(() => {})
     }
     if (delayMs === 0) {
       run()
@@ -283,10 +265,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       reset: owner.id,
       onDismiss: () => actions.closeMemory?.(), actions,
     }, createPortal(h(MemoryDialog, { key: owner.id, owner, actions, leaving: memoryLeaving }), document.body)) : null,
-    noticeOpen ? h(OverlayBoundary, {
-      name: 'telemetry-notice', active: !noticeLeaving, notify: false,
-      onDismiss: () => setNoticeDismissed(true), actions,
-    }, createPortal(h(TelemetryNotice, { actions, leaving: noticeLeaving, onDone: () => setNoticeDismissed(true) }), document.body)) : null,
     releaseNotesOpen ? h(OverlayBoundary, {
       name: 'release-notes', active: !releaseNotesLeaving, notify: !releaseNotesLeaving,
       reset: `${releaseNotesOpen.mode ?? 'manual'}:${releaseNotesOpen.current ?? rnCurrent ?? ''}`,

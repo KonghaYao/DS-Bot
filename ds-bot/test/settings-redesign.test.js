@@ -1795,45 +1795,40 @@ test('searchHits indexes Engine settings subpages when DSH plugins/models sectio
   )
 })
 
-test('PrivacyPage displays Saved confirmation when session log upload succeeds and clears stale Saved on subsequent failure', async () => {
+test('PrivacyPage renders read-only Off telemetry status without switches and keeps the privacy policy link', async () => {
   const code = await loadBundle("export { PrivacyPage } from './src/client/privacy-page.js'")
   const harness = makeStatefulReact()
   const mod = { exports: {} }
   new Function('module', 'exports', 'require', code)(mod, mod.exports, () => harness.React)
   const { PrivacyPage } = mod.exports
 
-  let current = { usage: false, errors: false, noticeAccepted: true, dshSessionLog: false, dshFeedbackTelemetry: false, anonId: 'a1', anonMonth: '2026-11', recentSent: [] }
-  let failNext = false
-  const errors = []
+  const current = {
+    usage: true, errors: true, noticeAccepted: true, dshSessionLog: true, dshFeedbackTelemetry: true,
+    anonId: 'a1', anonMonth: '2026-11', recentSent: [], privacyUrl: 'https://dsbot.app/privacy',
+  }
+  const updates = []
   const actions = {
     telemetryStatus: async () => current,
     telemetryUpdate: async (patch) => {
-      if (failNext) throw new Error('write failed')
-      current = { ...current, ...patch }
+      updates.push(patch)
       return current
     },
   }
-  const run = p => Promise.resolve(p).catch(err => { errors.push(err.message) })
+  const run = p => Promise.resolve(p)
   const Section = ({ title, children }) => harness.React.createElement('section', null, title, ...(children ?? []))
-  const Row = ({ label, children }) => harness.React.createElement('div', null, label, ...(children ?? []))
+  const Row = ({ label, hint, children }) => harness.React.createElement('div', null, label, hint ?? null, ...(children ?? []))
   const draw = () => harness.render(harness.React.createElement(PrivacyPage, { actions, run, Section, Row }))
 
   draw()
   await new Promise(r => setTimeout(r, 0))
-  let tree = draw()
-  const logSwitch = findAll(tree, n => n.type === 'button' && n.props?.['aria-label'] === 'Upload Session Log to DeepSeek API')[0]
-  assert.ok(logSwitch)
-  logSwitch.props.onClick()
-  await new Promise(r => setTimeout(r, 0))
-  tree = draw()
-  assert.ok(findAll(tree, n => n.props?.role === 'status' && textOf(n).includes('Saved')).length === 1, 'shows Saved status after toggling session log upload')
-
-  failNext = true
-  findAll(tree, n => n.type === 'button' && n.props?.['aria-label'] === 'Upload Session Log to DeepSeek API')[0].props.onClick()
-  await new Promise(r => setTimeout(r, 0))
-  tree = draw()
-  assert.deepEqual(errors, ['write failed'])
-  assert.equal(findAll(tree, n => n.props?.role === 'status' && textOf(n).includes('Saved')).length, 0, 'clears stale Saved status when next save fails')
+  const tree = draw()
+  assert.equal(findAll(tree, n => n.type === 'button' && n.props?.role === 'switch').length, 0, 'PrivacyPage renders no telemetry switches')
+  assert.deepEqual(updates, [], 'PrivacyPage never calls telemetryUpdate to enable telemetry')
+  assert.equal(findAll(tree, n => n.props?.className === 'bt-set-hint' && textOf(n) === 'Off').length, 4, 'all four telemetry items display read-only Off')
+  const privacyLink = findAll(tree, n => n.type === 'a' && n.props?.href === 'https://dsbot.app/privacy')[0]
+  assert.ok(privacyLink, 'Privacy policy link is kept')
+  assert.equal(textOf(privacyLink), 'Open')
+  assert.match(textOf(tree), /Privacy policy/)
   harness.unmount()
 })
 
@@ -2097,11 +2092,10 @@ test('readOnly roster disables mutating controls across all Settings pages while
       assert.equal(findAll(tools.tree, n => n.type === 'button' && n.props?.['data-tour'] === 'secret-add')[0]?.props?.disabled, true)
       assert.equal(findAll(tools.tree, n => n.type === 'button' && textOf(n) === 'Encrypt keys at rest')[0]?.props?.disabled, true)
 
-      // Privacy: switches & Clear disabled; Show inspection stays enabled.
+      // Privacy: no telemetry switches, all read-only Off; Clear disabled; Show inspection stays enabled.
       const priv = await open('privacy')
-      const privSwitches = findAll(priv.tree, n => n.type === 'button' && n.props?.role === 'switch')
-      assert.ok(privSwitches.length >= 4, 'Privacy switches render')
-      assert.equal(privSwitches.every(s => s.props?.disabled === true), true, 'all Privacy switches disabled in readOnly')
+      assert.equal(findAll(priv.tree, n => n.type === 'button' && n.props?.role === 'switch').length, 0, 'PrivacyPage renders no telemetry switches')
+      assert.equal(findAll(priv.tree, n => n.props?.className === 'bt-set-hint' && textOf(n) === 'Off').length, 4, 'all four telemetry items display read-only Off')
       assert.equal(findAll(priv.tree, n => n.type === 'button' && textOf(n) === 'Clear')[0]?.props?.disabled, true)
       assert.equal(findAll(priv.tree, n => n.type === 'button' && textOf(n) === 'Show')[0]?.props?.disabled, false)
     } finally {

@@ -819,7 +819,7 @@ test('Overlays converges render count when ReleaseNotesDialog opens (no useLinge
   assert.equal(renders, afterOpen, 'No further renders occur while ReleaseNotesDialog stays open')
 }))
 
-test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), suppresses under ui.settings, and never deadlocks TelemetryNotice', withDom(async ({ dom, root }) => {
+test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), suppresses under ui.settings, and never opens the removed telemetry notice', withDom(async ({ dom, root }) => {
   const { Overlays } = loadWithRealReact(await getUiBundleCode())
 
   const makeProps = ({ claimResult, uiSettings = null, includeClaimAction = true }) => {
@@ -876,31 +876,31 @@ test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), 
     }
   }
 
-  // Subcase A: shellHeld === true, ui.settings === null, claim wins -> shows ReleaseNotesDialog first,
-  // then TelemetryNotice appears after closing ReleaseNotesDialog.
+  // Subcase A: shellHeld === true, ui.settings === null, claim wins -> shows ReleaseNotesDialog
+  // even with telemetryPrompt true, and closing it never opens the removed telemetry notice.
   const caseA = makeProps({ claimResult: { claimed: true, version: '0.3.10' } })
   await act(async () => { root.render(React.createElement(Overlays, caseA.props)) })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)) })
   assert.deepEqual(caseA.claimCalls, ['0.3.10'])
   assert.ok(dom.window.document.querySelector('.bt-rn-dialog'), 'Auto release notes opens even when shellHeld === true')
-  assert.equal(dom.window.document.querySelector('.bt-priv-dialog'), null, 'TelemetryNotice waits while release notes is open')
+  assert.equal(dom.window.document.querySelector('.bt-priv-dialog'), null, 'removed telemetry notice is never mounted')
 
   const okBtn = dom.window.document.querySelector('.bt-rn-ok')
   await act(async () => { okBtn.click() })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)) })
   assert.equal(dom.window.document.querySelector('.bt-rn-dialog'), null)
-  assert.ok(dom.window.document.querySelector('.bt-priv-dialog'), 'TelemetryNotice opens after release notes closes')
+  assert.equal(dom.window.document.querySelector('.bt-priv-dialog'), null, 'closing release notes does not open the removed telemetry notice')
 
-  // Subcase B: claim loses ({ claimed: false }) -> does NOT deadlock TelemetryNotice.
+  // Subcase B: claim loses ({ claimed: false }) -> no release notes and no telemetry notice.
   await act(async () => { root.render(null) })
   const caseB = makeProps({ claimResult: { claimed: false, version: '0.3.10' } })
   await act(async () => { root.render(React.createElement(Overlays, caseB.props)) })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)) })
   assert.deepEqual(caseB.claimCalls, ['0.3.10'])
   assert.equal(dom.window.document.querySelector('.bt-rn-dialog'), null)
-  assert.ok(dom.window.document.querySelector('.bt-priv-dialog'), 'TelemetryNotice is unlocked when claim returns claimed: false')
+  assert.equal(dom.window.document.querySelector('.bt-priv-dialog'), null, 'claim loss keeps the removed telemetry notice absent')
 
-  // Subcase C: ui.settings is open while shellHeld === true -> suppresses both auto release notes and TelemetryNotice.
+  // Subcase C: ui.settings is open while shellHeld === true -> suppresses auto release notes.
   await act(async () => { root.render(null) })
   const caseC = makeProps({ claimResult: { claimed: true, version: '0.3.10' }, uiSettings: { page: 'about', id: null } })
   await act(async () => { root.render(React.createElement(Overlays, caseC.props)) })
@@ -909,12 +909,13 @@ test('Overlays triggers auto release notes when shellHeld is true (DSH plugin), 
   assert.equal(dom.window.document.querySelector('.bt-rn-dialog'), null)
   assert.equal(dom.window.document.querySelector('.bt-priv-dialog'), null)
 
-  // Subcase D: claimReleaseNotes missing -> releaseNotesPendingHere stays false so TelemetryNotice is not deadlocked.
+  // Subcase D: claimReleaseNotes missing -> no auto release notes and no telemetry notice.
   await act(async () => { root.render(null) })
   const caseD = makeProps({ claimResult: { claimed: false }, includeClaimAction: false })
   await act(async () => { root.render(React.createElement(Overlays, caseD.props)) })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)) })
-  assert.ok(dom.window.document.querySelector('.bt-priv-dialog'), 'TelemetryNotice is not blocked when claimReleaseNotes is absent')
+  assert.equal(dom.window.document.querySelector('.bt-rn-dialog'), null)
+  assert.equal(dom.window.document.querySelector('.bt-priv-dialog'), null, 'removed telemetry notice never appears when claimReleaseNotes is absent')
 
   // Subcase E: an active foreign modal defers auto release notes until the modal closes, then resumes automatically.
   await act(async () => { root.render(null) })

@@ -92,11 +92,6 @@ const LazyMemoryDialog = lazyOverlay(
   'MemoryDialog',
   /\/memory-panel(?:-[^/?#]+)?\.js(?:$|[?#])/i,
 )
-const LazyTelemetryNotice = lazyOverlay(
-  () => import('../../../ds-bot/src/client/privacy-page.js'),
-  'TelemetryNotice',
-  /\/privacy-page(?:-[^/?#]+)?\.js(?:$|[?#])/i,
-)
 const LazyReleaseNotesDialog = lazyOverlay(
   () => import('../../../ds-bot/src/client/release-notes-dialog.js'),
   'ReleaseNotesDialog',
@@ -256,7 +251,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
   }, [])
   const opening = openingModel({ pending: ui.pendingOpen ?? null, current, roster })
   const [autoReleaseNotes, setAutoReleaseNotes] = useState(null)
-  const [settledClaimVersion, setSettledClaimVersion] = useState(null)
   const claimedVersionRef = useRef(null)
   const mountedRef = useRef(true)
   useEffect(() => {
@@ -273,18 +267,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     if (manualReleaseNotes) actions.closeReleaseNotes?.()
     else setAutoReleaseNotes(null)
   }
-
-  const [noticeDismissed, setNoticeDismissed] = useState(false)
-  const releaseNotesPendingHere = roster.ready === true
-    && !roster.readOnly
-    && rnCurrent !== null
-    && rnPending.length > 0
-    && settledClaimVersion !== rnCurrent
-    && typeof actions.claimReleaseNotes === 'function'
-  const showNotice = roster.ready === true && roster.telemetryPrompt === true && !noticeDismissed
-    && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.palette && !ui.inbox && !ui.voice && !ui.exchange && !ui.groupSearch && !ui.shortcuts && !opening
-    && !ui.groupActivity && !ui.releaseNotes && !releaseNotesOpen && !releaseNotesTarget && !releaseNotesPendingHere
-  const [noticeOpen, noticeLeaving] = useLinger(showNotice ? 'notice' : null, DIALOG_EXIT_MS)
 
   const canAutoRelease = roster.ready === true
     && !roster.readOnly
@@ -304,7 +286,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
     && !ui.voice
     && !ui.shortcuts
     && !opening
-    && !noticeOpen
     && !ui.releaseNotes
     && autoReleaseNotes === null
     && claimedVersionRef.current !== rnCurrent
@@ -346,14 +327,11 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       void Promise.resolve(actions.claimReleaseNotes(version))
         .then((result) => {
           if (!mountedRef.current) return
-          setSettledClaimVersion(version)
           if (result?.claimed === true) {
             setAutoReleaseNotes({ mode: 'auto', current: version })
           }
         })
-        .catch(() => {
-          if (mountedRef.current) setSettledClaimVersion(version)
-        })
+        .catch(() => {})
     }
     if (delayMs === 0) run()
     else timer = setTimeout(() => { timer = null; run() }, delayMs)
@@ -426,10 +404,6 @@ export function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useA
       reset: owner.id,
       onDismiss: () => actions.closeMemory?.(), actions,
     }, createPortal(wrap(h(LazyMemoryDialog, { key: owner.id, owner, actions, leaving: memoryLeaving })), document.body)) : null,
-    noticeOpen ? h(OverlayBoundary, {
-      name: 'telemetry-notice', active: !noticeLeaving, notify: false,
-      onDismiss: () => setNoticeDismissed(true), actions,
-    }, createPortal(wrap(h(LazyTelemetryNotice, { actions, leaving: noticeLeaving, onDone: () => setNoticeDismissed(true) })), document.body)) : null,
     releaseNotesOpen ? h(OverlayBoundary, {
       name: 'release-notes', active: !releaseNotesLeaving, notify: !releaseNotesLeaving,
       reset: `${releaseNotesOpen.mode ?? 'manual'}:${releaseNotesOpen.current ?? rnCurrent ?? ''}`,
