@@ -705,9 +705,17 @@ export function install(rt) {
     return { ok: true, template: { id: template.id, name: template.name }, section, created, skipped, errors }
   }
 
-  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels, silent = false, herdr }) {
+  async function buildBot(cleanName, { role = '', instructions = '', color, brief = '', createdBy, main = false, avatar, model, effort, workDir, agentPreset, extraDirs, copyOf, pickModel = false, section, sectionId, fallbackModels, silent = false, herdr, permission }) {
     const herdrMeta = herdr === undefined ? undefined : cleanHerdrMeta(herdr)
     if (herdr !== undefined && herdrMeta === undefined) throw new Error('herdr metadata must name an agent, address, and route')
+    // A new non-Main Bot takes the primary Main Bot's explicit preset (or an
+    // explicitly passed one), so a Chief on full access does not require every
+    // new Bot to be adjusted by hand. A Main Bot or a Chief without one stays
+    // on DSH's default preset.
+    const cleanPermission = value => (value === undefined || value === null ? undefined : typeof value === 'string' ? value.trim() || undefined : value)
+    const wantedPermission = permission !== undefined
+      ? cleanPermission(permission)
+      : main ? undefined : cleanPermission(rt.botOf(state.mainBotIds[0])?.permission)
     // A chosen preset is checked before the Session is made, so an unknown or broken
     // one leaves no half-made Bot behind. A create that names none (not even the
     // default, null) takes the user's preset for new Bots.
@@ -781,6 +789,13 @@ export function install(rt) {
       }
       if (main) state.mainBotIds.push(id)
       const bot = state.bots[id]
+      if (wantedPermission !== undefined) {
+        try {
+          await rt.setPermission(bot, wantedPermission)
+        } catch (error) {
+          rt.warn('ds-bot: permission for %s was not applied: %s', cleanName, error)
+        }
+      }
       // The Bot is saved by now; a failure here must not archive it in the catch below.
       const scopeTools = () => (rt.resolveLiveAgent !== undefined
         ? rt.resolveLiveAgent(id).then(agent => { if (agent !== undefined) rt.hideBotUnusedTools?.(agent) })
@@ -848,6 +863,7 @@ export function install(rt) {
       delete state.bots[id]
       state.mainBotIds = state.mainBotIds.filter(other => other !== id)
       rt.chatOwners.delete(id)
+      rt.forgetBotPermissions?.(id)
       // A save that another change queued meanwhile still carries this Bot; a later
       // one writes the team without it.
       void rt.save().catch(() => {})
