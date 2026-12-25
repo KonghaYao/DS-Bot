@@ -17,9 +17,9 @@ merged into the `ds-bot` package:
   and applied by the ds-bot client entry for the DSH Web page.
 - Browser (DS Bot desktop app, Bot chat): `quest-mode.js` (host RPC helpers and
   archived quest storage), `quest-model.js` (tag parsing and grouping) and
-  `quest-chat.js` (the grouped Quest view). Quest mode is on by default for
-  ordinary Bot chats; rooms, classic agent sessions and subagent views stay in
-  the normal transcript. The Quest view renders the real Chat rows through the
+  `quest-chat.js` (the grouped Quest view). Quest mode is on by default only for
+  the main Bot's ordinary private chat; other Bot chats, rooms, classic agent
+  sessions and subagent views stay in the normal transcript. The Quest view renders the real Chat rows through the
   normal desktop transcript renderer, so user bubbles, Markdown, tool cards,
   widgets and attachments stay native. Pre-quest history stays visible above the
   first quest. While a turn is running, a prompt sent in Quest mode is queued
@@ -77,14 +77,14 @@ While Quest mode is on for a session:
   restored;
 - when the composer holds a quote, a line above the input shows the source quest
   (its title and quest id);
-- in DSH Web, ordinary Bot chats stay in the **Quest** view; the header pill opens the Bot details rather than switching to the raw Chat view.
+- in DSH Web, the main Bot's ordinary private chat stays in the **Quest** view; other Bot chats, rooms, classic agent sessions and subagent views stay in the ordinary transcript, and a leftover Quest selection returns to Chat. The header pill opens the Bot details rather than switching to the raw Chat view.
 
-Quest mode is on by default for every ordinary Bot session, and there is no
-header toggle to turn it off. It is not a global setting: rooms, classic agent
-sessions and subagent views stay in the ordinary transcript. All quests in a
-session share the same Session history and model context. Quest mode does not
-create a separate context, Session type, or database; quests are a grouping of
-the Session's turns.
+Quest mode is on by default only for the main Bot's ordinary private chat, and
+there is no header toggle to turn it off. It is not a global setting: other Bot
+chats, rooms, classic agent sessions and subagent views stay in the ordinary
+transcript. All quests in a session share the same Session history and model
+context. Quest mode does not create a separate context, Session type, or
+database; quests are a grouping of the Session's turns.
 
 ## Use it
 
@@ -110,7 +110,7 @@ the Session's turns.
    bottom of the view, below the active quests and history sections. Expand it
    and click **Unarchive** to restore one. A new user prompt that continues an
    archived quest restores it automatically. A running quest cannot be archived.
-You can also open the Quest view tab directly. Each quest header shows the
+In the main Bot chat you can also open the Quest view tab directly. Each quest header shows the
 quest's first prompt (or
 an attachment label when the first prompt has no text) and its quest id, plus a
 state when useful: Working for a live reply, Error/Warning when the quest's
@@ -249,7 +249,8 @@ latest entry is a turn notice, or Ready for the latest idle quest.
   are not counted as unmarked replies. Attachments currently appear as
   placeholders in the Quest view.
 - The explicit mode switch is stored in the profile, not in the Session log,
-  and Quest mode defaults to on for every valid session. Exported transcripts do
+  and Quest mode defaults to on only for the main Bot's ordinary private chat
+  (other chats default to off). Exported transcripts do
   not carry the mode. The prompt and tags already committed to a Session remain
   in its history.
 - Text-based quote matching uses the Session's derived model history. Messages

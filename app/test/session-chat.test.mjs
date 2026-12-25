@@ -3092,6 +3092,7 @@ test('Chat hands off a queued pending send to a host-authoritative unread steeri
   const roster = {
     bots: [bot],
     byId: { b1: bot },
+    mainBotId: 'b1',
     rooms: [],
     roomsById: {},
     prefs: { enterToSend: true, runningEnter: 'steer' },

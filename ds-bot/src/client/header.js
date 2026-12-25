@@ -209,13 +209,17 @@ export function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus
   const room = roster.roomsById[sessionId]
   const subagent = useSession?.(state => state?.subagent ?? null) ?? null
   const questView = useConversationViews?.(views => views.some(view => view.id === 'quest')) === true
-  // Quest is the only view for an ordinary Bot chat. A stored Chat choice (from
-  // the removed one-way switch) returns to Quest; other plugins' views stay.
-  const defaultToQuest = bot !== undefined && room === undefined && subagent === null
+  // Quest is only for the main Bot's ordinary private chat. Other chats never
+  // default to it, and a leftover Quest selection returns to Chat without taking
+  // over another plugin's view.
+  const mainChat = bot !== undefined && room === undefined && subagent === null && roster.mainBotId === bot.id
+  const defaultToQuest = mainChat
     && (selectedView === null || selectedView === 'chat') && questView && typeof selectView === 'function'
+  const leaveQuest = !mainChat && selectedView === 'quest' && typeof selectView === 'function'
   useEffect(() => {
     if (defaultToQuest) selectView('quest')
-  }, [defaultToQuest, selectView, sessionId])
+    else if (leaveQuest) selectView('chat')
+  }, [defaultToQuest, leaveQuest, selectView, sessionId])
   const cleanHistory = inlineCleanHistory && typeof actions.earlier === 'function'
     && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room, room?.ownParts, sessionId))
   const [cleanHistoryMounted, setCleanHistoryMounted] = useState(false)

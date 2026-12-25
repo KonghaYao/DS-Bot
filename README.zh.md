@@ -140,7 +140,7 @@ DS Bot 在 `ds-bot` 包里内置了 DSH 原生 Board（`dsh-rs-board` 0.3.0）�
 
 ### Quest 模式
 
-`ds-bot` 包内置了 Quest 模式（由 `dsh-quest` 1.0.0 并入）：普通 Bot 聊天默认开启 Quest 模式，不带引用的输入开始新 quest，带引用则续写来源 quest；Quest 视图按 quest 分组显示、可折叠、支持引用、归档和运行中自动 steer。在 DS Bot 桌面应用的 Bot 聊天里，普通会话默认使用分组的 Quest 展示模式（渲染仍复用 Chat 的消息与工具卡片，并保留进入 Quest 之前的旧聊天记录）；群聊、Classic Agent 会话和子会话仍使用普通记录。DSH Web 也能通过插槽显示同一视图。Host 在 `ds-bot/src/quest/`，详见 [docs/quest.md](docs/quest.md)。
+`ds-bot` 包内置了 Quest 模式（由 `dsh-quest` 1.0.0 并入）：仅主 Bot（首席执行官）的普通私聊默认开启 Quest 模式，其他 Bot 私聊、群聊、Classic Agent 会话和子会话使用普通 Chat，不带引用的输入开始新 quest，带引用则续写来源 quest；Quest 视图按 quest 分组显示、可折叠、支持引用、归档和运行中自动 steer。在 DS Bot 桌面应用的 Bot 聊天里，主 Bot 的普通私聊默认使用分组的 Quest 展示模式（渲染仍复用 Chat 的消息与工具卡片，并保留进入 Quest 之前的旧聊天记录）；其他 Bot 私聊、群聊、Classic Agent 会话和子会话仍使用普通记录。DSH Web 也能通过插槽显示同一视图。Host 在 `ds-bot/src/quest/`，详见 [docs/quest.md](docs/quest.md)。
 
 ### 浏览器
 

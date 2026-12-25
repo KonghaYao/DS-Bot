@@ -123,7 +123,7 @@ const SuppressTakeover = () => h('span', { 'data-bt-suppress-takeover': '', hidd
 // Quest mode's browser half (src/client/quest.js, merged from dsh-quest 1.0.0) runs
 // on the same DSH Web slot registry. It binds its dictionaries to `locale`, which
 // ds-bot does not declare as a top-level inject, so wait for it on a child fiber.
-function installQuestClient(ctx) {
+function installQuestClient(ctx, rosterOf) {
   // Quest registers its own conversation view target; a host whose uiConversation
   // has no view registry cannot render it (the DSH Web shell always has one).
   if (typeof ctx.uiConversation?.views?.register !== 'function') return () => {}
@@ -133,6 +133,7 @@ function installQuestClient(ctx) {
       uiConversation: ctx.uiConversation,
       sessions: ctx.sessions,
       locale: scope.locale,
+      roster: rosterOf,
       effect: (execute, label) => scope.effect(execute, label),
     })
   })
@@ -162,7 +163,7 @@ export function apply(ctx) {
       return fiber.dispose()
     }
   }, 'ds-bot: interface copy lifecycle')
-  ctx.effect(() => installQuestClient(ctx), 'ds-bot: quest mode')
+  ctx.effect(() => installQuestClient(ctx, () => roster), 'ds-bot: quest mode')
   const sessionStatus = createSessionStatusSource(ctx)
   ctx.effect(() => () => sessionStatus.dispose(), 'ds-bot: session status')
   // Bot mode paints the whole team surface; Agent mode withdraws every slot and

@@ -338,6 +338,11 @@ test('the merged quest browser module animates only the body layer and memoizes 
   assert.match(source, /if \(markdownCache\.size >= MARKDOWN_CACHE_LIMIT\)/)
   assert.match(source, /--dq-quest-sticky-top: 0px;/)
   assert.doesNotMatch(source, /--dq-quest-sticky-top: calc\(60px/)
+  // QuestView only auto-enables Quest mode for the main Bot's private chat.
+  assert.match(source, /if \(!questEligible\) return;/)
+  assert.match(source, /snapshot\.mainBotId === bot\.id/)
+  assert.match(source, /questEligible,/)
+  assert.match(source, /view\.mainOnly/)
   // No mode toggle button or slot registration remains.
   assert.doesNotMatch(source, /\.dq-mode-toggle|dq-mode-state|QuestModeToggle|installModeToggles/)
   assert.doesNotMatch(source, /'mode\.(?:label|enter|exit|stateOn|stateOff|stateError|busy|loading|onTooltip|offTooltip|runningTooltip)'/)
