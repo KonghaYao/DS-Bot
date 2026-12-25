@@ -193,6 +193,9 @@ function createFetchControl() {
     impl = null
   }
   const fetch = async (url, opts = {}) => {
+    // The always-on Task chain dock polls the Board read route in every team chat;
+    // keep these session-follow tests focused on their own stream calls.
+    if (String(url).startsWith('api/rs-board.read')) return { ok: true, status: 200, json: async () => ({ tasks: [], cursor: null }) }
     calls.push({ url, opts })
     if (impl) return impl(url, opts)
     const queue = []

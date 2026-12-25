@@ -1,7 +1,8 @@
 // The desktop Task chain dock above the composer: inline header tabs (Needs you,
 // Claimed, Failed, Completed) plus a More popover menu for Ready/Waiting/Other/
 // Canceled, always-visible loading/empty/failure states, collapse persistence,
-// row click -> panel action + focus request, polling/visibility cleanup, and CSS.
+// row click -> local Markdown TaskDialog (no right-panel action/focus store),
+// polling/visibility cleanup, and CSS.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
@@ -26,6 +27,21 @@ const { outputFiles } = await build({
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
   nodePaths: [fileURLToPath(new URL('../node_modules', import.meta.url))],
   external: ['react', 'react-dom', 'react-dom/client'],
+  plugins: [{
+    name: 'dock-dsh-primitives-stub',
+    setup(bundler) {
+      bundler.onResolve({ filter: /dsh-primitives\.js$/ }, () => ({ path: 'dsh-primitives', namespace: 'dock-stub' }))
+      bundler.onLoad({ filter: /.*/, namespace: 'dock-stub' }, () => ({
+        contents: `
+          import { createElement as h } from 'react'
+          export const writeClipboard = async (text) => { globalThis.__copiedTaskText = text; return true }
+          export const MarkdownText = ({ text, labels }) => h('div', { className: 'md_markdown bt-md', 'data-markdown-text': text }, text)
+        `,
+        resolveDir: APP,
+        loader: 'js',
+      }))
+    },
+  }],
 })
 
 const dom = installMiniDom()
@@ -175,8 +191,7 @@ const mountDock = async (props = {}, handler = null, presetStorage = null) => {
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = ReactDOMClient.createRoot(host)
-  const defaultProps = { sessionId: 's1', actions: { openTaskChain() {} }, ...props }
-  await React.act(async () => { root.render(React.createElement(TaskChainDock, defaultProps)) })
+  await React.act(async () => { root.render(React.createElement(TaskChainDock, props)) })
   await settle()
   return {
     host,
@@ -447,9 +462,23 @@ test('TaskChainDock collapses from its header, hides inline tabs/menu, keeps the
   }
 })
 
-test('clicking rows across visible and More groups opens the panel action and sends fresh focus requests', async () => {
+const dialogRoot = () => document.body.querySelector('[data-task-dialog]')
+const dialogTitle = () => document.body.querySelector('.bt-ui-dialog-title')?.textContent ?? ''
+const dialogMarkdown = () => document.body.querySelector('.md_markdown')
+const dialogBody = () => document.body.querySelector('.bt-tchain-dialog-body')
+const rowHit = id => document.body.querySelector(`[data-task-id="${id}"]`)?.querySelector('.bt-tcd-row-hit')
+
+test('clicking rows opens the local Markdown TaskDialog without calling the right-panel action or focus store', async () => {
   resetHarness()
-  fetchImpl = async () => jsonResponse(sampleBoard())
+  fetchImpl = async () => jsonResponse({
+    tasks: [
+      boardRow('101', { state: 'claimed', title: 'Markdown task', for: 'local:user:konghayao+Chief' }, { text: '# Plan\n\n- **bold** item\n- `inline` item', createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('104', { state: 'waiting', needs: ['101'] }, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('102', { state: 'ready' }, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('106', { state: 'failed' }, { createdAt: '2026-12-24T00:00:08.000Z' }),
+    ],
+    cursor: null,
+  })
   const actionCalls = []
   const focusEvents = []
   const off = subscribeTaskChainFocus(event => focusEvents.push(event))
@@ -459,35 +488,107 @@ test('clicking rows across visible and More groups opens the panel action and se
   try {
     await React.act(async () => {
       root.render(React.createElement(TaskChainDock, {
-        sessionId: 'sess-1',
         actions: { openTaskChain: (taskId, sessionId) => actionCalls.push({ taskId, sessionId }) },
       }))
     })
     await settle()
-    const rowHit = id => document.body.querySelector(`[data-task-id="${id}"]`)?.querySelector('.bt-tcd-row-hit')
+    assert.equal(dialogRoot(), null, 'no dialog before clicking a row')
+
+    // Row opens the real TaskDialog (portal) with title, markdown content and metadata.
     await click(rowHit('101'))
-    assert.deepEqual(actionCalls, [{ taskId: '101', sessionId: 'sess-1' }])
-    assert.equal(focusEvents.length, 1)
-    assert.deepEqual(JSON.parse(JSON.stringify(focusEvents[0])), { taskId: '101', seq: 1 })
-    assert.deepEqual(JSON.parse(JSON.stringify(peekTaskChainFocus())), { taskId: '101', seq: 1 })
+    await settle()
+    assert.ok(dialogRoot(), 'clicking a row opens the local TaskDialog')
+    assert.equal(dialogRoot().getAttribute('data-task-dialog'), '101')
+    assert.equal(dialogTitle(), 'Task #101: Markdown task')
+    const markdown = dialogMarkdown()
+    assert.ok(markdown, 'description renders through MarkdownText')
+    assert.equal(markdown.getAttribute('data-markdown-text'), '# Plan\n\n- **bold** item\n- `inline` item')
+    assert.equal(markdown.textContent, '# Plan\n\n- **bold** item\n- `inline` item')
+    assert.ok(dialogBody().textContent.includes('@Chief'))
+    assert.ok(dialogBody().textContent.includes('Full body for 104') === false)
+    assert.deepEqual(actionCalls, [], 'the dock does not call actions.openTaskChain')
+    assert.deepEqual(focusEvents, [], 'the dock does not emit Task chain focus requests')
+    assert.equal(peekTaskChainFocus(), null)
+
+    // Children link locates the child task inside the dialog.
+    const childLink = Array.from(dialogRoot().querySelectorAll('.bt-tchain-link')).find(el => el.textContent === '#104')
+    assert.ok(childLink, 'dialog shows the child task link')
+    await click(childLink)
+    await settle()
+    assert.equal(dialogRoot().getAttribute('data-task-dialog'), '104')
+    assert.equal(dialogTitle(), 'Task #104: Task 104 title')
+    assert.equal(dialogMarkdown().getAttribute('data-markdown-text'), 'Task 104 title\nFull body for 104')
+
+    // Copy writes through writeClipboard and briefly shows Copied.
+    await click(dialogRoot().querySelector('.bt-tchain-copy'))
+    await settle()
+    assert.equal(sandbox.__copiedTaskText, 'Task 104 title\nFull body for 104')
+    assert.equal(dialogRoot().querySelector('.bt-tchain-copy').getAttribute('aria-label'), 'Copied')
+
+    // Close button closes the dialog and leaves the active tab/list intact.
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+    assert.equal(dialogRoot(), null)
+    assert.equal(body().getAttribute('data-group'), 'claimed')
+    assert.deepEqual(rowIds(), ['101'])
+
+    // Reopening the same task works; Escape and backdrop click also close it.
+    await click(rowHit('101'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #101: Markdown task')
+    await React.act(async () => { window.dispatchEvent(makeEvent('keydown', { key: 'Escape', keyCode: 27 })) })
+    await settle()
+    assert.equal(dialogRoot(), null, 'Escape closes the TaskDialog')
 
     await click(rowHit('101'))
-    assert.deepEqual(actionCalls.map(call => call.taskId), ['101', '101'], 'same-task click still fires')
-    assert.deepEqual(focusEvents.map(event => event.seq), [1, 2], 'same-task focus gets a new sequence')
+    await settle()
+    assert.ok(dialogRoot())
+    const mask = document.body.querySelector('[data-bt-dialog-mask]')
+    assert.ok(mask)
+    await React.act(async () => {
+      const props = reactProps(mask)
+      props.onMouseDown?.({ button: 0, target: mask, currentTarget: mask })
+      props.onClick?.({ target: mask, currentTarget: mask })
+    })
+    await settle()
+    assert.equal(dialogRoot(), null, 'backdrop click closes the TaskDialog')
+    assert.deepEqual(actionCalls, [])
+    assert.deepEqual(focusEvents, [])
 
+    // Switching to a hidden group from More and to a visible group opens their tasks too.
     await click(moreButton())
     await click(menuItems().find(el => el.getAttribute('data-tab') === 'ready'))
     await settle()
     await click(rowHit('102'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #102: Task 102 title')
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+    assert.equal(body().getAttribute('data-group'), 'ready', 'closing the dialog keeps the current tab')
     await click(tabOf('failed'))
     await click(rowHit('106'))
-    assert.deepEqual(actionCalls.map(call => call.taskId), ['101', '101', '102', '106'])
-    assert.deepEqual(focusEvents.map(event => [event.taskId, event.seq]), [['101', 1], ['101', 2], ['102', 3], ['106', 4]])
-    assert.deepEqual(JSON.parse(JSON.stringify(peekTaskChainFocus())), { taskId: '106', seq: 4 })
+    await settle()
+    assert.equal(dialogTitle(), 'Task #106: Task 106 title')
+    assert.deepEqual(actionCalls, [])
+    assert.deepEqual(focusEvents, [])
+    assert.equal(peekTaskChainFocus(), null)
   } finally {
     off()
     await React.act(async () => { root.unmount() })
     host.remove()
+  }
+})
+
+test('clicking a task row needs no actions prop and still opens the TaskDialog', async () => {
+  const view = await mountDock({}, async () => jsonResponse({ tasks: [boardRow('201', { state: 'claimed' }, { text: 'Title only' })], cursor: null }))
+  try {
+    assert.equal(document.body.querySelector('.bt-tcd-row-hit') !== null, true, 'dock renders and polls without openTaskChain')
+    await click(document.body.querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #201: Title only')
+    assert.equal(dialogMarkdown().getAttribute('data-markdown-text'), 'Title only')
+  } finally {
+    await view.unmount()
   }
 })
 
@@ -501,7 +602,7 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
   const root = ReactDOMClient.createRoot(host)
   try {
     await React.act(async () => {
-      root.render(React.createElement(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } }))
+      root.render(React.createElement(TaskChainDock, {}))
     })
     assert.equal(intervals.length, 1)
     assert.equal(intervals[0].ms, 5000)
@@ -512,13 +613,18 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
     await settle()
     assert.deepEqual(rowIds(), ['100'])
     assert.equal(body().getAttribute('data-group'), 'claimed')
+    await click(document.body.querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #100: Task 100 title')
 
-    // Poll refresh switches the default tab to the first non-empty group while none was chosen.
+    // Poll refresh switches the default tab to the first non-empty group while none was chosen;
+    // a task that disappears on refresh closes its open dialog safely.
     current = pendingFetch()
     await React.act(async () => { intervals[0].fn() })
     assert.equal(fetchCalls.length, 2)
     await resolveFetch(current, jsonResponse({ tasks: [boardRow('101', { state: 'ready' }, { createdAt: '2026-12-24T00:00:02.000Z' })], cursor: null }))
     await settle()
+    assert.equal(dialogRoot(), null, 'a vanished task closes its dialog safely')
     assert.equal(body().getAttribute('data-group'), 'ready')
     assert.equal(moreButton().getAttribute('data-active'), 'true')
     assert.deepEqual(rowIds(), ['101'])
@@ -573,20 +679,26 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
 test('the desktop composer mounts the dock with inline header tabs, a More menu, and narrow-safe CSS', () => {
   const queueDock = readFileSync(new URL('../ui/src/queue-dock.js', import.meta.url), 'utf8')
   assert.match(queueDock, /import \{ TaskChainDock \} from '\.\/task-chain-dock\.js'/)
-  assert.match(queueDock, /!classic \? h\(TaskChainDock, \{ sessionId, actions \}\) : null/)
+  assert.match(queueDock, /!classic \? h\(TaskChainDock\) : null/)
   const lazy = readFileSync(new URL('../ui/src/lazy-client/queue-dock-lazy.js', import.meta.url), 'utf8')
-  assert.match(lazy, /const canTaskChain = !classic && typeof actions\?\.openTaskChain === 'function'/)
+  assert.match(lazy, /const canTaskChain = !classic\n/)
+  assert.doesNotMatch(lazy, /openTaskChain/)
   const dock = readFileSync(new URL('../ui/src/task-chain-dock.js', import.meta.url), 'utf8')
   assert.match(dock, /import \{ PopoverMenu, useAnchoredMenu \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/ui\/popover\.js'/)
+  assert.match(dock, /import \{ TaskDialog \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/board-tasks-app\.js'/)
   assert.match(dock, /export const TASK_CHAIN_VISIBLE_TABS = \['needs-human', 'claimed', 'failed', 'completed'\]/)
   assert.match(dock, /export const TASK_CHAIN_MORE_TABS = \['ready', 'waiting', 'unknown', 'canceled'\]/)
   assert.match(dock, /'needs-human': 'Needs you'/)
   assert.doesNotMatch(dock, /Needs your decision/, 'dock labels are separate from the right-hand panel group keys')
-  assert.match(dock, /if \(!canOpen\) return null/)
+  assert.doesNotMatch(dock, /openTaskChain|requestTaskChainFocus|canOpen/, 'row clicks stay local and polling needs no host action')
   assert.doesNotMatch(dock, /chains\.length === 0\) return null/, 'the dock stays visible without tasks')
   assert.match(dock, /Loading Board tasks…/)
   assert.match(dock, /No Board tasks yet/)
   assert.match(dock, /No matching Board tasks/)
+  assert.match(dock, /onLocate: locateTask/)
+  assert.match(dock, /onClose: closeDetail/)
+  const boardApp = readFileSync(new URL('../../ds-bot/src/client/board-tasks-app.js', import.meta.url), 'utf8')
+  assert.match(boardApp, /export function TaskDialog\(/)
   const css = readFileSync(new URL('../ui/src/app.css', import.meta.url), 'utf8')
   assert.match(css, /\.bt-tcd\{[^}]*max-width:min\(992px,100%\)[^}]*margin:0 auto/)
   assert.match(css, /\.bt-tcd-head\{[^}]*display:flex;align-items:center;[^}]*min-width:0/)

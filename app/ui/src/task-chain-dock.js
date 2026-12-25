@@ -3,15 +3,16 @@
 // while collapsible with localStorage persistence, read from the Board plugin's
 // same-origin read route. Header holds the title and the visible status tabs on
 // one row; the remaining groups live in a More popover menu. Clicking a row opens
-// the right-hand Task chain side app on that task and asks it to locate it.
-import { createElement as h, useEffect, useId, useState } from 'react'
+// that task's detail dialog right here in Chat, reusing the Markdown TaskDialog.
+import { createElement as h, useEffect, useId, useRef, useState } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from '../../../ds-bot/src/client/icons.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { TaskChainIcon } from '../../../ds-bot/src/client/side-app-icons.js'
-import { requestTaskChainFocus } from '../../../ds-bot/src/client/task-chain-focus.js'
+import { writeClipboard } from '../../../ds-bot/src/client/dsh-primitives.js'
 import { fetchBoardTasks } from '../../../ds-bot/src/client/board-tasks-fetch.js'
 import { PopoverMenu, useAnchoredMenu } from '../../../ds-bot/src/client/ui/popover.js'
 import { TASK_CHAIN_GROUP_ORDER, buildTaskChain, groupTaskChains, normalizeBoardTasks } from '../../../ds-bot/src/shared/board-tasks.js'
+import { TaskDialog } from '../../../ds-bot/src/client/board-tasks-app.js'
 
 export const TASK_CHAIN_DOCK_POLL_MS = 5000
 export const TASK_CHAIN_DOCK_COLLAPSED_KEY = 'dsb.task-chain-dock.collapsed.v1'
@@ -31,11 +32,19 @@ const TASK_GROUP_LABEL_KEY = {
 const DEFAULT_TAB = 'claimed'
 const labelKeyOf = key => TASK_GROUP_LABEL_KEY[key] || 'Other'
 
-/** The Board's root chains bucketed in the Task chain side app's status order. */
-export function groupedTaskChains(rows) {
+function taskChainDataOf(rows) {
   const chain = buildTaskChain(normalizeBoardTasks(rows))
   const byKey = new Map(groupTaskChains(chain.chains).map(group => [group.key, group.chains]))
-  return TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: byKey.get(key) ?? [] }))
+  return {
+    groups: TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: byKey.get(key) ?? [] })),
+    nodeById: new Map(chain.nodes.map(node => [node.id, node])),
+    childrenOf: chain.childrenOf,
+  }
+}
+
+/** The Board's root chains bucketed in the Task chain side app's status order. */
+export function groupedTaskChains(rows) {
+  return taskChainDataOf(rows).groups
 }
 
 /** Prefer Claimed when it has tasks, then the first non-empty group, then Claimed. */
@@ -65,21 +74,31 @@ const followingLabelOf = descendants => (descendants > 0
   : '')
 
 const EMPTY_GROUPS = TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: [] }))
+const EMPTY_TASK_DATA = { groups: EMPTY_GROUPS, nodeById: new Map(), childrenOf: new Map() }
+const EMPTY_TODOS = []
 
-export function TaskChainDock({ sessionId, actions, pollMs = TASK_CHAIN_DOCK_POLL_MS }) {
-  const [groups, setGroups] = useState(EMPTY_GROUPS)
+export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
+  const [data, setData] = useState(EMPTY_TASK_DATA)
   const [loaded, setLoaded] = useState(false)
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [selectedKey, setSelectedKey] = useState(null)
+  const [detailId, setDetailId] = useState(null)
+  const [copiedId, setCopiedId] = useState(null)
   const moreMenu = useAnchoredMenu(180, 'right')
   const bodyId = useId()
   const listId = `${bodyId}-list`
-  // Only poll where the host can actually open the right-hand Task chain; views
-  // without that action (Classic, embedded previews, focused unit tests) stay quiet.
-  const canOpen = typeof actions?.openTaskChain === 'function'
+  const aliveRef = useRef(true)
+  const copyTimerRef = useRef(null)
 
   useEffect(() => {
-    if (!canOpen) return undefined
+    aliveRef.current = true
+    return () => {
+      aliveRef.current = false
+      clearTimeout(copyTimerRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
     let disposed = false
     let generation = 0
     let running = false
@@ -95,7 +114,7 @@ export function TaskChainDock({ sessionId, actions, pollMs = TASK_CHAIN_DOCK_POL
       fetchBoardTasks(signal).then(
         (rows) => {
           if (!current()) return
-          setGroups(groupedTaskChains(rows))
+          setData(taskChainDataOf(rows))
           setLoaded(true)
         },
         () => { if (current()) setLoaded(true) /* keep the last chains on failure */ },
@@ -131,10 +150,16 @@ export function TaskChainDock({ sessionId, actions, pollMs = TASK_CHAIN_DOCK_POL
         document.removeEventListener('visibilitychange', onVisibility)
       }
     }
-  }, [pollMs, canOpen])
+  }, [pollMs])
 
-  if (!canOpen) return null
+  useEffect(() => {
+    if (detailId !== null && !data.nodeById.has(detailId)) {
+      setDetailId(null)
+      setCopiedId(null)
+    }
+  }, [detailId, data])
 
+  const groups = data.groups
   const activeKey = selectedKey ?? defaultTabOf(groups)
   const activeGroup = groups.find(group => group.key === activeKey)
   const activeChains = activeGroup ? activeGroup.chains : []
@@ -164,9 +189,30 @@ export function TaskChainDock({ sessionId, actions, pollMs = TASK_CHAIN_DOCK_POL
     moreMenu.button.current?.focus?.({ preventScroll: true })
   }
   const openTask = (taskId) => {
-    actions?.openTaskChain?.(taskId, sessionId)
-    requestTaskChainFocus(taskId)
+    setDetailId(taskId)
+    setCopiedId(null)
   }
+  const closeDetail = () => {
+    setDetailId(null)
+    setCopiedId(null)
+  }
+  const locateTask = (id) => {
+    if (!data.nodeById.has(id)) return
+    setDetailId(id)
+    setCopiedId(null)
+  }
+  const copyTaskContent = (text, id) => {
+    void Promise.resolve(writeClipboard(text)).then((ok) => {
+      if (!aliveRef.current || ok === false) return
+      setCopiedId(id)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null
+        if (aliveRef.current) setCopiedId(null)
+      }, 1400)
+    })
+  }
+  const selectedNode = detailId !== null ? data.nodeById.get(detailId) ?? null : null
   const tabButton = group => h('button', {
     key: group.key,
     type: 'button',
@@ -263,5 +309,18 @@ export function TaskChainDock({ sessionId, actions, pollMs = TASK_CHAIN_DOCK_POL
               h('span', { className: 'bt-menu-label' }, t(labelKeyOf(key))),
               h('span', { className: 'bt-menu-hint' }, String(group.chains.length)),
               selected ? h('span', { className: 'bt-menu-check', 'aria-hidden': true }, h(CheckIcon)) : null)
-          })))
+          })),
+    selectedNode
+      ? h(TaskDialog, {
+          key: selectedNode.id,
+          node: selectedNode,
+          nodeById: data.nodeById,
+          childIds: data.childrenOf.get(selectedNode.id) ?? [],
+          onLocate: locateTask,
+          linkedTodos: EMPTY_TODOS,
+          onClose: closeDetail,
+          copied: copiedId === selectedNode.id,
+          onCopy: () => copyTaskContent(selectedNode.text || selectedNode.title || `#${selectedNode.id}`, selectedNode.id),
+        })
+      : null)
 }

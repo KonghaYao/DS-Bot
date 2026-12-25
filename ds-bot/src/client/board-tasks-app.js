@@ -111,7 +111,7 @@ function LinkedTodoRow({ item, busy, onToggle }) {
     tags.length > 0 ? h('span', { className: 'bt-tchain-todo-meta' }, tags) : null))
 }
 
-function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose, copied = false, onCopy = () => {} }) {
+export function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose, copied = false, onCopy = () => {} }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
   const fullText = node.text || node.title || `#${node.id}`
