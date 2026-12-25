@@ -1026,6 +1026,23 @@ test('the Bot footer lays out the account, another plugin\'s entry and the setti
   assert.equal(columnOf(document.querySelector('.x_settingsArea')), '3')
 })
 
+test('the return button gets a row of its own in the shell footer', () => {
+  const direct = footerDocument()
+  direct.querySelector('.x_footerActions > div').appendChild(Object.assign(direct.createElement('button'), { className: 'bt-return' }))
+  const wrapped = new JSDOM(`<!doctype html><html><body><div class="x_root"><div class="x_footArea">
+    <div class="x_footerActions">
+      <div style="display:contents">
+        <div data-slot-item style="display:contents"><button class="bt-return"></button></div>
+        <div data-slot-item style="display:contents"><span class="x_mothership-account"></span></div>
+      </div>
+    </div>
+    <div class="x_settingsArea"><button class="x_trigger"><span class="x_label">Settings</span></button></div>
+  </div></div></body></html>`).window.document
+  for (const document of [direct, wrapped]) {
+    assert.equal(columnOf(document.querySelector('.bt-return')), '1/-1')
+  }
+})
+
 test('the collapsed Bot footer centers every entry in one explicit column', () => {
   const document = footerDocument(true)
   const foot = document.querySelector('.x_footArea')
