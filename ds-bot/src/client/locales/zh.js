@@ -4190,3 +4190,17 @@ Object.assign(ZH, {
   'Green: Final delivery': '绿色：最终交付',
   'Lines: Handoffs': '连线：协作交接',
 })
+
+// Dissolve section dialog
+Object.assign(ZH, {
+  'Dissolve section and remove members': '解散分组并移除成员',
+  'Dissolve section “{name}” and remove all its members?': '解散分组“{name}”并移除其全部成员？',
+  'Bots ({count}): {names}': 'Bot（{count}）：{names}',
+  'Group chats ({count}): {names}': '群聊（{count}）：{names}',
+  'DSH Agents ({count}): {names}': 'DSH Agent（{count}）：{names}',
+  'Non-main Bots will be deleted; their conversations will be archived and this cannot be undone.': '非主 Bot 将被删除，相关对话会归档且此操作不可撤销。',
+  'The Main Bot cannot be deleted and will be kept and moved out of this section: {names}.': '主 Bot 无法删除，将会保留并移出该分组：{names}。',
+  'Dissolving… {done}/{total}': '正在解散… {done}/{total}',
+  'Some removals failed; the section was kept so you can retry:': '以下操作未能完成，分组已保留以便重试：',
+  'Dissolve and remove': '解散并移除',
+})

@@ -4801,3 +4801,17 @@ Object.assign(ES, {
   'Green: Final delivery': 'Verde: entrega final',
   'Lines: Handoffs': 'Líneas: traspasos',
 })
+
+// Dissolve section dialog
+Object.assign(ES, {
+  'Dissolve section and remove members': 'Disolver sección y eliminar miembros',
+  'Dissolve section “{name}” and remove all its members?': '¿Disolver la sección «{name}» y eliminar a todos sus miembros?',
+  'Bots ({count}): {names}': 'Bots ({count}) — {names}',
+  'Group chats ({count}): {names}': 'Chats grupales ({count}): {names}',
+  'DSH Agents ({count}): {names}': 'Agentes DSH ({count}): {names}',
+  'Non-main Bots will be deleted; their conversations will be archived and this cannot be undone.': 'Los Bots que no son principales se eliminarán; sus conversaciones se archivarán y esto no se puede deshacer.',
+  'The Main Bot cannot be deleted and will be kept and moved out of this section: {names}.': 'El Bot principal no se puede eliminar; se conservará y se sacará de esta sección: {names}.',
+  'Dissolving… {done}/{total}': 'Disolviendo… {done}/{total}',
+  'Some removals failed; the section was kept so you can retry:': 'Algunas eliminaciones fallaron; la sección se conservó para que puedas reintentar:',
+  'Dissolve and remove': 'Disolver y eliminar',
+})

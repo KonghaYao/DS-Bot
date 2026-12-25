@@ -4767,3 +4767,17 @@ Object.assign(JA, {
   'Green: Final delivery': '緑：最終納品',
   'Lines: Handoffs': '線：引き継ぎ',
 })
+
+// Dissolve section dialog
+Object.assign(JA, {
+  'Dissolve section and remove members': 'セクションを解散してメンバーを削除',
+  'Dissolve section “{name}” and remove all its members?': 'セクション「{name}」を解散し、すべてのメンバーを削除しますか？',
+  'Bots ({count}): {names}': 'Bot（{count}）：{names}',
+  'Group chats ({count}): {names}': 'グループチャット（{count}）：{names}',
+  'DSH Agents ({count}): {names}': 'DSH Agent（{count}）：{names}',
+  'Non-main Bots will be deleted; their conversations will be archived and this cannot be undone.': 'メイン以外の Bot は削除されます。会話はアーカイブされ、元に戻せません。',
+  'The Main Bot cannot be deleted and will be kept and moved out of this section: {names}.': 'メイン Bot は削除できません。保持してこのセクションから外します：{names}。',
+  'Dissolving… {done}/{total}': '解散中… {done}/{total}',
+  'Some removals failed; the section was kept so you can retry:': '一部の削除に失敗しました。再試行できるようセクションを保持しています：',
+  'Dissolve and remove': '解散して削除',
+})

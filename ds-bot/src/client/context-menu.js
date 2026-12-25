@@ -233,7 +233,10 @@ function transcriptOf(list, id, name, hiddenTurns = []) {
 }
 
 export function ContextMenu({ menu, roster, actions, useWork, useSessions, leaving = false }) {
-  useEscape(() => actions.closeMenu(), !leaving, { priority: ESCAPE_PRIORITY.MENU })
+  const [dissolve, setDissolve] = useState(null)
+  const dissolveRef = useRef(false)
+  dissolveRef.current = dissolve !== null
+  useEscape(() => actions.closeMenu(), !leaving && dissolve === null, { priority: ESCAPE_PRIORITY.MENU })
   const ref = useRef(null)
   const trigger = useRef(typeof document === 'undefined' ? null : document.activeElement)
   const [armedDelete, setArmedDelete] = useState(false)
@@ -242,8 +245,12 @@ export function ContextMenu({ menu, roster, actions, useWork, useSessions, leavi
   const isSpecial = menu.kind === 'agent' || menu.kind === 'agent-session' || menu.kind === 'section' || menu.kind === 'section-add'
   const sub = useSectionSubmenu({ menu, menuRef: ref, enabled: !isSpecial, leaving, tick })
   useEffect(() => {
-    const onDown = (event) => { if (!(event.target instanceof Element) || !event.target.closest('.bt-menu')) actions.closeMenu() }
+    const onDown = (event) => {
+      if (dissolveRef.current) return
+      if (!(event.target instanceof Element) || !event.target.closest('.bt-menu')) actions.closeMenu()
+    }
     const onKey = (event) => {
+      if (dissolveRef.current) return
       if (sub.handleKey(event)) return
       if (stepMenuFocus(ref.current, event, trigger.current) && document.activeElement !== sub.triggerRef.current) {
         sub.closeNow(false)
@@ -268,7 +275,27 @@ export function ContextMenu({ menu, roster, actions, useWork, useSessions, leavi
   const useReadSessions = useSessions ?? useNullSessions
   useReadSessions((list) => { sessionsRef.current = list; return null })
   if (menu.kind === 'agent' || menu.kind === 'agent-session') return h(AgentMenu, { menu, roster, actions, leaving })
-  if (menu.kind === 'section' || menu.kind === 'section-add') return h(SectionMenu, { menu, roster, actions, leaving })
+  if (menu.kind === 'section' || menu.kind === 'section-add') {
+    const openDissolve = () => {
+      if (dissolve !== null || menu.kind !== 'section') return
+      setDissolve({ sectionId: menu.id })
+      import('./section-dissolve-dialog.js').then(mod => {
+        setDissolve(prev => (prev === null ? null : { ...prev, Dialog: mod.SectionDissolveDialog }))
+      }, error => {
+        setDissolve(null)
+        actions.reportError?.(error, 'section')
+      })
+    }
+    return h(Fragment, null,
+      h(SectionMenu, { menu, roster, actions, leaving, onDissolve: openDissolve }),
+      dissolve?.Dialog ? h(dissolve.Dialog, {
+        sectionId: dissolve.sectionId,
+        roster,
+        actions,
+        leaving,
+        onClose: () => { setDissolve(null); actions.closeMenu() },
+      }) : null)
+  }
   const entry = bot ?? room
   if (entry === undefined) return null
   const isMainBot = isMainOf(roster, menu.id)
@@ -346,7 +373,7 @@ export function ContextMenu({ menu, roster, actions, useWork, useSessions, leavi
     : mainMenu
 }
 
-function SectionMenu({ menu, roster, actions, leaving }) {
+function SectionMenu({ menu, roster, actions, leaving, onDissolve }) {
   const ref = useRef(null)
   const trigger = useRef(typeof document === 'undefined' ? null : document.activeElement)
   useEffect(() => {
@@ -434,7 +461,15 @@ function SectionMenu({ menu, roster, actions, leaving }) {
     h('button', {
       type: 'button', role: 'menuitem', className: 'bt-danger',
       onClick: () => { actions.closeMenu(); void Promise.resolve(actions.deleteSection(sec.id)).catch(error => actions.reportError(error, 'menu')) },
-    }, h(TrashIcon), h('span', { className: 'bt-menu-label' }, t('Ungroup section'))))
+    }, h(TrashIcon), h('span', { className: 'bt-menu-label' }, t('Ungroup section'))),
+    h('div', { className: 'bt-menu-sep', role: 'separator' }),
+    h('button', {
+      type: 'button', role: 'menuitem', className: 'bt-danger',
+      disabled: Boolean(roster.readOnly),
+      title: roster.readOnly ? t('Read-only') : undefined,
+      onClick: () => { if (!roster.readOnly) onDissolve?.() },
+    }, h(TrashIcon), h('span', { className: 'bt-menu-label' }, t('Dissolve section and remove members')),
+      roster.readOnly ? h('span', { className: 'bt-menu-hint' }, t('Read-only')) : null))
 }
 
 // Menus for the DSH Agent row and its Sessions; none of the Bot entries apply.
