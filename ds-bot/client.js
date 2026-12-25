@@ -71924,7 +71924,13 @@ var BotRow = memo(function BotRow2({ bot, roster, actions, useSessions, useBotCo
       "span",
       { className: "bt-row-body" },
       (0, import_react61.createElement)("span", { className: "bt-row-name" }, (0, import_react61.createElement)("span", { className: "bt-row-title" }, bot.name), bot.engine && !dense ? (0, import_react61.createElement)(AgentBadge, { engine: bot.engine }) : null, pinned ? (0, import_react61.createElement)(PinMark) : null),
-      dense ? null : task ? (0, import_react61.createElement)("span", { className: "bt-row-preview bt-row-task", "data-task": task.id, title: task.tooltip || task.title }, taskText) : waitLine ? previewLine("bt-row-preview bt-row-preview-wait", waitLine, askTime) : runningLine ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, runningLine) : awayLine ? previewLine("bt-row-preview", (0, import_react61.createElement)(Shimmer, null, awayLine), awayTime) : deferredWaitLine ? previewLine("bt-row-preview bt-row-preview-wait", deferredWaitLine, askTime) : waitsFor ? previewLine("bt-row-preview", waitsFor, waitsTime) : preview ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, preview) : null
+      dense ? null : task ? (0, import_react61.createElement)(
+        "span",
+        { className: "bt-row-preview bt-row-task", "data-task": task.id, title: task.tooltip || task.title },
+        (0, import_react61.createElement)("span", { className: "bt-row-task-id" }, `${t("Task")} #${task.id}`),
+        " ",
+        (0, import_react61.createElement)("span", { className: "bt-row-task-title" }, task.title)
+      ) : waitLine ? previewLine("bt-row-preview bt-row-preview-wait", waitLine, askTime) : runningLine ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, runningLine) : awayLine ? previewLine("bt-row-preview", (0, import_react61.createElement)(Shimmer, null, awayLine), awayTime) : deferredWaitLine ? previewLine("bt-row-preview bt-row-preview-wait", deferredWaitLine, askTime) : waitsFor ? previewLine("bt-row-preview", waitsFor, waitsTime) : preview ? (0, import_react61.createElement)("span", { className: "bt-row-preview" }, preview) : null
     ) : null,
     wide && alert && !active ? (0, import_react61.createElement)("span", { className: "bt-unread bt-unread-wait", "aria-hidden": true }) : wide && unread && !active ? (0, import_react61.createElement)("span", { className: "bt-unread", "aria-hidden": true }) : !wide && !active && (alert || unread) ? (0, import_react61.createElement)("span", { className: `bt-dot${alert ? " bt-dot-wait" : ""}`, "aria-hidden": true }) : null
   );
@@ -74014,6 +74020,9 @@ var SIDEBAR_CSS = `
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.bt-row-status[data-kind=working]{animation:none}}
+.bt-row-task{display:flex;align-items:center;gap:4px;min-width:0}
+.bt-row-task-id{flex:none;padding:0 5px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
+.bt-row-task-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
    loop while the install runs. */
