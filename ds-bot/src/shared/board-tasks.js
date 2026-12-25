@@ -79,6 +79,10 @@ function blockedReasonOf(task) {
   return ''
 }
 
+function parentOf(task) {
+  return textOf(task?.parent).trim()
+}
+
 /** Normalize the Board read rows; rows without a task or id, and duplicates, are skipped. */
 export function normalizeBoardTasks(rows) {
   const list = Array.isArray(rows) ? rows : []
@@ -102,6 +106,7 @@ export function normalizeBoardTasks(rows) {
       title: title || clipTitle(text),
       text,
       state,
+      parent: parentOf(task),
       needs: needsOf(task.needs),
       assignee: assigneeOf(task.for),
       author: authorOf(message),
@@ -305,60 +310,121 @@ export function buildTaskChain(tasks) {
   broken.sort(byPosition)
 
   const parentsOf = new Map(order.map(id => [id, []]))
-  const childrenOf = new Map(order.map(id => [id, []]))
-  for (const edge of kept) {
-    parentsOf.get(edge.to).push(edge.from)
-    childrenOf.get(edge.from).push(edge.to)
+  for (const edge of kept) parentsOf.get(edge.to).push(edge.from)
+
+  const rawParentById = new Map(base.map(node => [node.id, textOf(node.parent).trim()]))
+  const parentOf = new Map()
+  for (const id of order) {
+    const rawParent = rawParentById.get(id) ?? ''
+    if (rawParent === '' || rawParent === id || !baseById.has(rawParent)) continue
+    parentOf.set(id, rawParent)
+  }
+  // Explicit parent chains are a forest: break a cycle by dropping the edge of the
+  // ancestor that closes it, keeping the earliest-visited node as the hierarchy root.
+  const brokenParentEdges = []
+  for (const start of Array.from(parentOf.keys()).sort(compare)) {
+    if (!parentOf.has(start)) continue
+    const seen = new Set()
+    let current = start
+    while (current !== undefined && current !== null) {
+      if (seen.has(current)) {
+        const brokenChild = current
+        const brokenParent = parentOf.get(brokenChild)
+        parentOf.delete(brokenChild)
+        brokenParentEdges.push({ id: `${brokenParent}->${brokenChild}`, from: brokenParent, to: brokenChild })
+        break
+      }
+      seen.add(current)
+      current = parentOf.get(current)
+    }
   }
 
-  const depths = new Map()
-  for (const id of order) {
+  const depthMemo = new Map()
+  const depthOfNode = (id, stack) => {
+    if (depthMemo.has(id)) return depthMemo.get(id)
+    if (stack.has(id)) return 0
+    stack.add(id)
     let depth = 0
-    for (const parent of parentsOf.get(id)) depth = Math.max(depth, (depths.get(parent) ?? 0) + 1)
-    depths.set(id, depth)
+    const hierarchyParent = parentOf.get(id)
+    if (hierarchyParent !== undefined) {
+      depth = depthOfNode(hierarchyParent, stack) + 1
+    } else {
+      for (const parent of parentsOf.get(id) ?? []) {
+        depth = Math.max(depth, depthOfNode(parent, stack) + 1)
+      }
+    }
+    stack.delete(id)
+    depthMemo.set(id, depth)
+    return depth
   }
 
   const nodes = order.map((id) => {
     const node = baseById.get(id)
     return {
       ...node,
+      parent: rawParentById.get(id) ?? '',
       needs: cleanNeeds.get(id) ?? [],
       missingNeeds: missingByNode.get(id) ?? [],
       parents: parentsOf.get(id),
-      depth: depths.get(id) ?? 0,
+      depth: depthOfNode(id, new Set()),
       cycle: remainingSet.has(id),
     }
   })
 
-  const roots = order.filter(id => parentsOf.get(id).length === 0).sort(compare)
-  const rootIndex = new Map(roots.map((id, index) => [id, index]))
-  const rootOf = new Map()
-  const rootsOf = new Map()
-  for (const id of order) {
-    const parents = parentsOf.get(id)
-    if (parents.length === 0) {
-      rootsOf.set(id, new Set([id]))
-      rootOf.set(id, id)
-      continue
-    }
-    const reachable = new Set()
-    for (const parent of parents) {
-      for (const rootId of rootsOf.get(parent) ?? []) reachable.add(rootId)
-    }
-    if (reachable.size === 0) {
-      reachable.add(id)
-      rootsOf.set(id, reachable)
-      rootOf.set(id, id)
-      continue
-    }
-    let primary = null
-    for (const rootId of reachable) {
-      if (primary === null || (rootIndex.get(rootId) ?? Number.MAX_SAFE_INTEGER) < (rootIndex.get(primary) ?? Number.MAX_SAFE_INTEGER)) {
-        primary = rootId
+  // Explicit parent ownership wins over needs: a child follows its parent's top
+  // ancestor chain root. Nodes without a parent use the existing needs reachability
+  // rule (multi-root joins pick the earliest root). The recursion guard keeps mixed
+  // parent/needs cycles finite.
+  const rootMemo = new Map()
+  const rootOfNode = (id, stack) => {
+    if (rootMemo.has(id)) return rootMemo.get(id)
+    if (stack.has(id)) return id
+    stack.add(id)
+    let root
+    const hierarchyParent = parentOf.get(id)
+    if (hierarchyParent !== undefined) {
+      const parentRoot = rootOfNode(hierarchyParent, stack)
+      root = parentRoot ?? hierarchyParent
+    } else {
+      const parents = parentsOf.get(id) ?? []
+      if (parents.length === 0) {
+        root = id
+      } else {
+        const reachable = new Set()
+        for (const parent of parents) {
+          const parentRoot = rootOfNode(parent, stack)
+          if (parentRoot !== null && parentRoot !== undefined) reachable.add(parentRoot)
+        }
+        if (reachable.size === 0) {
+          root = id
+        } else {
+          let primary = null
+          for (const candidate of reachable) {
+            if (primary === null || compare(candidate, primary) < 0) primary = candidate
+          }
+          root = primary ?? id
+        }
       }
     }
-    rootsOf.set(id, reachable)
-    rootOf.set(id, primary ?? id)
+    stack.delete(id)
+    rootMemo.set(id, root)
+    return root
+  }
+  const rootOf = new Map()
+  for (const id of order) rootOf.set(id, String(rootOfNode(id, new Set())))
+  const roots = order.filter(id => rootOf.get(id) === id).sort(compare)
+
+  const childrenOf = new Map(order.map(id => [id, []]))
+  for (const edge of kept) childrenOf.get(edge.from).push(edge.to)
+  for (const [childId, parentId] of parentOf) {
+    const children = childrenOf.get(parentId)
+    if (children && !children.includes(childId)) children.push(childId)
+  }
+  for (const children of childrenOf.values()) {
+    children.sort((left, right) => (
+      (position.get(left) ?? 0) - (position.get(right) ?? 0)
+      || compare(left, right)
+    ))
   }
 
   const nodeById = new Map(nodes.map(node => [node.id, node]))
@@ -367,6 +433,7 @@ export function buildTaskChain(tasks) {
     const items = nodes.filter(node => node.id !== rootId && rootOf.get(node.id) === rootId)
     return { rootId, root, items, descendants: items.length }
   })
+  const brokenEdges = [...broken, ...brokenParentEdges]
 
   return {
     nodes,
@@ -376,8 +443,8 @@ export function buildTaskChain(tasks) {
     chains,
     childrenOf,
     missingNeeds: [...missingAll].sort(compareIds),
-    hasCycle: remaining.length > 0 || broken.length > 0,
-    brokenEdges: broken,
+    hasCycle: remaining.length > 0 || brokenEdges.length > 0,
+    brokenEdges,
   }
 }
 
@@ -411,12 +478,34 @@ export function buildTaskChainTree(chain) {
 
   const parentOf = new Map()
   const childrenByParent = new Map([...nodeById.keys()].map(id => [id, []]))
+  const explicitParent = new Map()
   for (const [id, node] of nodeById) {
-    const rootId = rootOf(id)
-    if (rootId === id) {
-      parentOf.set(id, null)
-      continue
+    if (rootOf(id) === id) continue
+    const wanted = textOf(node.parent).trim()
+    if (wanted === '' || wanted === id || !nodeById.has(wanted)) continue
+    if (rootOf(wanted) !== rootOf(id)) continue
+    explicitParent.set(id, wanted)
+  }
+  for (const start of Array.from(explicitParent.keys())) {
+    if (!explicitParent.has(start)) continue
+    const seen = new Set()
+    let current = start
+    while (current !== undefined && current !== null) {
+      if (seen.has(current)) {
+        explicitParent.delete(current)
+        break
+      }
+      seen.add(current)
+      current = explicitParent.get(current)
     }
+  }
+  for (const id of nodeById.keys()) {
+    if (rootOf(id) === id) parentOf.set(id, null)
+    else if (explicitParent.has(id)) parentOf.set(id, explicitParent.get(id))
+  }
+  for (const [id, node] of nodeById) {
+    if (parentOf.has(id)) continue
+    const rootId = rootOf(id)
     let primary = null
     let bestDepth = -Infinity
     for (const rawParent of Array.isArray(node.parents) ? node.parents : []) {
@@ -432,7 +521,10 @@ export function buildTaskChainTree(chain) {
     }
     if (primary === null) primary = rootId
     parentOf.set(id, primary)
-    childrenByParent.get(primary)?.push(id)
+  }
+  for (const id of nodeById.keys()) {
+    const parentId = parentOf.get(id)
+    if (parentId !== null && parentId !== undefined) childrenByParent.get(parentId)?.push(id)
   }
 
   const childrenOf = new Map([...childrenByParent].map(([id, kids]) => [id, [...kids]]))

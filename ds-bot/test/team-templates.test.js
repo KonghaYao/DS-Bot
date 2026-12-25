@@ -105,6 +105,9 @@ test('the default team template defines the six AOS company roles with usable in
     assert.match(role.instructions, /AGENTS\.md|工作|职责|团队/, role.name)
     assert.match(role.instructions, /board_post\(\{ reply_to: 自己负责的 taskId, text \}\)/, role.name)
     assert.match(role.instructions, /根任务时间线/, role.name)
+    assert.match(role.instructions, /大任务/, role.name)
+    assert.match(role.instructions, /parent/, role.name)
+    assert.match(role.instructions, /取消/, role.name)
   }
   assert.match(template.roles.find(role => role.name === 'Explorer').instructions, /只读/)
   assert.match(template.roles.find(role => role.name === 'Coder UI').instructions, /ui-architecture-guard/)

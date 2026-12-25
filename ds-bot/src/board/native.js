@@ -456,6 +456,35 @@ export function createBoardStore({
     message.revision = (Number(message.revision) || 0) + 1
   }
 
+  const TASK_PARENT_ID_RE = /^[A-Za-z0-9_-]+$/
+  const cleanTaskParent = (value) => {
+    if (value === undefined || value === null) return ''
+    if (typeof value !== 'string') throw new Error('父任务 ID 必须是字符串')
+    return value.trim()
+  }
+  const validateTaskParent = (value, selfId) => {
+    const parentId = cleanTaskParent(value)
+    if (parentId === '') return ''
+    if (!TASK_PARENT_ID_RE.test(parentId)) throw new Error('无效的父任务 ID')
+    if (selfId !== undefined && parentId === selfId) throw new Error('父任务不能是任务自身')
+    const target = t.messages.get(parentId)
+    if (!target || target.deleted) throw new Error(`父任务 ${parentId} 不存在`)
+    if (!target.task) throw new Error(`父任务 ${parentId} 不是任务`)
+    if (selfId !== undefined) {
+      const seen = new Set()
+      let cursor = parentId
+      while (cursor !== undefined && cursor !== null && cursor !== '') {
+        if (cursor === selfId) throw new Error('父子关系不能成环')
+        if (seen.has(cursor)) break
+        seen.add(cursor)
+        const message = t.messages.get(String(cursor))
+        if (!message?.task) break
+        cursor = typeof message.task.parent === 'string' ? message.task.parent.trim() : ''
+      }
+    }
+    return parentId
+  }
+
   function followMatches(follow, root) {
     return (
       follow?.thread === root.id ||
@@ -689,6 +718,7 @@ export function createBoardStore({
         lastAt: last?.createdAt || root.createdAt || '',
         participants: [...(threadParticipants.get(threadId) || [])].sort(),
         taskState: root.task?.state || null,
+        parent: root.task?.parent || null,
         needs: root.task ? array(root.task.needs) : [],
         taskTitle: root.task?.title || '',
       })
@@ -863,6 +893,7 @@ export function createBoardStore({
         id: node.id,
         title: node.title,
         state: node.state,
+        parent: typeof node.parent === 'string' && node.parent !== '' ? node.parent : null,
         needs: Array.isArray(node.needs) ? node.needs : [],
         parents: Array.isArray(node.parents) ? node.parents : [],
         createdAt: typeof message?.createdAt === 'string' ? message.createdAt : null,
@@ -889,6 +920,7 @@ export function createBoardStore({
           taskId: node.id,
           taskTitle: node.title,
           taskState: node.state,
+          parent: typeof node.parent === 'string' && node.parent !== '' ? node.parent : null,
           isSubtask: node.id !== rootId,
           depth: Number.isInteger(node.depth) ? node.depth : 0,
         })
@@ -926,6 +958,7 @@ export function createBoardStore({
         taskId: node.id,
         taskTitle: node.title,
         taskState: node.state,
+        parent: typeof node.parent === 'string' && node.parent !== '' ? node.parent : null,
         isSubtask: node.id !== rootId,
         depth: Number.isInteger(node.depth) ? node.depth : 0,
       })
@@ -959,6 +992,7 @@ export function createBoardStore({
           taskId: event.taskId,
           taskTitle: event.taskTitle,
           taskState: event.taskState,
+          parent: event.parent ?? null,
           isSubtask: event.isSubtask,
           depth: event.depth,
         })
@@ -1107,7 +1141,7 @@ export function createBoardStore({
       })
     },
 
-    async createTask({ channel, text, title, as, tags, needs = [], assignee, notify = true, createdAt }) {
+    async createTask({ channel, text, title, as, tags, needs = [], assignee, parent, notify = true, createdAt }) {
       return enqueue(async () => {
         const body = cleanText(text)
         if (!body.trim()) throw new Error('任务内容不能为空')
@@ -1118,11 +1152,13 @@ export function createBoardStore({
         if (assigned && !memberByHandle(assigned)) {
           throw new Error(`成员 ${assigned} 不存在，请先用 board_member 创建`)
         }
+        const parentId = validateTaskParent(parent, undefined)
         const assigneeContext = assigned ? actorFor(assigned) : null
         const id = nextMessageId()
         const taskTitle = cleanTitle(title, MAX_TASK_TITLE)
         const task = {
           ...(taskTitle ? { title: taskTitle } : {}),
+          ...(parentId ? { parent: parentId } : {}),
           state: 'ready',
           owner: state.me.principal,
           by: context.by.actor,
@@ -1166,7 +1202,7 @@ export function createBoardStore({
       })
     },
 
-    async createDelegatedTask({ channel, text, title, as, assignee, tags, needs = [], createdAt }) {
+    async createDelegatedTask({ channel, text, title, as, assignee, tags, needs = [], parent, createdAt }) {
       return enqueue(async () => {
         const body = cleanText(text)
         if (!body.trim()) throw new Error('任务内容不能为空')
@@ -1175,11 +1211,13 @@ export function createBoardStore({
         const assigneeProfile = typeof assignee === 'string' ? assignee.trim() : ''
         if (!assigneeProfile) throw new Error('被委派 Bot 不能为空')
         const context = actorFor(as)
+        const parentId = validateTaskParent(parent, undefined)
         const assigneeContext = actorFor(assigneeProfile)
         const id = nextMessageId()
         const taskTitle = cleanTitle(title, MAX_TASK_TITLE)
         const task = {
           ...(taskTitle ? { title: taskTitle } : {}),
+          ...(parentId ? { parent: parentId } : {}),
           state: 'claimed',
           owner: state.me.principal,
           by: context.by.actor,
@@ -1218,37 +1256,56 @@ export function createBoardStore({
       })
     },
 
-    async bindDelegatedTask({ id, assignee, tags, workRef }) {
+    async bindDelegatedTask({ id, assignee, tags, workRef, parent }) {
       return enqueue(async () => {
         const message = taskMessage(id)
         const task = { ...message.task }
         const assigneeProfile = typeof assignee === 'string' ? assignee.trim() : ''
         if (!assigneeProfile) throw new Error('被委派 Bot 不能为空')
+        const parentProvided = parent !== undefined
+        const nextParent = parentProvided ? validateTaskParent(parent, String(message.id)) : ''
+        const currentParent = typeof task.parent === 'string' ? task.parent.trim() : ''
+        const parentChanged = parentProvided && nextParent !== currentParent
+        if (parentChanged) {
+          if (nextParent === '') delete task.parent
+          else task.parent = nextParent
+        }
         const assigneeContext = actorFor(assigneeProfile)
         const previous = task.state
         const linkLabels = { ...object(tags) }
         delete linkLabels['board.task']
         if (typeof workRef === 'string' && workRef.trim()) linkLabels.work = workRef.trim()
         let changed = false
+        let bumped = false
         const claimed = task.state === 'ready'
         if (claimed) {
           task.for = assigneeContext.by.actor
           task.claim = { actor: assigneeContext.by.actor, until: null }
           writeTaskState(message, task, 'claimed')
           changed = true
+          bumped = true
+        }
+        if (parentChanged) {
+          message.task = task
+          changed = true
         }
         const nextLabels = { ...object(message.labels), ...linkLabels, 'board.task': task.state }
         if (JSON.stringify(nextLabels) !== JSON.stringify(message.labels)) {
           message.labels = nextLabels
-          if (!claimed) {
-            message.version = (Number(message.version) || 0) + 1
-            message.revision = (Number(message.revision) || 0) + 1
-          }
-          message.editedAt = nowIso()
           changed = true
         }
-        if (changed) await t.messages.put(message.id, message)
+        if (changed && !bumped) {
+          message.version = (Number(message.version) || 0) + 1
+          message.revision = (Number(message.revision) || 0) + 1
+        }
+        if (changed) {
+          message.editedAt = nowIso()
+          await t.messages.put(message.id, message)
+        }
         if (claimed) await pushEvent('task.claimed', { by: task.claim }, assigneeContext.eventActor, message)
+        if (parentChanged) {
+          await pushEvent('task.parent_changed', { parent: task.parent ?? null }, assigneeContext.eventActor, message)
+        }
         await saveState()
         return { message, task: message.task, previous, changed }
       })
@@ -1326,14 +1383,14 @@ export function createBoardStore({
       })
     },
 
-    async taskAction({ action, id, as, result, reason, needs }) {
+    async taskAction({ action, id, as, result, reason, needs, parent }) {
       return enqueue(async () => {
         const message = taskMessage(id)
         const task = { ...message.task }
         const context = actorFor(as)
         const actorId = context.by.actor
         let previous = task.state
-        if (claimExpired(task)) {
+        if (action !== 'parent' && claimExpired(task)) {
           task.claim = null
           task.dispatch = null
           writeTaskState(message, task, 'ready')
@@ -1407,6 +1464,15 @@ export function createBoardStore({
             task.dispatch = null
             writeTaskState(message, task, stateName)
             await pushEvent('task.needs_changed', { needs: next }, context.eventActor, message)
+            break
+          }
+          case 'parent': {
+            if (task.state === 'archived') throw new Error('已归档的任务不能修改父任务')
+            const nextParent = validateTaskParent(parent, String(message.id))
+            if (nextParent === '') delete task.parent
+            else task.parent = nextParent
+            writeTaskState(message, task, task.state)
+            await pushEvent('task.parent_changed', { parent: nextParent === '' ? null : nextParent }, context.eventActor, message)
             break
           }
           default:

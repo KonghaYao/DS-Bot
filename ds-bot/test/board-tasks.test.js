@@ -533,3 +533,132 @@ test('buildTaskChainTree follows rootOf for cross-root joins and terminates brok
   assert.ok(cyclicTree.trees.has('1'))
   assert.ok(cyclicTree.trees.has('4'))
 })
+
+test('normalizeBoardTasks trims task.parent and defaults it to an empty string', () => {
+  const tasks = normalizeBoardTasks([
+    row(1, { state: 'ready', parent: '  big-root  ' }),
+    row(2, { state: 'ready', parent: '' }),
+    row(3, { state: 'ready' }),
+    row(4, { state: 'ready', parent: 123 }),
+  ])
+  assert.deepEqual(tasks.map(task => task.parent), ['big-root', '', '', ''])
+})
+
+test('buildTaskChain follows explicit parent hierarchy and keeps parent-only and canceled descendants', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(100, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(101, { state: 'ready', parent: '100' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(102, { state: 'claimed', parent: '101' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(103, { state: 'canceled', parent: '100' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    row(104, { state: 'completed', parent: '100' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row(200, { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+  ]))
+  assert.equal(chain.hasCycle, false)
+  assert.deepEqual(chain.roots, ['100', '200'])
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['100', '200'])
+  assert.deepEqual(chain.chains[0].items.map(node => node.id), ['101', '102', '103', '104'])
+  assert.deepEqual([...chain.rootOf], [
+    ['100', '100'], ['101', '100'], ['102', '100'], ['103', '100'], ['104', '100'], ['200', '200'],
+  ])
+  assert.deepEqual(chain.childrenOf.get('100'), ['101', '103', '104'])
+  assert.deepEqual(chain.childrenOf.get('101'), ['102'])
+  assert.equal(chain.nodes.find(node => node.id === '101').parent, '100')
+  assert.equal(chain.nodes.find(node => node.id === '102').depth, 2)
+  assert.equal(chain.nodes.find(node => node.id === '103').state, 'canceled')
+  const tree = buildTaskChainTree(chain)
+  assert.equal(tree.parentOf.get('101'), '100')
+  assert.equal(tree.parentOf.get('102'), '101')
+  assert.equal(tree.parentOf.get('103'), '100')
+  assert.equal(tree.parentOf.get('104'), '100')
+  const root = tree.trees.get('100')
+  assert.deepEqual(root.children.map(child => child.id), ['101', '103', '104'])
+  assert.deepEqual(root.children[0].children.map(child => child.id), ['102'])
+  assert.equal(root.children[0].children[0].depth, 2)
+  const groups = groupTaskChains(chain.chains)
+  assert.equal(groups.find(group => group.key === 'canceled'), undefined)
+  const claimedGroup = groups.find(group => group.key === 'claimed')
+  assert.deepEqual(claimedGroup.chains.map(entry => entry.rootId), ['100'])
+  assert.equal(claimedGroup.chains[0].items.some(node => node.id === '103'), true)
+})
+
+test('explicit parent ownership wins over needs roots while needs stays a dependency', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(10, { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(20, { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(30, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(40, { state: 'ready', parent: '30', needs: ['10'] }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    row(41, { state: 'ready', parent: '30', needs: ['20', '10'] }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    row(50, { state: 'ready', needs: ['30'] }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    row(60, { state: 'ready', parent: '10', needs: ['20'] }, {}, { createdAt: '2026-12-24T00:00:07.000Z' }),
+  ]))
+  assert.equal(chain.rootOf.get('40'), '30')
+  assert.equal(chain.rootOf.get('41'), '30')
+  assert.equal(chain.rootOf.get('50'), '30', 'a task needing the big task joins its chain')
+  assert.equal(chain.rootOf.get('60'), '10', 'explicit parent root 10 wins over need 20')
+  assert.deepEqual(chain.nodes.find(node => node.id === '40').needs, ['10'])
+  assert.deepEqual(chain.nodes.find(node => node.id === '40').parents, ['10'])
+  assert.equal(chain.nodes.find(node => node.id === '40').parent, '30')
+  assert.deepEqual(chain.childrenOf.get('30'), ['40', '41', '50'])
+  const tree = buildTaskChainTree(chain)
+  const root = tree.trees.get('30')
+  assert.deepEqual(root.children.map(child => child.id), ['40', '41', '50'])
+  assert.equal(tree.parentOf.get('40'), '30', 'explicit parent wins over its needs parent 10')
+  assert.deepEqual(tree.trees.get('10').children.map(child => child.id), ['60'])
+})
+
+test('a big task with its own need joins that root chain and carries all parent descendants', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(70, { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(80, { state: 'claimed', needs: ['70'] }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(81, { state: 'canceled', parent: '80' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(82, { state: 'ready', parent: '81' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+  ]))
+  assert.equal(chain.rootOf.get('80'), '70')
+  assert.equal(chain.rootOf.get('81'), '70')
+  assert.equal(chain.rootOf.get('82'), '70')
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['70'])
+  assert.deepEqual(chain.chains[0].items.map(node => node.id), ['80', '81', '82'])
+  assert.equal(chain.nodes.find(node => node.id === '80').depth, 1)
+  assert.equal(chain.nodes.find(node => node.id === '81').depth, 2)
+  assert.equal(chain.nodes.find(node => node.id === '82').depth, 3)
+  const tree = buildTaskChainTree(chain)
+  const root = tree.trees.get('70')
+  assert.equal(tree.parentOf.get('80'), '70', 'big task nests under its need root')
+  assert.equal(tree.parentOf.get('81'), '80', 'canceled child stays nested under the big task')
+  assert.equal(tree.parentOf.get('82'), '81')
+  assert.equal(root.children[0].children[0].children[0].id, '82')
+})
+
+test('explicit parent cycles and missing parents stay safe and keep every node in one chain', () => {
+  const cyclic = buildTaskChain(normalizeBoardTasks([
+    row(1, { parent: '2' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(2, { parent: '1' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(3, { parent: '2' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+  ]))
+  assert.equal(cyclic.hasCycle, true)
+  assert.deepEqual(cyclic.roots, ['1'])
+  assert.deepEqual([...cyclic.rootOf], [['1', '1'], ['2', '1'], ['3', '1']])
+  assert.deepEqual(cyclic.brokenEdges.map(edge => edge.id), ['2->1'])
+  assert.equal(cyclic.nodes.every(node => node.parent !== ''), true)
+  assert.deepEqual(cyclic.nodes.map(node => node.depth), [0, 1, 2])
+  const cyclicTree = buildTaskChainTree(cyclic)
+  assert.equal(cyclicTree.parentOf.get('2'), '1')
+  assert.equal(cyclicTree.parentOf.get('3'), '2')
+  const walked = []
+  const walk = node => { walked.push(node.id); node.children.forEach(walk) }
+  walk(cyclicTree.trees.get('1'))
+  assert.deepEqual(walked, ['1', '2', '3'])
+
+  const missing = buildTaskChain(normalizeBoardTasks([
+    row(5, { parent: '999' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(6, { parent: '999', needs: ['5'] }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(7, { parent: '7' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+  ]))
+  assert.equal(missing.hasCycle, false)
+  assert.deepEqual(missing.chains.map(entry => entry.rootId), ['5', '7'])
+  assert.deepEqual(missing.chains[0].items.map(node => node.id), ['6'])
+  assert.equal(missing.rootOf.get('5'), '5')
+  assert.equal(missing.rootOf.get('6'), '5')
+  assert.equal(missing.rootOf.get('7'), '7')
+  assert.equal(missing.nodes.find(node => node.id === '5').parent, '999')
+})
