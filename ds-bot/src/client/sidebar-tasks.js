@@ -148,6 +148,33 @@ export function taskLine(task, label = 'Task') {
   return task.title ? `${label} #${task.id} · ${task.title}` : `${label} #${task.id}`
 }
 
+/**
+ * Task rows for a collapsed sidebar section, rendered into the section box below its
+ * head (outside the lazily unmounted body). Only worker members (never the Main Bot)
+ * with a current open task get a row, in section member order.
+ */
+export function renderSectionTasks(h, bots, roster, botTasks, t, actions) {
+  const rows = bots
+    .filter(bot => !(roster.mainBotId === bot.id || roster.mainBotIds?.includes(bot.id)))
+    .map(bot => ({ bot, task: botTasks?.[bot.name?.trim().toLowerCase()] }))
+    .filter(row => row.task)
+  if (rows.length === 0) return null
+  return h('div', { className: 'bt-sec-tasks' },
+    rows.map(({ bot, task }) => {
+      const label = `${bot.name} · ${t('Task')} #${task.id} · ${task.full}`
+      return h('button', {
+        type: 'button', className: 'bt-sec-task', 'data-task': task.id, title: label, 'aria-label': label,
+        onClick: (event) => { event.stopPropagation(); actions.openSession(bot.id) },
+        onKeyDown: (event) => event.stopPropagation(),
+      },
+      h('span', { className: 'bt-row-preview bt-row-task' },
+        h('span', { className: 'bt-row-task-id' }, `${t('Task')} #${task.id}`),
+        ' ',
+        h('span', { className: 'bt-row-task-title' }, task.title),
+        h('span', { className: 'bt-sec-task-bot' }, bot.name)))
+    }))
+}
+
 /** Read open Board tasks through the Board plugin's read route. */
 export async function fetchOpenBoardTasks(signal, fetchImpl) {
   const request = fetchImpl ?? (typeof fetch === 'function' ? fetch : null)
