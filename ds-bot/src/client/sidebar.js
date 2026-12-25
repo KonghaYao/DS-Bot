@@ -301,7 +301,10 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   wide ? h('span', { className: 'bt-row-body' },
     h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine && !dense ? h(AgentBadge, { engine: bot.engine }) : null, pinned ? h(PinMark) : null),
     dense ? null : task
-      ? h('span', { className: 'bt-row-preview bt-row-task', 'data-task': task.id, title: task.tooltip || task.title }, taskText)
+      ? h('span', { className: 'bt-row-preview bt-row-task', 'data-task': task.id, title: task.tooltip || task.title },
+        h('span', { className: 'bt-row-task-id' }, `${t('Task')} #${task.id}`),
+        ' ',
+        h('span', { className: 'bt-row-task-title' }, task.title))
       : waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
         : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
           : awayLine ? previewLine('bt-row-preview', h(Shimmer, null, awayLine), awayTime)
@@ -2337,6 +2340,9 @@ export const SIDEBAR_CSS = `
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.bt-row-status[data-kind=working]{animation:none}}
+.bt-row-task{display:flex;align-items:center;gap:4px;min-width:0}
+.bt-row-task-id{flex:none;padding:0 5px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
+.bt-row-task-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
    loop while the install runs. */
