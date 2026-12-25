@@ -909,9 +909,12 @@ ${workflowBlock}
 ${template.playbook}
 
 请按以下要求执行：
-1. 先调用 list_bots 查看现有团队的 Bot、角色、分组与说明；适合的已有 Bot 优先复用，不要重复创建同名 Bot。
-2. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。${hasWorkflow ? ' 复用成员时也要把该角色的流程位置、上下游交接、验收与返工条件写进 instructions，不得省略。' : ''}
-3. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。${namingRule}
-4. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。${multiRule}${strictRule}
-5. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工${workflowReport}与下一步建议；不要只回复说明而不执行必要的团队操作。`
+1. 强制先询问用户：必须先调用 ask_user 向用户确认「是否需要根据你的具体需求对模板进行调整（角色、职责/instructions、人数、流程步骤、团队名/分组等）」，提供「无需调整，直接创建」「需要调整」等选项，并允许用户填写自己的调整需求；未得到用户回答前不得调用 list_bots 查看现有团队，也不得调整、创建或修改任何 Bot，不得跳过本步骤直接建队。
+   - 若用户选择「无需调整，直接创建」或明确表示没有/不需要调整：再继续执行第 2–6 步。
+   - 若用户需要调整：先向用户确认具体调整需求，按需求调整角色、职责/instructions、人数、流程步骤、团队名/分组后再执行第 2–6 步（创建/调整团队）并汇报；不得跳过询问直接按模板创建。
+2. 在用户确认无需调整或按需求完成调整后，先调用 list_bots 查看现有团队的 Bot、角色、分组与说明；适合的已有 Bot 优先复用，不要重复创建同名 Bot。
+3. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。${hasWorkflow ? ' 复用成员时也要把该角色的流程位置、上下游交接、验收与返工条件写进 instructions，不得省略。' : ''}
+4. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。${namingRule}
+5. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。${multiRule}${strictRule}
+6. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工${workflowReport}与下一步建议；不要只回复说明而不执行必要的团队操作。`
 }

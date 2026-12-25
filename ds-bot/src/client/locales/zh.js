@@ -4165,7 +4165,7 @@ Object.assign(ZH, {
 // New team dialog
 Object.assign(ZH, {
   'New team': '新建团队',
-  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': '选择一个模板，Chief 会先检查现有团队，复用合适的 Bot，并只创建缺少的角色。',
+  'Chief will first ask whether you need to adjust the template, then create the team after you confirm.': 'Chief 会先询问你是否需要调整此模板，确认后再组建团队。',
   'Basic': '基础',
   'No Main Bot yet. Set one in Bots first.': '还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。',
 })

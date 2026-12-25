@@ -145,6 +145,7 @@ export function NewTeamDialog({ roster, actions, onClose }) {
             selected?.badge ? h('span', { className: 'bt-team-tpl-badge' }, t('Basic')) : null),
           h('span', { className: 'bt-team-tpl-tagline' }, selected?.tagline),
           h('span', { className: 'bt-team-tpl-desc' }, selected?.description),
+          h('span', { className: 'bt-team-tpl-desc bt-team-tpl-ask' }, t('Chief will first ask whether you need to adjust the template, then create the team after you confirm.')),
           h(TeamTemplateGraph, { template: selected }),
           selected?.collaboration
             ? h('span', { className: 'bt-team-tpl-collab' }, t('Collaboration: {text}', { text: selected.collaboration }))

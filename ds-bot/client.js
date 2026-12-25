@@ -4202,7 +4202,7 @@ var init_zh = __esm({
     });
     Object.assign(ZH, {
       "New team": "新建团队",
-      "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "选择一个模板，Chief 会先检查现有团队，复用合适的 Bot，并只创建缺少的角色。",
+      "Chief will first ask whether you need to adjust the template, then create the team after you confirm.": "Chief 会先询问你是否需要调整此模板，确认后再组建团队。",
       "Basic": "基础",
       "No Main Bot yet. Set one in Bots first.": "还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。"
     });
@@ -9096,7 +9096,7 @@ var init_ja = __esm({
     });
     Object.assign(JA, {
       "New team": "新しいチーム",
-      "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "テンプレートを選ぶと、Chief が既存のチームを確認し、適した Bot を再利用して不足している役割だけを作成します。",
+      "Chief will first ask whether you need to adjust the template, then create the team after you confirm.": "Chief は先にこのテンプレートを調整する必要があるか確認し、確認後にチームを作成します。",
       "Basic": "基本",
       "No Main Bot yet. Set one in Bots first.": "メイン Bot がまだありません。先に Bot 設定でメイン Bot を設定してください。"
     });
@@ -13898,7 +13898,7 @@ var init_ko = __esm({
     });
     Object.assign(KO, {
       "New team": "새 팀",
-      "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "템플릿을 선택하면 Chief가 기존 팀을 확인하고 맞는 Bot을 재사용하며 부족한 역할만 만듭니다.",
+      "Chief will first ask whether you need to adjust the template, then create the team after you confirm.": "Chief가 먼저 이 템플릿을 조정할 필요가 있는지 묻고, 확인한 뒤 팀을 만듭니다.",
       "Basic": "기본",
       "No Main Bot yet. Set one in Bots first.": "아직 메인 Bot이 없습니다. 먼저 Bot 설정에서 메인 Bot을 지정하세요."
     });
@@ -18700,7 +18700,7 @@ var init_es = __esm({
     });
     Object.assign(ES, {
       "New team": "Nuevo equipo",
-      "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "Elige una plantilla. Chief revisará el equipo existente, reutilizará los Bots adecuados y creará solo los roles que falten.",
+      "Chief will first ask whether you need to adjust the template, then create the team after you confirm.": "Chief preguntará primero si necesitas ajustar esta plantilla y creará el equipo después de que lo confirmes.",
       "Basic": "Básico",
       "No Main Bot yet. Set one in Bots first.": "Aún no hay un Bot principal. Elige uno primero en Bots."
     });
@@ -23457,7 +23457,7 @@ var init_fr = __esm({
     });
     Object.assign(FR, {
       "New team": "Nouvelle équipe",
-      "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "Choisissez un modèle. Chief vérifie l’équipe existante, réutilise les Bots adaptés et ne crée que les rôles manquants.",
+      "Chief will first ask whether you need to adjust the template, then create the team after you confirm.": "Chief vous demandera d’abord si vous devez ajuster ce modèle, puis créera l’équipe après votre confirmation.",
       "Basic": "De base",
       "No Main Bot yet. Set one in Bots first.": "Aucun Bot principal pour l’instant. Choisissez-en un dans Bots."
     });
@@ -28259,7 +28259,7 @@ var init_de = __esm({
     });
     Object.assign(DE, {
       "New team": "Neues Team",
-      "Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.": "Wähle eine Vorlage. Chief prüft das bestehende Team, übernimmt passende Bots und legt nur fehlende Rollen an.",
+      "Chief will first ask whether you need to adjust the template, then create the team after you confirm.": "Chief fragt zuerst, ob du diese Vorlage anpassen möchtest, und erstellt das Team nach deiner Bestätigung.",
       "Basic": "Basis",
       "No Main Bot yet. Set one in Bots first.": "Noch kein Main Bot. Lege zuerst einen in „Bots“ fest."
     });
@@ -31275,11 +31275,14 @@ ${workflowBlock}
 ${template.playbook}
 
 请按以下要求执行：
-1. 先调用 list_bots 查看现有团队的 Bot、角色、分组与说明；适合的已有 Bot 优先复用，不要重复创建同名 Bot。
-2. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。${hasWorkflow ? " 复用成员时也要把该角色的流程位置、上下游交接、验收与返工条件写进 instructions，不得省略。" : ""}
-3. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。${namingRule}
-4. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。${multiRule}${strictRule}
-5. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工${workflowReport}与下一步建议；不要只回复说明而不执行必要的团队操作。`;
+1. 强制先询问用户：必须先调用 ask_user 向用户确认「是否需要根据你的具体需求对模板进行调整（角色、职责/instructions、人数、流程步骤、团队名/分组等）」，提供「无需调整，直接创建」「需要调整」等选项，并允许用户填写自己的调整需求；未得到用户回答前不得调用 list_bots 查看现有团队，也不得调整、创建或修改任何 Bot，不得跳过本步骤直接建队。
+   - 若用户选择「无需调整，直接创建」或明确表示没有/不需要调整：再继续执行第 2–6 步。
+   - 若用户需要调整：先向用户确认具体调整需求，按需求调整角色、职责/instructions、人数、流程步骤、团队名/分组后再执行第 2–6 步（创建/调整团队）并汇报；不得跳过询问直接按模板创建。
+2. 在用户确认无需调整或按需求完成调整后，先调用 list_bots 查看现有团队的 Bot、角色、分组与说明；适合的已有 Bot 优先复用，不要重复创建同名 Bot。
+3. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。${hasWorkflow ? " 复用成员时也要把该角色的流程位置、上下游交接、验收与返工条件写进 instructions，不得省略。" : ""}
+4. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。${namingRule}
+5. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。${multiRule}${strictRule}
+6. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工${workflowReport}与下一步建议；不要只回复说明而不执行必要的团队操作。`;
 }
 var role, chief, deployRelease, writer, editor, analyst, reviewer, product, account, startupExplorer, productExplorer, contentExplorer, researchExplorer, agencyExplorer, startupCoder, productCoder, researchCoder, agencyCoder, startupDesigner, productDesigner, contentDesigner, agencyDesigner, startupGrowth, contentGrowth, WORKFLOW_LEGEND, flowStep, flowRole, flowRoles, workflow, factoryRoles, autoBenchmarkRoles, bugFinderRoles, autoDesignerRoles, factory, autoBenchmark, bugFinder, autoDesigner, templates, TEAM_TEMPLATES, TEMPLATE_ALIASES;
 var init_team_templates = __esm({
@@ -32421,6 +32424,7 @@ function NewTeamDialog({ roster, actions, onClose }) {
             ),
             (0, import_react16.createElement)("span", { className: "bt-team-tpl-tagline" }, selected?.tagline),
             (0, import_react16.createElement)("span", { className: "bt-team-tpl-desc" }, selected?.description),
+            (0, import_react16.createElement)("span", { className: "bt-team-tpl-desc bt-team-tpl-ask" }, t("Chief will first ask whether you need to adjust the template, then create the team after you confirm.")),
             (0, import_react16.createElement)(TeamTemplateGraph, { template: selected }),
             selected?.collaboration ? (0, import_react16.createElement)("span", { className: "bt-team-tpl-collab" }, t("Collaboration: {text}", { text: selected.collaboration })) : null,
             selected?.deliverable ? (0, import_react16.createElement)("span", { className: "bt-team-tpl-deliverable" }, t("Deliverables: {text}", { text: selected.deliverable })) : null,
