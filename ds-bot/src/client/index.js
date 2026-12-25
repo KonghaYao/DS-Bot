@@ -101,6 +101,7 @@ import { GOAL_CSS } from './goal.js'
 import { BotMention, USER_MESSAGE_CSS, UserMessageCell, canDrawUserMessages, installUserBubble } from './user-message.js'
 import { BOT_MENTION_ID, installBotMentionRule } from './user-text-rule.js'
 import { SessionQueueDock, QUEUE_CSS } from './queue-dock.js'
+import { TaskChainDock, TASK_CHAIN_DOCK_CSS } from './task-chain-dock.js'
 import { PASTE_CSS } from './paste-card.js'
 import { DSH_PASTE_CSS, PasteGuard } from './paste-card-dsh.js'
 import { OPENING_CSS, bindOpeningWait } from './opening.js'
@@ -1268,6 +1269,7 @@ export function apply(ctx) {
     () => installCompiledStyles(DSH_CONVERSATION_CSS, 'dsh-conversation'),
     () => installCompiledStyles(TURN_ERROR_CSS, 'turn-errors'),
     () => installCompiledStyles(QUEUE_CSS, 'queue'),
+    () => installCompiledStyles(TASK_CHAIN_DOCK_CSS, 'task-chain-dock'),
     () => installCompiledStyles(ANNOTATION_CSS, 'text-annotation'),
     () => installMentions(),
     () => installAtMenu(),
@@ -1325,6 +1327,9 @@ export function apply(ctx) {
       select: owner => (owner.pendingInteraction?.kind === 'question' || owner.pendingInteraction?.kind === 'approval' ? owner.pendingInteraction : null),
     }, SuppressTakeover),
     () => shadow('conversation.input.dock', { id: 'bot-tail', order: -100, priority: BOT_PRIORITY, inject: face }, PluginTail),
+    // The Task chain dock sits above the composer/queue dock in the Bot conversation
+    // view only; its own id keeps DSH's todo and queue docks untouched.
+    () => shadow('conversation.input.dock', { id: 'bot-task-chain', order: 10, priority: BOT_PRIORITY, inject: face }, TaskChainDock),
     // The shell's own queue dock lists every queued inbox row as the user's
     // drafts — including the team's relayed mail. Reusing its id puts ours in
     // its cell; it lists only the sends the user authored (#663).

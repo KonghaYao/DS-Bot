@@ -4,10 +4,16 @@
 import { createElement as h, Fragment, useCallback, useMemo } from 'react'
 import { call } from '../../../ds-bot/src/client/api.js'
 import { OWN_QUEUE_KINDS, QueueDockPresenter, queueRowText } from '../../../ds-bot/src/client/queue-dock.js'
-import { TaskChainDock } from './task-chain-dock.js'
+import { installStyles } from '../../../ds-bot/src/client/style-install.js'
+import { TaskChainDock, TASK_CHAIN_DOCK_CSS } from '../../../ds-bot/src/client/task-chain-dock.js'
 import { UserMessageText } from './user-text.js'
 
 export { queueRowText }
+
+// The shared Task chain dock CSS loads with this lazy queue-dock chunk (never eager).
+if (typeof document !== 'undefined' && typeof document.createElement === 'function' && document.head?.appendChild) {
+  installStyles(TASK_CHAIN_DOCK_CSS, 'task-chain-dock')
+}
 
 const isRowHidden = (row, ids) => Boolean(
   ids && row && ((typeof row.id === 'string' && ids.has(row.id)) || (row.source?.rpcId && ids.has(row.source.rpcId))),

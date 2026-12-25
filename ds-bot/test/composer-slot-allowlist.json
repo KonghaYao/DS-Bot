@@ -33,6 +33,7 @@
     },
     "dshInputDock": {
       "bot-tail:PluginTail": 1,
+      "bot-task-chain:TaskChainDock": 1,
       "queue:SessionQueueDock": 1
     }
   },

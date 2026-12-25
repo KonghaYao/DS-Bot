@@ -1,19 +1,22 @@
-// Desktop Task chain dock above the composer: the Board's root chains grouped by
-// status (same order and labels as the right-hand Task chain) and nested by their
-// primary dependency parent, always visible while collapsible with localStorage
-// persistence, read from the Board plugin's same-origin read route. Header holds the title and the visible status tabs on
+// Shared Task chain dock above the composer (DSH plugin and desktop app): the
+// Board's root chains grouped by status (same order and labels as the right-hand
+// Task chain) and nested by their primary dependency parent, always visible while
+// collapsible with localStorage persistence, read from the Board plugin's
+// same-origin read route. Header holds the title and the visible status tabs on
 // one row; the remaining groups live in a More popover menu. Clicking a row opens
 // the assignee Bot's Agent chat (or the TaskDialog in Chat when no Bot matches).
 import { createElement as h, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from '../../../ds-bot/src/client/icons.js'
-import { t } from '../../../ds-bot/src/client/i18n.js'
-import { TaskChainIcon } from '../../../ds-bot/src/client/side-app-icons.js'
-import { writeClipboard } from '../../../ds-bot/src/client/dsh-primitives.js'
-import { archiveBoardTask, fetchBoardTasks } from '../../../ds-bot/src/client/board-tasks-fetch.js'
-import { PopoverMenu, useAnchoredMenu } from '../../../ds-bot/src/client/ui/popover.js'
-import { TASK_CHAIN_GROUP_ORDER, buildTaskChain, buildTaskChainTree, groupTaskChains, normalizeBoardTasks } from '../../../ds-bot/src/shared/board-tasks.js'
-import { TaskDialog } from '../../../ds-bot/src/client/board-tasks-app.js'
-import { assigneeBotOf } from '../../../ds-bot/src/client/board-assignee.js'
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.js'
+import { t } from './i18n.js'
+import { TaskChainIcon } from './side-app-icons.js'
+import { writeClipboard } from './dsh-primitives.js'
+import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
+import { PopoverMenu, useAnchoredMenu } from './ui/popover.js'
+import { TASK_CHAIN_GROUP_ORDER, buildTaskChain, buildTaskChainTree, groupTaskChains, normalizeBoardTasks } from '../shared/board-tasks.js'
+import { TaskDialog } from './board-tasks-app.js'
+import { assigneeBotOf } from './board-assignee.js'
+
+export { TASK_CHAIN_DOCK_CSS } from './task-chain-dock-styles.js'
 
 export const TASK_CHAIN_DOCK_POLL_MS = 5000
 export const TASK_CHAIN_DOCK_COLLAPSED_KEY = 'dsb.task-chain-dock.collapsed.v1'
@@ -103,8 +106,11 @@ const followingLabelOf = descendants => (descendants > 0
 const EMPTY_GROUPS = TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: [] }))
 const EMPTY_TASK_DATA = { groups: EMPTY_GROUPS, nodeById: new Map(), childrenOf: new Map(), trees: new Map() }
 const EMPTY_TODOS = []
+const useNoRoster = () => null
 
-export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessionId = null, roster = null } = {}) {
+export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessionId = null, roster = null, useRoster } = {}) {
+  // Desktop passes the roster value; the DSH plugin slot injects a roster hook.
+  const resolvedRoster = roster ?? (useRoster ?? useNoRoster)(value => value)
   const [tasks, setTasks] = useState([])
   const data = useMemo(() => tasks.length === 0 ? EMPTY_TASK_DATA : taskChainDataFromTasks(tasks), [tasks])
   const [loaded, setLoaded] = useState(false)
@@ -240,7 +246,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
   }
   const openAssigneeFor = (node) => {
     if (!node || typeof actions?.openAgentChat !== 'function') return false
-    const bot = assigneeBotOf(node.assignee, roster)
+    const bot = assigneeBotOf(node.assignee, resolvedRoster)
     if (!bot) return false
     if (sessionId) actions.openAgentChat(bot.id, sessionId)
     else actions.openAgentChat(bot.id)
@@ -311,7 +317,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
     const title = node.title || `#${node.id}`
     const stateLabel = stateLabelOf(node.state)
     const stateKey = stateKeyOf(node.state) || 'unknown'
-    const matched = node.assignee !== '' && assigneeBotOf(node.assignee, roster) !== null
+    const matched = node.assignee !== '' && assigneeBotOf(node.assignee, resolvedRoster) !== null
     const completed = stateKey === 'completed'
     const busy = archivingIds.has(node.id)
     const hasChildren = treeNode.children.length > 0
