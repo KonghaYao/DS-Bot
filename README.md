@@ -140,7 +140,7 @@ DS Bot bundles the DSH-native Board (`dsh-rs-board` 0.3.0) inside the `ds-bot` p
 
 ### Quest mode
 
-The `ds-bot` package bundles Quest mode (merged from `dsh-quest` 1.0.0): an unquoted prompt starts a new quest and a quoted prompt continues its source quest; the Quest view groups the transcript into collapsible quest sections with quoting, archiving and automatic steer while a turn runs. In the DS Bot desktop app's Bot chat, turn on **Quest mode** in the conversation header to switch the Chat transcript to the grouped Quest view (it renders the native Chat rows); DSH Web shows the same view through its slot tree. The host lives in `ds-bot/src/quest/`. See [docs/quest.md](docs/quest.md).
+The `ds-bot` package bundles Quest mode (merged from `dsh-quest` 1.0.0): Quest mode is on by default for ordinary Bot chats, an unquoted prompt starts a new quest and a quoted prompt continues its source quest; the Quest view groups the transcript into collapsible quest sections with quoting, archiving and automatic steer while a turn runs. In the DS Bot desktop app's Bot chat, ordinary chats use the grouped Quest view by default (it renders the native Chat rows and keeps pre-quest history); rooms, classic agent sessions and subagent views stay in the normal transcript. DSH Web shows the same view through its slot tree. The host lives in `ds-bot/src/quest/`. See [docs/quest.md](docs/quest.md).
 
 ### Browser
 

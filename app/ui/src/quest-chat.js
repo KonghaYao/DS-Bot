@@ -164,6 +164,7 @@ export function QuestTranscript({
     [analysis, rows],
   )
   const quests = Array.isArray(resolvedAnalysis?.quests) ? resolvedAnalysis.quests : []
+  const historyRows = Array.isArray(resolvedAnalysis?.history) ? resolvedAnalysis.history : []
   const [archived, setArchived] = useState(() => new Set(readArchivedQuests(sessionId)))
   const activeQuests = quests.filter(quest => !archived.has(quest.id))
   const archivedQuests = quests.filter(quest => archived.has(quest.id)).reverse()
@@ -265,10 +266,13 @@ export function QuestTranscript({
     if (typeof hostId === 'string' && hostId !== '') void reportQuestQuote(sessionId, quest.quote.text, hostId)
   }, [insertQuoteRef, readOnly, sessionId])
 
-  const showEmpty = activeQuests.length === 0 && archivedQuests.length === 0
+  const showEmpty = activeQuests.length === 0 && archivedQuests.length === 0 && historyRows.length === 0
 
   return h('div', { className: 'dsq-view', 'data-quest-view': '' },
     h('div', { className: 'dsq-column' },
+      historyRows.length > 0
+        ? h('div', { className: 'dsq-history', 'data-quest-history': '' }, drawRows(historyRows))
+        : null,
       activeQuests.map((quest, index) => h(QuestSection, {
         key: quest.id,
         quest,

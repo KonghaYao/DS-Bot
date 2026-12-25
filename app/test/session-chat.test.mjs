@@ -3085,7 +3085,7 @@ test('resolvePendingInboxUsers handles cancellations, edits, restoreAbortedStep,
   assert.deepEqual(plain(resolvePendingInboxUsers(tailLog)), [], 'tail-sliced pre-baseline splice padding prevents ghost claimed rows')
 })
 
-test('Chat hands off direct steer from optimistic PendingUserRows to host-authoritative unread steering row with zero duplication', async () => {
+test('Chat hands off a queued pending send to a host-authoritative unread steering row with zero duplication', async () => {
   fetchCtrl.reset()
   const sentCalls = []
   const bot = { id: 'b1', name: 'agy1', sessionId: 'b1', parts: [] }
@@ -3138,19 +3138,19 @@ test('Chat hands off direct steer from optimistic PendingUserRows to host-author
     await tick()
     await tick()
 
-    // Send while busy with runningEnter: 'steer' -> optimistic PendingUserRows shows until host splice arrives.
+    // Quest is on by default, so a send while busy queues instead of steering.
     const ta = all(inst.render(), n => n.type === 'textarea')[0]
     ta.props.onChange({ target: { value: '顺便看下 t3code' } })
     const btn = all(inst.render(), n => n.type === 'button' && n.props?.className === 'dsb-send')[0]
     btn.props.onClick()
     await tick()
     assert.equal(sentCalls.length, 1)
-    assert.equal(sentCalls[0].opts.mode, 'steer')
+    assert.equal(sentCalls[0].opts.mode, undefined, 'Quest running sends queue instead of steering')
     const rpcId = sentCalls[0].opts.requestId
 
     let tree = inst.render()
-    const pendingBefore = all(tree, n => n.type === 'div' && n.props?.className === 'dsb-pending')
-    assert.equal(pendingBefore.length, 1, 'optimistic pending bubble appears before host splice')
+    assert.equal(all(tree, n => n.type === 'div' && n.props?.className === 'dsb-pending').length, 0, 'queued send does not echo as a steered transcript bubble')
+    assert.equal(all(tree, n => String(n.props?.className ?? '').includes('bt-queue-pending')).length, 1, 'optimistic queued row appears before host splice')
 
     // Host appends agent/inbox/spliced (target: next-step) -> optimistic pending clears AND unread steering row appears (no duplicate!).
     fetchCtrl.latest().push('frame', {
@@ -3175,6 +3175,7 @@ test('Chat hands off direct steer from optimistic PendingUserRows to host-author
     await tick()
     tree = inst.render()
     assert.equal(all(tree, n => n.type === 'div' && n.props?.className === 'dsb-pending').length, 0, 'optimistic pending clears on next-step splice')
+    assert.equal(all(tree, n => String(n.props?.className ?? '').includes('bt-queue-pending')).length, 0, 'optimistic queued row clears on next-step splice')
     const steerRows = all(tree, n => n.type === 'div' && n.props?.className === 'bt-umsg' && n.props?.['data-pending-steering'] === '')
     assert.equal(steerRows.length, 1, 'host-authoritative unread steering bubble renders immediately')
     assert.equal(all(tree, n => n.type === 'div' && n.props?.className === 'bt-umsg').length, 2, 'zero duplicate user bubbles (1 committed + 1 pending steering)')

@@ -15,14 +15,16 @@ merged into the `ds-bot` package:
   the `quest` row in `ds-bot/cordis.patch.yml`. It needs no extra installation.
 - Browser (DSH Web): `ds-bot/src/client/quest.js`, bundled into `ds-bot/client.js`
   and applied by the ds-bot client entry for the DSH Web page.
-- Browser (DS Bot desktop app, Bot chat): `app/ui/src/quest-mode.js` (host RPC
-  switch), `quest-mode-button.js` (the **Quest mode** toggle in the Bot chat
-  header), `quest-model.js` (tag parsing and grouping) and `quest-chat.js` (the
-  grouped Quest view). The view renders the real Chat rows through the normal
-  desktop transcript renderer, so user bubbles, Markdown, tool cards, widgets
-  and attachments stay native. While a turn is running, a prompt sent in Quest
-  mode is queued and delivered one prompt at a time at the next step boundary,
-  without interrupting the running model or shell call.
+- Browser (DS Bot desktop app, Bot chat): `quest-mode.js` (host RPC helpers and
+  archived quest storage), `quest-model.js` (tag parsing and grouping) and
+  `quest-chat.js` (the grouped Quest view). Quest mode is on by default for
+  ordinary Bot chats; rooms, classic agent sessions and subagent views stay in
+  the normal transcript. The Quest view renders the real Chat rows through the
+  normal desktop transcript renderer, so user bubbles, Markdown, tool cards,
+  widgets and attachments stay native. Pre-quest history stays visible above the
+  first quest. While a turn is running, a prompt sent in Quest mode is queued
+  and delivered one prompt at a time at the next step boundary, without
+  interrupting the running model or shell call.
 - Mode state is stored in `$DSH_PROFILE_DIR/quest/state.json`.
 
 A browser-side change needs a page reload; a Host-side change needs the Host or
@@ -33,8 +35,8 @@ changing `src/client/quest.js`.
 
 - `src/quest/index.js` — Host half: Quest mode state, prompt tagging, quote
   routing, the `/quest/rpc` route, and the system-prompt section.
-- `src/client/quest.js` — browser half: Quest mode buttons, the Quest view,
-  quoting, archiving, status, and entrance motion.
+- `src/client/quest.js` — browser half: the Quest view, quoting, archiving,
+  status, and entrance motion.
 - `cordis.patch.yml`, `package.json`, `locale/*.json`, `icon.svg`, `README.md`.
 
 While Quest mode is on for a session:
@@ -75,49 +77,41 @@ While Quest mode is on for a session:
   restored;
 - when the composer holds a quote, a line above the input shows the source quest
   (its title and quest id);
-- the **Chat** view stays available for the raw transcript.
+- in DSH Web, the **Chat** view stays available for the raw transcript.
 
-The mode is per session. It is not a global setting: one session can be a quest
-while another session stays in ordinary Chat mode. All quests in a session share
-the same Session history and model context. Quest mode does not create a separate
-context, Session type, or database; quests are a grouping of the Session's turns.
+Quest mode is on by default for every ordinary Bot session, and there is no
+header toggle to turn it off. It is not a global setting: rooms, classic agent
+sessions and subagent views stay in the ordinary transcript. All quests in a
+session share the same Session history and model context. Quest mode does not
+create a separate context, Session type, or database; quests are a grouping of
+the Session's turns.
 
 ## Use it
 
 1. Start or open a session.
-2. Click the **Quest mode** button. With a New Session it appears in the row
-   above the composer; with an existing session it is in the session title
-   row's utility buttons. The button shows the current on/off state.
-   It is disabled while a turn is running; mode changes are accepted only
-   between turns so a single turn cannot start or stop halfway.
-3. Send a message. Without a quote it starts a new quest. The prompt is tagged
+2. Send a message. Without a quote it starts a new quest. The prompt is tagged
    and the Quest view opens automatically. If a turn is already running, Quest
    mode queues the new prompt and delivers it at the next step boundary, one
    prompt per step; it does not cut the running model call or shell call.
-4. To continue an earlier quest, either click the quote icon at the right of
+3. To continue an earlier quest, either click the quote icon at the right of
    its header (this quotes the quest's latest completed user or agent message), or
    select text from one of its messages and choose **Quote text** (in the Quest
    view or the Chat view), then send. The new prompt carries the quoted text and
    the original quest's id. Its quest moves to the bottom, opens, and scrolls
    into view. While the quote is in the composer, the line above the input shows
    which quest it came from.
-5. By default only the current quest is expanded; the other quests start
+4. By default only the current quest is expanded; the other quests start
    closed. A new prompt opens the quest it belongs to and closes the others.
    Each quest header also has a disclosure control; click it to expand or
    collapse that quest manually. The latest quest sits at the bottom. Continuing
    an earlier quest moves it to the bottom as the current quest.
-6. Click the archive icon at the right of a quest header to hide that quest.
+5. Click the archive icon at the right of a quest header to hide that quest.
    Archived quests collect in a small archive-icon/count disclosure at the
    bottom of the view, below the active quests and history sections. Expand it
    and click **Unarchive** to restore one. A new user prompt that continues an
    archived quest restores it automatically. A running quest cannot be archived.
-7. To leave Quest mode for that session, click **Quest mode** again. The
-   protocol stops applying to later turns, and the view returns to Chat when
-   it was the active view.
-
-You can also open the Quest view tab directly. Opening that view for an idle
-session turns Quest mode on; if a turn is running, the view waits for the turn
-to end before enabling it. Each quest header shows the quest's first prompt (or
+You can also open the Quest view tab directly. Each quest header shows the
+quest's first prompt (or
 an attachment label when the first prompt has no text) and its quest id, plus a
 state when useful: Working for a live reply, Error/Warning when the quest's
 latest entry is a turn notice, or Ready for the latest idle quest.
@@ -157,9 +151,9 @@ latest entry is a turn notice, or Ready for the latest idle quest.
   prompt continues the latest quest; if there is no earlier quest, it gets a new
   id. An already tagged message is left unchanged. Fenced code blocks are ignored
   when looking for quote lines.
-- **Client.** `client.js` contributes the mode buttons, the Quest view target,
-  the Quest view, the composer quote-source line, the Quest-view quote actions,
-  and the archive controls. The view reads the existing Chat target (including
+- **Client.** `client.js` contributes the Quest view target, the Quest view,
+  the composer quote-source line, the Quest-view quote actions, and the archive
+  controls. The view reads the existing Chat target (including
   streamed assistant text), groups entries by their tags, and strips the protocol
   tags for display. If one quest tag covers multiple unquoted prompts (for
   example, a session created before the Host reloaded the per-message protocol),
@@ -195,9 +189,9 @@ latest entry is a turn notice, or Ready for the latest idle quest.
   raw Chat view still shows those system messages. Untagged assistant and tool
   messages that remain visible in the Quest view still inherit the current quest
   for quote matching, so quoting them can continue that quest.
-- **Earlier history.** Messages that predate Quest mode are not protocol
-  failures. They are grouped separately under **Earlier history**; the Quest
-  view only starts a quest at the first tagged prompt.
+- **Earlier history.** Messages without quest tags before the first tagged
+  prompt are not protocol failures. They stay visible before the first quest;
+  the Quest view only starts a quest at the first tagged prompt.
 - **Context.** Every quest in a session shares the Session's model history. A
   quoted continuation changes which quest owns the new turn; it does not fork or
   isolate the model context.
@@ -254,8 +248,8 @@ latest entry is a turn notice, or Ready for the latest idle quest.
   untagged output triggered by that context after the human reply is complete
   are not counted as unmarked replies. Attachments currently appear as
   placeholders in the Quest view.
-- The mode switch is stored in the profile, not in the Session log. A fork of a
-  quest session therefore starts with Quest mode off; exported transcripts do
+- The explicit mode switch is stored in the profile, not in the Session log,
+  and Quest mode defaults to on for every valid session. Exported transcripts do
   not carry the mode. The prompt and tags already committed to a Session remain
   in its history.
 - Text-based quote matching uses the Session's derived model history. Messages
@@ -268,18 +262,16 @@ latest entry is a turn notice, or Ready for the latest idle quest.
   archive state. The bottom archive disclosure lists titles and ids; unarchive
   a quest to read or quote it again.
 - The mode map is shared by the Host but the browser UI does not poll for
-  changes made by another browser tab. A mode change made elsewhere is picked
-  up the next time the view or a toggle refreshes.
+  changes made by another browser tab. An explicit mode change made elsewhere is
+  picked up the next time the view refreshes.
 - The protocol depends on the model following the injected system prompt. The
   view reports untagged output separately rather than guessing an association.
-- If the first prompt is sent before Quest mode is enabled, that prompt and its
-  reply have no quest tags and remain under **Earlier history**. Send the
-  first prompt after the mode button has settled on its on state.
-- Mode changes are accepted only while no turn is running. The mode button is
-  disabled during a turn and the Quest view waits for the turn to finish before
-  auto-enabling. A prompt sent while the mode request is still settling can
-  start a turn in the previous mode; the Host then rejects the mode change for
-  that turn.
+- Sessions from before Quest mode became the default can contain prompts and
+  replies without quest tags; those messages remain as earlier history until a
+  tagged prompt starts the first quest.
+- Explicit mode changes through `/quest/rpc` are accepted only while no turn is
+  running. The Quest view waits for a running turn to finish before enabling a
+  session whose mode was explicitly turned off.
 - Sessions created by the earlier one-session-one-quest version carry the old
   session-derived tag on all their messages. The client detects a tag shared by
   multiple unquoted prompts and splits those turns into display quests, using

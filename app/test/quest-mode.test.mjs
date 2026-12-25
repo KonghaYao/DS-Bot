@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
-import { createElement as h } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { QuestModeButton } from '../ui/src/quest-mode-button.js'
+import { fileURLToPath } from 'node:url'
 import {
   ensureQuestMode,
   getQuestModeState,
@@ -116,32 +115,17 @@ test('reportQuestQuote only sends valid quest ids', async () => {
   }
 })
 
-test('QuestModeButton reflects the loaded switch state and disables during a turn', async () => {
-  resetQuestModeStore()
-  const fetch = mockFetch(() => ok({ on: true }))
-  try {
-    await refreshQuestMode('s3')
-    const html = renderToStaticMarkup(h(QuestModeButton, {
-      sessionId: 's3',
-      useSessionStatus: select => select(new Map()),
-      actions: {},
-    }))
-    assert.match(html, /data-quest-toggle=""/)
-    assert.match(html, /data-on="true"/)
-    assert.match(html, /aria-pressed="true"/)
-    assert.match(html, />Quest mode</)
-
-    const busy = renderToStaticMarkup(h(QuestModeButton, {
-      sessionId: 's3',
-      useSessionStatus: select => select(new Map([['s3', { running: true }]])),
-      actions: {},
-    }))
-    assert.match(busy, /disabled=""/)
-    assert.match(busy, /Finish the current turn before changing Quest mode\./)
-  } finally {
-    fetch.restore()
-    resetQuestModeStore()
-  }
+test('Quest mode button and toggle sources are gone, and ordinary Bot chats default to Quest', () => {
+  assert.equal(existsSync(new URL('../ui/src/quest-mode-button.js', import.meta.url)), false)
+  const appJs = readFileSync(new URL('../ui/src/app.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(appJs, /quest-mode-button|LazyQuestModeButton|data-quest-toggle/)
+  const appCss = readFileSync(new URL('../ui/src/app.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(appCss, /\.bt-quest-toggle|data-quest-toggle/)
+  const chatJs = readFileSync(new URL('../ui/src/chat.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(chatJs, /quest-mode-state|useQuestModeState|questState/)
+  assert.match(chatJs, /const questActive = !isRoom && !isClassic && !isViewingSubagent/)
+  const questJs = readFileSync(fileURLToPath(new URL('../../ds-bot/src/client/quest.js', import.meta.url)), 'utf8')
+  assert.doesNotMatch(questJs, /\.dq-mode-toggle|dq-mode-state|QuestModeToggle|installModeToggles|mode\.exit|mode\.enter/)
 })
 
 test('archived quest ids stay per session', () => {

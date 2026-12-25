@@ -1001,7 +1001,7 @@ test('ClassicPlanReviewTail approves, requests changes with feedback, uses real 
   }
 })
 
-test('DesktopQueueDock uses shared presenter defaults, supports cross-chat Withdraw, inline Edit Escape via useEscape, Enter-to-steer placeholder/guard, and pending queued rows', async () => {
+test('DesktopQueueDock uses shared presenter defaults, supports cross-chat Withdraw, inline Edit Escape via useEscape, and pending queued rows under default Quest mode', async () => {
   storageMap.clear()
   mod.forgetKeptFiles()
   mod.clearFailedSends()
@@ -1042,15 +1042,12 @@ test('DesktopQueueDock uses shared presenter defaults, supports cross-chat Withd
     assert.equal(head.props['aria-expanded'], false, '2+ queued rows default to collapsed')
     assert.ok(textOf(head).includes('2 queued messages'))
 
-    // Empty composer while running with queued items displays the Enter-to-steer cue and guards double-Enter.
+    // Quest is on by default, so an empty composer while running never steers queued messages.
     const ta = () => all(tree, n => n.type === 'textarea' && n.props?.['data-bt-composer-input'] === '')[0]
-    assert.equal(ta().props.placeholder, 'Press Enter to steer queued messages')
+    assert.equal(ta().props.placeholder, 'Message Chief')
     ta().props.onKeyDown({ key: 'Enter', preventDefault() {}, stopPropagation() {} })
     ta().props.onKeyDown({ key: 'Enter', preventDefault() {}, stopPropagation() {} })
-    assert.equal(steerAllCalls.length, 1, 'rapid double-Enter does not double-fire steerSessionQueue')
-    resolveSteer()
-    await tick()
-    assert.deepEqual(plain(steerAllCalls), [{ sid: 'b1', ids: ['q1', 'q2'] }])
+    assert.equal(steerAllCalls.length, 0, 'Quest mode never steers queued messages from empty Enter')
 
     // Expand the collapsible queue header to access row actions.
     head.props.onClick()
@@ -1295,7 +1292,7 @@ test('Failed send protects in-flight image URLs across unmount, re-keys restored
   assert.equal(revokedUrls.includes(b2Url), true, 'pruneFailedSends revokes held preview URLs when a chat is deleted')
 })
 
-test('remounted composer re-keys direct-restored failed attachments and guards empty-Enter queue steer right after submit', async () => {
+test('remounted composer re-keys direct-restored failed attachments and Quest mode never steers queued messages from empty Enter', async () => {
   storageMap.clear()
   mod.forgetKeptFiles()
   mod.clearFailedSends()
@@ -1353,7 +1350,7 @@ test('remounted composer re-keys direct-restored failed attachments and guards e
     assert.equal(steerCalls.length, 0, 'key-repeat Enter never steers')
     ta().props.onKeyDown({ key: 'Enter', repeat: false, preventDefault() {}, stopPropagation() {} })
     await tick()
-    assert.deepEqual(plain(steerCalls), [{ sid: 'b1', ids: ['q1'] }])
+    assert.equal(steerCalls.length, 0, 'Quest mode keeps running prompts queued instead of steering them')
   } finally {
     inst1.unmount()
   }
