@@ -1748,7 +1748,8 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   assert.equal(textOf(byClass(row('103'), 'bt-tchain-needs')[0]), 'Needs: #101, #102', 'the other parent stays visible in needs')
   assert.deepEqual(byClass(row('103'), 'bt-tchain-need').map(span => textOf(span)), ['#101', '#102'])
   assert.equal(byClass(row('102'), 'bt-tchain-chevron').length, 0)
-  assert.ok(byClass(row('103'), 'bt-tchain-ack')[0], 'completed nested rows keep acknowledge')
+  assert.equal(byClass(row('103'), 'bt-tchain-ack').length, 0, 'completed subtasks render no acknowledge button')
+  assert.equal(byClass(row('103'), 'bt-tchain-row-actions').length, 0, 'completed subtasks leave no actions placeholder')
   assert.equal(row('101').props['data-state'], 'claimed')
   assert.match(byClass(row('101'), 'bt-tchain-row-hit')[0].props['aria-label'], /Claimed/)
   assert.equal(byClass(row('101'), 'bt-tchain-state').length, 0)
@@ -2014,12 +2015,13 @@ test('task rows open the root timeline while Agent Chat buttons, chevrons and ro
   assert.equal(byClass(row('103'), 'bt-tchain-chat').length, 0, 'leaf rows have no Agent Chat button')
   assert.equal(byClass(row('103'), 'bt-tchain-details').length, 0, 'leaf rows have no Details button')
 
-  // Completed child: row click opens the root timeline, Acknowledge stays separate.
+  // Completed child: row click opens the root timeline and no acknowledge button renders.
   rowHit('102').props.onClick()
   await settle()
   assert.deepEqual(timelineCalls.at(-1), ['102', 'subject-1'])
   assert.equal(byClass(row('102'), 'bt-tchain-chat').length, 0)
-  assert.ok(byClass(row('102'), 'bt-tchain-ack')[0], 'completed child keeps Acknowledge')
+  assert.equal(byClass(row('102'), 'bt-tchain-ack').length, 0, 'completed child renders no Acknowledge button')
+  assert.equal(byClass(row('102'), 'bt-tchain-row-actions').length, 0, 'completed child leaves no actions placeholder')
   assert.equal(byClass(row('102'), 'bt-tchain-details').length, 0, 'completed child has no Details button')
 
   // Unmatched root and child still open the root timeline and render no Details/Agent Chat buttons.
@@ -2059,6 +2061,8 @@ test('completed rows acknowledge through the archive route, disable while pendin
     tasks: [
       boardRow('201', { state: archived ? 'archived' : 'completed', title: 'Finished task', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
       boardRow('202', { state: 'claimed', title: 'Active task', for: 'local:user:konghayao+Deploy' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('203', { state: 'completed', title: 'Finished child', parent: '201', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('204', { state: 'completed', title: 'Finished grandchild', parent: '203' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
     ],
     cursor: null,
   })
@@ -2093,7 +2097,12 @@ test('completed rows acknowledge through the archive route, disable while pendin
   assert.equal(hasClass(ackButton(), 'bt-soft'), false)
   assert.equal(nodes(ackButton(), node => node.type === 'svg').length, 1, 'row acknowledge shows an aria-hidden icon only')
   assert.equal(nodes(ackButton(), node => node.type === 'svg')[0].props['aria-hidden'], true)
-  assert.equal(byClass(row('202'), 'bt-tchain-ack').length, 0, 'only completed rows offer acknowledge')
+  assert.equal(byClass(row('202'), 'bt-tchain-ack').length, 0, 'claimed roots offer no acknowledge')
+  assert.equal(byClass(row('203'), 'bt-tchain-ack').length, 0, 'completed subtask renders no acknowledge button')
+  assert.equal(byClass(row('203'), 'bt-tchain-row-actions').length, 0, 'completed subtask leaves no actions placeholder')
+  assert.equal(byClass(row('204'), 'bt-tchain-ack').length, 0, 'completed deep subtask renders no acknowledge button')
+  assert.equal(byClass(row('204'), 'bt-tchain-row-actions').length, 0, 'completed deep subtask leaves no actions placeholder')
+  assert.equal(byClass(view.tree, 'bt-tchain-row-actions').length, 1, 'only the completed root row carries row actions')
   const hit201 = byClass(row('201'), 'bt-tchain-row-hit')[0]
   assert.equal(nodes(hit201, node => node.type === 'button' && node !== hit201).length, 0)
 
@@ -2148,6 +2157,8 @@ test('completed rows acknowledge through the archive route, disable while pendin
   assert.match(archivedHit.props.title, /Archived/)
   assert.equal(byClass(archivedRow, 'bt-tchain-state').length, 0)
   assert.equal(byClass(archivedRow, 'bt-tchain-ack').length, 0)
+  assert.equal(byClass(view.tree, 'bt-tchain-ack').length, 0, 'archived root and completed subtasks render no acknowledge')
+  assert.equal(byClass(view.tree, 'bt-tchain-row-actions').length, 0)
   view.unmount()
 })
 
@@ -2422,12 +2433,10 @@ test('subtasks render two lines with live status only while working, root rows s
   assert.equal(rowOf('814').props['data-state'], 'completed')
   assert.equal(rowOf('812').props['data-state'], 'ready')
 
-  // Acknowledge is still an icon-only button with accessible label/title.
-  const ack814 = byClass(rowOf('814'), 'bt-tchain-ack')[0]
-  assert.equal(textOf(ack814), '')
-  assert.equal(ack814.props['aria-label'], 'Acknowledge')
-  assert.equal(ack814.props.title, 'Acknowledge')
-  assert.equal(nodes(ack814, node => node.type === 'svg').length, 1)
+  // Completed subtasks render no acknowledge button and no empty actions placeholder.
+  assert.equal(byClass(rowOf('814'), 'bt-tchain-ack').length, 0, 'completed subtask has no acknowledge icon')
+  assert.equal(byClass(rowOf('814'), 'bt-tchain-row-actions').length, 0, 'completed subtask leaves no actions placeholder')
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-ack').length, 0, 'claimed root has no acknowledge icon')
 
   // Row click still opens the timeline and never opens Agent chat.
   hitOf('811').props.onClick()
@@ -2480,6 +2489,24 @@ test('subtasks render two lines with live status only while working, root rows s
   await settle(20)
   assert.equal(byClass(view.tree, 'bt-tchain-live').length, 0, 'completed tasks leave only assignee lines')
   assert.equal(textOf(byClass(subOf('813'), 'bt-tchain-assignee')[0]), '@Coder UI')
+
+  // A completed root shows the icon-only acknowledge button with accessible label/title.
+  const ack810 = byClass(rowOf('810'), 'bt-tchain-ack')[0]
+  assert.ok(ack810, 'completed root renders the acknowledge icon button')
+  assert.equal(textOf(ack810), '', 'root acknowledge button has no visible text')
+  assert.equal(ack810.props['aria-label'], 'Acknowledge')
+  assert.equal(ack810.props.title, 'Acknowledge')
+  assert.equal(ack810.type, 'button')
+  assert.equal(hasClass(ack810, 'bt-icon-btn'), true, 'root acknowledge uses the compact icon button')
+  assert.equal(hasClass(ack810, 'bt-soft'), false)
+  assert.equal(nodes(ack810, node => node.type === 'svg').length, 1, 'root acknowledge shows an aria-hidden icon only')
+  assert.equal(nodes(ack810, node => node.type === 'svg')[0].props['aria-hidden'], true)
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-row-actions').length, 1)
+  assert.equal(byClass(view.tree, 'bt-tchain-ack').length, 1, 'only the completed root row offers acknowledge')
+  for (const id of ['811', '812', '813', '814', '815']) {
+    assert.equal(byClass(rowOf(id), 'bt-tchain-ack').length, 0, `subtask ${id} renders no acknowledge icon`)
+    assert.equal(byClass(rowOf(id), 'bt-tchain-row-actions').length, 0, `subtask ${id} leaves no actions placeholder`)
+  }
   view.unmount()
 
   function section810() {
@@ -2511,6 +2538,7 @@ test('task chain status view keeps two-line subtask CSS, state-colored task ids 
   assert.match(app, /'data-state': stateKey, title: stateLabel/)
   assert.match(app, /title: \[fullText, stateLabel, needsLabel, todoLabel, missingLabel/)
   assert.match(app, /root \? \(rootMeta \? \[rootMeta\] : \[\]\) : \(subLine \? \[subLine\] : \[\]\)/)
+  assert.match(app, /const actionsNode = root && isCompleted && typeof onAcknowledge === 'function'/)
   assert.doesNotMatch(app, /replyLabel !== '' \? h\('span'/)
 
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')

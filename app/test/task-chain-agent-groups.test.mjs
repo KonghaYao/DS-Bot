@@ -181,6 +181,7 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
   assert.match(boardApp, /className: 'bt-tchain-live'/)
   assert.match(boardApp, /'data-state': stateKey, title: stateLabel/)
   assert.match(boardApp, /title: \[fullText, stateLabel, needsLabel, todoLabel, missingLabel/)
+  assert.match(boardApp, /const actionsNode = root && isCompleted && typeof onAcknowledge === 'function'/)
   assert.match(boardApp, /className: 'bt-icon-btn bt-tchain-ack'/)
   assert.doesNotMatch(boardApp, /replyLabel !== '' \? h\('span'/)
 
@@ -281,6 +282,7 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
       boardRow('1001', { state: 'claimed', title: 'UI child', parent: '1000', for: 'local:user:k+Coder UI' }),
       boardRow('1002', { state: 'ready', title: 'Ready child', parent: '1000', for: 'local:user:k+Coder UI' }),
       boardRow('1003', { state: 'completed', title: 'Done child', parent: '1000', for: 'local:user:k+Writer' }),
+      boardRow('1006', { state: 'completed', title: 'Deep done child', parent: '1003', for: 'local:user:k+Writer' }),
       boardRow('1004', { state: 'blocked', title: 'Blocked child', parent: '1000', for: 'local:user:k+Chief' }),
       boardRow('1005', { state: 'claimed', title: 'Unassigned child', parent: '1000' }),
       boardRow('1100', { state: 'claimed', title: 'Unassigned big' }),
@@ -399,22 +401,20 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   assert.equal(rowOf('1003').getAttribute('data-state'), 'completed')
   assert.equal(rowOf('1004').querySelector('.bt-tchain-id').getAttribute('data-state'), 'blocked')
 
-  // Row click opens the timeline; no Agent chat; icon-only Acknowledge still archives.
+  // Subtasks render no acknowledge button or empty actions placeholder; row clicks open the timeline only.
+  for (const id of ['1001', '1002', '1003', '1004', '1005', '1006']) {
+    assert.equal(rowOf(id).querySelector('.bt-tchain-ack'), null, `subtask ${id} renders no acknowledge button`)
+    assert.equal(rowOf(id).querySelector('.bt-tchain-row-actions'), null, `subtask ${id} leaves no empty actions placeholder`)
+  }
+  assert.equal(rowOf('1000').querySelector('.bt-tchain-ack'), null, 'claimed root renders no acknowledge button')
   await clickEl(hitOf('1001'))
   await settle()
   assert.deepEqual(plain(timelineCalls), [['1001', 'sess-live']])
   assert.deepEqual(plain(chatCalls), [])
-  const ack1003 = rowOf('1003').querySelector('.bt-tchain-ack')
-  assert.ok(ack1003)
-  assert.equal(ack1003.textContent, '', 'row Acknowledge button shows no visible text')
-  assert.equal(ack1003.getAttribute('aria-label'), 'Acknowledge')
-  assert.equal(ack1003.getAttribute('title'), 'Acknowledge')
-  assert.ok(ack1003.querySelector('svg'))
-  assert.equal(ack1003.classList.contains('bt-icon-btn'), true)
-  assert.equal(ack1003.classList.contains('bt-soft'), false)
-  await clickEl(ack1003)
-  await settle(20)
-  assert.deepEqual(plain(archiveCalls), [{ id: '1003' }], 'icon-only Acknowledge button still archives the task')
+  await clickEl(hitOf('1003'))
+  await settle()
+  assert.deepEqual(plain(timelineCalls), [['1001', 'sess-live'], ['1003', 'sess-live']])
+  assert.deepEqual(plain(archiveCalls), [], 'row clicks on completed subtasks never archive')
 
   // Store updates refresh the inline second-line live message.
   await React.act(async () => {
@@ -466,5 +466,24 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   assert.equal(rowOf('1000').getAttribute('data-state'), 'completed')
   assert.equal(rowOf('1000').querySelector('.bt-tchain-id').getAttribute('data-state'), 'completed')
   assert.equal(linesOf('1001').length, 2)
+
+  // Only the completed root shows the icon-only acknowledge button; completed subtasks keep none.
+  assert.equal(rowOf('1001').querySelector('.bt-tchain-ack'), null, 'completed subtask renders no acknowledge button')
+  assert.equal(rowOf('1001').querySelector('.bt-tchain-row-actions'), null, 'completed subtask leaves no actions placeholder')
+  assert.equal(rowOf('1003').querySelector('.bt-tchain-ack'), null)
+  assert.equal(rowOf('1006').querySelector('.bt-tchain-ack'), null, 'deep completed subtask renders no acknowledge button')
+  assert.equal(rowOf('1006').querySelector('.bt-tchain-row-actions'), null)
+  const ack1000 = rowOf('1000').querySelector('.bt-tchain-ack')
+  assert.ok(ack1000, 'completed root renders the acknowledge button')
+  assert.equal(ack1000.textContent, '', 'row Acknowledge button shows no visible text')
+  assert.equal(ack1000.getAttribute('aria-label'), 'Acknowledge')
+  assert.equal(ack1000.getAttribute('title'), 'Acknowledge')
+  assert.ok(ack1000.querySelector('svg'))
+  assert.equal(ack1000.classList.contains('bt-icon-btn'), true)
+  assert.equal(ack1000.classList.contains('bt-soft'), false)
+  assert.equal(document.querySelectorAll('.bt-tchain-ack').length, 1, 'only the completed root shows acknowledge')
+  await clickEl(ack1000)
+  await settle(20)
+  assert.deepEqual(plain(archiveCalls), [{ id: '1000' }], 'completed root icon-only Acknowledge archives the root task')
   await view.unmount()
 })
