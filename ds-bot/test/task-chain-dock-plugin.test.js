@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+import { TASK_CHAIN_DOCK_CSS } from '../src/client/task-chain-dock-styles.js'
+
+const source = (path) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+test('the plugin conversation face installs the shared Task chain dock CSS and registers bot-task-chain', () => {
+  const index = source('../src/client/index.js')
+  assert.match(index, /import \{ TaskChainDock, TASK_CHAIN_DOCK_CSS \} from '\.\/task-chain-dock\.js'/)
+  assert.match(index, /installCompiledStyles\(TASK_CHAIN_DOCK_CSS, 'task-chain-dock'\)/)
+  assert.match(index, /shadow\('conversation\.input\.dock', \{ id: 'bot-task-chain', order: 10, priority: BOT_PRIORITY, inject: face \}, TaskChainDock\)/)
+  assert.doesNotMatch(index, /id: 'bot-task-chain'[^\n]*id: '(?:queue|todo)'/, 'bot-task-chain keeps its own dock id')
+  const dock = source('../src/client/task-chain-dock.js')
+  assert.match(dock, /export \{ TASK_CHAIN_DOCK_CSS \} from '\.\/task-chain-dock-styles\.js'/)
+  assert.match(dock, /roster = null, useRoster/)
+  assert.match(dock, /const resolvedRoster = roster \?\? \(useRoster \?\? useNoRoster\)/)
+  assert.match(dock, /export function TaskChainDock\(\{ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null/)
+})
+
+test('the shared Task chain dock stylesheet keeps tree, state and More rules on DS Bot tokens', () => {
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd\{[^}]*--bt-composer-side,0px[^}]*--bt-composer-max-w,992px[^}]*flex:none/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-chevron\{/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-children\{[^}]*border-left:\.5px solid var\(--bt-line\)/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-children>\.bt-tcd-item::before\{/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-state\[data-state=claimed\]\{[^}]*var\(--bt-star\)/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-state\[data-state=completed\]\{[^}]*var\(--bt-green\)/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-more-menu\{min-width:180px\}/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /@media \(max-width:520px\)\{\.bt-tcd-lead\{display:none\}/)
+  assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\[class\*="_/, 'shared dock CSS does not depend on DSH private class names')
+})
+
+test('the built plugin client bundle carries the Task chain dock and its live registration', () => {
+  const client = source('../client.js')
+  assert.match(client, /data-task-chain-dock/)
+  assert.match(client, /bt-tcd/)
+  assert.match(client, /bot-task-chain/)
+  assert.match(client, /installCompiledStyles\(TASK_CHAIN_DOCK_CSS|task-chain-dock/)
+  assert.match(client, /TASK_CHAIN_DOCK_CSS/)
+})

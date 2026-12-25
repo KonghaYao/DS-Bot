@@ -30083,12 +30083,12 @@ function liveSprings(apply2) {
     fresh = false;
     last = stamp;
     const steps = Math.ceil(dt * 240);
-    const h134 = dt / steps;
+    const h135 = dt / steps;
     let moving = false;
     for (const [key, value] of values) {
       for (let index = 0; index < steps; index += 1) {
-        value.v += (-value.k * (value.x - value.to) - value.c * value.v) * h134;
-        value.x += value.v * h134;
+        value.v += (-value.k * (value.x - value.to) - value.c * value.v) * h135;
+        value.x += value.v * h135;
       }
       if (Math.abs(value.x - value.to) < 0.05 && Math.abs(value.v) < 1) {
         value.x = value.to;
@@ -31819,15 +31819,15 @@ function taskLine(task, label = "Task") {
   if (task === null || task === void 0) return "";
   return task.title ? `${label} #${task.id} · ${task.title}` : `${label} #${task.id}`;
 }
-function renderSectionTasks(h134, bots, roster, botTasks, t2, actions) {
+function renderSectionTasks(h135, bots, roster, botTasks, t2, actions) {
   const rows2 = bots.filter((bot) => !(roster.mainBotId === bot.id || roster.mainBotIds?.includes(bot.id))).map((bot) => ({ bot, task: botTasks?.[bot.name?.trim().toLowerCase()] })).filter((row) => row.task);
   if (rows2.length === 0) return null;
-  return h134(
+  return h135(
     "div",
     { className: "bt-sec-tasks" },
     rows2.map(({ bot, task }) => {
       const label = `${bot.name} · ${t2("Task")} #${task.id} · ${task.full}`;
-      return h134(
+      return h135(
         "button",
         {
           type: "button",
@@ -31841,13 +31841,13 @@ function renderSectionTasks(h134, bots, roster, botTasks, t2, actions) {
           },
           onKeyDown: (event) => event.stopPropagation()
         },
-        h134(
+        h135(
           "span",
           { className: "bt-row-preview bt-row-task" },
-          h134("span", { className: "bt-row-task-id" }, `${t2("Task")} #${task.id}`),
+          h135("span", { className: "bt-row-task-id" }, `${t2("Task")} #${task.id}`),
           " ",
-          h134("span", { className: "bt-row-task-title" }, task.title),
-          h134("span", { className: "bt-sec-task-bot" }, bot.name)
+          h135("span", { className: "bt-row-task-title" }, task.title),
+          h135("span", { className: "bt-sec-task-bot" }, bot.name)
         )
       );
     })
@@ -34102,7 +34102,7 @@ function bodyOf(def, paint, flat = false) {
     return "";
   }
 }
-var eyeMarkup = ([cx, cy, w, h134, tilt]) => `<g transform="translate(${cx} ${cy}) rotate(${tilt})"><rect class="bt-eye" x="${-w / 2}" y="${-h134 / 2}" width="${w}" height="${h134}" rx="${w / 2}"/></g>`;
+var eyeMarkup = ([cx, cy, w, h135, tilt]) => `<g transform="translate(${cx} ${cy}) rotate(${tilt})"><rect class="bt-eye" x="${-w / 2}" y="${-h135 / 2}" width="${w}" height="${h135}" rx="${w / 2}"/></g>`;
 var maskBox = (size) => `maskUnits="userSpaceOnUse" x="${-size}" y="${-size}" width="${size * 3}" height="${size * 3}"`;
 var holes = (def, eyes) => `<rect x="${-def.size}" y="${-def.size}" width="${def.size * 3}" height="${def.size * 3}" fill="#fff"/>${eyes}`;
 var MASK_ID = "%MASK%";
@@ -37532,9 +37532,9 @@ var mirror = (made, s) => {
 };
 var at = (keys, k) => keys.map(([t2, v, e]) => [t2 * k, v, e]);
 var HOP = 0.84;
-function hopTracks(h134, pace = 1) {
+function hopTracks(h135, pace = 1) {
   return {
-    y: at([[0, 0], [0.1, 0.8, "out"], [0.3, -h134, "out"], [0.36, -h134, "linear"], [0.54, 0, "in"], [0.84, 0, "linear"]], pace),
+    y: at([[0, 0], [0.1, 0.8, "out"], [0.3, -h135, "out"], [0.36, -h135, "linear"], [0.54, 0, "in"], [0.84, 0, "linear"]], pace),
     sq: at([[0, 0], [0.1, 0.09, "out"], [0.2, -0.09, "out"], [0.36, 0, "inOut"], [0.54, 0, "linear"], [0.6, 0.12, "out"], [0.72, -0.035, "inOut"], [0.84, 0, "inOut"]], pace),
     pitch: at([[0, 0], [0.1, 3], [0.3, -4], [0.56, 2.5], [0.76, 0]], pace)
   };
@@ -37927,13 +37927,13 @@ function capsule(W, H) {
 }
 var LID_ROUND = 0.6;
 var EYE_POINTS = 56;
-function liddedEye(w, h134, top, bottom) {
+function liddedEye(w, h135, top, bottom) {
   const r = w / 2;
-  const a = Math.max(0, h134 / 2 - r);
-  const ry2 = Math.min(r, h134 / 2);
+  const a = Math.max(0, h135 / 2 - r);
+  const ry2 = Math.min(r, h135 / 2);
   const deepest = (lid) => [-r, 0, r].map((x) => lid.at(x));
-  const kTop = top ? Math.min(LID_ROUND * w, Math.max(0, Math.max(...deepest(top)) + h134 / 2)) : 0;
-  const kBottom = bottom ? Math.min(LID_ROUND * w, Math.max(0, h134 / 2 - Math.min(...deepest(bottom)))) : 0;
+  const kTop = top ? Math.min(LID_ROUND * w, Math.max(0, Math.max(...deepest(top)) + h135 / 2)) : 0;
+  const kBottom = bottom ? Math.min(LID_ROUND * w, Math.max(0, h135 / 2 - Math.min(...deepest(bottom)))) : 0;
   const body = (x, y) => a > 0 ? Math.hypot(x, Math.max(Math.abs(y) - a, 0)) - r : (Math.hypot(x / r, y / ry2) - 1) * ry2;
   const inside = (x, y) => {
     let d = body(x, y);
@@ -37941,10 +37941,10 @@ function liddedEye(w, h134, top, bottom) {
     if (bottom) d = smoothMax(d, bottom.distance(x, y, -1), kBottom);
     return d;
   };
-  const upper = top ? Math.max(-h134 / 2, top.at(0)) : -h134 / 2;
-  const lower = bottom ? Math.min(h134 / 2, bottom.at(0)) : h134 / 2;
+  const upper = top ? Math.max(-h135 / 2, top.at(0)) : -h135 / 2;
+  const lower = bottom ? Math.min(h135 / 2, bottom.at(0)) : h135 / 2;
   const cy = (upper + lower) / 2;
-  const reach = Math.hypot(w, h134);
+  const reach = Math.hypot(w, h135);
   const points = [];
   for (let i = 0; i < EYE_POINTS; i += 1) {
     const angle = Math.PI + 2 * Math.PI * i / EYE_POINTS;
@@ -37992,8 +37992,8 @@ function lidOf(y0, slope, bow, width) {
 }
 function smoothMax(a, b2, k) {
   if (k <= 0) return Math.max(a, b2);
-  const h134 = Math.max(k - Math.abs(a - b2), 0) / k;
-  return Math.max(a, b2) + h134 * h134 * k / 4;
+  const h135 = Math.max(k - Math.abs(a - b2), 0) / k;
+  return Math.max(a, b2) + h135 * h135 * k / 4;
 }
 function stroke(centerline, width, out) {
   const n = centerline.length / 2;
@@ -38040,11 +38040,11 @@ function eyePolygons(shape, W, H, side2, closed = 0) {
   const out = [];
   if (shape.kind === "capsule") {
     const w = W * shape.w;
-    const h134 = H * shape.h;
+    const h135 = H * shape.h;
     const inner = -side2;
-    const top = shape.top > 0 ? lidOf(-h134 / 2 + shape.top * h134, Math.tan(shape.topTilt * Math.PI / 180) * -inner, 0, w) : null;
-    const bottom = shape.bottom > 0 ? lidOf(h134 / 2 - shape.bottom * h134, Math.tan(shape.bottomTilt * Math.PI / 180) * -inner, shape.bottomCurve * h134, w) : null;
-    const points = top || bottom ? liddedEye(w, h134, top, bottom) : capsule(w, h134);
+    const top = shape.top > 0 ? lidOf(-h135 / 2 + shape.top * h135, Math.tan(shape.topTilt * Math.PI / 180) * -inner, 0, w) : null;
+    const bottom = shape.bottom > 0 ? lidOf(h135 / 2 - shape.bottom * h135, Math.tan(shape.bottomTilt * Math.PI / 180) * -inner, shape.bottomCurve * h135, w) : null;
+    const points = top || bottom ? liddedEye(w, h135, top, bottom) : capsule(w, h135);
     for (let i = 0; i < points.length; i += 2) {
       points[i] += shape.dx * W;
       points[i + 1] += shape.dy * H;
@@ -38403,11 +38403,11 @@ var Avatar = class {
       const w = w0 * settle;
       let rest = dt;
       while (rest > 0) {
-        const h134 = Math.min(rest, 1 / 240);
+        const h135 = Math.min(rest, 1 / 240);
         const a = w * w * (spring2.target - spring2.x) - 2 * zeta * w * spring2.v;
-        spring2.v += a * h134;
-        spring2.x += spring2.v * h134;
-        rest -= h134;
+        spring2.v += a * h135;
+        spring2.x += spring2.v * h135;
+        rest -= h135;
       }
       if (Math.abs(spring2.target - spring2.x) > 1e-3 || Math.abs(spring2.v) > 1e-3) moving = true;
       else {
@@ -38745,8 +38745,8 @@ function capsule2(a, b2, r) {
   const ba = sub(b2, a);
   return (p) => {
     const pa = sub(p, a);
-    const h134 = Math.max(0, Math.min(1, dot(pa, ba) / dot(ba, ba)));
-    return len(sub(pa, ba.map((v) => v * h134))) - r;
+    const h135 = Math.max(0, Math.min(1, dot(pa, ba) / dot(ba, ba)));
+    return len(sub(pa, ba.map((v) => v * h135))) - r;
   };
 }
 function roundCone(a, b2, r1, r2) {
@@ -38786,8 +38786,8 @@ var box2 = (cx, cy, hx, hy) => (x, y) => {
 };
 var circle2 = (cx, cy, r) => (x, y) => Math.hypot(x - cx, y - cy) - r;
 var smin = (k, ...parts) => (p) => parts.map((f) => f(p)).reduce((a, b2) => {
-  const h134 = Math.max(k - Math.abs(a - b2), 0) / k;
-  return Math.min(a, b2) - h134 * h134 * k / 4;
+  const h135 = Math.max(k - Math.abs(a - b2), 0) / k;
+  return Math.min(a, b2) - h135 * h135 * k / 4;
 });
 var clipBelow = (f, y) => (p) => Math.max(f(p), y - p[1]);
 function flatten(d) {
@@ -38928,8 +38928,8 @@ function polygonDistance(loops, x, y) {
       const [x2, y2] = loop2[a];
       const dx = x2 - x1;
       const dy = y2 - y1;
-      const h134 = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
-      best = Math.min(best, Math.hypot(x - x1 - dx * h134, y - y1 - dy * h134));
+      const h135 = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1)));
+      best = Math.min(best, Math.hypot(x - x1 - dx * h135, y - y1 - dy * h135));
       if (y1 > y !== y2 > y && x < x1 + (y - y1) * dx / dy) inside = !inside;
     }
   }
@@ -39054,8 +39054,8 @@ function createModels({ grid = 260 } = {}) {
         const outer = circle2(0.06, 0, 0.88)(x, y);
         const inner = circle2(-0.52, 0.24, 0.69)(x, y);
         const k = 0.14;
-        const h134 = Math.max(k - Math.abs(outer + inner), 0) / k;
-        return Math.max(outer, -inner) + h134 * h134 * k / 4;
+        const h135 = Math.max(k - Math.abs(outer + inner), 0) / k;
+        return Math.max(outer, -inner) + h135 * h135 * k / 4;
       }, 0.14, 0.22),
       eyes: [[0.14, -0.1], [0.48, -0.1]],
       eye: 0.82
@@ -46035,14 +46035,14 @@ var hslOf = (hex) => {
   if (hi === lo) return [0, 0, l];
   const d = hi - lo;
   const s = d / (1 - Math.abs(2 * l - 1));
-  const h134 = hi === r ? 60 * ((g - b2) / d % 6) : hi === g ? 60 * ((b2 - r) / d + 2) : 60 * ((r - g) / d + 4);
-  return [h134 < 0 ? h134 + 360 : h134, s, l];
+  const h135 = hi === r ? 60 * ((g - b2) / d % 6) : hi === g ? 60 * ((b2 - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return [h135 < 0 ? h135 + 360 : h135, s, l];
 };
-var hexOfHsl = (h134, s, l) => {
+var hexOfHsl = (h135, s, l) => {
   const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(h134 / 60 % 2 - 1));
+  const x = c * (1 - Math.abs(h135 / 60 % 2 - 1));
   const m = l - c / 2;
-  const rgb = h134 < 60 ? [c, x, 0] : h134 < 120 ? [x, c, 0] : h134 < 180 ? [0, c, x] : h134 < 240 ? [0, x, c] : h134 < 300 ? [x, 0, c] : [c, 0, x];
+  const rgb = h135 < 60 ? [c, x, 0] : h135 < 120 ? [x, c, 0] : h135 < 180 ? [0, c, x] : h135 < 240 ? [0, x, c] : h135 < 300 ? [x, 0, c] : [c, 0, x];
   return toHex(rgb.map((value) => (value + m) * 255));
 };
 var toward = (from, to, ratio) => toHex(channels(from).map((value, index) => value + (channels(to)[index] - value) * ratio));
@@ -63993,14 +63993,14 @@ var hslOf2 = (hex) => {
   if (hi === lo) return [0, 0, l];
   const d = hi - lo;
   const s = d / (1 - Math.abs(2 * l - 1));
-  const h134 = hi === r ? 60 * ((g - b2) / d % 6) : hi === g ? 60 * ((b2 - r) / d + 2) : 60 * ((r - g) / d + 4);
-  return [h134 < 0 ? h134 + 360 : h134, s, l];
+  const h135 = hi === r ? 60 * ((g - b2) / d % 6) : hi === g ? 60 * ((b2 - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return [h135 < 0 ? h135 + 360 : h135, s, l];
 };
-var hexOfHsl2 = (h134, s, l) => {
+var hexOfHsl2 = (h135, s, l) => {
   const c = (1 - Math.abs(2 * l - 1)) * s;
-  const x = c * (1 - Math.abs(h134 / 60 % 2 - 1));
+  const x = c * (1 - Math.abs(h135 / 60 % 2 - 1));
   const m = l - c / 2;
-  const rgb = h134 < 60 ? [c, x, 0] : h134 < 120 ? [x, c, 0] : h134 < 180 ? [0, c, x] : h134 < 240 ? [0, x, c] : h134 < 300 ? [x, 0, c] : [c, 0, x];
+  const rgb = h135 < 60 ? [c, x, 0] : h135 < 120 ? [x, c, 0] : h135 < 180 ? [0, c, x] : h135 < 240 ? [0, x, c] : h135 < 300 ? [x, 0, c] : [c, 0, x];
   return toHex2(rgb.map((value) => (value + m) * 255));
 };
 var MAP = {
@@ -64081,8 +64081,8 @@ function parseVscodeTheme(text2, fallbackLabel = "VS Code theme") {
     else if (textReplaced && contrast(mode.text, mode[key]) < READABLE) mode[key] = canvas;
   }
   const flipped = hexOfHsl2(...(() => {
-    const [h134, s, l] = hslOf2(canvas);
-    return [h134, s, 1 - l];
+    const [h135, s, l] = hslOf2(canvas);
+    return [h135, s, 1 - l];
   })());
   const other = deriveThemeMode(flipped, mode.accent, dark ? "light" : "dark");
   const label = typeof parsed.name === "string" && parsed.name.trim() !== "" ? parsed.name.trim() : fallbackLabel;
@@ -79124,11 +79124,11 @@ var FileIcon2 = icon(["M6 3.5h5.2a1 1 0 0 1 .7.3l2.3 2.3a1 1 0 0 1 .3.7V15a1.5 1
 var PasteIcon = icon(["M7.5 3.75h5a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-1a1 1 0 0 1 1-1z", "M6.5 5.25H6A1.5 1.5 0 0 0 4.5 6.75v8A1.5 1.5 0 0 0 6 16.25h8a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 14 5.25h-.5"]);
 function siteMatchesHost(site, host) {
   const s = String(site ?? "").replace(/^\.+/, "").toLowerCase();
-  const h134 = String(host ?? "").replace(/^\.+/, "").toLowerCase();
-  if (!s || !h134) return false;
-  if (s === h134) return true;
-  if (s.includes(".") && h134.endsWith(`.${s}`)) return true;
-  if (h134.includes(".") && s.endsWith(`.${h134}`)) return true;
+  const h135 = String(host ?? "").replace(/^\.+/, "").toLowerCase();
+  if (!s || !h135) return false;
+  if (s === h135) return true;
+  if (s.includes(".") && h135.endsWith(`.${s}`)) return true;
+  if (h135.includes(".") && s.endsWith(`.${h135}`)) return true;
   return false;
 }
 var hostOfUrl = (url) => {
@@ -98287,10 +98287,10 @@ function rasterizeToPng(img, { circular = false, side: side2 = 32, inset = 2 } =
     ctx.closePath();
     ctx.clip();
     const w = img.naturalWidth || img.width || side2;
-    const h134 = img.naturalHeight || img.height || side2;
-    const crop = Math.min(w, h134);
+    const h135 = img.naturalHeight || img.height || side2;
+    const crop = Math.min(w, h135);
     const draw = side2 - inset * 2;
-    ctx.drawImage(img, (w - crop) / 2, (h134 - crop) / 2, crop, crop, inset, inset, draw, draw);
+    ctx.drawImage(img, (w - crop) / 2, (h135 - crop) / 2, crop, crop, inset, inset, draw, draw);
     ctx.restore();
   } else {
     const draw = side2 - inset * 2;
@@ -119169,8 +119169,566 @@ var QUEUE_CSS = `
 .bt-queue-action:disabled{cursor:default;opacity:.45}
 `;
 
-// src/client/paste-card-dsh.js
+// src/client/task-chain-dock-styles.js
+var TASK_CHAIN_DOCK_CSS = `
+.bt-tcd{box-sizing:border-box;width:calc(100% - var(--bt-composer-side,0px) - var(--bt-composer-side,0px) - var(--bt-composer-dock-inset,0px) - var(--bt-composer-dock-inset,0px));max-width:min(calc(var(--bt-composer-max-w,992px) - var(--bt-composer-dock-inset,0px) - var(--bt-composer-dock-inset,0px)),100%);min-width:0;margin:0 auto;padding:0 var(--bt-composer-dock-inset,0px);flex:none}
+.bt-tcd-panel{position:relative;border:.5px solid var(--bt-line-2);border-radius:var(--dsw-radius-lg,14px);background:var(--dsw-specific-menu,var(--bt-main));backdrop-filter:var(--dsw-menu-backdrop-filter,none);overflow:hidden}
+.bt-tcd-head{box-sizing:border-box;display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:36px;padding:3px 6px 3px 10px}
+.bt-tcd-toggle{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;height:30px;border:0;border-radius:var(--dsw-radius-md,10px);background:none;color:var(--bt-ink);text-align:left;font:inherit;cursor:pointer;padding:0 6px 0 2px}
+.bt-tcd-toggle:hover{background:var(--bt-hover)}
+.bt-tcd-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-chev{width:14px;height:14px;color:var(--bt-ink-3);flex:none;display:grid;place-items:center}
+.bt-tcd-chev svg{transition:transform .12s ease}
+.bt-tcd-toggle[aria-expanded=true] .bt-tcd-chev svg{transform:rotate(90deg)}
+.bt-tcd-lead{color:var(--bt-ink-3);flex:none;display:grid;place-items:center}
+.bt-tcd-title{flex:none;font-size:13px;font-weight:500;line-height:24px;white-space:nowrap}
+.bt-tcd-count{min-width:0;flex:0 1 auto;font-size:12px;line-height:20px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-tcd-tabs{display:flex;align-items:center;justify-content:flex-end;gap:4px;flex:1 1 auto;min-width:0;max-width:100%}
+.bt-tcd-tablist{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.bt-tcd-tablist::-webkit-scrollbar{display:none}
+.bt-tcd-tab{flex:none;display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:0;border-radius:999px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11.5px;line-height:16px;white-space:nowrap;cursor:pointer}
+.bt-tcd-tab:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tcd-tab:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-more{flex:none;gap:4px;padding:0 6px 0 8px}
+.bt-tcd-more[aria-expanded=true]{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tcd-tab[aria-selected=true],.bt-tcd-more[data-active=true]{background:var(--bt-accent-soft);color:var(--bt-accent);font-weight:500}
+.bt-tcd-tab-count{font-size:10.5px;line-height:14px;font-variant-numeric:tabular-nums;opacity:.85}
+.bt-tcd-more-current{max-width:72px;overflow:hidden;text-overflow:ellipsis;font-size:10.5px;line-height:14px;font-variant-numeric:tabular-nums;opacity:.85}
+.bt-tcd-more-caret{flex:none;display:inline-flex;align-items:center;color:currentColor}
+.bt-tcd-more-caret svg{width:12px;height:12px}
+.bt-tcd-body{border-top:.5px solid var(--bt-line);min-width:0}
+.bt-tcd-body[hidden]{display:none}
+.bt-tcd-list{max-height:168px;margin:0;padding:0 4px 4px;list-style:none;overflow-y:auto}
+.bt-tcd-empty{box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:44px;max-height:168px;padding:10px 12px;color:var(--bt-ink-3);font-size:12px;line-height:18px;text-align:center}
+.bt-tcd-more-menu{min-width:180px}
+.bt-tcd-more-item[aria-checked=true]{font-weight:500}
+.bt-tcd-more-menu .bt-menu-check svg{width:14px;height:14px;color:var(--bt-accent)}
+.bt-tcd-item{min-width:0;list-style:none}
+.bt-tcd-item+.bt-tcd-item>.bt-tcd-row{box-shadow:inset 0 1px 0 var(--bt-line)}
+.bt-tcd-row{display:flex;align-items:center;gap:4px;min-width:0;padding-right:4px}
+.bt-tcd-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:none;color:var(--bt-ink-3);cursor:pointer}
+.bt-tcd-chevron:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tcd-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-chevron svg{width:12px;height:12px;transition:transform .12s ease}
+.bt-tcd-chevron[aria-expanded=true] svg{transform:rotate(90deg)}
+.bt-tcd-children{list-style:none;margin:0 0 0 14px;padding:0 0 0 10px;border-left:.5px solid var(--bt-line);min-width:0}
+.bt-tcd-children[hidden]{display:none}
+.bt-tcd-children>.bt-tcd-item{position:relative}
+.bt-tcd-children>.bt-tcd-item::before{content:"";position:absolute;left:-10px;top:17px;width:8px;height:.5px;background:var(--bt-line);pointer-events:none}
+.bt-tcd-row-hit{box-sizing:border-box;min-height:34px;flex:1 1 auto;width:auto;min-width:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:none;color:var(--bt-ink);font:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;padding:4px 8px;text-align:left}
+.bt-tcd-row-hit:hover{background:var(--bt-hover)}
+.bt-tcd-row-hit:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-id{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
+.bt-tcd-row-title{min-width:0;flex:1 1 auto;font-size:12.5px;line-height:18px;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tcd-state{flex:none;display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10px;line-height:14px;white-space:nowrap}
+.bt-tcd-state[data-state=claimed]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-tcd-state[data-state=completed]{background:color-mix(in srgb,var(--bt-green) 15%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-tcd-row-meta{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:46%}
+.bt-tcd-assignee{min-width:0;font-size:11px;line-height:16px;color:var(--bt-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tcd-details{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
+.bt-tcd-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tcd-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-details:disabled{opacity:.5;cursor:default}
+.bt-tcd-ack{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent;font-weight:500}
+.bt-tcd-ack:hover{background:var(--bt-accent);color:var(--bt-accent-ink);opacity:.88}
+.bt-tcd-error{padding:4px 10px;border-top:.5px solid var(--bt-line);color:var(--bt-danger);font-size:11px;line-height:16px;overflow-wrap:anywhere}
+.bt-tcd-following{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-tcd-needs{min-width:0;font-size:10.5px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.bt-tcd-chev svg,.bt-tcd-chevron svg{transition:none}}
+@media (max-width:520px){.bt-tcd-lead{display:none}.bt-tcd-head{gap:4px;padding:3px 4px 3px 6px}.bt-tcd-toggle{gap:5px}}
+`;
+
+// src/client/task-chain-dock.js
 var import_react145 = require("react");
+init_icons();
+init_i18n();
+var TASK_CHAIN_DOCK_POLL_MS = 5e3;
+var TASK_CHAIN_DOCK_COLLAPSED_KEY = "dsb.task-chain-dock.collapsed.v1";
+var TASK_CHAIN_VISIBLE_TABS = ["needs-human", "claimed", "failed"];
+var TASK_CHAIN_MORE_TABS = ["ready", "waiting", "unknown", "canceled", "archived"];
+var TASK_GROUP_LABEL_KEY2 = {
+  "needs-human": "Needs you",
+  claimed: "Claimed & completed",
+  ready: "Ready",
+  waiting: "Waiting",
+  failed: "Failed",
+  unknown: "Other",
+  canceled: "Canceled",
+  archived: "Archived"
+};
+var TASK_STATE_KEY2 = {
+  ready: "Ready",
+  waiting: "Waiting",
+  claimed: "Claimed",
+  blocked: "Blocked",
+  completed: "Completed",
+  failed: "Failed",
+  canceled: "Canceled",
+  archived: "Archived"
+};
+var DEFAULT_TAB = "claimed";
+var labelKeyOf = (key) => TASK_GROUP_LABEL_KEY2[key] || "Other";
+var stateKeyOf2 = (state) => {
+  const key = String(state ?? "").trim().toLowerCase();
+  return Object.hasOwn(TASK_STATE_KEY2, key) ? key : "";
+};
+var stateLabelOf2 = (state) => {
+  const key = stateKeyOf2(state);
+  if (key !== "") return t(TASK_STATE_KEY2[key]);
+  return String(state ?? "").trim() || t("Ready");
+};
+var errorMessageOf3 = (error) => {
+  if (error && typeof error.message === "string" && error.message.trim() !== "") return error.message.trim();
+  return String(error ?? "Request failed");
+};
+function taskChainDataFromTasks(tasks) {
+  const chain = buildTaskChain(tasks);
+  const tree = buildTaskChainTree(chain);
+  const byKey = new Map(groupTaskChains(chain.chains).map((group) => [group.key, group.chains]));
+  return {
+    groups: TASK_CHAIN_GROUP_ORDER.map((key) => ({ key, chains: byKey.get(key) ?? [] })),
+    nodeById: tree.nodeById,
+    childrenOf: chain.childrenOf,
+    trees: tree.trees
+  };
+}
+function taskChainDataOf(rows2) {
+  return taskChainDataFromTasks(normalizeBoardTasks(rows2));
+}
+function groupedTaskChains(rows2) {
+  return taskChainDataOf(rows2).groups;
+}
+function defaultTabOf() {
+  return DEFAULT_TAB;
+}
+function readCollapsed() {
+  try {
+    return globalThis.localStorage?.getItem(TASK_CHAIN_DOCK_COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function writeCollapsed(collapsed) {
+  try {
+    globalThis.localStorage?.setItem(TASK_CHAIN_DOCK_COLLAPSED_KEY, collapsed ? "1" : "0");
+  } catch {
+  }
+}
+var followingLabelOf = (descendants) => descendants > 0 ? descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants }) : "";
+var EMPTY_GROUPS = TASK_CHAIN_GROUP_ORDER.map((key) => ({ key, chains: [] }));
+var EMPTY_TASK_DATA = { groups: EMPTY_GROUPS, nodeById: /* @__PURE__ */ new Map(), childrenOf: /* @__PURE__ */ new Map(), trees: /* @__PURE__ */ new Map() };
+var EMPTY_TODOS = [];
+var useNoRoster = () => null;
+function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessionId = null, roster = null, useRoster } = {}) {
+  const resolvedRoster = roster ?? (useRoster ?? useNoRoster)((value) => value);
+  const [tasks, setTasks] = (0, import_react145.useState)([]);
+  const data = (0, import_react145.useMemo)(() => tasks.length === 0 ? EMPTY_TASK_DATA : taskChainDataFromTasks(tasks), [tasks]);
+  const [loaded, setLoaded] = (0, import_react145.useState)(false);
+  const [collapsed, setCollapsed] = (0, import_react145.useState)(readCollapsed);
+  const [selectedKey, setSelectedKey] = (0, import_react145.useState)(null);
+  const [detailId, setDetailId] = (0, import_react145.useState)(null);
+  const [copiedId, setCopiedId] = (0, import_react145.useState)(null);
+  const [archivingIds, setArchivingIds] = (0, import_react145.useState)(() => /* @__PURE__ */ new Set());
+  const [archiveError, setArchiveError] = (0, import_react145.useState)("");
+  const [collapsedNodes, setCollapsedNodes] = (0, import_react145.useState)(() => /* @__PURE__ */ new Set());
+  const archivingRef = (0, import_react145.useRef)(/* @__PURE__ */ new Set());
+  const loadRef = (0, import_react145.useRef)(null);
+  const moreMenu = useAnchoredMenu(180, "right");
+  const bodyId = (0, import_react145.useId)();
+  const listId = `${bodyId}-list`;
+  const aliveRef = (0, import_react145.useRef)(true);
+  const copyTimerRef = (0, import_react145.useRef)(null);
+  (0, import_react145.useEffect)(() => {
+    aliveRef.current = true;
+    return () => {
+      aliveRef.current = false;
+      clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+  (0, import_react145.useEffect)(() => {
+    let disposed = false;
+    let generation = 0;
+    let running = false;
+    let controller = null;
+    const load = (force = false) => {
+      if (disposed) return Promise.resolve();
+      if (typeof document !== "undefined" && document?.hidden) return Promise.resolve();
+      if (running && !force) return Promise.resolve();
+      if (running && force) {
+        generation += 1;
+        controller?.abort();
+        controller = null;
+        running = false;
+      }
+      running = true;
+      const own = ++generation;
+      controller = typeof AbortController === "function" ? new AbortController() : null;
+      const signal = controller?.signal;
+      const current2 = () => !disposed && own === generation && signal?.aborted !== true;
+      return fetchBoardTasks(signal).then(
+        (rows2) => {
+          if (!current2()) return;
+          setTasks(normalizeBoardTasks(rows2));
+          setLoaded(true);
+        },
+        () => {
+          if (current2()) setLoaded(true);
+        }
+      ).finally(() => {
+        if (own === generation) {
+          running = false;
+          controller = null;
+        }
+      });
+    };
+    loadRef.current = load;
+    const abortCurrent = () => {
+      generation += 1;
+      controller?.abort();
+      controller = null;
+      running = false;
+    };
+    const onVisibility2 = () => {
+      if (disposed) return;
+      if (document?.hidden) abortCurrent();
+      else load();
+    };
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", onVisibility2);
+    }
+    const timer3 = typeof setInterval === "function" ? setInterval(() => {
+      if (typeof document === "undefined" || !document.hidden) load();
+    }, pollMs) : null;
+    load();
+    return () => {
+      disposed = true;
+      generation += 1;
+      controller?.abort();
+      controller = null;
+      if (timer3 !== null) clearInterval(timer3);
+      if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+        document.removeEventListener("visibilitychange", onVisibility2);
+      }
+      if (loadRef.current === load) loadRef.current = null;
+    };
+  }, [pollMs]);
+  (0, import_react145.useEffect)(() => {
+    if (detailId !== null && !data.nodeById.has(detailId)) {
+      setDetailId(null);
+      setCopiedId(null);
+    }
+  }, [detailId, data]);
+  const groups = data.groups;
+  const activeKey = selectedKey ?? defaultTabOf(groups);
+  const activeGroup = groups.find((group) => group.key === activeKey);
+  const activeChains = activeGroup ? activeGroup.chains : [];
+  const totalChains = groups.reduce((sum, group) => sum + group.chains.length, 0);
+  const activeLabelKey = labelKeyOf(activeKey);
+  const inMore = TASK_CHAIN_MORE_TABS.includes(activeKey);
+  const groupOf = (key) => groups.find((group) => group.key === key) ?? { key, chains: [] };
+  const emptyText = !loaded ? t("Loading Board tasks…") : totalChains === 0 ? t("No Board tasks yet") : t("No matching Board tasks");
+  const toggle = () => {
+    const next = !collapsed;
+    if (next) moreMenu.close();
+    writeCollapsed(next);
+    setCollapsed(next);
+  };
+  const openMore = () => {
+    if (moreMenu.isOpen) moreMenu.close();
+    else moreMenu.open();
+  };
+  const pickTab = (key) => {
+    setSelectedKey(key);
+    moreMenu.close();
+    moreMenu.button.current?.focus?.({ preventScroll: true });
+  };
+  const openTask = (taskId) => {
+    setDetailId(taskId);
+    setCopiedId(null);
+  };
+  const closeDetail = () => {
+    setDetailId(null);
+    setCopiedId(null);
+  };
+  const openAssigneeFor = (node) => {
+    if (!node || typeof actions?.openAgentChat !== "function") return false;
+    const bot = assigneeBotOf(node.assignee, resolvedRoster);
+    if (!bot) return false;
+    if (sessionId) actions.openAgentChat(bot.id, sessionId);
+    else actions.openAgentChat(bot.id);
+    return true;
+  };
+  const toggleNode = (nodeId) => {
+    setCollapsedNodes((previous) => {
+      const next = new Set(previous);
+      if (next.has(nodeId)) next.delete(nodeId);
+      else next.add(nodeId);
+      return next;
+    });
+  };
+  const activateNode = (node) => {
+    if (!openAssigneeFor(node)) openTask(node.id);
+  };
+  const archiveTask = async (id) => {
+    const taskId = typeof id === "string" ? id.trim() : "";
+    if (taskId === "" || archivingRef.current.has(taskId)) return;
+    archivingRef.current.add(taskId);
+    setArchivingIds(new Set(archivingRef.current));
+    setArchiveError("");
+    try {
+      await archiveBoardTask(taskId);
+      if (!aliveRef.current) return;
+      setTasks((previous) => previous.map((task) => task.id === taskId ? { ...task, state: "archived" } : task));
+      await loadRef.current?.(true);
+    } catch (failure) {
+      if (aliveRef.current) setArchiveError(errorMessageOf3(failure));
+    } finally {
+      archivingRef.current.delete(taskId);
+      if (aliveRef.current) setArchivingIds(new Set(archivingRef.current));
+    }
+  };
+  const locateTask = (id) => {
+    if (!data.nodeById.has(id)) return;
+    setDetailId(id);
+    setCopiedId(null);
+  };
+  const copyTaskContent = (text2, id) => {
+    void Promise.resolve((0, import_dsh_client_ui_primitives.writeClipboard)(text2)).then((ok) => {
+      if (!aliveRef.current || ok === false) return;
+      setCopiedId(id);
+      clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null;
+        if (aliveRef.current) setCopiedId(null);
+      }, 1400);
+    });
+  };
+  const selectedNode = detailId !== null ? data.nodeById.get(detailId) ?? null : null;
+  const tabButton = (group) => (0, import_react145.createElement)(
+    "button",
+    {
+      key: group.key,
+      type: "button",
+      role: "tab",
+      className: "bt-tcd-tab",
+      "data-tab": group.key,
+      "aria-controls": listId,
+      "aria-selected": activeKey === group.key,
+      "aria-label": `${t(labelKeyOf(group.key))} ${group.chains.length}`,
+      onClick: () => setSelectedKey(group.key)
+    },
+    (0, import_react145.createElement)("span", { className: "bt-tcd-tab-label" }, t(labelKeyOf(group.key))),
+    (0, import_react145.createElement)("span", { className: "bt-tcd-tab-count" }, String(group.chains.length))
+  );
+  const renderBranch = (treeNode, depth = 0, following = "") => {
+    const node = treeNode.node;
+    const title = node.title || `#${node.id}`;
+    const stateLabel = stateLabelOf2(node.state);
+    const stateKey = stateKeyOf2(node.state) || "unknown";
+    const matched = node.assignee !== "" && assigneeBotOf(node.assignee, resolvedRoster) !== null;
+    const completed = stateKey === "completed";
+    const busy = archivingIds.has(node.id);
+    const hasChildren = treeNode.children.length > 0;
+    const expanded = !collapsedNodes.has(node.id);
+    const childrenId = `${listId}-children-${node.id}`;
+    const needText = Array.isArray(node.needs) && node.needs.length > 0 ? t("Needs: {ids}", { ids: node.needs.map((id) => `#${id}`).join(", ") }) : "";
+    return (0, import_react145.createElement)(
+      "li",
+      {
+        key: node.id,
+        className: "bt-tcd-item",
+        "data-node-id": node.id
+      },
+      (0, import_react145.createElement)(
+        "div",
+        {
+          className: "bt-tcd-row",
+          "data-task-id": node.id,
+          "data-depth": depth,
+          "data-parent-id": treeNode.parentId ?? void 0,
+          "data-state": stateKey
+        },
+        hasChildren ? (0, import_react145.createElement)("button", {
+          type: "button",
+          className: "bt-tcd-chevron",
+          "aria-expanded": expanded,
+          "aria-controls": childrenId,
+          "aria-label": expanded ? t("Collapse task list") : t("Expand task list"),
+          title: expanded ? t("Collapse task list") : t("Expand task list"),
+          onClick: (event) => {
+            event?.preventDefault?.();
+            event?.stopPropagation?.();
+            toggleNode(node.id);
+          }
+        }, (0, import_react145.createElement)(ChevronRightIcon)) : null,
+        (0, import_react145.createElement)(
+          "button",
+          {
+            type: "button",
+            className: "bt-tcd-row-hit",
+            title: node.text || title,
+            "aria-label": `${t("Task {id}: {title}", { id: `#${node.id}`, title })} · ${t(activeLabelKey)}`,
+            onClick: () => activateNode(node)
+          },
+          (0, import_react145.createElement)("span", { className: "bt-tcd-id" }, `${t("Task")} #${node.id}`),
+          (0, import_react145.createElement)("span", { className: "bt-tcd-state", "data-state": stateKey }, stateLabel),
+          (0, import_react145.createElement)("span", { className: "bt-tcd-row-title" }, title),
+          node.assignee !== "" || following !== "" || needText !== "" ? (0, import_react145.createElement)(
+            "span",
+            { className: "bt-tcd-row-meta" },
+            node.assignee !== "" ? (0, import_react145.createElement)("span", { className: "bt-tcd-assignee" }, `@${node.assignee}`) : null,
+            following !== "" ? (0, import_react145.createElement)("span", { className: "bt-tcd-following" }, following) : null,
+            needText !== "" ? (0, import_react145.createElement)("span", { className: "bt-tcd-needs" }, needText) : null
+          ) : null
+        ),
+        matched ? (0, import_react145.createElement)("button", {
+          type: "button",
+          className: "bt-tcd-details",
+          title: t("Details"),
+          "aria-label": t("Task details: {title}", { title: `#${node.id} ${title}` }),
+          "aria-haspopup": "dialog",
+          onClick: (event) => {
+            event?.preventDefault?.();
+            event?.stopPropagation?.();
+            openTask(node.id);
+          }
+        }, t("Details")) : null,
+        completed ? (0, import_react145.createElement)("button", {
+          type: "button",
+          className: "bt-tcd-details bt-tcd-ack",
+          disabled: busy,
+          "aria-busy": busy || void 0,
+          "aria-label": t("Acknowledge"),
+          title: t("Acknowledge"),
+          onClick: (event) => {
+            event?.preventDefault?.();
+            event?.stopPropagation?.();
+            void archiveTask(node.id);
+          }
+        }, t("Acknowledge")) : null
+      ),
+      hasChildren ? (0, import_react145.createElement)("ul", {
+        id: childrenId,
+        className: "bt-tcd-children",
+        role: "group",
+        "data-parent-id": node.id,
+        hidden: !expanded
+      }, treeNode.children.map((child) => renderBranch(child, depth + 1))) : null
+    );
+  };
+  return (0, import_react145.createElement)(
+    "div",
+    { className: "bt-tcd", "data-task-chain-dock": "" },
+    (0, import_react145.createElement)(
+      "div",
+      { className: "bt-tcd-panel" },
+      (0, import_react145.createElement)(
+        "div",
+        { className: "bt-tcd-head" },
+        (0, import_react145.createElement)(
+          "button",
+          {
+            type: "button",
+            className: "bt-tcd-toggle",
+            "aria-controls": bodyId,
+            "aria-expanded": !collapsed,
+            onClick: toggle
+          },
+          (0, import_react145.createElement)("span", { className: "bt-tcd-chev", "aria-hidden": true }, (0, import_react145.createElement)(ChevronRightIcon)),
+          (0, import_react145.createElement)("span", { className: "bt-tcd-lead", "aria-hidden": true }, (0, import_react145.createElement)(TaskChainIcon)),
+          (0, import_react145.createElement)("span", { className: "bt-tcd-title" }, t("Task chain")),
+          (0, import_react145.createElement)("span", { className: "bt-tcd-count" }, `${t(activeLabelKey)} · ${activeChains.length}`)
+        ),
+        !collapsed ? (0, import_react145.createElement)(
+          "div",
+          { className: "bt-tcd-tabs" },
+          (0, import_react145.createElement)(
+            "div",
+            { className: "bt-tcd-tablist", role: "tablist", "aria-label": t("Task chain") },
+            TASK_CHAIN_VISIBLE_TABS.map((key) => tabButton(groupOf(key)))
+          ),
+          (0, import_react145.createElement)(
+            "button",
+            {
+              ref: moreMenu.button,
+              type: "button",
+              className: "bt-tcd-tab bt-tcd-more",
+              "data-more": "",
+              "data-active": inMore ? "true" : void 0,
+              "aria-haspopup": "menu",
+              "aria-expanded": moreMenu.isOpen,
+              "aria-label": inMore ? `${t("More")} · ${t(activeLabelKey)} ${activeChains.length}` : t("More"),
+              onClick: openMore
+            },
+            (0, import_react145.createElement)("span", { className: "bt-tcd-tab-label" }, t("More")),
+            inMore ? (0, import_react145.createElement)("span", { className: "bt-tcd-more-current" }, `${t(activeLabelKey)} ${activeChains.length}`) : null,
+            (0, import_react145.createElement)("span", { className: "bt-tcd-more-caret", "aria-hidden": true }, (0, import_react145.createElement)(ChevronDownIcon))
+          )
+        ) : null
+      ),
+      archiveError !== "" ? (0, import_react145.createElement)("div", { className: "bt-tcd-error", role: "alert" }, `${t("Could not archive task")}: ${archiveError}`) : null,
+      (0, import_react145.createElement)(
+        "div",
+        { id: bodyId, className: "bt-tcd-body", hidden: collapsed, "data-group": activeKey },
+        activeChains.length > 0 ? (0, import_react145.createElement)(
+          "ul",
+          { id: listId, className: "bt-tcd-list", role: "tabpanel" },
+          activeChains.map(({ rootId, descendants }) => {
+            const rootTree = data.trees.get(rootId);
+            if (!rootTree) return null;
+            return renderBranch(rootTree, 0, followingLabelOf(descendants));
+          })
+        ) : (0, import_react145.createElement)("div", { id: listId, className: "bt-tcd-empty", role: "tabpanel" }, emptyText)
+      )
+    ),
+    moreMenu.shownPlace === null ? null : (0, import_react145.createElement)(
+      PopoverMenu,
+      {
+        menuRef: moreMenu.menu,
+        place: moreMenu.shownPlace,
+        leaving: moreMenu.leaving,
+        label: t("More"),
+        className: "bt-tcd-more-menu"
+      },
+      TASK_CHAIN_MORE_TABS.map((key) => {
+        const group = groupOf(key);
+        const selected = activeKey === key;
+        return (0, import_react145.createElement)(
+          "button",
+          {
+            key,
+            type: "button",
+            role: "menuitemradio",
+            "aria-checked": selected,
+            className: "bt-menu-item bt-tcd-more-item",
+            "data-tab": key,
+            onClick: () => pickTab(key)
+          },
+          (0, import_react145.createElement)("span", { className: "bt-menu-label" }, t(labelKeyOf(key))),
+          (0, import_react145.createElement)("span", { className: "bt-menu-hint" }, String(group.chains.length)),
+          selected ? (0, import_react145.createElement)("span", { className: "bt-menu-check", "aria-hidden": true }, (0, import_react145.createElement)(CheckIcon)) : null
+        );
+      })
+    ),
+    selectedNode ? (0, import_react145.createElement)(TaskDialog, {
+      key: selectedNode.id,
+      node: selectedNode,
+      nodeById: data.nodeById,
+      childIds: data.childrenOf.get(selectedNode.id) ?? [],
+      onLocate: locateTask,
+      linkedTodos: EMPTY_TODOS,
+      onClose: closeDetail,
+      copied: copiedId === selectedNode.id,
+      onCopy: () => copyTaskContent(selectedNode.text || selectedNode.title || `#${selectedNode.id}`, selectedNode.id),
+      onAcknowledge: archiveTask,
+      acknowledgeBusy: archivingIds.has(selectedNode.id),
+      archiveError
+    }) : null
+  );
+}
+
+// src/client/paste-card-dsh.js
+var import_react146 = require("react");
 var import_react_dom25 = require("react-dom");
 var NO_BLOCKS = [];
 var NO_IDS2 = [];
@@ -119206,8 +119764,8 @@ var isEditableOnly = (records) => records.length > 0 && records.every((record) =
   return typeof el?.closest === "function" && el.closest("[contenteditable=true]") !== null;
 });
 function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
-  const anchor = (0, import_react145.useRef)(null);
-  const hostRef = (0, import_react145.useRef)(null);
+  const anchor = (0, import_react146.useRef)(null);
+  const hostRef = (0, import_react146.useRef)(null);
   if (hostRef.current === null && typeof document !== "undefined") {
     const node = document.createElement("div");
     node.className = "bt-paste-host";
@@ -119215,21 +119773,21 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
     hostRef.current = node;
   }
   const blocks2 = useUi((state) => state.paste?.[sessionId]) ?? NO_BLOCKS;
-  const idsRef = (0, import_react145.useRef)(NO_IDS2);
+  const idsRef = (0, import_react146.useRef)(NO_IDS2);
   const idsKey = useInput?.((state) => {
     const list2 = state.attachmentIds ?? NO_IDS2;
     idsRef.current = list2;
     return list2.length === 0 ? "" : list2.join("\0");
   }) ?? "";
   const ids = idsRef.current;
-  const draftRef = (0, import_react145.useRef)("");
+  const draftRef = (0, import_react146.useRef)("");
   useInput?.((state) => {
     draftRef.current = state.draft ?? "";
     return null;
   });
-  const latest = (0, import_react145.useRef)({ blocks: blocks2, ids });
+  const latest = (0, import_react146.useRef)({ blocks: blocks2, ids });
   latest.current = { blocks: blocks2, ids };
-  (0, import_react145.useLayoutEffect)(() => {
+  (0, import_react146.useLayoutEffect)(() => {
     const host = hostRef.current;
     if (!host) return void 0;
     const card = anchor.current?.closest?.("[data-composer-card]");
@@ -119243,7 +119801,7 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
       host.remove?.();
     };
   }, [sessionId]);
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     if (!blocks2.some((block) => block.attachmentId === null)) return void 0;
     const card = anchor.current?.closest("[data-composer-card]");
     if (card === null || card === void 0) return void 0;
@@ -119259,18 +119817,18 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
     observer2.observe(card, { childList: true, subtree: true });
     return () => observer2.disconnect();
   }, [idsKey, blocks2]);
-  const shown = (0, import_react145.useRef)(/* @__PURE__ */ new Set());
-  (0, import_react145.useEffect)(() => {
+  const shown = (0, import_react146.useRef)(/* @__PURE__ */ new Set());
+  (0, import_react146.useEffect)(() => {
     const stale = latest.current.blocks.filter((block) => block.attachmentId !== null && !latest.current.ids.includes(block.attachmentId));
     if (stale.length > 0) actions.unlinkPastes(sessionId, stale.map((block) => block.id));
   }, [sessionId]);
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     const nowIds = latest.current.ids;
     const gone = latest.current.blocks.filter((block) => !blockLives(block, nowIds) && shown.current.has(block.attachmentId));
     for (const id of nowIds) shown.current.add(id);
     if (gone.length > 0) actions.removePaste(sessionId, gone.map((block) => block.id));
   }, [idsKey]);
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     const waiting = blocks2.filter((block) => block.attachmentId === null);
     if (waiting.length === 0) return void 0;
     const timer3 = setTimeout(() => {
@@ -119284,7 +119842,7 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
     }, ORPHAN_MS);
     return () => clearTimeout(timer3);
   }, [blocks2]);
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     const names = /* @__PURE__ */ new Set();
     for (const block of blocks2) {
       if (block.attachmentId !== null && block.name) names.add(block.name);
@@ -119306,7 +119864,7 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
     observer2.observe(card, { childList: true, subtree: true });
     return () => observer2.disconnect();
   }, [blocks2, idsKey]);
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     const card = anchor.current?.closest("[data-composer-card]");
     if (card === null || card === void 0) return void 0;
     const onPaste = (event) => {
@@ -119320,7 +119878,7 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
     actions.removePaste(sessionId, [block.id]);
   };
   const list = blocks2.length > 0 && hostRef.current ? (0, import_react_dom25.createPortal)(
-    (0, import_react145.createElement)("div", { className: "bt-paste-list" }, blocks2.map((block) => (0, import_react145.createElement)(PasteCard2, {
+    (0, import_react146.createElement)("div", { className: "bt-paste-list" }, blocks2.map((block) => (0, import_react146.createElement)(PasteCard2, {
       key: block.id,
       text: block.text,
       onPutBack: () => {
@@ -119330,10 +119888,10 @@ function PasteGuard({ sessionId, inputActions, useInput, useUi, actions }) {
     }))),
     hostRef.current
   ) : null;
-  return (0, import_react145.createElement)(
-    import_react145.Fragment,
+  return (0, import_react146.createElement)(
+    import_react146.Fragment,
     null,
-    (0, import_react145.createElement)("span", { ref: anchor, className: "bt-paste-guard", "aria-hidden": true }),
+    (0, import_react146.createElement)("span", { ref: anchor, className: "bt-paste-guard", "aria-hidden": true }),
     list
   );
 }
@@ -119475,7 +120033,7 @@ function singleFlight(map, key, run2) {
 }
 
 // src/client/text-annotation.js
-var import_react146 = require("react");
+var import_react147 = require("react");
 init_i18n();
 init_icons();
 init_motion();
@@ -119534,26 +120092,26 @@ function TextSelectionAction({
   const team = useRoster((state) => state.byId[sessionId] !== void 0 || state.roomsById[sessionId] !== void 0);
   const allowQuote = Boolean(canQuote && sessionEnabled);
   const allowAnnotate = Boolean(allowQuote && team);
-  const [editing, setEditing] = (0, import_react146.useState)(false);
-  const [excerpt, setExcerpt] = (0, import_react146.useState)(null);
-  const [annotation, setAnnotation] = (0, import_react146.useState)("");
-  const [sending, setSending] = (0, import_react146.useState)(false);
-  const [closing, setClosing] = (0, import_react146.useState)(false);
-  const [copied, setCopied] = (0, import_react146.useState)(false);
-  const field = (0, import_react146.useRef)(null);
-  const pending2 = (0, import_react146.useRef)(false);
-  const pendingSend = (0, import_react146.useRef)(null);
-  const closeTimer = (0, import_react146.useRef)(null);
-  const mountedRef = (0, import_react146.useRef)(true);
-  (0, import_react146.useEffect)(() => {
+  const [editing, setEditing] = (0, import_react147.useState)(false);
+  const [excerpt, setExcerpt] = (0, import_react147.useState)(null);
+  const [annotation, setAnnotation] = (0, import_react147.useState)("");
+  const [sending, setSending] = (0, import_react147.useState)(false);
+  const [closing, setClosing] = (0, import_react147.useState)(false);
+  const [copied, setCopied] = (0, import_react147.useState)(false);
+  const field = (0, import_react147.useRef)(null);
+  const pending2 = (0, import_react147.useRef)(false);
+  const pendingSend = (0, import_react147.useRef)(null);
+  const closeTimer = (0, import_react147.useRef)(null);
+  const mountedRef = (0, import_react147.useRef)(true);
+  (0, import_react147.useEffect)(() => {
     if (!sessionEnabled && !onCopy) dismiss();
   }, [sessionEnabled, onCopy, dismiss]);
-  (0, import_react146.useEffect)(() => {
+  (0, import_react147.useEffect)(() => {
     if (!allowAnnotate || !editing) return;
     field.current?.focus();
     if (typeof window !== "undefined") window.dispatchEvent(new Event("resize"));
   }, [allowAnnotate, editing]);
-  (0, import_react146.useEffect)(() => {
+  (0, import_react147.useEffect)(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -119660,10 +120218,10 @@ function TextSelectionAction({
     else void send();
   };
   if (!editing || !allowAnnotate) {
-    return (0, import_react146.createElement)(
+    return (0, import_react147.createElement)(
       "div",
       { className: "bt-selection-actions", role: "toolbar", "aria-label": allowQuote ? t("Quote") : t("Copy") },
-      (0, import_react146.createElement)("button", {
+      (0, import_react147.createElement)("button", {
         type: "button",
         className: "bt-selection-action bt-selection-copy",
         "aria-label": copied ? t("Copied") : t("Copy"),
@@ -119672,24 +120230,24 @@ function TextSelectionAction({
         onClick: () => {
           void copyOnly();
         }
-      }, copied ? (0, import_react146.createElement)(CheckIcon) : (0, import_react146.createElement)(CopyIcon), (0, import_react146.createElement)("span", null, copied ? t("Copied") : t("Copy"))),
-      allowQuote ? (0, import_react146.createElement)("button", {
+      }, copied ? (0, import_react147.createElement)(CheckIcon) : (0, import_react147.createElement)(CopyIcon), (0, import_react147.createElement)("span", null, copied ? t("Copied") : t("Copy"))),
+      allowQuote ? (0, import_react147.createElement)("button", {
         type: "button",
         className: "bt-selection-action bt-selection-quote",
         "aria-label": hostT("quote.add"),
         onPointerDown: (event) => event.preventDefault(),
         onClick: quoteOnly
-      }, (0, import_react146.createElement)(QuoteIcon), (0, import_react146.createElement)("span", null, hostT("quote.add"))) : null,
-      allowAnnotate ? (0, import_react146.createElement)("button", {
+      }, (0, import_react147.createElement)(QuoteIcon), (0, import_react147.createElement)("span", null, hostT("quote.add"))) : null,
+      allowAnnotate ? (0, import_react147.createElement)("button", {
         type: "button",
         className: "bt-selection-action bt-quote-annotate",
         "aria-label": t("Annotate"),
         onPointerDown: (event) => event.preventDefault(),
         onClick: startAnnotate
-      }, (0, import_react146.createElement)(PencilIcon), (0, import_react146.createElement)("span", null, t("Annotate"))) : null
+      }, (0, import_react147.createElement)(PencilIcon), (0, import_react147.createElement)("span", null, t("Annotate"))) : null
     );
   }
-  return (0, import_react146.createElement)(
+  return (0, import_react147.createElement)(
     "section",
     {
       className: "bt-annotation",
@@ -119704,13 +120262,13 @@ function TextSelectionAction({
         }
       }
     },
-    (0, import_react146.createElement)(
+    (0, import_react147.createElement)(
       "blockquote",
       { className: "bt-annotation-quote" },
-      (0, import_react146.createElement)("span", { className: "bt-annotation-mark", "aria-hidden": true }, "“"),
-      (0, import_react146.createElement)("span", { className: "bt-annotation-quote-text" }, quoteText())
+      (0, import_react147.createElement)("span", { className: "bt-annotation-mark", "aria-hidden": true }, "“"),
+      (0, import_react147.createElement)("span", { className: "bt-annotation-quote-text" }, quoteText())
     ),
-    (0, import_react146.createElement)("textarea", {
+    (0, import_react147.createElement)("textarea", {
       id: "bt-annotation-field",
       ref: field,
       value: annotation,
@@ -119721,11 +120279,11 @@ function TextSelectionAction({
       onChange: (event) => setAnnotation(event.target.value),
       onKeyDown
     }),
-    (0, import_react146.createElement)(
+    (0, import_react147.createElement)(
       "div",
       { className: "bt-annotation-actions" },
-      (0, import_react146.createElement)("button", { type: "button", className: "bt-annotation-add", disabled: sending || closing, onClick: add, title: t("Add quote and annotation to the composer · Enter") }, t("Add")),
-      (0, import_react146.createElement)("button", { type: "button", className: "bt-annotation-send", disabled: sending || closing, onClick: () => void send(), title: (() => {
+      (0, import_react147.createElement)("button", { type: "button", className: "bt-annotation-add", disabled: sending || closing, onClick: add, title: t("Add quote and annotation to the composer · Enter") }, t("Add")),
+      (0, import_react147.createElement)("button", { type: "button", className: "bt-annotation-send", disabled: sending || closing, onClick: () => void send(), title: (() => {
         const label = t("Send quote and annotation · Ctrl+Enter");
         return typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "") ? label.replace("Ctrl+Enter", "⌘↵") : label;
       })() }, sending ? t("Sending…") : t("Send"))
@@ -120004,15 +120562,15 @@ function watchBotCompletions({ roster, sessions: sessions2, statuses, unread, ui
 // src/client/quest.js
 var React2 = __toESM(require("react"), 1);
 function createQuestPlugin() {
-  const h134 = React2.createElement;
+  const h135 = React2.createElement;
   const {
     memo: memo3,
     useCallback: useCallback23,
-    useEffect: useEffect112,
+    useEffect: useEffect113,
     useLayoutEffect: useLayoutEffect42,
-    useMemo: useMemo36,
-    useRef: useRef97,
-    useState: useState114,
+    useMemo: useMemo37,
+    useRef: useRef98,
+    useState: useState115,
     useSyncExternalStore: useSyncExternalStore13
   } = React2;
   const NS = "quest";
@@ -121030,7 +121588,7 @@ function createQuestPlugin() {
       subscribeMode,
       () => getModeState(sessionId)
     );
-    useEffect112(() => {
+    useEffect113(() => {
       ensureQuestMode(sessionId);
     }, [sessionId]);
     return state;
@@ -121041,8 +121599,8 @@ function createQuestPlugin() {
     modeRequests.clear();
   }
   const useStoreSubscription = typeof useSyncExternalStore13 === "function" ? useSyncExternalStore13 : function useFallbackSyncExternalStore(subscribe2, getSnapshot) {
-    const [value, setValue] = useState114(getSnapshot);
-    useEffect112(() => {
+    const [value, setValue] = useState115(getSnapshot);
+    useEffect113(() => {
       const update = () => setValue(getSnapshot());
       update();
       return subscribe2(update);
@@ -121564,13 +122122,13 @@ function createQuestPlugin() {
       if (match.index > last) nodes.push(source.slice(last, match.index));
       const token = match[0];
       if (token.startsWith("**") && token.endsWith("**") && token.length > 4) {
-        nodes.push(h134("strong", { key: `i${index}` }, renderInline(token.slice(2, -2))));
+        nodes.push(h135("strong", { key: `i${index}` }, renderInline(token.slice(2, -2))));
       } else if (token.startsWith("`") && token.endsWith("`") && token.length > 2) {
-        nodes.push(h134("code", { key: `i${index}`, className: "dq-inline-code" }, token.slice(1, -1)));
+        nodes.push(h135("code", { key: `i${index}`, className: "dq-inline-code" }, token.slice(1, -1)));
       } else {
         const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token);
         if (link !== null && /^https?:\/\//iu.test(link[2])) {
-          nodes.push(h134("a", {
+          nodes.push(h135("a", {
             key: `i${index}`,
             href: link[2],
             target: "_blank",
@@ -121589,7 +122147,7 @@ function createQuestPlugin() {
   function renderParagraphLines(lines, keyBase) {
     const nodes = [];
     lines.forEach((line, index) => {
-      if (index > 0) nodes.push(h134("br", { key: `br-${keyBase}-${index}` }));
+      if (index > 0) nodes.push(h135("br", { key: `br-${keyBase}-${index}` }));
       const inline = renderInline(line);
       if (Array.isArray(inline)) nodes.push(...inline.map((part, partIndex) => typeof part === "object" ? React2.cloneElement(part, { key: `p-${keyBase}-${index}-${partIndex}` }) : part));
       else nodes.push(inline);
@@ -121610,7 +122168,7 @@ function createQuestPlugin() {
     let index = 0;
     const flushParagraph = () => {
       if (paragraph.length === 0) return;
-      blocks2.push(h134("p", { key: `p${blocks2.length}` }, renderParagraphLines(paragraph, `${blocks2.length}`)));
+      blocks2.push(h135("p", { key: `p${blocks2.length}` }, renderParagraphLines(paragraph, `${blocks2.length}`)));
       paragraph = [];
     };
     const flushList = () => {
@@ -121619,7 +122177,7 @@ function createQuestPlugin() {
         return;
       }
       const tag = listType === "ol" ? "ol" : "ul";
-      blocks2.push(h134(tag, { key: `l${blocks2.length}` }, listItems.map((item, itemIndex) => h134("li", { key: `li${itemIndex}` }, renderInline(item)))));
+      blocks2.push(h135(tag, { key: `l${blocks2.length}` }, listItems.map((item, itemIndex) => h135("li", { key: `li${itemIndex}` }, renderInline(item)))));
       listItems = [];
       listType = null;
     };
@@ -121636,10 +122194,10 @@ function createQuestPlugin() {
           index += 1;
         }
         if (index < lines.length) index += 1;
-        blocks2.push(h134(
+        blocks2.push(h135(
           "pre",
           { key: `c${blocks2.length}`, className: "dq-code" },
-          h134("code", null, code.join("\n"))
+          h135("code", null, code.join("\n"))
         ));
         continue;
       }
@@ -121654,7 +122212,7 @@ function createQuestPlugin() {
         flushParagraph();
         flushList();
         const level = Math.min(heading[1].length, 4);
-        blocks2.push(h134(`h${level}`, { key: `h${blocks2.length}` }, renderInline(heading[2])));
+        blocks2.push(h135(`h${level}`, { key: `h${blocks2.length}` }, renderInline(heading[2])));
         index += 1;
         continue;
       }
@@ -121677,7 +122235,7 @@ function createQuestPlugin() {
           quote.push(lines[index].replace(/^>\s?/u, ""));
           index += 1;
         }
-        blocks2.push(h134(
+        blocks2.push(h135(
           "blockquote",
           { key: `q${blocks2.length}` },
           renderParagraphLines(quote, `q${blocks2.length}`)
@@ -121687,7 +122245,7 @@ function createQuestPlugin() {
       if (/^\s*(?:---+|\*\*\*+|___+)\s*$/u.test(line)) {
         flushParagraph();
         flushList();
-        blocks2.push(h134("hr", { key: `r${blocks2.length}` }));
+        blocks2.push(h135("hr", { key: `r${blocks2.length}` }));
         index += 1;
         continue;
       }
@@ -121704,7 +122262,7 @@ function createQuestPlugin() {
     return blocks2;
   }
   function QuestMark({ size = 12 }) {
-    return h134(
+    return h135(
       "svg",
       {
         width: size,
@@ -121714,18 +122272,18 @@ function createQuestPlugin() {
         focusable: "false",
         style: { flex: "0 0 auto", display: "block" }
       },
-      h134("path", {
+      h135("path", {
         d: "M8 1.35 14.65 8 8 14.65 1.35 8Z",
         fill: "none",
         stroke: "currentColor",
         strokeWidth: "1.35",
         strokeLinejoin: "round"
       }),
-      h134("path", { d: "M8 4.55 11.45 8 8 11.45 4.55 8Z", fill: "currentColor" })
+      h135("path", { d: "M8 4.55 11.45 8 8 11.45 4.55 8Z", fill: "currentColor" })
     );
   }
   function QuoteGlyph({ size = 12 }) {
-    return h134(
+    return h135(
       "svg",
       {
         width: size,
@@ -121735,14 +122293,14 @@ function createQuestPlugin() {
         focusable: "false",
         style: { flex: "0 0 auto", display: "block" }
       },
-      h134("path", {
+      h135("path", {
         d: "M5.9 3.2H2.6v4.1h2c0 1.1-.5 1.9-1.5 2.5l.7 1.3c2-.9 3.1-2.4 3.1-4.7V3.2Zm7.5 0H10.1v4.1h2c0 1.1-.5 1.9-1.5 2.5l.7 1.3c2-.9 3.1-2.4 3.1-4.7V3.2Z",
         fill: "currentColor"
       })
     );
   }
   function ArchiveGlyph({ size = 14 }) {
-    return h134(
+    return h135(
       "svg",
       {
         width: size,
@@ -121752,7 +122310,7 @@ function createQuestPlugin() {
         focusable: "false",
         style: { flex: "0 0 auto", display: "block" }
       },
-      h134("path", {
+      h135("path", {
         d: "M2.3 5.1h11.4v7.4a1.2 1.2 0 0 1-1.2 1.2H3.5a1.2 1.2 0 0 1-1.2-1.2V5.1Zm0 0V2.7h11.4v2.4M2.3 5.1h11.4M6.2 8h3.6",
         fill: "none",
         stroke: "currentColor",
@@ -121794,21 +122352,21 @@ function createQuestPlugin() {
     }
     const title = questTitle(quest.firstUserText, qt);
     const quotable = latestQuotableEntry(quest);
-    const bodyEntries = useMemo36(
+    const bodyEntries = useMemo37(
       () => open ? quest.entries.map((entry) => renderEntry(entry, qt)) : null,
       [open, quest.entries, qt]
     );
-    return h134(
+    return h135(
       "section",
       {
         className: entering === true ? "dq-quest dq-quest-entering" : "dq-quest",
         "data-quest-id": quest.id,
         "data-open": open ? "true" : "false"
       },
-      h134(
+      h135(
         "div",
         { className: "dq-quest-head" },
-        h134(
+        h135(
           "button",
           {
             type: "button",
@@ -121816,29 +122374,29 @@ function createQuestPlugin() {
             "aria-expanded": open,
             onClick: () => onToggle(quest.id, !open)
           },
-          h134("span", { className: "dq-quest-chevron", "aria-hidden": "true" }),
-          h134(
+          h135("span", { className: "dq-quest-chevron", "aria-hidden": "true" }),
+          h135(
             "span",
             { className: "dq-quest-heading" },
-            h134("span", { className: "dq-quest-title", title }, title),
-            h134(
+            h135("span", { className: "dq-quest-title", title }, title),
+            h135(
               "span",
               { className: "dq-meta" },
-              h134(
+              h135(
                 "span",
                 {
                   className: "dq-kicker",
                   "data-running": working ? "true" : void 0,
                   "data-tone": stateTone ?? void 0
                 },
-                h134(QuestMark, { size: 11 }),
+                h135(QuestMark, { size: 11 }),
                 qt("view.questLabel")
               ),
-              h134("span", { className: "dq-sep", "aria-hidden": "true" }, "·"),
-              h134("span", { className: "dq-id", title: qt("view.questId") }, quest.id)
+              h135("span", { className: "dq-sep", "aria-hidden": "true" }, "·"),
+              h135("span", { className: "dq-id", title: qt("view.questId") }, quest.id)
             )
           ),
-          stateText2 !== null ? h134(
+          stateText2 !== null ? h135(
             "span",
             {
               className: "dq-state",
@@ -121847,11 +122405,11 @@ function createQuestPlugin() {
               role: stateTone === "error" ? "alert" : "status",
               title: stateTone !== null && lastEntry?.role === "notice" ? lastEntry.text : void 0
             },
-            working ? h134("span", { className: "dq-state-spinner", "aria-hidden": "true" }) : null,
+            working ? h135("span", { className: "dq-state-spinner", "aria-hidden": "true" }) : null,
             stateText2
           ) : null
         ),
-        h134("button", {
+        h135("button", {
           type: "button",
           className: "dq-quest-archive",
           disabled: working,
@@ -121860,8 +122418,8 @@ function createQuestPlugin() {
           onClick: () => {
             if (!working && typeof onArchive === "function") onArchive(quest.id);
           }
-        }, h134(ArchiveGlyph, { size: 14 })),
-        h134("button", {
+        }, h135(ArchiveGlyph, { size: 14 })),
+        h135("button", {
           type: "button",
           className: "dq-quest-quote",
           disabled: quotable === null,
@@ -121870,14 +122428,14 @@ function createQuestPlugin() {
           onClick: () => {
             if (quotable !== null && typeof onQuote === "function") onQuote(quest, quotable);
           }
-        }, h134(QuoteGlyph, { size: 14 }))
+        }, h135(QuoteGlyph, { size: 14 }))
       ),
-      h134("div", {
+      h135("div", {
         className: "dq-quest-body",
         "data-open": open ? "true" : "false",
         "aria-hidden": open ? void 0 : true,
         inert: open ? void 0 : true
-      }, open ? h134("div", { className: "dq-quest-body-in" }, bodyEntries) : null)
+      }, open ? h135("div", { className: "dq-quest-body-in" }, bodyEntries) : null)
     );
   });
   function QuoteSourceDock({ input, session, sessionId, useQuestChat, t: qt }) {
@@ -121890,12 +122448,12 @@ function createQuestPlugin() {
     if (draft === "") return null;
     const quotes = quoteTextsOf(draft);
     if (quotes.length === 0) return null;
-    return h134(QuoteSourceList, { quotes, sessionId: resolvedSessionId, useQuestChat, qt });
+    return h135(QuoteSourceList, { quotes, sessionId: resolvedSessionId, useQuestChat, qt });
   }
   function QuoteSourceList({ quotes, sessionId, useQuestChat, qt }) {
     const mode = useQuestMode(sessionId);
     const snapshot = useQuestChat((s) => s);
-    const analysis = useMemo36(
+    const analysis = useMemo37(
       () => snapshot === void 0 || mode.status !== "ready" || !mode.on ? null : classifyNodes(snapshot, qt, sessionId),
       [snapshot, qt, sessionId, mode.status, mode.on]
     );
@@ -121903,7 +122461,7 @@ function createQuestPlugin() {
     const { groups, latest } = resolveDraftQuoteSources(quotes, analysis, sessionId);
     if (groups.length === 0) return null;
     const questsById = new Map(analysis.quests.map((quest) => [quest.id, quest]));
-    return h134("div", {
+    return h135("div", {
       className: "dq-quote-sources",
       role: "status",
       "aria-live": "polite"
@@ -121912,7 +122470,7 @@ function createQuestPlugin() {
       const quest = resolvedId === null ? void 0 : questsById.get(resolvedId);
       const title = quest === void 0 ? resolvedId : questTitle(quest.firstUserText, qt);
       const label = group.groupId !== null ? qt("view.quoteSource") : latest !== null ? qt("view.quoteSourceUnknown") : qt("view.quoteSourceUnknownNoTarget");
-      return h134(
+      return h135(
         "div",
         {
           key: group.groupId ?? "unknown",
@@ -121920,22 +122478,22 @@ function createQuestPlugin() {
           "data-resolved": group.groupId !== null ? "true" : "false",
           title: group.groupId === null ? qt("view.quoteSourceUnknownHint") : void 0
         },
-        h134(QuestMark, { size: 11 }),
-        h134("span", { className: "dq-quote-source-label" }, label),
-        title !== null ? h134("span", {
+        h135(QuestMark, { size: 11 }),
+        h135("span", { className: "dq-quote-source-label" }, label),
+        title !== null ? h135("span", {
           className: "dq-quote-source-title",
           title: typeof title === "string" ? title : void 0
         }, title) : null,
-        resolvedId !== null ? h134("span", { className: "dq-quote-source-id" }, resolvedId) : null
+        resolvedId !== null ? h135("span", { className: "dq-quote-source-id" }, resolvedId) : null
       );
     }));
   }
   function questColumn(...children) {
-    return h134(
+    return h135(
       "div",
       { className: "dq-column", "data-bt-flow": "" },
       ...children,
-      h134("div", { "data-bt-running": "" })
+      h135("div", { "data-bt-running": "" })
     );
   }
   function QuestView({
@@ -121955,20 +122513,20 @@ function createQuestPlugin() {
     const removed = useSession((s) => s.removed);
     const hasMore = useSession((s) => s.hasMore);
     const loadingOlder = useSession((s) => s.loadingOlder);
-    const decidedRef = useRef97(false);
-    const rootRef = useRef97(null);
-    const [collapsedQuests, setCollapsedQuests] = useState114(
+    const decidedRef = useRef98(false);
+    const rootRef = useRef98(null);
+    const [collapsedQuests, setCollapsedQuests] = useState115(
       () => new Set(collapsedQuestsBySession.get(sessionId) ?? [])
     );
-    const [enteringQuestIds, setEnteringQuestIds] = useState114(() => /* @__PURE__ */ new Set());
-    const entranceTimersRef = useRef97(/* @__PURE__ */ new Map());
-    const [archivedState, setArchivedState] = useState114(
+    const [enteringQuestIds, setEnteringQuestIds] = useState115(() => /* @__PURE__ */ new Set());
+    const entranceTimersRef = useRef98(/* @__PURE__ */ new Map());
+    const [archivedState, setArchivedState] = useState115(
       () => ({ sessionId, quests: new Set(readArchivedQuests(sessionId)) })
     );
     const archivedQuests = archivedState.sessionId === sessionId ? archivedState.quests : new Set(readArchivedQuests(sessionId));
-    const [quoteAction, setQuoteAction] = useState114(null);
-    const [scrollRequest, setScrollRequest] = useState114(0);
-    const analysis = useMemo36(
+    const [quoteAction, setQuoteAction] = useState115(null);
+    const [scrollRequest, setScrollRequest] = useState115(0);
+    const analysis = useMemo37(
       () => snapshot === void 0 || subagent !== null || mode.status !== "ready" || !mode.on ? null : classifyNodes(snapshot, qt, sessionId),
       [snapshot, subagent, mode.status, mode.on, qt, sessionId]
     );
@@ -122021,7 +122579,7 @@ function createQuestPlugin() {
       selection?.removeAllRanges();
       setQuoteAction(null);
     }, [insertQuoteText]);
-    useEffect112(() => {
+    useEffect113(() => {
       if (!questEligible) return;
       if (subagent !== null) return;
       if (running) return;
@@ -122032,16 +122590,16 @@ function createQuestPlugin() {
         void setQuestMode(sessionId, true).catch(() => void 0);
       }
     }, [questEligible, mode.status, mode.on, mode.busy, subagent, running, sessionId]);
-    useEffect112(() => {
+    useEffect113(() => {
       setCollapsedQuests(new Set(collapsedQuestsBySession.get(sessionId) ?? []));
       setEnteringQuestIds((previous) => previous.size === 0 ? previous : /* @__PURE__ */ new Set());
       for (const timer3 of entranceTimersRef.current.values()) clearTimeout(timer3);
       entranceTimersRef.current.clear();
     }, [sessionId]);
-    useEffect112(() => {
+    useEffect113(() => {
       setArchivedState({ sessionId, quests: new Set(readArchivedQuests(sessionId)) });
     }, [sessionId]);
-    useEffect112(() => () => {
+    useEffect113(() => () => {
       for (const timer3 of entranceTimersRef.current.values()) clearTimeout(timer3);
       entranceTimersRef.current.clear();
     }, []);
@@ -122140,7 +122698,7 @@ function createQuestPlugin() {
       }
       if (scrollToLatest) setScrollRequest((value) => value + 1);
     }, [analysis, sessionId, archivedState]);
-    useEffect112(() => {
+    useEffect113(() => {
       if (scrollRequest === 0) return;
       const root = rootRef.current;
       if (root === null) return;
@@ -122153,7 +122711,7 @@ function createQuestPlugin() {
       });
       return () => cancelAnimationFrame(frame3);
     }, [scrollRequest]);
-    useEffect112(() => {
+    useEffect113(() => {
       const root = rootRef.current;
       if (root === null) return void 0;
       const scroller = root.closest("[data-conversation-scroll]");
@@ -122188,7 +122746,7 @@ function createQuestPlugin() {
         if (frame3 !== null) cancelAnimationFrame(frame3);
       };
     }, []);
-    useEffect112(() => {
+    useEffect113(() => {
       setQuoteAction(null);
       const root = rootRef.current;
       if (root === null) return void 0;
@@ -122275,43 +122833,43 @@ function createQuestPlugin() {
       };
     }, [inputActions, removed, sessionId]);
     if (subagent !== null) {
-      return h134(
+      return h135(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
         questColumn(
-          h134("div", { className: "dq-state-card" }, qt("view.subagent"))
+          h135("div", { className: "dq-state-card" }, qt("view.subagent"))
         )
       );
     }
     if (!questEligible) {
-      return h134(
+      return h135(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
         questColumn(
-          h134("div", { className: "dq-state-card" }, qt("view.mainOnly"))
+          h135("div", { className: "dq-state-card" }, qt("view.mainOnly"))
         )
       );
     }
     if (mode.status === "loading") {
-      return h134(
+      return h135(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
         questColumn(
-          h134("div", { className: "dq-state-card" }, qt("view.loading"))
+          h135("div", { className: "dq-state-card" }, qt("view.loading"))
         )
       );
     }
     if (mode.status === "error") {
-      return h134(
+      return h135(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
         questColumn(
-          h134(
+          h135(
             "div",
             { className: "dq-state-card", "data-error": "true", role: "alert" },
-            h134("span", null, qt("view.modeError")),
-            h134("span", { className: "dq-state-detail" }, String(mode.error ?? "")),
-            h134("button", {
+            h135("span", null, qt("view.modeError")),
+            h135("span", { className: "dq-state-detail" }, String(mode.error ?? "")),
+            h135("button", {
               type: "button",
               className: "dq-button",
               onClick: () => {
@@ -122323,19 +122881,19 @@ function createQuestPlugin() {
       );
     }
     if (!mode.on) {
-      return h134(
+      return h135(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
         questColumn(
-          h134(
+          h135(
             "div",
             {
               className: "dq-state-card",
               role: mode.error === null ? void 0 : "alert"
             },
-            h134("span", null, running ? qt("view.offRunning") : qt("view.off")),
-            mode.error === null ? null : h134("span", { className: "dq-state-detail" }, mode.error),
-            h134("button", {
+            h135("span", null, running ? qt("view.offRunning") : qt("view.off")),
+            mode.error === null ? null : h135("span", { className: "dq-state-detail" }, mode.error),
+            h135("button", {
               type: "button",
               className: "dq-button",
               disabled: mode.busy || running,
@@ -122348,11 +122906,11 @@ function createQuestPlugin() {
       );
     }
     if (snapshot === void 0) {
-      return h134(
+      return h135(
         "div",
         { className: "dq-view", ref: rootRef, "data-quest-view": "" },
         questColumn(
-          h134("div", { className: "dq-state-card" }, qt("view.loadingThread"))
+          h135("div", { className: "dq-state-card" }, qt("view.loadingThread"))
         )
       );
     }
@@ -122370,34 +122928,34 @@ function createQuestPlugin() {
       selection?.removeAllRanges();
       setQuoteAction(null);
     };
-    return h134(
+    return h135(
       "div",
       { className: "dq-view", ref: rootRef, "data-quest-view": "" },
       questColumn(
-        hasMore ? h134("div", { className: "dq-older" }, h134("button", {
+        hasMore ? h135("div", { className: "dq-older" }, h135("button", {
           type: "button",
           className: "dq-button",
           disabled: loadingOlder,
           onClick: loadEarlier
         }, loadingOlder ? qt("view.loadingOlder") : qt("view.loadOlder"))) : null,
-        modeError === null ? null : h134(
+        modeError === null ? null : h135(
           "div",
           { className: "dq-notice dq-mode-error", role: "alert" },
-          h134("span", null, qt("view.modeChangeError")),
-          h134("span", { className: "dq-mode-error-detail" }, String(modeError))
+          h135("span", null, qt("view.modeChangeError")),
+          h135("span", { className: "dq-mode-error-detail" }, String(modeError))
         ),
-        analysis.notices.map((entry) => h134("div", {
+        analysis.notices.map((entry) => h135("div", {
           key: entry.key,
           className: "dq-notice",
           role: "status",
           "data-tone": entry.tone ?? void 0
         }, entry.text)),
-        empty ? h134("div", { className: "dq-empty" }, qt("view.empty")) : null,
-        historyEntries.length > 0 ? h134("div", { className: "dq-history", "data-quest-history": "" }, historyEntries.map((entry) => renderEntry(entry, qt))) : null,
-        activeQuests.length > 0 ? h134(
+        empty ? h135("div", { className: "dq-empty" }, qt("view.empty")) : null,
+        historyEntries.length > 0 ? h135("div", { className: "dq-history", "data-quest-history": "" }, historyEntries.map((entry) => renderEntry(entry, qt))) : null,
+        activeQuests.length > 0 ? h135(
           "div",
           { className: "dq-quests" },
-          activeQuests.map((quest) => h134(QuestSection, {
+          activeQuests.map((quest) => h135(QuestSection, {
             key: quest.id,
             quest,
             open: !collapsedQuests.has(quest.id),
@@ -122410,7 +122968,7 @@ function createQuestPlugin() {
             entering: enteringQuestIds.has(quest.id)
           }))
         ) : null,
-        showUnmarked ? h134(CollapsedEntrySection, {
+        showUnmarked ? h135(CollapsedEntrySection, {
           key: "unmarked",
           entries: analysis.unmarked,
           qt,
@@ -122418,13 +122976,13 @@ function createQuestPlugin() {
           hint: qt("view.unmarkedHint"),
           defaultOpen: activeQuests.length === 0
         }) : null,
-        archivedList.length > 0 ? h134(ArchivedSection, {
+        archivedList.length > 0 ? h135(ArchivedSection, {
           quests: archivedList,
           qt,
           onUnarchive: unarchiveQuest
         }) : null
       ),
-      quoteAction === null ? null : h134("button", {
+      quoteAction === null ? null : h135("button", {
         type: "button",
         className: "dq-quote-action",
         "aria-label": qt("view.quote"),
@@ -122443,13 +123001,13 @@ function createQuestPlugin() {
   }
   function renderExtras(extras, qt) {
     if (!Array.isArray(extras) || extras.length === 0) return null;
-    return h134("div", { className: "dq-extras" }, extras.map((extra, index) => h134("span", { key: `x${index}`, className: "dq-extra" }, extraLabelOf(extra, qt))));
+    return h135("div", { className: "dq-extras" }, extras.map((extra, index) => h135("span", { key: `x${index}`, className: "dq-extra" }, extraLabelOf(extra, qt))));
   }
   function renderUserContent(text2) {
     const source = String(text2 ?? "");
     const ranges = quoteRangesOf(source);
     if (ranges.length === 0) {
-      return source.trim() === "" ? [] : [h134("p", { key: "t0", className: "dq-user-text" }, source)];
+      return source.trim() === "" ? [] : [h135("p", { key: "t0", className: "dq-user-text" }, source)];
     }
     const parts = [];
     let cursor = 0;
@@ -122457,20 +123015,20 @@ function createQuestPlugin() {
     for (const range of ranges) {
       const before = source.slice(cursor, range.start).trim();
       if (before !== "") {
-        parts.push(h134("p", { key: `t${index}`, className: "dq-user-text" }, before));
+        parts.push(h135("p", { key: `t${index}`, className: "dq-user-text" }, before));
         index += 1;
       }
       cursor = range.end;
     }
     const after = source.slice(cursor).trim();
-    if (after !== "") parts.push(h134("p", { key: `t${index}`, className: "dq-user-text" }, after));
+    if (after !== "") parts.push(h135("p", { key: `t${index}`, className: "dq-user-text" }, after));
     return parts;
   }
   function renderUserEntry(entry, qt) {
     const extras = renderExtras(entry.extras, qt);
     const content = renderUserContent(entry.text);
     if (content.length === 0 && extras === null) return null;
-    return h134(
+    return h135(
       "div",
       {
         key: entry.key,
@@ -122481,13 +123039,13 @@ function createQuestPlugin() {
         "data-host-quest-id": typeof entry.questId === "string" ? entry.questId : void 0
       },
       extras,
-      content.length > 0 ? h134("div", { className: "dq-user-bubble" }, ...content) : null
+      content.length > 0 ? h135("div", { className: "dq-user-bubble" }, ...content) : null
     );
   }
   function renderAgentEntry(entry, qt) {
     const streaming = entry.streaming === true;
     const pending2 = entry.pending === true || streaming && entry.text === "";
-    return h134(
+    return h135(
       "div",
       {
         key: entry.key,
@@ -122498,16 +123056,16 @@ function createQuestPlugin() {
         "data-host-quest-id": typeof entry.questId === "string" ? entry.questId : void 0,
         "data-streaming": streaming ? "true" : void 0
       },
-      pending2 ? h134(
+      pending2 ? h135(
         "div",
         { className: "dq-pending", role: "status" },
-        h134("span", { className: "dq-mode-dot", "aria-hidden": "true" }),
+        h135("span", { className: "dq-mode-dot", "aria-hidden": "true" }),
         qt("view.replying")
-      ) : h134("div", { className: "dq-reply-body" }, renderMarkdown(entry.text)),
-      streaming && !pending2 ? h134(
+      ) : h135("div", { className: "dq-reply-body" }, renderMarkdown(entry.text)),
+      streaming && !pending2 ? h135(
         "div",
         { className: "dq-pending", role: "status" },
-        h134("span", { className: "dq-mode-dot", "aria-hidden": "true" }),
+        h135("span", { className: "dq-mode-dot", "aria-hidden": "true" }),
         qt("view.replying")
       ) : null
     );
@@ -122524,7 +123082,7 @@ function createQuestPlugin() {
   function renderEntryUncached(entry, qt) {
     if (entry.role === "user") return renderUserEntry(entry, qt);
     if (entry.role === "agent") return renderAgentEntry(entry, qt);
-    return h134("div", {
+    return h135("div", {
       key: entry.key,
       className: "dq-notice",
       role: "status",
@@ -122533,34 +123091,34 @@ function createQuestPlugin() {
   }
   function ArchivedSection({ quests, qt, onUnarchive }) {
     const label = qt("view.archived", { count: quests.length });
-    return h134(
+    return h135(
       "details",
       { className: "dq-archived" },
-      h134(
+      h135(
         "summary",
         {
           className: "dq-archived-summary",
           title: label,
           "aria-label": label
         },
-        h134(ArchiveGlyph, { size: 11 }),
-        h134("span", { "aria-live": "polite" }, String(quests.length))
+        h135(ArchiveGlyph, { size: 11 }),
+        h135("span", { "aria-live": "polite" }, String(quests.length))
       ),
-      h134(
+      h135(
         "div",
         { className: "dq-archived-body" },
         quests.map((quest) => {
           const title = questTitle(quest.firstUserText, qt);
-          return h134(
+          return h135(
             "div",
             { key: quest.id, className: "dq-archived-item" },
-            h134(
+            h135(
               "div",
               { className: "dq-archived-text" },
-              h134("span", { className: "dq-archived-title", title }, title),
-              h134("span", { className: "dq-archived-id", title: qt("view.questId") }, quest.id)
+              h135("span", { className: "dq-archived-title", title }, title),
+              h135("span", { className: "dq-archived-id", title: qt("view.questId") }, quest.id)
             ),
-            h134("button", {
+            h135("button", {
               type: "button",
               className: "dq-button dq-archived-restore",
               title: qt("view.unarchiveQuestTitle"),
@@ -122580,23 +123138,23 @@ function createQuestPlugin() {
     hint
   }) {
     const live = entries2.some((entry) => entry.role === "agent" && entry.streaming === true);
-    const [open, setOpen] = useState114(defaultOpen === true || live);
-    useEffect112(() => {
+    const [open, setOpen] = useState115(defaultOpen === true || live);
+    useEffect113(() => {
       if (live) setOpen(true);
     }, [live]);
-    return h134(
+    return h135(
       "details",
       {
         className: "dq-unmarked",
         open,
         onToggle: (event) => setOpen(event.currentTarget.open)
       },
-      h134("summary", null, h134("span", { "aria-live": "polite" }, label)),
-      h134(
+      h135("summary", null, h135("span", { "aria-live": "polite" }, label)),
+      h135(
         "div",
         { className: "dq-unmarked-body" },
-        h134("div", { className: "dq-unmarked-hint" }, hint),
-        entries2.map((entry) => h134(
+        h135("div", { className: "dq-unmarked-hint" }, hint),
+        entries2.map((entry) => h135(
           "div",
           { key: entry.key, className: "dq-unmarked-item" },
           renderEntry(entry, qt)
@@ -122680,14 +123238,14 @@ function createQuestPlugin() {
 }
 
 // src/client/index.js
-var import_react147 = require("react");
+var import_react148 = require("react");
 init_api();
 init_text();
 init_i18n();
 init_diagnostics();
 var inject = ["sessions", "uiWorkspace", "uiConversation", "uiSession", "slots", "theme", "layout"];
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || String(globalThis.navigator?.platform ?? "").startsWith("Win");
-var SuppressTakeover = () => (0, import_react147.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });
+var SuppressTakeover = () => (0, import_react148.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });
 function installQuestClient(ctx, rosterOf) {
   if (typeof ctx.uiConversation?.views?.register !== "function") return () => {
   };
@@ -123597,7 +124155,7 @@ ${rules.join("\n")}` : rules.join("\n");
   const pinActions = (Comp) => {
     let Bound = pinnedComponents.get(Comp);
     if (Bound === void 0) {
-      Bound = (props) => (0, import_react147.createElement)(Comp, { ...props, actions });
+      Bound = (props) => (0, import_react148.createElement)(Comp, { ...props, actions });
       Bound.displayName = `DsBot(${Comp.displayName || Comp.name || "Slot"})`;
       pinnedComponents.set(Comp, Bound);
     }
@@ -123605,13 +124163,13 @@ ${rules.join("\n")}` : rules.join("\n");
   };
   let sidebarMounts = 0;
   const SidebarSeat = (props) => {
-    (0, import_react147.useLayoutEffect)(() => {
+    (0, import_react148.useLayoutEffect)(() => {
       sidebarMounts += 1;
       return () => {
         sidebarMounts -= 1;
       };
     }, []);
-    return (0, import_react147.createElement)(TeamSidebar, { ...props, actions });
+    return (0, import_react148.createElement)(TeamSidebar, { ...props, actions });
   };
   SidebarSeat.displayName = "DsBot(TeamSidebar)";
   pinnedComponents.set(SidebarSeat, SidebarSeat);
@@ -123764,6 +124322,7 @@ ${rules.join("\n")}` : rules.join("\n");
     () => installCompiledStyles(DSH_CONVERSATION_CSS, "dsh-conversation"),
     () => installCompiledStyles(TURN_ERROR_CSS, "turn-errors"),
     () => installCompiledStyles(QUEUE_CSS, "queue"),
+    () => installCompiledStyles(TASK_CHAIN_DOCK_CSS, "task-chain-dock"),
     () => installCompiledStyles(ANNOTATION_CSS, "text-annotation"),
     () => installMentions(),
     () => installAtMenu(),
@@ -123823,6 +124382,9 @@ ${rules.join("\n")}` : rules.join("\n");
       select: (owner) => owner.pendingInteraction?.kind === "question" || owner.pendingInteraction?.kind === "approval" ? owner.pendingInteraction : null
     }, SuppressTakeover),
     () => shadow("conversation.input.dock", { id: "bot-tail", order: -100, priority: BOT_PRIORITY, inject: face }, PluginTail),
+    // The Task chain dock sits above the composer/queue dock in the Bot conversation
+    // view only; its own id keeps DSH's todo and queue docks untouched.
+    () => shadow("conversation.input.dock", { id: "bot-task-chain", order: 10, priority: BOT_PRIORITY, inject: face }, TaskChainDock),
     // The shell's own queue dock lists every queued inbox row as the user's
     // drafts — including the team's relayed mail. Reusing its id puts ours in
     // its cell; it lists only the sends the user authored (#663).

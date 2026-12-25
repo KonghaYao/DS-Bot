@@ -21,7 +21,7 @@ const ReactDOMClient = nodeRequire('react-dom/client')
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { TaskChainDock, groupedTaskChains, defaultTabOf, TASK_CHAIN_VISIBLE_TABS, TASK_CHAIN_MORE_TABS, TASK_CHAIN_DOCK_POLL_MS, TASK_CHAIN_DOCK_COLLAPSED_KEY } from './ui/src/task-chain-dock.js'\nexport { peekTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from '../ds-bot/src/client/task-chain-focus.js'\n",
+    contents: "export { TaskChainDock, TASK_CHAIN_DOCK_CSS, groupedTaskChains, defaultTabOf, TASK_CHAIN_VISIBLE_TABS, TASK_CHAIN_MORE_TABS, TASK_CHAIN_DOCK_POLL_MS, TASK_CHAIN_DOCK_COLLAPSED_KEY } from '../ds-bot/src/client/task-chain-dock.js'\nexport { peekTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from '../ds-bot/src/client/task-chain-focus.js'\n",
     resolveDir: APP,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -98,6 +98,7 @@ const sandbox = {
 runInNewContext(outputFiles[0].text, sandbox)
 const {
   TaskChainDock,
+  TASK_CHAIN_DOCK_CSS,
   groupedTaskChains,
   defaultTabOf,
   TASK_CHAIN_VISIBLE_TABS,
@@ -828,20 +829,21 @@ test('TaskChainDock renders nested dependency trees with per-node folding, multi
 
 test('the desktop composer mounts the dock with inline header tabs, a More menu, and narrow-safe CSS', () => {
   const queueDock = readFileSync(new URL('../ui/src/queue-dock.js', import.meta.url), 'utf8')
-  assert.match(queueDock, /import \{ TaskChainDock \} from '\.\/task-chain-dock\.js'/)
+  assert.match(queueDock, /import \{ TaskChainDock, TASK_CHAIN_DOCK_CSS \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/task-chain-dock\.js'/)
+  assert.match(queueDock, /installStyles\(TASK_CHAIN_DOCK_CSS, 'task-chain-dock'\)/)
   assert.match(queueDock, /!classic \? h\(TaskChainDock, \{ actions, sessionId, roster \}\) : null/)
   const composerArea = readFileSync(new URL('../ui/src/composer-area.js', import.meta.url), 'utf8')
   assert.match(composerArea, /h\(MemoDesktopQueueDock, \{[\s\S]*?roster,\s*\}\)/)
   const lazy = readFileSync(new URL('../ui/src/lazy-client/queue-dock-lazy.js', import.meta.url), 'utf8')
   assert.match(lazy, /const canTaskChain = !classic\n/)
   assert.doesNotMatch(lazy, /openTaskChain/)
-  const dock = readFileSync(new URL('../ui/src/task-chain-dock.js', import.meta.url), 'utf8')
-  assert.match(dock, /import \{ PopoverMenu, useAnchoredMenu \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/ui\/popover\.js'/)
+  const dock = readFileSync(new URL('../../ds-bot/src/client/task-chain-dock.js', import.meta.url), 'utf8')
+  assert.match(dock, /import \{ PopoverMenu, useAnchoredMenu \} from '\.\/ui\/popover\.js'/)
   assert.match(dock, /buildTaskChainTree/)
   assert.match(dock, /data-depth/)
   assert.match(dock, /bt-tcd-chevron/)
   assert.match(dock, /bt-tcd-children/)
-  assert.match(dock, /import \{ TaskDialog \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/board-tasks-app\.js'/)
+  assert.match(dock, /import \{ TaskDialog \} from '\.\/board-tasks-app\.js'/)
   assert.match(dock, /export const TASK_CHAIN_VISIBLE_TABS = \['needs-human', 'claimed', 'failed'\]/)
   assert.match(dock, /export const TASK_CHAIN_MORE_TABS = \['ready', 'waiting', 'unknown', 'canceled', 'archived'\]/)
   assert.match(dock, /'needs-human': 'Needs you'/)
@@ -855,8 +857,10 @@ test('the desktop composer mounts the dock with inline header tabs, a More menu,
   assert.match(dock, /onClose: closeDetail/)
   const boardApp = readFileSync(new URL('../../ds-bot/src/client/board-tasks-app.js', import.meta.url), 'utf8')
   assert.match(boardApp, /export function TaskDialog\(/)
-  const css = readFileSync(new URL('../ui/src/app.css', import.meta.url), 'utf8')
-  assert.match(css, /\.bt-tcd\{[^}]*max-width:min\(992px,100%\)[^}]*margin:0 auto/)
+  const appCss = readFileSync(new URL('../ui/src/app.css', import.meta.url), 'utf8')
+  assert.doesNotMatch(appCss, /\.bt-tcd/, 'the shared Task chain dock CSS has one source, not app.css')
+  const css = TASK_CHAIN_DOCK_CSS
+  assert.match(css, /\.bt-tcd\{[^}]*width:calc\(100% - var\(--bt-composer-side,0px\)[^}]*max-width:min\(calc\(var\(--bt-composer-max-w,992px\)[^}]*margin:0 auto/)
   assert.match(css, /\.bt-tcd-head\{[^}]*display:flex;align-items:center;[^}]*min-width:0/)
   assert.match(css, /\.bt-tcd-tabs\{[^}]*justify-content:flex-end;[^}]*flex:1 1 auto;min-width:0/)
   assert.match(css, /\.bt-tcd-tablist\{[^}]*min-width:0;overflow-x:auto/)
