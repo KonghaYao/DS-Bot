@@ -1114,3 +1114,91 @@ test('task chain dock acknowledge archives completed rows, handles failure, and 
     await view.unmount()
   }
 })
+
+test('task chain dock renders one big-task container with parent-only, canceled and needs children', async () => {
+  resetHarness()
+  const timelineCalls = []
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: () => {},
+  }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }] }
+  const view = await mountDock({ actions, sessionId: 'sess-h', roster }, async () => jsonResponse({
+    tasks: [
+      boardRow('500', { state: 'claimed', title: 'Big task', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('501', { state: 'ready', title: 'Parent-only child', parent: '500' }, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('502', { state: 'claimed', title: 'Grandchild', parent: '501' }, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('503', { state: 'canceled', title: 'Canceled child', parent: '500' }, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('504', { state: 'ready', title: 'Needs child', parent: '501', needs: ['500'] }, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('600', { state: 'ready', title: 'Standalone root' }, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    ],
+    cursor: null,
+  }))
+  try {
+    const row = id => document.body.querySelector(`[data-task-id="${id}"]`)
+    const rootItem = document.body.querySelector('.bt-tcd-item-root')
+    assert.ok(rootItem, 'the big task is wrapped in a root container')
+    assert.equal(rootItem.getAttribute('data-root-task'), 'true')
+    assert.equal(rootItem.getAttribute('data-root-id'), '500')
+    assert.equal(rootItem.getAttribute('data-has-children'), 'true')
+    assert.equal(row('500').getAttribute('data-root-task'), 'true')
+    assert.equal(row('500').getAttribute('data-has-children'), 'true')
+    assert.ok(row('500').querySelector('.bt-tcd-chat'), 'matched root keeps Agent Chat')
+    assert.equal(rootItem.querySelector('[data-task-id="503"]') !== null, true, 'canceled child stays inside the big-task container')
+    assert.deepEqual(
+      ['501', '502', '503', '504'].map(id => [id, row(id).getAttribute('data-depth'), row(id).getAttribute('data-parent-id'), row(id).getAttribute('data-parent-task')]),
+      [
+        ['501', '1', '500', '500'],
+        ['502', '2', '501', '501'],
+        ['503', '1', '500', '500'],
+        ['504', '2', '501', '501'],
+      ],
+    )
+    assert.equal(row('501').querySelector('.bt-tcd-needs'), null, 'parent-only child has no needs label')
+    assert.equal(row('504').querySelector('.bt-tcd-needs')?.textContent, 'Needs: #500')
+    assert.equal(row('503').getAttribute('data-state'), 'canceled')
+    assert.equal(row('503').querySelector('.bt-tcd-state')?.textContent, 'Canceled')
+    assert.equal(row('503').querySelector('.bt-tcd-state')?.getAttribute('data-state'), 'canceled')
+    assert.deepEqual(rowIds(), ['500', '501', '502', '504', '503'])
+    assert.equal(tabOf('claimed')?.querySelector('.bt-tcd-tab-count')?.textContent, '1', 'the claimed tab counts the big-task root once')
+    const group = groupedTaskChains([
+      boardRow('500', { state: 'claimed' }, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('503', { state: 'canceled', parent: '500' }, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    ])
+    assert.equal(group.find(item => item.key === 'canceled').chains.length, 0, 'canceled child does not become its own group')
+    assert.deepEqual(Array.from(group.find(item => item.key === 'claimed').chains, item => item.rootId), ['500'])
+    assert.equal(group.find(item => item.key === 'claimed').chains[0].items.some(item => item.id === '503'), true)
+
+    // Clicking root or any descendant opens the timeline with that clicked task id.
+    await click(row('502').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls, [['502', 'sess-h']])
+    await click(row('503').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls.at(-1), ['503', 'sess-h'])
+    await click(row('500').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls.at(-1), ['500', 'sess-h'])
+
+    // Details children follow the parent hierarchy, and needs remains visible.
+    await click(row('500').querySelector('.bt-tcd-details'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #500: Big task')
+    assert.deepEqual(Array.from(dialogRoot().querySelectorAll('.bt-tchain-link'), el => el.textContent), ['#501', '#503', '#504'])
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+    await click(row('504').querySelector('.bt-tcd-details'))
+    await settle()
+    assert.equal(dialogTitle(), 'Task #504: Needs child')
+    assert.deepEqual(Array.from(dialogRoot().querySelectorAll('.bt-tchain-link'), el => el.textContent), ['#500'])
+    await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
+    await settle()
+
+    const css = TASK_CHAIN_DOCK_CSS
+    assert.match(css, /\.bt-tcd-item-root\{[^}]*border:\.5px solid var\(--bt-line\)/)
+    assert.match(css, /\.bt-tcd-item-root\[data-has-children=true\]\{[^}]*var\(--bt-accent\)/)
+    assert.match(css, /\.bt-tcd-state\[data-state=canceled\]\{[^}]*var\(--bt-ink-3\)/)
+  } finally {
+    await view.unmount()
+  }
+})

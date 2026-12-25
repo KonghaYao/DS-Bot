@@ -319,7 +319,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
     h('span', { className: 'bt-tcd-tab-label' }, t(labelKeyOf(group.key))),
     h('span', { className: 'bt-tcd-tab-count' }, String(group.chains.length)))
 
-  const renderBranch = (treeNode, depth = 0, following = '') => {
+  const renderBranch = (treeNode, depth = 0, following = '', root = false) => {
     const node = treeNode.node
     const title = node.title || `#${node.id}`
     const stateLabel = stateLabelOf(node.state)
@@ -335,14 +335,20 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
       : ''
     return h('li', {
       key: node.id,
-      className: 'bt-tcd-item',
+      className: root ? 'bt-tcd-item bt-tcd-item-root' : 'bt-tcd-item',
       'data-node-id': node.id,
+      'data-root-task': root ? 'true' : undefined,
+      'data-has-children': root ? (hasChildren ? 'true' : 'false') : undefined,
+      'data-root-id': root ? node.id : undefined,
     },
       h('div', {
         className: 'bt-tcd-row',
         'data-task-id': node.id,
         'data-depth': depth,
         'data-parent-id': treeNode.parentId ?? undefined,
+        'data-parent-task': node.parent ? node.parent : undefined,
+        'data-root-task': root ? 'true' : undefined,
+        'data-has-children': root ? (hasChildren ? 'true' : 'false') : undefined,
         'data-state': stateKey,
       },
         hasChildren
@@ -423,7 +429,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
             role: 'group',
             'data-parent-id': node.id,
             hidden: !expanded,
-          }, treeNode.children.map(child => renderBranch(child, depth + 1)))
+          }, treeNode.children.map(child => renderBranch(child, depth + 1, '', false)))
         : null)
   }
 
@@ -471,7 +477,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
               activeChains.map(({ rootId, descendants }) => {
                 const rootTree = data.trees.get(rootId)
                 if (!rootTree) return null
-                return renderBranch(rootTree, 0, followingLabelOf(descendants))
+                return renderBranch(rootTree, 0, followingLabelOf(descendants), true)
               }))
           : h('div', { id: listId, className: 'bt-tcd-empty', role: 'tabpanel' }, emptyText))),
     moreMenu.shownPlace === null

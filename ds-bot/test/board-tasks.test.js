@@ -662,3 +662,36 @@ test('explicit parent cycles and missing parents stay safe and keep every node i
   assert.equal(missing.rootOf.get('7'), '7')
   assert.equal(missing.nodes.find(node => node.id === '5').parent, '999')
 })
+
+test('deep parent-only hierarchy keeps canceled and needs children under the big-task root', () => {
+  const chain = buildTaskChain(normalizeBoardTasks([
+    row(500, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(501, { state: 'ready', parent: '500' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    row(502, { state: 'claimed', parent: '501' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    row(503, { state: 'canceled', parent: '500' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    row(504, { state: 'ready', parent: '501', needs: ['500'] }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+  ]))
+  assert.deepEqual(chain.roots, ['500'])
+  assert.deepEqual(chain.chains.map(entry => entry.rootId), ['500'])
+  assert.deepEqual(chain.chains[0].items.map(node => node.id), ['501', '502', '503', '504'])
+  assert.equal(chain.nodes.find(node => node.id === '501').needs.length, 0, 'parent-only child has no needs edge')
+  assert.equal(chain.nodes.find(node => node.id === '503').state, 'canceled')
+  assert.deepEqual(chain.childrenOf.get('500'), ['501', '503', '504'])
+  const tree = buildTaskChainTree(chain)
+  assert.equal(tree.parentOf.get('501'), '500')
+  assert.equal(tree.parentOf.get('502'), '501')
+  assert.equal(tree.parentOf.get('503'), '500')
+  assert.equal(tree.parentOf.get('504'), '501')
+  const root = tree.trees.get('500')
+  assert.deepEqual(root.children.map(child => child.id), ['501', '503'])
+  assert.deepEqual(root.children[0].children.map(child => child.id), ['502', '504'])
+  const groups = groupTaskChains(chain.chains)
+  assert.deepEqual(groups.map(group => group.key), ['claimed'])
+  assert.equal(groups[0].chains[0].rootId, '500')
+  assert.equal(groups[0].chains[0].items.some(item => item.id === '503'), true, 'canceled child stays in the big-task chain')
+  const canceled = groupTaskChains(buildTaskChain(normalizeBoardTasks([
+    row(500, { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    row(503, { state: 'canceled', parent: '500' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+  ]))).find(group => group.key === 'canceled')
+  assert.equal(canceled, undefined, 'a canceled child does not create its own root chain')
+})

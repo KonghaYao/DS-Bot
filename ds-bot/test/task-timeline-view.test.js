@@ -410,11 +410,65 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
   assert.match(appSource, /className: 'bt-timeline-session bt-timeline-block-content'/)
   assert.match(appSource, /className: 'bt-timeline-md bt-timeline-req-md bt-timeline-block-content'/)
   assert.match(appSource, /expandedBlocks\.has\(node\.key\)/)
+  assert.match(appSource, /'data-parent-task': node\.parent \|\| undefined/)
+  assert.match(appSource, /'data-kind': 'state', 'data-state': 'canceled'/)
   assert.match(timelineCss, /\.bt-timeline-req-md\{position:relative;max-height:150px;overflow:hidden\}/)
   assert.match(timelineCss, /\.bt-timeline-req-body\[data-expanded=true\] \.bt-timeline-req-md\{max-height:none;overflow:visible\}/)
   assert.match(timelineCss, /\.bt-timeline-req-md\[data-collapsed=true\]::after\{[^}]*linear-gradient\(to bottom,transparent,var\(--bt-main\) 88%\)/)
   assert.match(timelineCss, /\.bt-timeline-req-toggle\{[^}]*border:0;border-radius:4px;background:none;color:var\(--bt-accent\)/)
   assert.match(timelineCss, /\.bt-timeline-block-content,\.bt-timeline-node-md,\.bt-timeline-detail,\.bt-timeline-session\{position:relative;max-height:150px;overflow:hidden\}/)
   assert.match(timelineCss, /\.bt-timeline-block\[data-expanded=true\] \.bt-timeline-block-content\{max-height:none;overflow:visible\}/)
+  assert.match(timelineCss, /\.bt-timeline-tag\[data-kind=state\]\[data-state=canceled\]\{[^}]*var\(--bt-ink-3\)/)
   assert.match(timelineCss, /\.bt-timeline-node-md\[data-collapsed=true\]::after,\.bt-timeline-detail\[data-collapsed=true\]::after,\.bt-timeline-session\[data-collapsed=true\]::after,\.bt-timeline-block-content\[data-collapsed=true\]::after\{[^}]*linear-gradient\(to bottom,transparent,var\(--bt-main\) 88%\)/)
+})
+
+
+test('buildTaskTimeline keeps canceled and parent-only grandchild deliveries under the big-task root', () => {
+  const payload = {
+    rootId: '500',
+    requestedId: '502',
+    root: { id: '500', title: 'Big task', state: 'claimed', needs: [] },
+    message: {
+      id: '500',
+      text: 'Big task requirement',
+      createdAt: '2026-12-24T00:00:01.000Z',
+      author: { name: 'lead', kind: 'person' },
+      task: { title: 'Big task', state: 'claimed', needs: [] },
+    },
+    tasks: [
+      { id: '500', title: 'Big task', state: 'claimed', needs: [], parent: null },
+      { id: '501', title: 'Parent-only child', state: 'ready', needs: [], parent: '500' },
+      { id: '502', title: 'Grandchild task', state: 'claimed', needs: [], parent: '501' },
+      { id: '503', title: 'Canceled child', state: 'canceled', needs: [], parent: '500' },
+    ],
+    replies: [
+      { id: 'r0', text: 'Root comment', createdAt: '2026-12-24T00:00:02.000Z', author: { name: 'lead', kind: 'person' }, taskId: '500', taskTitle: 'Big task', taskState: 'claimed', isSubtask: false },
+      { id: 'r-cancel', text: 'Canceled child delivery', createdAt: '2026-12-24T00:00:04.000Z', author: { name: 'lead', kind: 'person' }, taskId: '503', taskTitle: 'Canceled child', taskState: 'canceled', parent: '500', isSubtask: true, depth: 1 },
+      { id: 'r-grand', text: 'Grandchild delivery', createdAt: '2026-12-24T00:00:05.000Z', author: { name: 'Coder', kind: 'agent' }, taskId: '502', taskTitle: 'Grandchild task', taskState: 'claimed', parent: '501', isSubtask: true, depth: 2 },
+    ],
+    events: [
+      { type: 'task.canceled', cursor: '3', createdAt: '2026-12-24T00:00:03.000Z', payload: { reason: 'Dropped' }, actor: { name: 'Chief', kind: 'agent' }, message: { id: '503' }, taskId: '503', taskTitle: 'Canceled child', taskState: 'canceled', parent: '500', isSubtask: true, depth: 1 },
+    ],
+    subagentSessions: [
+      { sessionId: 'sub-grand', label: 'Explorer', state: 'ended', at: '2026-12-24T00:00:06.000Z', taskId: '502', taskTitle: 'Grandchild task', taskState: 'claimed', parent: '501', isSubtask: true, depth: 2 },
+    ],
+  }
+  const timeline = plain(buildTaskTimeline(payload, '502'))
+  assert.equal(timeline.rootId, '500')
+  assert.equal(timeline.requestedId, '502')
+  assert.equal(timeline.fromSubtask, true)
+  assert.equal(timeline.requestedTitle, 'Grandchild task')
+  assert.equal(timeline.root.title, 'Big task')
+  assert.deepEqual(timeline.nodes.map(node => [node.kind, node.taskId, node.isSubtask, node.taskTitle, node.taskState, node.parent]), [
+    ['comment', '500', false, 'Big task', 'claimed', ''],
+    ['event', '503', true, 'Canceled child', 'canceled', '500'],
+    ['comment', '503', true, 'Canceled child', 'canceled', '500'],
+    ['comment', '502', true, 'Grandchild task', 'claimed', '501'],
+    ['subagent', '502', true, 'Grandchild task', 'claimed', '501'],
+  ])
+  const canceled = timeline.nodes.filter(node => node.taskId === '503')
+  assert.equal(canceled.length, 2, 'both canceled child comment and state delivery stay in the root timeline')
+  assert.equal(canceled.every(node => node.isSubtask && node.taskState === 'canceled' && node.parent === '500'), true)
+  assert.equal(canceled[0].label, 'Canceled')
+  assert.equal(timeline.nodes.find(node => node.kind === 'subagent').parent, '501')
 })

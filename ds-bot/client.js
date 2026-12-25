@@ -103882,7 +103882,11 @@ var SIDE_APP_CSS = `
 .bt-tchain-group-body[hidden]{display:none}
 .bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
+.bt-tchain-root[data-has-children=true]{border-color:color-mix(in srgb,var(--bt-accent) 22%,var(--bt-line));background:color-mix(in srgb,var(--bt-card) 90%,var(--bt-main));box-shadow:inset 2px 0 0 color-mix(in srgb,var(--bt-accent) 42%,transparent)}
 .bt-tchain-root-body{position:relative;background:transparent}
+.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body{box-shadow:inset 0 -.5px 0 var(--bt-line)}
+.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
+.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}
 .bt-tchain-details{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -103934,6 +103938,9 @@ var SIDE_APP_CSS = `
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-needs{color:var(--bt-ink-3)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}
+.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}
+.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
+.bt-tchain-row[data-state=canceled]>.bt-tchain-row-hit .bt-tchain-id{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
@@ -115300,6 +115307,9 @@ function TaskRow4({
       "data-task-id": node.id,
       "data-depth": depth,
       "data-parent-id": parentId ?? void 0,
+      "data-parent-task": node.parent ? node.parent : void 0,
+      "data-root-task": root ? "true" : void 0,
+      "data-has-children": root ? hasChildren ? "true" : "false" : void 0,
       "data-state": stateKey,
       "data-tone": tone,
       ref: (el) => registerRow(node.id, el)
@@ -115702,7 +115712,8 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       key: root ? `root:${node.id}` : node.id,
       className: root ? "bt-tchain-node bt-tchain-node-root" : "bt-tchain-node",
       role: root ? void 0 : "listitem",
-      "data-node-id": node.id
+      "data-node-id": node.id,
+      ...root ? { "data-root-task": "true", "data-has-children": hasChildren ? "true" : "false" } : { "data-parent-task": node.parent ? node.parent : void 0 }
     }, row, children);
   };
   const renderChain = ({ rootId, descendants }) => {
@@ -115716,11 +115727,13 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
         className: "bt-tchain-chain",
         "data-root-id": rootId
       },
-      (0, import_react138.createElement)(
-        "div",
-        { className: "bt-tchain-root" },
-        renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : "")
-      )
+      (0, import_react138.createElement)("div", {
+        className: "bt-tchain-root",
+        "data-root-id": rootId,
+        "data-root-task": "true",
+        "data-has-children": rootTree.children.length > 0 ? "true" : "false",
+        "data-descendants": String(descendants)
+      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : ""))
     );
   };
   const groupSections = taskGroups.map(({ key, chains }) => {
@@ -116477,7 +116490,7 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
     createdTime: timeInfoOf(rootCreated)
   };
   const taskInfo = /* @__PURE__ */ new Map();
-  taskInfo.set(rootId, { id: rootId, title: rootTitle, state: rootState, needs: rootNeeds });
+  taskInfo.set(rootId, { id: rootId, title: rootTitle, state: rootState, needs: rootNeeds, parent: textOf4(rootInfo?.parent ?? message?.task?.parent).trim() });
   for (const raw of Array.isArray(data.tasks) ? data.tasks : []) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
     const entryMessage = raw.message && typeof raw.message === "object" && !Array.isArray(raw.message) ? raw.message : null;
@@ -116489,12 +116502,14 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
     );
     const state = textOf4(raw.state).trim() || textOf4(raw.task?.state).trim() || textOf4(entryMessage?.task?.state).trim();
     const needs = needsOf2(raw.needs ?? raw.task?.needs ?? entryMessage?.task?.needs);
+    const parent = (textOf4(raw.parent) || textOf4(raw.task?.parent) || textOf4(entryMessage?.task?.parent)).trim();
     const previous = taskInfo.get(id);
     taskInfo.set(id, {
       id,
       title: previous?.title || title,
       state: previous?.state || state,
-      needs: previous?.needs?.length ? previous.needs : needs
+      needs: previous?.needs?.length ? previous.needs : needs,
+      parent: previous?.parent || parent
     });
   }
   const knownTaskIds = new Set(taskInfo.keys());
@@ -116524,6 +116539,7 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
       taskId: meta.taskId,
       taskTitle: meta.taskTitle,
       taskState: meta.taskState,
+      parent: meta.parent || "",
       isSubtask: meta.isSubtask,
       depth: meta.depth,
       author: authorNameOf(source) || meta.author || "—",
@@ -116543,6 +116559,7 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
       taskId,
       taskTitle: textOf4(raw.taskTitle).trim() || info?.title || "",
       taskState: textOf4(raw.taskState).trim() || info?.state || "",
+      parent: textOf4(raw.parent).trim() || info?.parent || "",
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : isSubtask ? 1 : 0
     });
@@ -116570,6 +116587,7 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
         taskId: taskId2,
         taskTitle: textOf4(raw.taskTitle).trim() || info2?.title || "",
         taskState: textOf4(raw.taskState).trim() || info2?.state || "",
+        parent: textOf4(raw.parent).trim() || info2?.parent || "",
         isSubtask: isSubtask2,
         depth: Number.isFinite(raw.depth) ? raw.depth : isSubtask2 ? 1 : 0,
         author: authorNameOf(raw.actor),
@@ -116601,6 +116619,7 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
       taskId,
       taskTitle: textOf4(raw.taskTitle).trim() || info?.title || "",
       taskState: textOf4(raw.taskState).trim() || info?.state || "",
+      parent: textOf4(raw.parent).trim() || info?.parent || "",
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : isSubtask ? 1 : 0,
       author: authorNameOf(raw.actor),
@@ -116643,6 +116662,7 @@ function buildTaskTimeline(payload, requestedTaskId = "") {
       taskId,
       taskTitle: textOf4(raw.taskTitle).trim() || info?.title || "",
       taskState: textOf4(raw.taskState).trim() || info?.state || "",
+      parent: textOf4(raw.parent).trim() || textOf4(body.parent).trim() || info?.parent || "",
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : isSubtask ? 1 : 0
     });
@@ -116813,6 +116833,7 @@ function TimelineNode({ node, markdownLabels, expanded = false, onExpandedChange
       "data-task-id": node.taskId,
       "data-task-title": node.taskTitle || void 0,
       "data-task-state": node.taskState || void 0,
+      "data-parent-task": node.parent || void 0,
       "data-delivery-type": node.kind,
       "data-is-subtask": node.isSubtask ? "true" : "false",
       "data-time": node.iso || void 0,
@@ -116826,6 +116847,7 @@ function TimelineNode({ node, markdownLabels, expanded = false, onExpandedChange
       { className: "bt-timeline-node-head" },
       node.isSubtask ? (0, import_react140.createElement)("span", { key: "delivery", className: "bt-timeline-tag", "data-kind": "delivery" }, t("Subtask delivery")) : null,
       node.isSubtask ? (0, import_react140.createElement)("span", { key: "subtask", className: "bt-timeline-subtask", title: taskLabel }, taskLabel) : null,
+      node.isSubtask && node.taskState === "canceled" ? (0, import_react140.createElement)("span", { key: "state", className: "bt-timeline-tag", "data-kind": "state", "data-state": "canceled" }, t("Canceled")) : null,
       node.kind === "subagent" ? (0, import_react140.createElement)("span", { key: "icon", className: "bt-timeline-node-icon", "aria-hidden": true }, (0, import_react140.createElement)(AgentChatIcon)) : null,
       (0, import_react140.createElement)("span", { key: "type", className: "bt-timeline-tag", "data-kind": "type" }, t(deliveryType)),
       timeNode
@@ -118610,6 +118632,7 @@ var BROWSER_CSS = `
 .bt-timeline-tag{display:inline-flex;align-items:center;flex:none;max-width:100%;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 .bt-timeline-tag[data-kind=type]{height:auto;padding:0;background:none;color:var(--bt-ink-3);letter-spacing:.01em}
 .bt-timeline-tag[data-kind=delivery]{height:19px;padding:0 7px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-weight:500;letter-spacing:0}
+.bt-timeline-tag[data-kind=state][data-state=canceled]{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-timeline-subtask{min-width:0;max-width:100%;font-size:11.5px;line-height:16px;font-weight:600;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-timeline-node-icon{flex:none;display:inline-flex;align-items:center;color:var(--bt-accent)}
 .bt-timeline-node-icon svg{width:13px;height:13px}
@@ -120514,6 +120537,14 @@ var TASK_CHAIN_DOCK_CSS = `
 .bt-tcd-more-menu .bt-menu-check svg{width:14px;height:14px;color:var(--bt-accent)}
 .bt-tcd-item{min-width:0;list-style:none}
 .bt-tcd-item+.bt-tcd-item>.bt-tcd-row{box-shadow:inset 0 1px 0 var(--bt-line)}
+.bt-tcd-item-root{overflow:hidden;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 86%,var(--bt-main))}
+.bt-tcd-item-root+.bt-tcd-item-root{margin-top:6px}
+.bt-tcd-item-root[data-has-children=true]{border-color:color-mix(in srgb,var(--bt-accent) 22%,var(--bt-line));background:color-mix(in srgb,var(--bt-card) 90%,var(--bt-main));box-shadow:inset 2px 0 0 color-mix(in srgb,var(--bt-accent) 42%,transparent)}
+.bt-tcd-list>.bt-tcd-item-root>.bt-tcd-row{box-shadow:none}
+.bt-tcd-list>.bt-tcd-item-root[data-has-children=true]>.bt-tcd-row{box-shadow:inset 0 -.5px 0 var(--bt-line)}
+.bt-tcd-item-root>.bt-tcd-row .bt-tcd-row-title{font-weight:600}
+.bt-tcd-item-root>.bt-tcd-row .bt-tcd-id{background:var(--bt-tag-bg);color:var(--bt-tag-ink)}
+.bt-tcd-item-root>.bt-tcd-children{padding-bottom:4px}
 .bt-tcd-row{display:flex;align-items:center;gap:4px;min-width:0;padding-right:4px}
 .bt-tcd-chevron{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--dsw-radius-sm,6px);background:none;color:var(--bt-ink-3);cursor:pointer}
 .bt-tcd-chevron:hover{background:var(--bt-hover);color:var(--bt-ink)}
@@ -120532,6 +120563,9 @@ var TASK_CHAIN_DOCK_CSS = `
 .bt-tcd-state{flex:none;display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10px;line-height:14px;white-space:nowrap}
 .bt-tcd-state[data-state=claimed]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
 .bt-tcd-state[data-state=completed]{background:color-mix(in srgb,var(--bt-green) 15%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-tcd-state[data-state=canceled]{background:var(--bt-hover);color:var(--bt-ink-3)}
+.bt-tcd-row[data-state=canceled] .bt-tcd-row-title{color:var(--bt-ink-2)}
+.bt-tcd-row[data-state=canceled] .bt-tcd-id{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-tcd-row-meta{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:46%}
 .bt-tcd-assignee{min-width:0;font-size:11px;line-height:16px;color:var(--bt-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tcd-details{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
@@ -120839,7 +120873,7 @@ function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessi
     (0, import_react146.createElement)("span", { className: "bt-tcd-tab-label" }, t(labelKeyOf(group.key))),
     (0, import_react146.createElement)("span", { className: "bt-tcd-tab-count" }, String(group.chains.length))
   );
-  const renderBranch = (treeNode, depth = 0, following = "") => {
+  const renderBranch = (treeNode, depth = 0, following = "", root = false) => {
     const node = treeNode.node;
     const title = node.title || `#${node.id}`;
     const stateLabel = stateLabelOf3(node.state);
@@ -120855,8 +120889,11 @@ function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessi
       "li",
       {
         key: node.id,
-        className: "bt-tcd-item",
-        "data-node-id": node.id
+        className: root ? "bt-tcd-item bt-tcd-item-root" : "bt-tcd-item",
+        "data-node-id": node.id,
+        "data-root-task": root ? "true" : void 0,
+        "data-has-children": root ? hasChildren ? "true" : "false" : void 0,
+        "data-root-id": root ? node.id : void 0
       },
       (0, import_react146.createElement)(
         "div",
@@ -120865,6 +120902,9 @@ function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessi
           "data-task-id": node.id,
           "data-depth": depth,
           "data-parent-id": treeNode.parentId ?? void 0,
+          "data-parent-task": node.parent ? node.parent : void 0,
+          "data-root-task": root ? "true" : void 0,
+          "data-has-children": root ? hasChildren ? "true" : "false" : void 0,
           "data-state": stateKey
         },
         hasChildren ? (0, import_react146.createElement)("button", {
@@ -120943,7 +120983,7 @@ function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessi
         role: "group",
         "data-parent-id": node.id,
         hidden: !expanded
-      }, treeNode.children.map((child) => renderBranch(child, depth + 1))) : null
+      }, treeNode.children.map((child) => renderBranch(child, depth + 1, "", false))) : null
     );
   };
   return (0, import_react146.createElement)(
@@ -121006,7 +121046,7 @@ function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessi
           activeChains.map(({ rootId, descendants }) => {
             const rootTree = data.trees.get(rootId);
             if (!rootTree) return null;
-            return renderBranch(rootTree, 0, followingLabelOf(descendants));
+            return renderBranch(rootTree, 0, followingLabelOf(descendants), true);
           })
         ) : (0, import_react146.createElement)("div", { id: listId, className: "bt-tcd-empty", role: "tabpanel" }, emptyText)
       )
