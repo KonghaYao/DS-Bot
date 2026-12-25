@@ -41,6 +41,12 @@ const { Bubbles, ChatRows, ThinkingRow, liveThinkingAt, thinkingPreviewLine, syn
 const roster = { byId: { b: { id: 'b', name: 'Writer' } }, roomsById: {} }
 const MINUTE = 60_000
 const shape = rows => [...rows].map(row => (row.props.className === 'bt-time-sep' ? 'clock' : row.type.name === 'Bubbles' ? `bot:${row.props.texts.join('+')}` : row.type.name))
+const hasMark = (node) => {
+  if (Array.isArray(node)) return node.some(hasMark)
+  if (!node || typeof node !== 'object') return false
+  if (String(node.props?.className ?? '').split(/\s+/).includes('bt-mark')) return true
+  return hasMark(node.children ?? node.props?.children)
+}
 
 test('stored duplicate bubbles stay visible, with reactions on indexes 1 and 3', () => {
   const tree = Bubbles({
@@ -414,15 +420,43 @@ test('earlier event rows show a relay summary, keep the full tooltip, and still 
   assert.equal(previews[2], undefined)
   assert.equal(drawn[2].children[0].props.title, 'Chief')
   const buttonKids = drawn.map(node => node.children[0].children.filter(Boolean))
-  assert.equal(buttonKids[0].length, 3, 'ask_back keeps its prefix, mark, and name')
+  assert.equal(buttonKids[0].length, 2, 'ask_back keeps its prefix and name, without an avatar')
   assert.equal(buttonKids[0][0].type, 'span')
-  assert.equal(buttonKids[1].length, 2, 'reply omits the prefix and keeps mark and name')
-  assert.notEqual(buttonKids[1][0].type, 'span')
-  assert.equal(buttonKids[3].length, 2, 'previewed reply omits the prefix')
-  assert.notEqual(buttonKids[3][0].type, 'span')
+  assert.equal(buttonKids[0][1].props.className, 'bt-event-name')
+  assert.equal(buttonKids[1].length, 1, 'reply omits the prefix and avatar and keeps its name')
+  assert.equal(buttonKids[1][0].type, 'span')
+  assert.equal(buttonKids[1][0].props.className, 'bt-event-name')
+  assert.equal(buttonKids[3].length, 1, 'previewed reply omits the prefix and avatar')
+  assert.equal(drawn.some(hasMark), false, 'event rows render no BotMark avatars')
   drawn[0].children[0].props.onClick()
   drawn[1].children[0].props.onClick()
   assert.deepEqual(calls, [['b', 'a'], ['b', 'a']])
+})
+
+test('an earlier group report event row keeps the room name button without a RoomAvatar', () => {
+  const opened = []
+  const team = {
+    byId: { b: { id: 'b', name: 'Writer' } },
+    roomsById: { r1: { id: 'r1', name: 'Launch', members: ['b'] } },
+    exchangeTurns: {},
+    prefs: {},
+  }
+  const [row] = [...ChatRows({
+    items: [{ kind: 'event', role: 'report', roomId: 'r1', time: 1 }],
+    sessionId: 'b',
+    roster: team,
+    actions: { openSession: id => opened.push(id) },
+  })]
+  const drawn = row.type(row.props)
+  assert.equal(drawn.props.className, 'bt-event')
+  assert.match(drawn.children.map(child => typeof child === 'string' ? child : JSON.stringify(child)).join(''), /Replies from/)
+  const button = drawn.children.find(child => child?.type === 'button')
+  assert.ok(button)
+  assert.equal(button.children.join(''), 'Launch')
+  assert.equal(hasMark(drawn), false, 'group report event rows render no RoomAvatar or BotMark')
+  assert.equal(JSON.stringify(drawn).includes('bt-cluster'), false)
+  button.props.onClick()
+  assert.deepEqual(opened, ['r1'])
 })
 
 test('a Bot relay trigger shows the current message summary, folded runs included', () => {
@@ -450,6 +484,7 @@ test('a Bot relay trigger shows the current message summary, folded runs include
   assert.deepEqual(singlePreview.children, ['Please check the build'])
   assert.equal(singlePreview.props.title, 'Please check the build')
   assert.equal(single.children[0].props.title, 'Please check the build')
+  assert.equal(hasMark(single), false, 'trigger relay rows render no BotMark avatar')
   single.children[0].props.onClick()
   assert.deepEqual(opened, [['b', 'a']])
   const folded = draw({
@@ -458,6 +493,7 @@ test('a Bot relay trigger shows the current message summary, folded runs include
     turnClock: { b: { 3: { peer: 'a' } } },
   })
   assert.equal(folded.children[0].children[0].children.join(''), '2 messages with')
+  assert.equal(hasMark(folded), false, 'folded relay rows render no BotMark avatar')
   const foldedPreview = folded.children.find(child => child?.props?.className === 'bt-event-preview')
   const foldedFull = 'Follow up on the failing test'
   assert.deepEqual(foldedPreview.children, [relayPreview(`[Message from Chief]\n${foldedFull}`)])
@@ -466,8 +502,10 @@ test('a Bot relay trigger shows the current message summary, folded runs include
   const replyButton = reply.children.find(child => child?.props?.className === 'bt-event-whole')
   assert.ok(replyButton, 'reply row still renders its sender button')
   const replyKids = replyButton.children.filter(Boolean)
-  assert.equal(replyKids.length, 2, 'reply row omits its prefix span')
-  assert.notEqual(replyKids[0].type, 'span')
+  assert.equal(replyKids.length, 1, 'reply row omits its prefix span and avatar')
+  assert.equal(replyKids[0].type, 'span')
+  assert.equal(replyKids[0].props.className, 'bt-event-name')
+  assert.equal(hasMark(reply), false, 'reply row renders no BotMark avatar')
   const replyPreview = reply.children.find(child => child?.props?.className === 'bt-event-preview')
   assert.deepEqual(replyPreview.children, ['Reply body'])
   assert.equal(replyPreview.props.title, 'Reply body')

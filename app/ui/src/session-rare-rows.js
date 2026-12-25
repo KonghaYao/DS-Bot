@@ -8,7 +8,6 @@ import { isAuthLikeFailure } from '../../../ds-bot/src/client/diagnostics.js'
 import { SaveFileAction } from '../../../ds-bot/src/client/file-save.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { ChevronRightIcon, FolderIcon, LayersIcon } from '../../../ds-bot/src/client/icons.js'
-import { BotMark, RoomAvatar } from '../../../ds-bot/src/client/mark.js'
 import { clockLabel, messageClock, relayPreview, relaySummary } from '../../../ds-bot/src/client/text.js'
 import { FailureCell, failureText } from '../../../ds-bot/src/client/turn-error.js'
 import { DeepView, DeepViewFileRows } from '../../../ds-bot/src/client/ui/deep-view.js'
@@ -59,7 +58,7 @@ export const SessionEventRow = memo(function SessionEventRow({ row, selfId, rost
       const room = roster.roomsById?.[row.roomId]
       return h('div', { className: 'bt-event' },
         h('span', null, t('Replies from')),
-        room ? h('button', { type: 'button', onClick: () => actions.openSession(room.id) }, h(RoomAvatar, { room, roster, size: 16 }), room.name) : h('span', null, t('a group chat')))
+        room ? h('button', { type: 'button', onClick: () => actions.openSession(room.id) }, room.name) : h('span', null, t('a group chat')))
     }
     case 'request':
     case 'reply':
@@ -82,7 +81,7 @@ export const SessionEventRow = memo(function SessionEventRow({ row, selfId, rost
       const preview = relayPreview(raw)
       return h('div', { className: 'bt-event' },
         h('button', { type: 'button', className: 'bt-event-whole', title: summary || sender.name, onClick: () => { if (selfId && sender.id) actions.openExchange(selfId, sender.id) } },
-          prefix ? h('span', null, prefix) : null, h(BotMark, { bot: sender, size: 16 }), h('span', { className: 'bt-event-name' }, sender.name)),
+          prefix ? h('span', null, prefix) : null, h('span', { className: 'bt-event-name' }, sender.name)),
         preview ? h('span', { className: 'bt-event-preview', title: summary || preview }, preview) : null)
     }
     default: return null

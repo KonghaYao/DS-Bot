@@ -48496,9 +48496,8 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event:not(.dsb-tool) button:not(.bt-soft):hover{background:var(--bt-hover)}
 .bt-event:not(.dsb-tool) button:not(.bt-soft):active{background:var(--bt-active)}
 .bt-event .bt-soft{margin-left:6px}
-.bt-event button.bt-event-whole{min-width:0;max-width:100%;padding:4px 6px 4px 8px}
+.bt-event button.bt-event-whole{min-width:0;max-width:100%;padding:4px 6px}
 .bt-event-whole>*{flex:none}
-.bt-event-whole>span:first-child:not(.bt-mark){margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-event:not(.dsb-tool):has(>.bt-event-preview){flex-wrap:nowrap;min-width:0;max-width:100%}
@@ -69719,7 +69718,6 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = fa
         "button",
         { type: "button", className: "bt-event-whole", title: full2 || bots[0].name, onClick: () => onOpen?.(bots[0]) },
         lead,
-        (0, import_react58.createElement)(BotMark, { bot: bots[0], size: 16 }),
         (0, import_react58.createElement)("span", { className: "bt-event-name" }, bots[0].name)
       ),
       summary
@@ -69729,12 +69727,7 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = fa
   if (prefix) parts.push((0, import_react58.createElement)("span", { key: "p" }, prefix));
   bots.forEach((bot, index) => {
     if (index > 0) parts.push((0, import_react58.createElement)("span", { key: `j${index}` }, joiner));
-    parts.push((0, import_react58.createElement)(
-      "button",
-      { key: bot.id ?? index, type: "button", onClick: () => onOpen?.(bot) },
-      (0, import_react58.createElement)(BotMark, { bot, size: 16 }),
-      bot.name
-    ));
+    parts.push((0, import_react58.createElement)("button", { key: bot.id ?? index, type: "button", onClick: () => onOpen?.(bot) }, bot.name));
   });
   return (0, import_react58.createElement)("div", { className: "bt-event" }, parts, summary);
 }
@@ -69847,12 +69840,12 @@ function GroupMessage({ bot, text: text2, texts: texts2 = [text2], files = [], o
     claimLines(claims).map((line) => (0, import_react58.createElement)("div", { key: line.kind + line.text, className: `bt-claim bt-claim-${line.kind}`, role: "status", title: line.detail ?? void 0 }, line.text))
   );
 }
-function GroupEvent({ prefix, room: room2, name, roster, actions }) {
+function GroupEvent({ prefix, room: room2, name, actions }) {
   return (0, import_react58.createElement)(
     "div",
     { className: "bt-event" },
     (0, import_react58.createElement)("span", null, prefix),
-    room2 ? (0, import_react58.createElement)("button", { type: "button", onClick: () => actions.openSession(room2.id) }, (0, import_react58.createElement)(RoomAvatar, { room: room2, roster, size: 16 }), room2.name) : name ? (0, import_react58.createElement)("span", null, name) : null
+    room2 ? (0, import_react58.createElement)("button", { type: "button", onClick: () => actions.openSession(room2.id) }, room2.name) : name ? (0, import_react58.createElement)("span", null, name) : null
   );
 }
 var MEMORY_SAVED = /^(Saved to|Updated in|Removed from) /;
@@ -71229,7 +71222,6 @@ function RelayEvent({ reply, bot, room: room2, sessionId, actions, latestPaused 
       (0, import_react58.createElement)(
         "button",
         { type: "button", className: "bt-event-whole", onClick: () => actions.showDetails(sessionId) },
-        (0, import_react58.createElement)(BotMark, { bot, size: 16 }),
         (0, import_react58.createElement)("span", { className: "bt-event-name" }, t(reply.kind === "working" ? "{name} started on it" : "{name} paused for your approval", { name: bot.name }))
       )
     );
@@ -72683,17 +72675,6 @@ function herdrEntryView({ wide, open, busy, status, entries: entries2, rowProps,
     )
   );
 }
-function pileFaces(bots, roster, parsedStatuses) {
-  const running = new Map(parsedStatuses.map(([id, run2]) => [id, run2 === 1]));
-  const face = (bot, rank, line) => ({ bot, rank, title: [bot.name, line].filter(Boolean).join(" · ") });
-  return bots.map((bot) => {
-    const w = waitsOf(roster, { botId: bot.id });
-    if (w.blocking) return face(bot, 0, waitLineOf(w.blocking));
-    if (w.any) return face(bot, 1, waitLineOf(w.deferred));
-    if (running.get(currentPart(bot))) return face(bot, 2, t("Working"));
-    return face(bot, 3);
-  }).sort((a, b2) => a.rank - b2.rank).slice(0, 3);
-}
 var EMPTY_SECTION_ENTRIES = Object.freeze([]);
 var SectionBlock = memo(function SectionBlock2({ section, entries: entries2, rowProps, markedUnread, renaming, dropTarget, dragging, canDragSection, rowDrag, onDragStartSec, onDragOverSec, onDropSec, onKeyDownSec }) {
   const { roster, actions, useSessions, useBotCompletions, useSessionStatus, useWork, wide } = rowProps;
@@ -72779,7 +72760,6 @@ var SectionBlock = memo(function SectionBlock2({ section, entries: entries2, row
   const hasBotUnread = useReadSectionBotCompletions((unread) => [...shownBotParts].some((id) => id !== activeSession && unread[id] === true));
   const hasUnread = hasBotUnread || parsedStatuses.some(([id, , unread]) => unread === 1 && id !== activeSession) || shownEntries.some((entry) => markedUnread[entry.item.id] === true && entry !== activeEntry);
   const statusKind = hasAlert ? "alert" : hasWorking ? "working" : hasUnread ? "unread" : null;
-  const faces = section.collapsed && botsInSec.length > 0 ? pileFaces(botsInSec, roster, parsedStatuses) : [];
   const toggle = () => {
     void Promise.resolve(actions.saveSection({ id: section.id, collapsed: !section.collapsed })).catch((error) => actions.reportError(error, "section"));
   };
@@ -72904,12 +72884,6 @@ var SectionBlock = memo(function SectionBlock2({ section, entries: entries2, row
         (0, import_react62.createElement)(
           "span",
           { className: "bt-sec-tail" },
-          section.collapsed && botsInSec.length > 0 ? (0, import_react62.createElement)(
-            "span",
-            { className: "bt-sec-pile", "aria-hidden": true },
-            faces.map(({ bot, title }) => (0, import_react62.createElement)("span", { key: bot.id, className: "bt-sec-pile-item", title }, (0, import_react62.createElement)(BotMark, { bot, size: 18 }))),
-            botsInSec.length > 3 ? (0, import_react62.createElement)("span", { className: "bt-sec-pile-more" }, `+${botsInSec.length - 3}`) : null
-          ) : null,
           section.collapsed && statusKind ? (0, import_react62.createElement)("span", { className: "bt-sec-status", "data-kind": statusKind, "aria-hidden": true }, statusKind === "alert" ? "?" : null) : null
         )
       ),
@@ -74525,11 +74499,6 @@ var SIDEBAR_CSS = `
 .bt-sec-count{font-size:11px;line-height:16px;font-weight:500;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;flex:none}
 .bt-sec-tail{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none;transition:padding-right ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
 .bt-sec-head-wrap:is(:hover,:has(:focus-visible)) .bt-sec-tail{padding-right:62px}
-.bt-sec-pile{display:inline-flex;align-items:center;animation:bt-sec-pile-in ${SPRING_POP.duration}ms ${SPRING_POP.easing}}
-@keyframes bt-sec-pile-in{from{opacity:0;transform:translateX(6px) scale(.82)}to{opacity:1;transform:none}}
-.bt-sec-pile-item{display:inline-flex;border-radius:50%;corner-shape:round;background:var(--bt-sidebar);box-shadow:0 0 0 1.5px var(--bt-sidebar)}
-.bt-sec-pile-item+.bt-sec-pile-item{margin-left:-5px}
-.bt-sec-pile-more{font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);margin-left:3px;font-variant-numeric:tabular-nums}
 .bt-sec-status{width:8px;height:8px;border-radius:50%;corner-shape:round;flex:none}
 .bt-sec-status[data-kind=working]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 22%,transparent)}
 .bt-sec-status[data-kind=alert]{width:12px;height:12px;background:var(--bt-accent);color:var(--bt-accent-ink);font-size:8.5px;line-height:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
@@ -74622,7 +74591,7 @@ var SIDEBAR_CSS = `
 .bt-rail-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-rail-herdr-status .bt-herdr-status-text,.bt-rail-herdr-status .bt-herdr-status-detail{display:block}
 .bt-rail-herdr-status .bt-herdr-status-detail{white-space:normal;overflow-wrap:anywhere;color:var(--bt-ink-3)}
-@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev,.bt-herdr-group-head::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev,.bt-herdr-group-head::before{transition:none}}
 `;
 
 // src/client/bot-model-batch.js

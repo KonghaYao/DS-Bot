@@ -353,11 +353,15 @@ test('W6 PR D: current segment renders ask_back & answer, hides silent/note/canc
     useUi: s => s({}),
     useRoster: s => s(roster),
   })
-  const txText = textOf(tx.render())
+  const txTree = tx.render()
+  const txText = textOf(txTree)
   assert.match(txText, /Question from/)
   assert.match(txText, /Answer from/)
   assert.equal(txText.includes('Note from'), false)
   assert.equal(txText.includes('Cancelled by'), false)
+  const txEventRows = all(txTree, node => node.props?.className === 'bt-event')
+  assert.equal(txEventRows.length, 2)
+  assert.equal(all(txTree, node => String(node.props?.className ?? '').split(/\s+/).includes('bt-mark')).length, 0, 'event rows render no BotMark avatars')
 
   // Real host `claimsFor` -> `roomItems` -> desktop `adaptRoomItem` -> `ChatRows` / `GroupMessage` -> `claimLines`.
   const claimsDir = mkdtempSync(join(tmpdir(), 'ds-bot-app-claims-'))
@@ -878,8 +882,43 @@ test('W6 PR D: desktop SessionEventRow shows the relay summary under its title a
   assert.doesNotMatch(textOf(eventNodes[1]), /Reply from|收到回复/, 'a reply row drops its prefix')
   assert.match(textOf(eventNodes[1]), /Writer/)
   const replyButton = eventNodes[1].props.children[0]
-  assert.equal(all(replyButton, node => node.type === 'span' && node.props?.children === 'Reply from').length, 0)
+  assert.equal(all(replyButton, node => node.type === 'span' && textOf(node) === 'Reply from').length, 0)
+  assert.equal(all(tree, node => String(node.props?.className ?? '').split(/\s+/).includes('bt-mark')).length, 0, 'SessionEventRow renders no BotMark avatars')
+  const firstEventButton = eventNodes[0].props.children[0]
+  assert.equal(all(firstEventButton, node => node.type === 'span' && textOf(node) === 'Message from').length, 1)
+  assert.equal(all(firstEventButton, node => node.type === 'span' && textOf(node) === 'Writer').length, 1)
   eventNodes[0].props.children[0].props.onClick()
   replyButton.props.onClick()
   assert.deepEqual(opened, [['b1', 'b2'], ['b1', 'b2']])
+})
+
+test('W6 PR D: desktop Replies-from event row keeps the clickable room name without a RoomAvatar', () => {
+  const bot1 = { id: 'b1', name: 'Chief', sessionId: 'b1' }
+  const room = { id: 'r1', name: 'Launch', members: ['b1'] }
+  const roster = { ready: true, bots: [bot1], byId: { b1: bot1 }, rooms: [room], roomsById: { r1: room }, prefs: {} }
+  const log = {
+    header: { id: 'b1', cwd: '/repo' },
+    events: [{ type: 'user/message', seq: 1, time: 100, data: { turn: 1, source: { kind: 'bot', role: 'report', roomId: 'r1', senderSessionId: 'b1', senderName: 'Chief' }, content: [{ type: 'text', text: 'reported' }] } }],
+    writing: null,
+  }
+  const opened = []
+  const tx = mount(SessionTranscript, {
+    log,
+    sessionId: 'b1',
+    bot: bot1,
+    roster,
+    actions: { openSession: (...args) => opened.push(args), openFile() {} },
+    useUi: s => s({}),
+    useRoster: s => s(roster),
+  })
+  const tree = tx.render()
+  const row = all(tree, node => node.props?.className === 'bt-event')[0]
+  assert.ok(row)
+  assert.match(textOf(row), /Replies from/u)
+  const roomButton = all(row, node => node.type === 'button')[0]
+  assert.ok(roomButton)
+  assert.match(textOf(roomButton), /Launch/u)
+  assert.equal(all(row, node => ['bt-mark', 'bt-cluster', 'bt-mark-img'].some(name => String(node.props?.className ?? '').split(/\s+/).includes(name))).length, 0)
+  roomButton.props.onClick()
+  assert.deepEqual(opened, [['r1']])
 })
