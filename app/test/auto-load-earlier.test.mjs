@@ -679,7 +679,7 @@ test('scrolled-up group chat allows unlimited non-empty scrollback and pauses af
   }
 })
 
-test('DM auto-loads earlier session-page while following when tail contains only hidden rows, and clears hasMore on empty exhausted page', async () => {
+test('Quest-default Bot DM skips automatic earlier paging and manual Load earlier pages hidden rows until hasMore clears', async () => {
   sse.reset()
   defaultField = makeField()
   const pageCalls = []
@@ -742,11 +742,21 @@ test('DM auto-loads earlier session-page while following when tail contains only
       ],
     })
     await tick()
-    inst.render() // triggers first auto-fill (beforeSeq: 10)
+    let tree = inst.render()
+    assert.equal(pageCalls.length, 0, 'Quest mode skips automatic earlier paging')
+    let loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
+    assert.ok(loadBtn, 'manual Load earlier stays available while hasMore is true')
+    loadBtn.props.onClick()
     await tick()
-    inst.render() // triggers second auto-fill (beforeSeq: 8)
     await tick()
-    const tree = inst.render()
+    tree = inst.render()
+    loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
+    assert.ok(loadBtn, 'hidden earlier page keeps Load earlier available')
+    loadBtn.props.onClick()
+    await tick()
+    await tick()
+    await tick()
+    tree = inst.render()
 
     assert.deepEqual(pageCalls.map(c => c.beforeSeq), [10, 8])
     assert.deepEqual(pageCalls.map(c => c.maxMessages), [120, 120], 'DM earlier pages request 120 messages')
@@ -950,7 +960,7 @@ test('group chat drops stale queued earlier cursor when a full refresh replaces 
   }
 })
 
-test('DM auto-fills underfilled viewport while following and stops once scrollHeight exceeds clientHeight', async () => {
+test('Quest-default Bot DM skips underfill auto-fill and keeps manual Load earlier available', async () => {
   sse.reset()
   const scroller = { ...makeField(), clientHeight: 600, scrollHeight: 180, scrollTop: 0 }
   defaultField = scroller
@@ -1004,11 +1014,15 @@ test('DM auto-fills underfilled viewport while following and stops once scrollHe
     await tick()
     inst.render()
     await tick()
-    inst.render()
-    assert.deepEqual(pageCalls.map(c => c.beforeSeq), [10], 'fills once then stops once scrollHeight > clientHeight')
-    assert.deepEqual(pageCalls.map(c => c.maxMessages), [120], 'auto-fill uses the shared 120-message page size')
+    const tree = inst.render()
+    assert.equal(pageCalls.length, 0, 'Quest mode does not auto-fill earlier history on underfill')
     assert.ok(sse.urls.some(url => /[?&]max=120(?:&|$)/.test(url)), 'opening session stream requests the 120-message page size')
-    assert.equal(scroller.scrollTop, 360, 'keeps tail pinned at bottom (960 - 600)')
+    const loadBtn = all(tree, n => n.type === 'button' && n.props?.className === 'bt-soft')[0]
+    assert.ok(loadBtn, 'manual Load earlier button stays available')
+    loadBtn.props.onClick()
+    await tick()
+    await tick()
+    assert.deepEqual(pageCalls, [{ sessionId: 'b1', beforeSeq: 10, maxMessages: 120 }])
   } finally {
     inst.unmount()
     sse.reset()

@@ -19,7 +19,6 @@ export function createQuestPlugin() {
   const NS = 'quest';
   const RPC_PATH = '/quest/rpc';
   const SOURCE_VIEW = 'quest';
-  const CHAT_VIEW = 'chat';
   const STYLE_ID = 'dsh-quest-styles';
   const ARCHIVE_STORAGE_KEY = 'dsh-quest:archived-quests:v1';
   const EMPTY_MODE = Object.freeze({
@@ -47,7 +46,6 @@ export function createQuestPlugin() {
     'view.warning': '警告',
     'view.loading': '正在加载 Quest…',
     'view.loadingThread': '正在加载会话…',
-    'view.enabling': '正在进入 Quest 模式…',
     'view.off': '本会话尚未开启 Quest 模式。',
     'view.enter': '进入 Quest 模式',
     'view.modeError': 'Quest 模式不可用。',
@@ -78,17 +76,6 @@ export function createQuestPlugin() {
     'view.subagent': 'Quest 模式仅适用于普通会话。',
     'view.attachmentImage': '[图片]',
     'view.attachmentFile': '[文件]',
-    'mode.label': 'Quest 模式',
-    'mode.stateOn': '开',
-    'mode.stateOff': '关',
-    'mode.stateError': '错误',
-    'mode.enter': '进入 Quest 模式',
-    'mode.exit': '退出 Quest 模式',
-    'mode.onTooltip': '本会话的 Quest 模式已开启。点击退出。',
-    'mode.offTooltip': '为本会话开启 Quest 模式。',
-    'mode.busy': '正在更新 Quest 模式…',
-    'mode.loading': '正在检查 Quest 模式…',
-    'mode.runningTooltip': '当前 turn 结束后才能切换 Quest 模式。',
   };
 
   const en = {
@@ -104,7 +91,6 @@ export function createQuestPlugin() {
     'view.warning': 'Warning',
     'view.loading': 'Loading quest…',
     'view.loadingThread': 'Loading conversation…',
-    'view.enabling': 'Entering Quest mode…',
     'view.off': 'Quest mode is off for this session.',
     'view.enter': 'Enter Quest mode',
     'view.modeError': 'Quest mode is unavailable.',
@@ -135,17 +121,6 @@ export function createQuestPlugin() {
     'view.subagent': 'Quest mode is only available for ordinary sessions.',
     'view.attachmentImage': '[image]',
     'view.attachmentFile': '[file]',
-    'mode.label': 'Quest mode',
-    'mode.stateOn': 'on',
-    'mode.stateOff': 'off',
-    'mode.stateError': 'error',
-    'mode.enter': 'Enter Quest mode',
-    'mode.exit': 'Exit Quest mode',
-    'mode.onTooltip': 'Quest mode is on for this session. Click to leave it.',
-    'mode.offTooltip': 'Turn on Quest mode for this session.',
-    'mode.busy': 'Updating Quest mode…',
-    'mode.loading': 'Checking Quest mode…',
-    'mode.runningTooltip': 'Finish the current turn before changing Quest mode.',
   };
 
   const STYLES = `
@@ -167,46 +142,6 @@ export function createQuestPlugin() {
     flex-direction: column;
     gap: 12px;
   }
-  .dq-mode-toggle {
-    --dq-accent: var(--dsw-alias-state-business-primary, var(--dsw-alias-brand-primary));
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 28px;
-    padding: 0 9px;
-    border: 1px solid var(--dsw-alias-border-l2);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--dsw-alias-label-secondary);
-    font: inherit;
-    font-size: 12px;
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
-  }
-  .dq-mode-toggle:hover:not(:disabled) {
-    background: color-mix(in srgb, currentColor 8%, transparent);
-    color: var(--dsw-alias-label-primary);
-  }
-  .dq-mode-toggle[data-on='true'] {
-    color: var(--dsw-alias-label-primary);
-    border-color: color-mix(in srgb, var(--dq-accent) 45%, var(--dsw-alias-border-l2));
-    background: color-mix(in srgb, var(--dq-accent) 10%, transparent);
-  }
-  .dq-mode-toggle[data-on='true'] svg,
-  .dq-mode-toggle[data-on='true'] .dq-mode-dot {
-    color: var(--dq-accent);
-  }
-  .dq-mode-toggle[data-error='true'] {
-    color: var(--dsw-alias-state-error-primary);
-    border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l2));
-  }
-  .dq-mode-toggle:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-  .dq-mode-toggle:focus-visible,
   .dq-button:focus-visible,
   .dq-quest-toggle:focus-visible,
   .dq-quest-quote:focus-visible,
@@ -224,18 +159,6 @@ export function createQuestPlugin() {
     background: currentColor;
     flex: none;
   }
-  .dq-mode-state {
-    color: var(--dsw-alias-label-secondary);
-    font-size: 11px;
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .dq-mode-toggle[data-on='true'] .dq-mode-state {
-    color: var(--dsw-alias-label-primary);
-  }
-  .dq-mode-toggle[data-error='true'] .dq-mode-state {
-    color: inherit;
-  }
   .dq-mode-error {
     display: flex;
     flex-wrap: wrap;
@@ -249,6 +172,11 @@ export function createQuestPlugin() {
     font-size: 11px;
     line-height: 1.5;
     overflow-wrap: anywhere;
+  }
+  .dq-history {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
   }
   .dq-quests {
     display: flex;
@@ -879,7 +807,6 @@ export function createQuestPlugin() {
     .dq-quest-entering { animation: none; }
     .dq-quest-entering > .dq-quest-head .dq-quest-title { animation: none; }
   }
-  body[data-bt-effects=off] .dq-mode-toggle,
   body[data-bt-effects=off] .dq-unmarked summary::before,
   body[data-bt-effects=off] .dq-archived > summary::before,
   body[data-bt-effects=off] .dq-quest-chevron,
@@ -898,7 +825,7 @@ export function createQuestPlugin() {
   `;
 
   // ---------------------------------------------------------------------
-  // Mode state shared by the toggles and the Quest view.
+  // Mode state shared by the Quest view.
   // ---------------------------------------------------------------------
 
   const modeStates = new Map();
@@ -2081,93 +2008,6 @@ export function createQuestPlugin() {
     }));
   }
 
-  function QuestModeToggle({
-    sessionId, useSession, useStore, actions, t: qt, activateQuest, activateChat,
-  }) {
-    const mode = useQuestMode(sessionId);
-    const view = useStore(s => s.view);
-    const subagent = useSession(s => s.subagent);
-    const running = useSession(s => s.running);
-    if (subagent !== null) return null;
-
-    const loading = mode.status === 'loading';
-    const failed = mode.status === 'error' || (mode.status === 'ready' && mode.error !== null);
-    const on = mode.status === 'ready' && mode.on;
-    const disabled = loading || mode.busy || running;
-    const label = on ? qt('mode.exit') : qt('mode.enter');
-    const tooltip = failed
-      ? String(mode.error ?? qt('view.modeChangeError'))
-      : mode.busy
-        ? qt('mode.busy')
-        : running
-          ? qt('mode.runningTooltip')
-          : on
-            ? qt('mode.onTooltip')
-            : qt('mode.offTooltip');
-    const stateLabel = loading || mode.busy
-      ? '…'
-      : failed
-        ? qt('mode.stateError')
-        : on
-          ? qt('mode.stateOn')
-          : qt('mode.stateOff');
-
-    const click = async (event) => {
-      event.preventDefault();
-      event.stopPropagation();
-      if (disabled) return;
-      if (mode.status === 'error') {
-        void refreshQuestMode(sessionId).catch(() => undefined);
-        return;
-      }
-      if (mode.status !== 'ready') return;
-      try {
-        const next = !mode.on;
-        await setQuestMode(sessionId, next);
-        if (next) {
-          actions.setView(SOURCE_VIEW);
-          try {
-            activateQuest?.();
-          } catch (error) {
-            console.warn('[quest] could not activate the Quest view:', error);
-          }
-        } else if (view === SOURCE_VIEW) {
-          actions.setView(CHAT_VIEW);
-          try {
-            activateChat?.();
-          } catch (error) {
-            console.warn('[quest] could not activate the Chat view:', error);
-          }
-        }
-      } catch {
-        // The shared mode state carries the visible failure to the toggle
-        // label, its tooltip, and the Quest view's error notice.
-      }
-    };
-
-    return h('button', {
-      type: 'button',
-      className: 'dq-mode-toggle',
-      'data-on': on ? 'true' : undefined,
-      'data-error': failed ? 'true' : undefined,
-      'aria-pressed': on,
-      'aria-busy': loading || mode.busy,
-      'aria-label': label,
-      title: tooltip,
-      disabled,
-      onClick: click,
-    },
-    loading
-      ? h('span', { className: 'dq-mode-dot', 'aria-hidden': 'true' })
-      : h(QuestMark, { size: 12 }),
-    h('span', null, qt('mode.label')),
-    h('span', {
-      className: 'dq-mode-state',
-      role: 'status',
-      'aria-live': 'polite',
-    }, stateLabel));
-  }
-
   function QuestView({
     sessionId, useSession, useQuestChat, loadOlder, t: qt, inputActions,
   }) {
@@ -2576,10 +2416,11 @@ export function createQuestPlugin() {
     }
 
     const showUnmarked = analysis.unmarked.length > 0;
+    const historyEntries = Array.isArray(analysis.history) ? analysis.history : [];
     const activeQuests = analysis.quests.filter(quest => !archivedQuests.has(quest.id));
     const archivedList = analysis.quests.filter(quest => archivedQuests.has(quest.id)).reverse();
     const empty = activeQuests.length === 0 && archivedList.length === 0
-      && analysis.notices.length === 0 && !showUnmarked;
+      && analysis.notices.length === 0 && !showUnmarked && historyEntries.length === 0;
     const latestQuestId = activeQuests.length > 0
       ? activeQuests[activeQuests.length - 1].id
       : null;
@@ -2616,6 +2457,9 @@ export function createQuestPlugin() {
         }, entry.text)),
         empty
           ? h('div', { className: 'dq-empty' }, qt('view.empty'))
+          : null,
+        historyEntries.length > 0
+          ? h('div', { className: 'dq-history', 'data-quest-history': '' }, historyEntries.map(entry => renderEntry(entry, qt)))
           : null,
         activeQuests.length > 0
           ? h('div', { className: 'dq-quests' },
@@ -2822,57 +2666,6 @@ export function createQuestPlugin() {
   // Slot registrations and plugin entry.
   // ---------------------------------------------------------------------
 
-  function findConversationStoreEntry(ctx) {
-    for (const slotName of ['conversation.session', 'conversation.session.header']) {
-      for (const entry of ctx.slots.entries(slotName)) {
-        const store = entry?.store;
-        if (store === null || typeof store !== 'object') continue;
-        if (typeof store.create !== 'function') continue;
-        const actions = store.spec?.actions;
-        if (actions !== null && typeof actions === 'object' && typeof actions.setView === 'function') {
-          return entry;
-        }
-      }
-    }
-    return undefined;
-  }
-
-  function installModeToggles(ctx) {
-    return ctx.slots.inject('conversation.session', () => {
-      const entry = findConversationStoreEntry(ctx);
-      if (entry === undefined) {
-        console.warn('[quest] the conversation store was not found; Quest mode toggles are unavailable');
-        return undefined;
-      }
-      const store = entry.store;
-      const injectFor = (sessionId) => ({
-        activateQuest: () => ctx.uiConversation.binding(sessionId).activate(SOURCE_VIEW),
-        activateChat: () => ctx.uiConversation.binding(sessionId).activate(CHAT_VIEW),
-      });
-      const register = (slotName, order) => ctx.slots.inject(slotName, () => ctx.slots.register({
-        name: slotName,
-        id: 'quest-mode',
-        order,
-        locale: NS,
-        store,
-        inject: injectFor,
-      }, QuestModeToggle));
-      const disposers = [
-        register('conversation.hero.options', 20),
-        register('conversation.session.header.utilities', 20),
-      ];
-      return () => {
-        for (const dispose of disposers) {
-          try {
-            dispose();
-          } catch (error) {
-            console.warn('[quest] could not dispose a mode toggle:', error);
-          }
-        }
-      };
-    });
-  }
-
   function injectQuestView(ctx) {
     return (sessionId) => {
       const binding = ctx.sessions.binding(sessionId);
@@ -2931,7 +2724,6 @@ export function createQuestPlugin() {
       locale: NS,
       inject: injectQuestView(ctx),
     }, QuoteSourceDock)), 'quest: quote source dock');
-    ctx.effect(() => installModeToggles(ctx), 'quest: mode toggles');
     ctx.effect(() => () => clearModeResources(), 'quest: mode resources');
   }
 

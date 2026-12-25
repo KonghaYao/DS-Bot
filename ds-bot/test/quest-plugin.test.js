@@ -270,8 +270,9 @@ test('the merged quest browser module registers its view target and slots', () =
     assert.deepEqual(views, ['quest'])
     assert.ok(registered.includes('conversation.view'))
     assert.ok(registered.includes('conversation.input.dock'))
-    assert.ok(registered.includes('conversation.hero.options'))
-    assert.ok(registered.includes('conversation.session.header.utilities'))
+    // Quest mode is on by default; the header/hero mode toggles are gone.
+    assert.equal(registered.includes('conversation.hero.options'), false)
+    assert.equal(registered.includes('conversation.session.header.utilities'), false)
     // Quest keeps queued prompts as queue items for the host to promote at step
     // boundaries; only the quote-source dock remains under conversation.input.dock.
     assert.deepEqual(
@@ -279,6 +280,7 @@ test('the merged quest browser module registers its view target and slots', () =
       ['quest-quote-source'],
     )
     assert.equal(registeredIds.some(entry => entry.id === 'quest-steer-queue'), false)
+    assert.equal(registeredIds.some(entry => entry.id === 'quest-mode'), false)
   } finally {
     if (previousDocument === undefined) delete globalThis.document
     else globalThis.document = previousDocument
@@ -304,6 +306,13 @@ test('the merged quest browser module animates only the body layer and memoizes 
   assert.match(source, /if \(markdownCache\.size >= MARKDOWN_CACHE_LIMIT\)/)
   assert.match(source, /--dq-quest-sticky-top: 0px;/)
   assert.doesNotMatch(source, /--dq-quest-sticky-top: calc\(60px/)
+  // No mode toggle button or slot registration remains.
+  assert.doesNotMatch(source, /\.dq-mode-toggle|dq-mode-state|QuestModeToggle|installModeToggles/)
+  assert.doesNotMatch(source, /'mode\.(?:label|enter|exit|stateOn|stateOff|stateError|busy|loading|onTooltip|offTooltip|runningTooltip)'/)
+  assert.doesNotMatch(source, /view\.enabling/)
+  // The Quest view keeps its host-state loading/error handling and mode target registration.
+  assert.match(source, /target: SOURCE_VIEW/)
+  assert.match(source, /id: SOURCE_VIEW/)
   assert.match(source, /\.dq-quest\[data-open='true'\] > \.dq-quest-head \{\s*position: sticky;\s*top: var\(--dq-quest-sticky-top\);\s*z-index: 3;\s*background: linear-gradient\(var\(--bt-main\), var\(--bt-main\)\), linear-gradient\(var\(--bt-main\), var\(--bt-main\)\), var\(--bt-main\);\s*box-shadow: 0 1px 0 var\(--dsw-alias-border-l1\);\s*\}/)
   assert.match(source, /linear-gradient\(var\(--dq-quest-hover\), var\(--dq-quest-hover\)\),\s*linear-gradient\(var\(--bt-main\), var\(--bt-main\)\),\s*linear-gradient\(var\(--bt-main\), var\(--bt-main\)\),\s*var\(--bt-main\);/)
   const dshCss = readFileSync(join(PLUGIN, 'src/client/styles-dsh.js'), 'utf8')

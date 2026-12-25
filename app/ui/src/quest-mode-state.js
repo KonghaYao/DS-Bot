@@ -1,8 +1,6 @@
-// Tiny eager-side Quest mode state. The RPC, archive and button code live in the
-// lazy quest-mode / quest-mode-button chunks; Chat only needs to read the
-// current switch value without pulling those modules into the first load.
-import { useSyncExternalStore } from 'react'
-
+// Tiny Quest mode state shared by the lazy quest-mode module (RPC, archive
+// helpers) and tests. Keeping the store separate lets those modules stay out of
+// the first load.
 const EMPTY_MODE = Object.freeze({ status: 'loading', on: false, busy: false, error: null })
 const modeStates = new Map()
 const modeListeners = new Set()
@@ -30,12 +28,4 @@ export function subscribeQuestMode(listener) {
 export function resetQuestModeState() {
   modeStates.clear()
   modeListeners.clear()
-}
-
-export function useQuestModeState(sessionId) {
-  return useSyncExternalStore(
-    subscribeQuestMode,
-    () => getQuestModeState(sessionId),
-    () => getQuestModeState(sessionId),
-  )
 }

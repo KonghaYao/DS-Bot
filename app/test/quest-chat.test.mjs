@@ -79,16 +79,26 @@ test('QuestTranscript shows working, error and archive states from analysis', ()
   assert.match(working, /disabled="" title="Finish this quest before archiving it"/)
 })
 
-test('QuestTranscript omits earlier history and shows the empty state', () => {
+test('QuestTranscript renders pre-quest history before quests and shows the empty state only with no rows', () => {
   const history = mountQuest([
     { kind: 'user', key: 'h1', text: 'Old prompt' },
     { kind: 'assistant', key: 'h2', texts: ['Old answer'], reasoning: '', activity: [], images: [] },
   ])
-  assert.doesNotMatch(history, /Earlier history/)
-  assert.doesNotMatch(history, /data-test-row="h1"/)
-  assert.match(history, /No quests yet/)
+  assert.match(history, /data-quest-history=""/)
+  assert.match(history, /data-test-row="h1"/)
+  assert.match(history, /data-test-row="h2"/)
+  assert.doesNotMatch(history, /No quests yet/)
+
+  const mixed = mountQuest([
+    { kind: 'user', key: 'h1', text: 'Old prompt' },
+    { kind: 'assistant', key: 'h2', texts: ['Old answer'], reasoning: '', activity: [], images: [] },
+    { kind: 'user', key: 'u1', turn: 1, text: '[q_aaaaaaaa] First question' },
+    { kind: 'assistant', key: 'a1', turn: 1, texts: ['[reply:q_aaaaaaaa] First answer'], reasoning: '', activity: [], images: [] },
+  ])
+  assert.match(mixed, /data-quest-history=""[\s\S]*data-test-row="h1"[\s\S]*data-quest-id="q_aaaaaaaa"/)
 
   const empty = mountQuest([])
+  assert.doesNotMatch(empty, /data-quest-history=""/)
   assert.match(empty, /No quests yet/)
   assert.match(empty, /Send a message without a quote to start a new quest\./)
 })

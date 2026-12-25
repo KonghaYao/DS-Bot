@@ -1,6 +1,6 @@
 // Quest mode's per-session switch, kept in sync with the merged ds-bot/quest host
-// plugin through its same-origin `/quest/rpc` route. Both the chat header toggle and
-// the Quest view subscribe to this store, so one RPC answers both.
+// plugin through its same-origin `/quest/rpc` route. The Quest view and archived
+// quest storage share this lazy module.
 import { useEffect, useSyncExternalStore } from 'react'
 import {
   getQuestModeState,
@@ -102,7 +102,7 @@ export function reportQuestQuote(sessionId, text, questId) {
   return questRpc('quoteInserted', { sessionId, text, questId }).catch(() => undefined)
 }
 
-/** Per-session switch shared by the header toggle and the Quest view. */
+/** Per-session switch kept for compatibility with the host RPC store. */
 export function useQuestMode(sessionId, enabled = true) {
   const state = useSyncExternalStore(
     subscribeQuestMode,

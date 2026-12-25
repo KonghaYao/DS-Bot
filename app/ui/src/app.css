@@ -1425,16 +1425,7 @@ body[data-bt-classic-island="2"] .dsb-main[data-classic] .dsb-scroll{padding-top
 }
 @media (prefers-reduced-motion:reduce){.dsb-side,.dsb-tool-head,.dsb-classic-chat .dsb-tool-head,.dsb-tool-action,.dsb-job-stop,.dsb-sub-back,.dsb-timg-btn,.dsb-tool-chev,.dsb-compaction-chev,.dsb-send,.dsb-stop,.dsb-attach-x,.dsb-cmenu-row,.dsb-ft-chev,.dsb-ft-row,.dsb-ft-more,.dsb-term-tab-x,.dsb-term-act-btn,.dsb-term-act-ico,.dsb-classic-row,.dsb-classic-new,.dsb-classic-acts,.dsb-classic-time,.dsb-classic-bar-more,.dsb-classic-session-bar [role=tab],.dsb-classic-stat-pill,details.dsb-ctx-row>summary.dsb-ctx-head,.dsb-ctx-ico,.dsb-ctx-lead .dsb-trigger-chev,.dsb-turn-proc-head,.dsb-turn-proc-chev,.dsb-dsh-user-actions,.dsb-dsh-asst-time,.dsb-dsh-act-btn,.dsb-agent-hero-folder,.dsb-agent-hero-folder-ico,.dsb-preset-card,.dsb-preset-card::after,.dsb-preset-state-btn,.dsb-preset-creator,button.dsb-plug-row,.dsb-plug-back,.dsb-plug-more-btn{transition:none}.dsb-tool-dot,.dsb-turn-proc-dot,.dsb-agent-hero-fish,.dsb-pending-dot,.dsb-send-spin{animation:none}}
 
-/* Quest mode in the Bot chat: header switch + grouped Quest transcript. */
-.bt-quest-toggle{flex:none;margin-left:6px;height:28px;padding:0 10px 0 8px;border:.5px solid var(--bt-glass-rim);border-radius:999px;background:var(--bt-glass-bg);color:var(--bt-ink-2);display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;pointer-events:auto;box-shadow:var(--bt-glass-shadow);transition:background-color .12s ease,color .12s ease,border-color .12s ease,opacity .12s ease}
-.bt-quest-toggle:hover:not(:disabled){color:var(--bt-ink);background:color-mix(in srgb,var(--bt-ink) 5%,var(--bt-glass-bg))}
-.bt-quest-toggle[data-on=true]{color:var(--bt-ink);border-color:color-mix(in srgb,var(--bt-accent) 45%,var(--bt-glass-rim));background:color-mix(in srgb,var(--bt-accent) 12%,var(--bt-glass-bg))}
-.bt-quest-toggle[data-on=true] svg{color:var(--bt-accent)}
-.bt-quest-toggle[data-error=true]{color:var(--bt-danger);border-color:color-mix(in srgb,var(--bt-danger) 45%,var(--bt-glass-rim))}
-.bt-quest-toggle:disabled{opacity:.55;cursor:default}
-.bt-quest-toggle:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px}
-@media(max-width:720px){.bt-quest-toggle{padding:0;width:28px;justify-content:center}.bt-quest-toggle-label{display:none}}
-
+/* Quest mode in the Bot chat: grouped Quest transcript. */
 .dsb-main:has(.dsq-view) .dsb-head{position:relative;inset:auto;flex:none}
 .dsb-main:has(.dsq-view) .dsb-head::before{content:none}
 .dsb-main:has(.dsq-view) .bt-head{height:auto;min-height:40px;align-items:flex-start}
@@ -1478,7 +1469,7 @@ body .dsb-main:has(.dsq-view):not([data-classic]) .dsb-column{padding-top:20px}
 .dsq-body[data-open=true]>.dsq-body-in{animation:dsq-body-enter .16s ease-out}
 .dsq-body-in{display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:hidden;padding:4px 0 18px}
 @keyframes dsq-body-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
-.dsq-history{margin-top:4px;border-top:1px solid var(--dsq-border);padding-top:2px}
+.dsq-history{display:flex;flex-direction:column;min-width:0;margin-top:4px;border-top:1px solid var(--dsq-border);padding-top:2px}
 .dsq-count{flex:none;border-radius:999px;padding:0 6px;background:var(--bt-hover);color:var(--bt-ink-3);font-size:11px;line-height:18px}
 .dsq-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;color:var(--bt-ink-3);text-align:center}
 .dsq-empty-title{display:inline-flex;align-items:center;gap:6px;color:var(--bt-ink-2);font-size:13px;font-weight:600}
