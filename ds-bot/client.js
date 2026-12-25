@@ -103956,7 +103956,8 @@ var SIDE_APP_CSS = `
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}
 .bt-tchain-row-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0;padding:0 6px 0 0}
-.bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;height:22px;padding:0 7px;font-size:11px;line-height:16px;flex:none}
+.bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none}
+.bt-tchain-row-actions .bt-tchain-ack svg{width:14px;height:14px}
 .bt-tchain-ack:disabled{opacity:.5;cursor:default}
 .bt-tchain-following{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-tchain-chevron{grid-column:1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0 0 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);cursor:pointer}
@@ -115399,7 +115400,7 @@ function TaskRow4({
     { className: "bt-tchain-row-actions" },
     (0, import_react139.createElement)("button", {
       type: "button",
-      className: "bt-soft bt-soft-sm bt-tchain-ack",
+      className: "bt-icon-btn bt-tchain-ack",
       disabled: acknowledge,
       "aria-busy": acknowledge || void 0,
       "aria-label": t("Acknowledge"),
@@ -115409,7 +115410,7 @@ function TaskRow4({
         event?.stopPropagation?.();
         onAcknowledge(node.id);
       }
-    }, t("Acknowledge"))
+    }, (0, import_react139.createElement)(CheckIcon))
   ) : null;
   const ariaText = [
     stateLabel,

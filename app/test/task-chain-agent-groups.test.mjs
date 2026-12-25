@@ -212,6 +212,9 @@ test('task chain keeps only the status view and removes Agent chat and agent-vie
   const liveCss = css.slice(css.indexOf('.bt-tchain-live-node{'), css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'))
   assert.doesNotMatch(liveCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'active list-item CSS uses --bt-* tokens only')
   assert.doesNotMatch(/\.bt-tchain-live-item\{([^}]*)\}/.exec(css)[1], /border|background|box-shadow|border-radius/, 'active list item adds no card shell')
+  assert.match(css, /\.bt-tchain-row-actions \.bt-tchain-ack\{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none\}/)
+  assert.match(css, /\.bt-tchain-row-actions \.bt-tchain-ack svg\{width:14px;height:14px\}/)
+  assert.match(boardApp, /className: 'bt-icon-btn bt-tchain-ack'/)
 })
 
 test('the desktop build keeps the status-only task chain in a lazy chunk and within the eager JS budget', () => {
@@ -275,7 +278,14 @@ test('BoardTasksView shows active claimed agents as list items under each big-ta
     ],
     cursor: null,
   }
-  fetchImpl = routeBoardFetch(() => board)
+  const archiveCalls = []
+  fetchImpl = async (url, init = {}) => {
+    if (String(url) === 'api/rs-board.archive') {
+      archiveCalls.push(JSON.parse(init.body ?? '{}'))
+      return jsonResponse({ ok: true })
+    }
+    return routeBoardFetch(() => board)(url, init)
+  }
   const timelineCalls = []
   const chatCalls = []
   const actions = {
@@ -381,7 +391,17 @@ test('BoardTasksView shows active claimed agents as list items under each big-ta
   assert.equal(row1001.querySelector('.bt-tchain-title').textContent, 'UI child')
   assert.ok(row1001.querySelector('.bt-tchain-assignee').textContent.includes('@Coder UI'))
   const row1003 = rows().find(row => row.getAttribute('data-task-id') === '1003')
-  assert.ok(row1003.querySelector('.bt-tchain-ack'), 'completed subtask keeps Acknowledge')
+  const ack1003 = row1003.querySelector('.bt-tchain-ack')
+  assert.ok(ack1003, 'completed subtask keeps the Acknowledge action')
+  assert.equal(ack1003.textContent, '', 'row Acknowledge button shows no visible text')
+  assert.equal(ack1003.getAttribute('aria-label'), 'Acknowledge')
+  assert.equal(ack1003.getAttribute('title'), 'Acknowledge')
+  assert.ok(ack1003.querySelector('svg'), 'row Acknowledge button shows its icon')
+  assert.equal(ack1003.classList.contains('bt-icon-btn'), true)
+  assert.equal(ack1003.classList.contains('bt-soft'), false)
+  await clickEl(ack1003)
+  await settle(20)
+  assert.deepEqual(plain(archiveCalls), [{ id: '1003' }], 'icon-only Acknowledge button still archives the task')
 
   // Row click still opens the task timeline; Agent chat is never called.
   await clickEl(hit1001)

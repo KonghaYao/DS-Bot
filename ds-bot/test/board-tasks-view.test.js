@@ -1861,7 +1861,8 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(css.includes('.bt-tchain-items>.bt-tchain-node::before{'))
   assert.ok(css.includes('.bt-tchain-chevron{'))
   assert.ok(css.includes('.bt-tchain-row-actions{'))
-  assert.ok(css.includes('.bt-tchain-ack{'))
+  assert.ok(css.includes('.bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none}'))
+  assert.ok(css.includes('.bt-tchain-ack:disabled{opacity:.5;cursor:default}'))
   assert.ok(!css.includes('.bt-tchain-toggle'))
   assert.ok(css.includes('.bt-tchain-group-head{'))
   assert.ok(css.includes('.bt-tchain-group-body[hidden]{display:none}'))
@@ -2073,8 +2074,14 @@ test('completed rows acknowledge through the archive route, disable while pendin
   const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
   const ackButton = () => byClass(row('201'), 'bt-tchain-ack')[0]
   assert.ok(ackButton())
-  assert.equal(textOf(ackButton()), 'Acknowledge')
+  assert.equal(textOf(ackButton()), '', 'row acknowledge button has no visible text')
+  assert.equal(ackButton().props['aria-label'], 'Acknowledge')
+  assert.equal(ackButton().props.title, 'Acknowledge')
   assert.equal(ackButton().type, 'button')
+  assert.equal(hasClass(ackButton(), 'bt-icon-btn'), true, 'row acknowledge uses the compact icon button')
+  assert.equal(hasClass(ackButton(), 'bt-soft'), false)
+  assert.equal(nodes(ackButton(), node => node.type === 'svg').length, 1, 'row acknowledge shows an aria-hidden icon only')
+  assert.equal(nodes(ackButton(), node => node.type === 'svg')[0].props['aria-hidden'], true)
   assert.equal(byClass(row('202'), 'bt-tchain-ack').length, 0, 'only completed rows offer acknowledge')
   const hit201 = byClass(row('201'), 'bt-tchain-row-hit')[0]
   assert.equal(nodes(hit201, node => node.type === 'button' && node !== hit201).length, 0)
@@ -2390,7 +2397,11 @@ test('active claimed agents render as single-line list items under each big-task
   assert.equal(byClass(hit811, 'bt-tchain-meta').length, 1)
   assert.equal(textOf(byClass(row811, 'bt-tchain-title')[0]), 'Claimed read')
   assert.equal(textOf(byClass(row811, 'bt-tchain-assignee')[0]), '@Chief')
-  assert.equal(textOf(byClass(rowOf('814'), 'bt-tchain-ack')[0]), 'Acknowledge')
+  const ack814 = byClass(rowOf('814'), 'bt-tchain-ack')[0]
+  assert.equal(textOf(ack814), '', 'row acknowledge button has no visible text')
+  assert.equal(ack814.props['aria-label'], 'Acknowledge')
+  assert.equal(ack814.props.title, 'Acknowledge')
+  assert.equal(nodes(ack814, node => node.type === 'svg').length, 1)
 
   // Row clicks still open the timeline; Agent chat is never opened.
   hit811.props.onClick()
@@ -2496,6 +2507,9 @@ test('task chain status-only wiring, compact single-line CSS and active list-ite
   assert.match(liveRule[1], /display:flex/)
   assert.doesNotMatch(liveRule[1], /border|background|box-shadow|border-radius/, 'active list item adds no card shell')
   assert.match(css, /\.bt-tchain-live-phrase\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
+  assert.match(css, /\.bt-tchain-row-actions \.bt-tchain-ack\{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none\}/)
+  assert.match(app, /className: 'bt-icon-btn bt-tchain-ack'/)
+  assert.match(app, /\}, h\(CheckIcon\)\)/, 'row acknowledge renders only the CheckIcon')
   const liveCss = css.slice(css.indexOf('.bt-tchain-live-node{'), css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'))
   assert.doesNotMatch(liveCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'active list-item CSS uses --bt-* tokens only')
   const rowCss = css.slice(css.indexOf('.bt-tchain-row{'), css.indexOf('.bt-tchain-judgment{'))

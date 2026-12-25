@@ -316,7 +316,7 @@ function TaskRow({
     ? h('div', { className: 'bt-tchain-row-actions' },
         h('button', {
           type: 'button',
-          className: 'bt-soft bt-soft-sm bt-tchain-ack',
+          className: 'bt-icon-btn bt-tchain-ack',
           disabled: acknowledge,
           'aria-busy': acknowledge || undefined,
           'aria-label': t('Acknowledge'),
@@ -326,7 +326,7 @@ function TaskRow({
             event?.stopPropagation?.()
             onAcknowledge(node.id)
           },
-        }, t('Acknowledge')))
+        }, h(CheckIcon)))
     : null
   const ariaText = [
     stateLabel,
