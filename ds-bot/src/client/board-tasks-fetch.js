@@ -46,3 +46,26 @@ export async function fetchBoardTasks(signal) {
   }
   return rows
 }
+
+export const BOARD_TASK_ARCHIVE_ROUTE = 'api/rs-board.archive'
+
+/** Acknowledge a completed Board task by archiving it through the same-origin route. */
+export async function archiveBoardTask(id) {
+  if (typeof fetch !== 'function') throw new Error('fetch is unavailable')
+  const taskId = typeof id === 'string' ? id.trim() : ''
+  if (taskId === '') throw new Error('Missing task id')
+  const response = await fetch(BOARD_TASK_ARCHIVE_ROUTE, {
+    method: 'POST',
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify({ id: taskId }),
+  })
+  let data = null
+  try { data = await response?.json?.() } catch { data = null }
+  if (!response || response.ok !== true || data === null || typeof data !== 'object' || data.ok !== true) {
+    const message = typeof data?.error === 'string' && data.error.trim() !== '' ? data.error.trim() : `HTTP ${response?.status ?? 0}`
+    throw new Error(message)
+  }
+  return data
+}

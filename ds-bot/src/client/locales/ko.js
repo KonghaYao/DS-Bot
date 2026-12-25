@@ -4821,3 +4821,17 @@ Object.assign(KO, {
 Object.assign(KO, {
   'Copy task content': '작업 내용 복사',
 })
+
+// Agent chat Side App
+Object.assign(KO, {
+  'Agent chat': 'Agent 채팅',
+  'Could not load chat': '채팅을 불러오지 못했습니다',
+})
+
+// Task chain merged groups and acknowledgement
+Object.assign(KO, {
+  'Claimed & completed': '담당됨 및 완료됨',
+  'Acknowledge': '승인',
+  'Archived': '보관됨',
+  'Could not archive task': '작업을 보관하지 못했습니다',
+})

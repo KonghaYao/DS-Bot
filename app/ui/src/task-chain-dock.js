@@ -3,37 +3,61 @@
 // while collapsible with localStorage persistence, read from the Board plugin's
 // same-origin read route. Header holds the title and the visible status tabs on
 // one row; the remaining groups live in a More popover menu. Clicking a row opens
-// that task's detail dialog right here in Chat, reusing the Markdown TaskDialog.
-import { createElement as h, useEffect, useId, useRef, useState } from 'react'
+// the assignee Bot's Agent chat (or the TaskDialog in Chat when no Bot matches).
+import { createElement as h, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from '../../../ds-bot/src/client/icons.js'
 import { t } from '../../../ds-bot/src/client/i18n.js'
 import { TaskChainIcon } from '../../../ds-bot/src/client/side-app-icons.js'
 import { writeClipboard } from '../../../ds-bot/src/client/dsh-primitives.js'
-import { fetchBoardTasks } from '../../../ds-bot/src/client/board-tasks-fetch.js'
+import { archiveBoardTask, fetchBoardTasks } from '../../../ds-bot/src/client/board-tasks-fetch.js'
 import { PopoverMenu, useAnchoredMenu } from '../../../ds-bot/src/client/ui/popover.js'
 import { TASK_CHAIN_GROUP_ORDER, buildTaskChain, groupTaskChains, normalizeBoardTasks } from '../../../ds-bot/src/shared/board-tasks.js'
 import { TaskDialog } from '../../../ds-bot/src/client/board-tasks-app.js'
+import { assigneeBotOf } from '../../../ds-bot/src/client/board-assignee.js'
 
 export const TASK_CHAIN_DOCK_POLL_MS = 5000
 export const TASK_CHAIN_DOCK_COLLAPSED_KEY = 'dsb.task-chain-dock.collapsed.v1'
-export const TASK_CHAIN_VISIBLE_TABS = ['needs-human', 'claimed', 'failed', 'completed']
-export const TASK_CHAIN_MORE_TABS = ['ready', 'waiting', 'unknown', 'canceled']
+export const TASK_CHAIN_VISIBLE_TABS = ['needs-human', 'claimed', 'failed']
+export const TASK_CHAIN_MORE_TABS = ['ready', 'waiting', 'unknown', 'canceled', 'archived']
 
 const TASK_GROUP_LABEL_KEY = {
   'needs-human': 'Needs you',
-  claimed: 'Claimed',
+  claimed: 'Claimed & completed',
   ready: 'Ready',
   waiting: 'Waiting',
   failed: 'Failed',
   unknown: 'Other',
   canceled: 'Canceled',
+  archived: 'Archived',
+}
+const TASK_STATE_KEY = {
+  ready: 'Ready',
+  waiting: 'Waiting',
+  claimed: 'Claimed',
+  blocked: 'Blocked',
   completed: 'Completed',
+  failed: 'Failed',
+  canceled: 'Canceled',
+  archived: 'Archived',
 }
 const DEFAULT_TAB = 'claimed'
 const labelKeyOf = key => TASK_GROUP_LABEL_KEY[key] || 'Other'
+const stateKeyOf = (state) => {
+  const key = String(state ?? '').trim().toLowerCase()
+  return Object.hasOwn(TASK_STATE_KEY, key) ? key : ''
+}
+const stateLabelOf = (state) => {
+  const key = stateKeyOf(state)
+  if (key !== '') return t(TASK_STATE_KEY[key])
+  return String(state ?? '').trim() || t('Ready')
+}
+const errorMessageOf = (error) => {
+  if (error && typeof error.message === 'string' && error.message.trim() !== '') return error.message.trim()
+  return String(error ?? 'Request failed')
+}
 
-function taskChainDataOf(rows) {
-  const chain = buildTaskChain(normalizeBoardTasks(rows))
+function taskChainDataFromTasks(tasks) {
+  const chain = buildTaskChain(tasks)
   const byKey = new Map(groupTaskChains(chain.chains).map(group => [group.key, group.chains]))
   return {
     groups: TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: byKey.get(key) ?? [] })),
@@ -42,12 +66,16 @@ function taskChainDataOf(rows) {
   }
 }
 
+function taskChainDataOf(rows) {
+  return taskChainDataFromTasks(normalizeBoardTasks(rows))
+}
+
 /** The Board's root chains bucketed in the Task chain side app's status order. */
 export function groupedTaskChains(rows) {
   return taskChainDataOf(rows).groups
 }
 
-/** Always open on Claimed until the user picks another status tab. */
+/** Always open on the merged claimed/completed tab until the user picks another status tab. */
 export function defaultTabOf() {
   return DEFAULT_TAB
 }
@@ -74,13 +102,18 @@ const EMPTY_GROUPS = TASK_CHAIN_GROUP_ORDER.map(key => ({ key, chains: [] }))
 const EMPTY_TASK_DATA = { groups: EMPTY_GROUPS, nodeById: new Map(), childrenOf: new Map() }
 const EMPTY_TODOS = []
 
-export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
-  const [data, setData] = useState(EMPTY_TASK_DATA)
+export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessionId = null, roster = null } = {}) {
+  const [tasks, setTasks] = useState([])
+  const data = useMemo(() => tasks.length === 0 ? EMPTY_TASK_DATA : taskChainDataFromTasks(tasks), [tasks])
   const [loaded, setLoaded] = useState(false)
   const [collapsed, setCollapsed] = useState(readCollapsed)
   const [selectedKey, setSelectedKey] = useState(null)
   const [detailId, setDetailId] = useState(null)
   const [copiedId, setCopiedId] = useState(null)
+  const [archivingIds, setArchivingIds] = useState(() => new Set())
+  const [archiveError, setArchiveError] = useState('')
+  const archivingRef = useRef(new Set())
+  const loadRef = useRef(null)
   const moreMenu = useAnchoredMenu(180, 'right')
   const bodyId = useId()
   const listId = `${bodyId}-list`
@@ -100,18 +133,25 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
     let generation = 0
     let running = false
     let controller = null
-    const load = () => {
-      if (disposed || running) return
-      if (typeof document !== 'undefined' && document?.hidden) return
+    const load = (force = false) => {
+      if (disposed) return Promise.resolve()
+      if (typeof document !== 'undefined' && document?.hidden) return Promise.resolve()
+      if (running && !force) return Promise.resolve()
+      if (running && force) {
+        generation += 1
+        controller?.abort()
+        controller = null
+        running = false
+      }
       running = true
       const own = ++generation
       controller = typeof AbortController === 'function' ? new AbortController() : null
       const signal = controller?.signal
       const current = () => !disposed && own === generation && signal?.aborted !== true
-      fetchBoardTasks(signal).then(
+      return fetchBoardTasks(signal).then(
         (rows) => {
           if (!current()) return
-          setData(taskChainDataOf(rows))
+          setTasks(normalizeBoardTasks(rows))
           setLoaded(true)
         },
         () => { if (current()) setLoaded(true) /* keep the last chains on failure */ },
@@ -119,6 +159,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
         if (own === generation) { running = false; controller = null }
       })
     }
+    loadRef.current = load
     const abortCurrent = () => {
       generation += 1
       controller?.abort()
@@ -146,6 +187,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
       if (typeof document !== 'undefined' && typeof document.removeEventListener === 'function') {
         document.removeEventListener('visibilitychange', onVisibility)
       }
+      if (loadRef.current === load) loadRef.current = null
     }
   }, [pollMs])
 
@@ -192,6 +234,35 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
   const closeDetail = () => {
     setDetailId(null)
     setCopiedId(null)
+  }
+  const openAssigneeFor = (node) => {
+    if (!node || typeof actions?.openAgentChat !== 'function') return false
+    const bot = assigneeBotOf(node.assignee, roster)
+    if (!bot) return false
+    if (sessionId) actions.openAgentChat(bot.id, sessionId)
+    else actions.openAgentChat(bot.id)
+    return true
+  }
+  const activateRoot = (root) => {
+    if (!openAssigneeFor(root)) openTask(root.id)
+  }
+  const archiveTask = async (id) => {
+    const taskId = typeof id === 'string' ? id.trim() : ''
+    if (taskId === '' || archivingRef.current.has(taskId)) return
+    archivingRef.current.add(taskId)
+    setArchivingIds(new Set(archivingRef.current))
+    setArchiveError('')
+    try {
+      await archiveBoardTask(taskId)
+      if (!aliveRef.current) return
+      setTasks(previous => previous.map(task => (task.id === taskId ? { ...task, state: 'archived' } : task)))
+      await loadRef.current?.(true)
+    } catch (failure) {
+      if (aliveRef.current) setArchiveError(errorMessageOf(failure))
+    } finally {
+      archivingRef.current.delete(taskId)
+      if (aliveRef.current) setArchivingIds(new Set(archivingRef.current))
+    }
   }
   const locateTask = (id) => {
     if (!data.nodeById.has(id)) return
@@ -259,27 +330,65 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
                   : null,
                 h('span', { className: 'bt-tcd-more-caret', 'aria-hidden': true }, h(ChevronDownIcon))))
           : null),
+      archiveError !== ''
+        ? h('div', { className: 'bt-tcd-error', role: 'alert' }, `${t('Could not archive task')}: ${archiveError}`)
+        : null,
       h('div', { id: bodyId, className: 'bt-tcd-body', hidden: collapsed, 'data-group': activeKey },
         activeChains.length > 0
           ? h('ul', { id: listId, className: 'bt-tcd-list', role: 'tabpanel' },
               activeChains.map(({ rootId, root, descendants }) => {
                 const title = root.title || `#${root.id}`
                 const following = followingLabelOf(descendants)
-                return h('li', { key: rootId, className: 'bt-tcd-row', 'data-task-id': root.id },
+                const stateLabel = stateLabelOf(root.state)
+                const stateKey = stateKeyOf(root.state) || 'unknown'
+                const matched = root.assignee !== '' && assigneeBotOf(root.assignee, roster) !== null
+                const completed = stateKey === 'completed'
+                const busy = archivingIds.has(root.id)
+                return h('li', { key: rootId, className: 'bt-tcd-row', 'data-task-id': root.id, 'data-state': stateKey },
                   h('button', {
                     type: 'button',
                     className: 'bt-tcd-row-hit',
                     title: root.text || title,
                     'aria-label': `${t('Task {id}: {title}', { id: `#${root.id}`, title })} · ${t(activeLabelKey)}`,
-                    onClick: () => openTask(root.id),
+                    onClick: () => activateRoot(root),
                   },
                     h('span', { className: 'bt-tcd-id' }, `${t('Task')} #${root.id}`),
+                    h('span', { className: 'bt-tcd-state', 'data-state': stateKey }, stateLabel),
                     h('span', { className: 'bt-tcd-row-title' }, title),
                     root.assignee !== '' || following !== ''
                       ? h('span', { className: 'bt-tcd-row-meta' },
                           root.assignee !== '' ? h('span', { className: 'bt-tcd-assignee' }, `@${root.assignee}`) : null,
                           following !== '' ? h('span', { className: 'bt-tcd-following' }, following) : null)
-                      : null))
+                      : null),
+                  matched
+                    ? h('button', {
+                        type: 'button',
+                        className: 'bt-tcd-details',
+                        title: t('Details'),
+                        'aria-label': t('Task details: {title}', { title: `#${root.id} ${title}` }),
+                        'aria-haspopup': 'dialog',
+                        onClick: (event) => {
+                          event?.preventDefault?.()
+                          event?.stopPropagation?.()
+                          openTask(root.id)
+                        },
+                      }, t('Details'))
+                    : null,
+                  completed
+                    ? h('button', {
+                        type: 'button',
+                        className: 'bt-tcd-details bt-tcd-ack',
+                        disabled: busy,
+                        'aria-busy': busy || undefined,
+                        'aria-label': t('Acknowledge'),
+                        title: t('Acknowledge'),
+                        onClick: (event) => {
+                          event?.preventDefault?.()
+                          event?.stopPropagation?.()
+                          void archiveTask(root.id)
+                        },
+                      }, t('Acknowledge'))
+                    : null)
               }))
           : h('div', { id: listId, className: 'bt-tcd-empty', role: 'tabpanel' }, emptyText))),
     moreMenu.shownPlace === null
@@ -318,6 +427,9 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS } = {}) {
           onClose: closeDetail,
           copied: copiedId === selectedNode.id,
           onCopy: () => copyTaskContent(selectedNode.text || selectedNode.title || `#${selectedNode.id}`, selectedNode.id),
+          onAcknowledge: archiveTask,
+          acknowledgeBusy: archivingIds.has(selectedNode.id),
+          archiveError,
         })
       : null)
 }

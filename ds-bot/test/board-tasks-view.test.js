@@ -11,7 +11,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\nexport { requestTaskChainFocus, peekTaskChainFocus, consumeTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from './src/client/task-chain-focus.js'\n",
+    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\nexport { assigneeKey, assigneeBotOf } from './src/client/board-assignee.js'\nexport { requestTaskChainFocus, peekTaskChainFocus, consumeTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from './src/client/task-chain-focus.js'\n",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -183,7 +183,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : primitives),
 })
-const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = module.exports
+const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog, assigneeKey, assigneeBotOf, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = module.exports
 
 const expandDialog = (node) => {
   const props = node.props ?? {}
@@ -417,11 +417,19 @@ test('BoardTasksView renders root tasks with a flat collapsible list and opens c
   assert.equal(root157Hit.props['aria-expanded'], true)
   assert.equal(root157Hit.props['aria-controls'], 'task-chain-items-157')
   assert.equal(root157Hit.props['aria-haspopup'], undefined)
-  assert.equal(root157.children[0], root157Details, 'details is a sibling before the root row button')
-  assert.equal(root157.children[1], root157Hit)
+  const root157Chevron = byClass(root157, 'bt-tchain-chevron')[0]
+  assert.ok(root157Chevron)
+  assert.equal(root157Chevron.type, 'button')
+  assert.equal(root157Chevron.props['aria-expanded'], true)
+  assert.equal(root157Chevron.props['aria-controls'], 'task-chain-items-157')
+  assert.equal(root157Chevron.props['aria-label'], 'Collapse task list')
   assert.equal(byClass(root157Hit, 'bt-tchain-details').length, 0, 'details is not nested inside the root row button')
+  assert.equal(byClass(root157Hit, 'bt-tchain-chevron').length, 0, 'the chevron is not nested inside the row button')
   assert.equal(nodes(root157Hit, node => node.type === 'button' && node !== root157Hit).length, 0, 'the root row has no nested buttons')
-  assert.equal(byClass(root157Hit, 'bt-tchain-disclosure').length, 1, 'the root row shows a non-interactive disclosure chevron')
+  const root157Actions = byClass(root157, 'bt-tchain-row-actions')[0]
+  assert.ok(root157Actions)
+  assert.ok(nodes(root157Actions, node => node === root157Details || node.type === 'button').some(node => node === root157Details))
+  assert.equal(hasClass(root157, 'has-details'), true)
   assert.equal(byClass(root157, 'bt-tchain-toggle').length, 0)
   assert.equal(textOf(byClass(root157, 'bt-tchain-following')[0]), '3 following tasks')
   const childRows = nodes(items, node => node.props?.role === 'listitem')
@@ -441,7 +449,7 @@ test('BoardTasksView renders root tasks with a flat collapsible list and opens c
   assert.equal(byClass(lonelySection, 'bt-tchain-details').length, 0, 'a root without descendants has no details button')
   assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
   assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
-  assert.equal(byClass(lonelyRoot, 'bt-tchain-disclosure').length, 0)
+  assert.equal(byClass(lonelyRoot, 'bt-tchain-chevron').length, 0)
   const lonelyHit = byClass(lonelyRoot, 'bt-tchain-row-hit')[0]
   assert.equal(lonelyHit.props['aria-haspopup'], 'dialog')
   assert.equal(lonelyHit.props['aria-expanded'], undefined)
@@ -569,27 +577,28 @@ test('root chains render under status groups in priority order with only claimed
       boardRow('900', { state: 'weird' }, {}, { createdAt: '2026-12-24T00:00:11.000Z' }),
       boardRow('1000', { state: 'canceled' }, {}, { createdAt: '2026-12-24T00:00:12.000Z' }),
       boardRow('700', { state: 'completed' }, {}, { createdAt: '2026-12-24T00:00:09.000Z' }),
+      boardRow('701', { state: 'archived' }, {}, { createdAt: '2026-12-24T00:00:10.000Z' }),
     ],
     cursor: null,
   }
   fetchImpl = routeFetch({ board: payload })
   const view = mount(BoardTasksView, { visible: true })
   await settle()
-  assert.match(textOf(byClass(view.tree, 'bt-tchain-count')[0]), /12 tasks/, 'the top task total counts roots and descendants')
+  assert.match(textOf(byClass(view.tree, 'bt-tchain-count')[0]), /13 tasks/, 'the top task total counts roots and descendants')
   const groups = byClass(view.tree, 'bt-tchain-group')
   assert.deepEqual(
     groups.map(group => group.props['data-group']),
-    ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'completed'],
+    ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'archived'],
   )
   const expectedLabels = [
     'Needs your decision (2)',
-    'Claimed (2)',
+    'Claimed & completed (3)',
     'Ready (1)',
     'Waiting (1)',
     'Failed (1)',
     'Other (1)',
     'Canceled (1)',
-    'Completed (1)',
+    'Archived (1)',
   ]
   groups.forEach((group, index) => {
     const key = group.props['data-group']
@@ -608,9 +617,9 @@ test('root chains render under status groups in priority order with only claimed
   const chainIds = groupKey => byClass(byClass(groups.find(group => group.props['data-group'] === groupKey), 'bt-tchain-group-body')[0], 'bt-tchain-chain')
     .map(section => section.props['data-root-id'])
   assert.deepEqual(chainIds('needs-human'), ['501', '500'], 'needs-human group keeps newest-first order')
-  assert.deepEqual(chainIds('claimed'), ['402', '400'], 'claimed group keeps newest-first order')
+  assert.deepEqual(chainIds('claimed'), ['402', '700', '400'], 'claimed and completed mix in one bucket ordered by time/id')
   assert.deepEqual(chainIds('ready'), ['300'])
-  assert.deepEqual(chainIds('completed'), ['700'])
+  assert.deepEqual(chainIds('archived'), ['701'])
 
   const group = key => () => byClass(view.tree, 'bt-tchain-group').find(item => item.props['data-group'] === key)
   const headOf = key => () => byClass(group(key)(), 'bt-tchain-group-head')[0]
@@ -729,7 +738,7 @@ test('claimed stays pinned open across polling while other group toggles survive
   view.unmount()
 })
 
-test('root chains render needs-human first, completed last, and newest first within a state bucket', async () => {
+test('root chains render needs-human first, mix completed with claimed, and keep newest first within a state bucket', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -754,7 +763,7 @@ test('root chains render needs-human first, completed last, and newest first wit
   const sections = byClass(view.tree, 'bt-tchain-chain')
   assert.deepEqual(
     sections.map(section => section.props['data-root-id']),
-    ['200', '201', '203', '202', '204', '206', '207', '208', '209', '211', '210'],
+    ['200', '201', '211', '210', '203', '202', '204', '206', '207', '208', '209'],
   )
   const section = rootId => sections.find(item => item.props['data-root-id'] === rootId)
   assert.equal(section('205'), undefined, 'a blocked child does not become a root chain')
@@ -766,7 +775,7 @@ test('root chains render needs-human first, completed last, and newest first wit
   assert.equal(byClass(section('200'), 'bt-tchain-judgment').length, 1)
   assert.equal(byClass(section('211'), 'bt-tchain-judgment').length, 1)
   const rowOrder = byClass(view.tree, 'bt-tchain-row').map(row => row.props['data-task-id'])
-  assert.deepEqual(rowOrder, ['200', '201', '203', '202', '204', '205', '206', '207', '208', '209', '211', '210'])
+  assert.deepEqual(rowOrder, ['200', '201', '211', '210', '203', '202', '204', '205', '206', '207', '208', '209'])
   view.unmount()
 })
 
@@ -1670,7 +1679,10 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.doesNotMatch(judgmentRule[0], /#{1}[0-9a-f]{3,8}/i)
   assert.ok(css.includes('.bt-tchain-details{'))
   assert.ok(css.includes('.bt-tchain-dialog-body{'))
-  assert.ok(css.includes('.bt-tchain-root-body.has-details .bt-tchain-row-head{padding-right:76px}'))
+  assert.ok(css.includes('.bt-tchain-chevron{'))
+  assert.ok(css.includes('.bt-tchain-row-actions{'))
+  assert.ok(css.includes('.bt-tchain-details-compact{'))
+  assert.ok(css.includes('.bt-tchain-ack{'))
   assert.ok(!css.includes('.bt-tchain-toggle'))
   assert.ok(css.includes('.bt-tchain-group-head{'))
   assert.ok(css.includes('.bt-tchain-group-body[hidden]{display:none}'))
@@ -1678,7 +1690,7 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(css.includes('.bt-tchain-scroll{display:flex;flex-direction:column;min-height:0;overflow-y:auto;padding-top:10px}'))
   assert.match(css, /\.bt-tchain-chains\{[^}]*flex:1 0 auto[^}]*min-height:100%[^}]*box-sizing:border-box\}/)
   assert.ok(css.includes('.bt-tchain-group[data-group=claimed]{flex:1 0 auto}'))
-  assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-disclosure svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
+  assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
   // Task detail dialog: markdown sections, badge tones, metadata grid and scoped markdown typography.
   const dialogCss = css.slice(css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'), css.indexOf('.bt-tchain-todo-flag'))
   assert.ok(dialogCss.length > 0)
@@ -1713,4 +1725,264 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.doesNotMatch(dialogCss, /#[0-9a-f]{3,8}|rgba?\(|!important/iu, 'dialog CSS uses scoped theme tokens only')
   assert.ok(dialogCss.includes('.bt-tchain-badge[data-state=completed]{border-color:color-mix(in srgb,var(--bt-green) 30%,transparent)'))
   assert.ok(dialogCss.includes('.bt-tchain-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'))
+})
+
+test('task rows open Agent chat for a matching assignee while chevron, details and unmatched fallback keep task navigation', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('101', { state: 'claimed', title: 'Root task', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('102', { state: 'completed', title: 'Child task', needs: ['101'], for: 'local:user:konghayao+deploy' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('103', { state: 'claimed', title: 'Leaf task', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('104', { state: 'claimed', title: 'Unmatched root', for: 'local:user:konghayao+Ghost' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('105', { state: 'claimed', title: 'Unmatched child', needs: ['104'], for: 'local:user:konghayao+Nobody' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const calls = []
+  const actions = { openAgentChat: (botId, sessionId) => { calls.push([botId, sessionId]) } }
+  const roster = {
+    bots: [
+      { id: 'bot-chief', name: 'Chief' },
+      { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' },
+      { id: 'bot-other', name: 'Someone', handle: 'lead' },
+    ],
+  }
+  assert.equal(assigneeKey('  @Coder   UI  '), 'coder ui')
+  assert.equal(assigneeBotOf('  @CHIEF  ', roster)?.id, 'bot-chief')
+  assert.equal(assigneeBotOf('deploy', roster)?.id, 'bot-deploy')
+  assert.equal(assigneeBotOf('LEAD', roster)?.id, 'bot-other')
+  assert.equal(assigneeBotOf('bot-chief', roster)?.id, 'bot-chief')
+  assert.equal(assigneeBotOf('Ghost', roster), null)
+  assert.equal(assigneeBotOf('', roster), null)
+
+  const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'subject-1' })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const section = id => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === id)
+  const rowHit = id => byClass(row(id), 'bt-tchain-row-hit')[0]
+  const assigneeOf = id => byClass(row(id), 'bt-tchain-assignee')[0]
+
+  // Assignees stay plain text; the whole row is the Agent chat trigger now.
+  assert.equal(assigneeOf('101').type, 'span')
+  assert.equal(textOf(assigneeOf('101')), '@Chief')
+  assert.equal(nodes(row('101'), node => node.type === 'button' && hasClass(node, 'bt-tchain-assignee')).length, 0)
+
+  // Root with children and a matching assignee: row click opens Agent chat, chevron still folds.
+  rowHit('101').props.onClick()
+  await settle()
+  assert.deepEqual(calls, [['bot-chief', 'subject-1']])
+  assert.equal(rawDialogs(view.tree).length, 0)
+  assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, false, 'row click does not toggle a matched root')
+  const chevron101 = byClass(row('101'), 'bt-tchain-chevron')[0]
+  assert.ok(chevron101)
+  assert.equal(chevron101.type, 'button')
+  assert.equal(chevron101.props['aria-expanded'], true)
+  assert.equal(chevron101.props['aria-label'], 'Collapse task list')
+  chevron101.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, true)
+  assert.equal(calls.length, 1, 'chevron does not open Agent chat')
+  byClass(row('101'), 'bt-tchain-chevron')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, false)
+  // Details remains reachable on the matched root.
+  const rootDetails = byClass(row('101'), 'bt-tchain-details')[0]
+  rootDetails.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #101: Root task')
+  const dialogMetaVal = byClass(dialogBodyOf(view.tree), 'bt-tchain-meta-val')[0]
+  assert.equal(textOf(dialogMetaVal), '@Chief')
+  assert.equal(nodes(dialogMetaVal, node => node.type === 'button').length, 0, 'dialog assignee stays plain text')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Matched leaf rows get a compact details button; row click opens Agent chat.
+  rowHit('103').props.onClick()
+  await settle()
+  assert.deepEqual(calls.at(-1), ['bot-chief', 'subject-1'])
+  assert.equal(rawDialogs(view.tree).length, 0)
+  const leafDetails = byClass(row('103'), 'bt-tchain-details-compact')[0]
+  assert.ok(leafDetails)
+  leafDetails.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #103: Leaf task')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Matched completed child opens Agent chat from its row; details stays compact.
+  rowHit('102').props.onClick()
+  await settle()
+  assert.deepEqual(calls.at(-1), ['bot-deploy', 'subject-1'])
+  assert.ok(byClass(row('102'), 'bt-tchain-details-compact')[0])
+  byClass(row('102'), 'bt-tchain-details-compact')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #102: Child task')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Unmatched root keeps its old row-click fold/unfold fallback.
+  const beforeUnmatched = calls.length
+  assert.equal(assigneeOf('104').type, 'span')
+  assert.equal(textOf(assigneeOf('104')), '@Ghost')
+  rowHit('104').props.onClick()
+  await settle()
+  assert.equal(byClass(section('104'), 'bt-tchain-items')[0].props.hidden, true)
+  assert.equal(calls.length, beforeUnmatched)
+  assert.equal(rawDialogs(view.tree).length, 0)
+  rowHit('104').props.onClick()
+  await settle()
+  assert.equal(byClass(section('104'), 'bt-tchain-items')[0].props.hidden, false)
+
+  // Unmatched child/leaf rows keep their row-click dialog fallback and add no compact detail button.
+  const child105 = row('105')
+  assert.equal(byClass(child105, 'bt-tchain-details').length, 0)
+  rowHit('105').props.onClick()
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #105: Unmatched child')
+  assert.equal(calls.length, beforeUnmatched)
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Every row button contains no nested button.
+  for (const id of ['101', '102', '103', '104', '105']) {
+    const hit = rowHit(id)
+    assert.equal(nodes(hit, node => node.type === 'button' && node !== hit).length, 0, `${id} row button has no nested button`)
+  }
+  view.unmount()
+})
+
+test('completed rows acknowledge through the archive route, disable while pending, show failures, and move to archived on refresh', async () => {
+  resetHarness()
+  let archived = false
+  let archiveMode = 'fail'
+  const archivePending = Promise.withResolvers()
+  const archiveCalls = []
+  const boardRead = () => ({
+    tasks: [
+      boardRow('201', { state: archived ? 'archived' : 'completed', title: 'Finished task', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+      boardRow('202', { state: 'claimed', title: 'Active task', for: 'local:user:konghayao+Deploy' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    ],
+    cursor: null,
+  })
+  fetchImpl = async (url, init = {}) => {
+    if (String(url).startsWith('api/rs-board.read')) {
+      const body = apiBody(init)
+      return jsonResponse(boardRead(body))
+    }
+    if (String(url) === 'api/rs-board.archive') {
+      archiveCalls.push({ url: String(url), init, body: JSON.parse(init.body ?? '{}') })
+      if (archiveMode === 'pending') return archivePending.promise
+      if (archiveMode === 'fail') {
+        return jsonResponse({ ok: false, error: 'Only completed tasks can be archived' }, 409)
+      }
+      archived = true
+      return jsonResponse({ ok: true, message: 'Archived' })
+    }
+    return routeFetch({ board: boardRead() })(url, init)
+  }
+  const actions = { openAgentChat: () => { throw new Error('acknowledge must not open Agent chat') } }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy' }] }
+  const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'subject-1' })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const ackButton = () => byClass(row('201'), 'bt-tchain-ack')[0]
+  assert.ok(ackButton())
+  assert.equal(textOf(ackButton()), 'Acknowledge')
+  assert.equal(ackButton().type, 'button')
+  assert.equal(byClass(row('202'), 'bt-tchain-ack').length, 0, 'only completed rows offer acknowledge')
+  const hit201 = byClass(row('201'), 'bt-tchain-row-hit')[0]
+  assert.equal(nodes(hit201, node => node.type === 'button' && node !== hit201).length, 0)
+
+  // Pending: disabled and no duplicate POST; failure restores the button and shows the error.
+  archiveMode = 'pending'
+  let stopped = 0
+  let prevented = 0
+  ackButton().props.onClick({ stopPropagation() { stopped += 1 }, preventDefault() { prevented += 1 } })
+  await settle()
+  assert.equal(stopped, 1)
+  assert.equal(prevented, 1)
+  assert.equal(archiveCalls.length, 1)
+  assert.equal(archiveCalls[0].url, 'api/rs-board.archive')
+  assert.deepEqual(archiveCalls[0].body, { id: '201' })
+  assert.equal(archiveCalls[0].init.method, 'POST')
+  assert.equal(archiveCalls[0].init.credentials, 'same-origin')
+  assert.equal(archiveCalls[0].init.cache, 'no-store')
+  assert.equal(ackButton().props.disabled, true)
+  // A second click while pending must not send another POST.
+  archiveMode = 'fail'
+  ackButton().props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(archiveCalls.length, 1, 'a pending acknowledge button ignores repeated clicks')
+  archivePending.resolve(jsonResponse({ ok: false, error: 'Only completed tasks can be archived' }, 409))
+  await settle(10)
+  assert.equal(ackButton().props.disabled, false)
+  const errorBar = byClass(view.tree, 'bt-tchain-archive-status')[0]
+  assert.ok(errorBar)
+  assert.equal(errorBar.props.role, 'alert')
+  assert.ok(textOf(errorBar).includes('Only completed tasks can be archived'))
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(group => group.props['data-group']), ['claimed'])
+
+  // Retry succeeds: refresh runs, task leaves claimed and appears under Archived.
+  archiveMode = 'ok'
+  const readsBefore = fetchCalls.filter(([url]) => String(url).startsWith('api/rs-board.read')).length
+  ackButton().props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle(20)
+  assert.equal(archiveCalls.length, 2)
+  assert.equal(fetchCalls.filter(([url]) => String(url).startsWith('api/rs-board.read')).length, readsBefore + 1, 'archive success refreshes the task list')
+  assert.equal(byClass(view.tree, 'bt-tchain-archive-status').length, 0)
+  const groups = byClass(view.tree, 'bt-tchain-group')
+  assert.deepEqual(groups.map(group => group.props['data-group']), ['claimed', 'archived'])
+  const claimedGroup = groups.find(group => group.props['data-group'] === 'claimed')
+  const archivedGroup = groups.find(group => group.props['data-group'] === 'archived')
+  assert.deepEqual(byClass(claimedGroup, 'bt-tchain-chain').map(item => item.props['data-root-id']), ['202'])
+  assert.deepEqual(byClass(archivedGroup, 'bt-tchain-chain').map(item => item.props['data-root-id']), ['201'])
+  assert.equal(textOf(byClass(archivedGroup, 'bt-tchain-group-label')[0]), 'Archived (1)')
+  const archivedRow = byClass(archivedGroup, 'bt-tchain-row')[0]
+  assert.equal(archivedRow.props['data-state'], 'archived')
+  assert.ok(textOf(archivedRow).includes('Archived'))
+  assert.equal(byClass(archivedRow, 'bt-tchain-ack').length, 0)
+  view.unmount()
+})
+
+test('task dialog offers acknowledge for completed tasks and surfaces archive failures inside the dialog', async () => {
+  resetHarness()
+  const archivePending = Promise.withResolvers()
+  const archiveBodies = []
+  fetchImpl = async (url, init = {}) => {
+    if (String(url).startsWith('api/rs-board.read')) {
+      return jsonResponse({
+        tasks: [boardRow('159', { state: 'completed', title: 'Done task', for: 'local:user:konghayao+Chief' })],
+        cursor: null,
+      })
+    }
+    if (String(url) === 'api/rs-board.archive') {
+      archiveBodies.push(JSON.parse(init.body ?? '{}'))
+      return archivePending.promise
+    }
+    return routeFetch({ board: { tasks: [], cursor: null } })(url, init)
+  }
+  const actions = { openAgentChat: () => {} }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }] }
+  const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'subject-1' })
+  await settle()
+  const row = byClass(view.tree, 'bt-tchain-row')[0]
+  byClass(row, 'bt-tchain-details-compact')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  const dialog = dialogOf(view.tree)
+  const dialogAck = byClass(dialog, 'bt-tchain-ack')[0]
+  assert.ok(dialogAck)
+  assert.equal(textOf(dialogAck), 'Acknowledge')
+  dialogAck.props.onClick()
+  await settle()
+  assert.deepEqual(archiveBodies, [{ id: '159' }])
+  assert.equal(byClass(dialogOf(view.tree), 'bt-tchain-ack')[0].props.disabled, true)
+  archivePending.resolve(jsonResponse({ ok: false, error: 'Archive refused' }))
+  await settle(10)
+  assert.equal(byClass(dialogOf(view.tree), 'bt-tchain-ack')[0].props.disabled, false)
+  const errors = byClass(dialogBodyOf(view.tree), 'bt-tchain-archive-error')
+  assert.equal(errors.length, 1)
+  assert.ok(textOf(errors[0]).includes('Archive refused'))
+  view.unmount()
 })

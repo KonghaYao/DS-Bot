@@ -466,17 +466,23 @@ export const SIDE_APP_CSS = `
 .bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
 .bt-tchain-root-body{position:relative;background:transparent}
-.bt-tchain-root-body.has-details .bt-tchain-row-head{padding-right:76px}
-.bt-tchain-details{position:absolute;top:5px;right:6px;display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-details{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-details-compact{height:20px;padding:0 5px;font-size:10.5px;line-height:14px}
+.bt-tchain-row-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0;padding:4px 6px 0 0}
+.bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;height:22px;padding:0 7px;font-size:11px;line-height:16px;flex:none}
+.bt-tchain-ack:disabled{opacity:.5;cursor:default}
 .bt-tchain-following{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-tchain-disclosure{flex:none;display:inline-flex;color:var(--bt-ink-3)}
-.bt-tchain-disclosure svg{width:12px;height:12px;transition:transform .12s ease}
-.bt-tchain-row-hit[aria-expanded=true] .bt-tchain-disclosure svg{transform:rotate(90deg)}
+.bt-tchain-chevron{grid-column:1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:3px 0 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);cursor:pointer}
+.bt-tchain-chevron:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-chevron svg{width:12px;height:12px;transition:transform .12s ease}
+.bt-tchain-chevron[aria-expanded=true] svg{transform:rotate(90deg)}
 .bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
 .bt-tchain-items[hidden]{display:none}
-.bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px}
+.bt-tchain-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:2px}
+.bt-tchain-row .bt-cmap-row-hit{padding:7px 8px;gap:3px;grid-column:2;grid-row:1;min-width:0}
 .bt-tchain-row-head{display:flex;align-items:center;gap:5px;min-width:0}
 .bt-tchain-id{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-tchain-state{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -485,6 +491,7 @@ export const SIDE_APP_CSS = `
 .bt-tchain-title{flex:none;width:100%;font-size:13px;line-height:18px}
 .bt-tchain-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-tchain-assignee{display:inline-flex;align-items:center;font-size:11px;line-height:16px;color:var(--bt-accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-flag[data-kind=cycle]{background:color-mix(in srgb,var(--bt-danger) 13%,transparent);color:var(--bt-danger)}
 .bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}
@@ -494,6 +501,7 @@ export const SIDE_APP_CSS = `
 .bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
 .bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
 .bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
+.bt-tchain-row[data-state=archived] .bt-tchain-dot,.bt-tchain-detail[data-state=archived] .bt-tchain-dot{background:var(--bt-ink-3)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}
@@ -503,13 +511,15 @@ export const SIDE_APP_CSS = `
 .bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .bt-tchain-need{color:var(--bt-ink-2);font-variant-numeric:tabular-nums}
 .bt-tchain-need.is-missing{color:var(--bt-warn);text-decoration:line-through}
-.bt-tchain-judgment{margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
+.bt-tchain-judgment{grid-column:1/-1;margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-judgment-label{font-weight:600}
 .bt-tchain-judgment-reason{overflow-wrap:anywhere}
 .bt-tchain-dialog .bt-ui-dialog-head{padding:14px 18px 0}
 .bt-tchain-dialog .bt-ui-dialog-title{min-width:0;font-size:15px;line-height:21px;overflow-wrap:anywhere}
 .bt-tchain-dialog-body{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;padding:12px 18px 18px;box-sizing:border-box;font-size:12.5px;line-height:18px;color:var(--bt-ink)}
 .bt-tchain-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.bt-tchain-detail-actions{display:flex;align-items:center;gap:6px;flex:none}
+.bt-tchain-archive-error{grid-column:1/-1;padding:6px 9px;border:.5px solid color-mix(in srgb,var(--bt-danger) 32%,transparent);border-radius:6px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-badge{display:inline-flex;align-items:center;gap:5px;height:22px;max-width:100%;padding:0 9px;border:.5px solid var(--bt-line);border-radius:999px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;box-sizing:border-box}
 .bt-tchain-badge[data-state=ready],.bt-tchain-badge[data-state=claimed]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);background:color-mix(in srgb,var(--bt-accent) 12%,transparent);color:var(--bt-accent)}
 .bt-tchain-badge[data-state=waiting]{border-color:color-mix(in srgb,var(--bt-star) 34%,transparent);background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 68%,var(--bt-ink))}
@@ -581,5 +591,5 @@ export const SIDE_APP_CSS = `
 .bt-tchain-todo-flag{flex:none;background:var(--bt-accent-soft);color:var(--bt-accent)}
 .bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
 .bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
-@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-disclosure svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
 `

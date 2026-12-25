@@ -381,9 +381,10 @@ export function buildTaskChain(tasks) {
   }
 }
 
-// Root chain display order: needs-human first, then active states, failed, an unknown
-// state, canceled, and completed last. Numeric ids sort before non-numeric ids.
-export const TASK_CHAIN_GROUP_ORDER = ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'completed']
+// Root chain display order: needs-human first, then claimed together with completed,
+// active states, failed, an unknown state, canceled, and archived last. Numeric ids
+// sort before non-numeric ids.
+export const TASK_CHAIN_GROUP_ORDER = ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'archived']
 const GROUP_PRIORITY = new Map(TASK_CHAIN_GROUP_ORDER.map((key, index) => [key, index]))
 
 /** The status bucket a root chain belongs to; null for malformed entries without a root. */
@@ -391,7 +392,8 @@ export function taskChainGroupOf(chain) {
   const root = chain?.root
   if (root === null || typeof root !== 'object' || Array.isArray(root)) return null
   const state = textOf(root.state).trim().toLowerCase()
-  if (state === 'completed') return 'completed'
+  if (state === 'archived') return 'archived'
+  if (state === 'completed') return 'claimed'
   if (state === 'blocked' || textOf(root.blockedReason).trim() !== '') return 'needs-human'
   if (state === 'canceled') return 'canceled'
   if (state === 'claimed' || state === 'ready' || state === 'waiting' || state === 'failed') return state
@@ -414,10 +416,11 @@ function compareChainIdsDesc(left, right) {
 
 /**
  * Order root chains for display without touching their items: needs-human roots first
- * (state blocked or a non-empty blockedReason, except completed roots), then claimed,
- * ready, waiting, failed, unknown states, canceled, and completed last. Within a bucket
- * newer roots come first, then larger numeric / later string ids; input order is the
- * final stable tiebreak. Malformed entries without a root are skipped.
+ * (state blocked or a non-empty blockedReason, except completed roots), then the mixed
+ * claimed/completed bucket, ready, waiting, failed, unknown states, canceled, and
+ * archived last. Within a bucket newer roots come first, then larger numeric / later
+ * string ids; input order is the final stable tiebreak. Malformed entries without a
+ * root are skipped.
  */
 export function orderTaskChains(chains) {
   if (!Array.isArray(chains)) return []

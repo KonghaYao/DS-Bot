@@ -4821,3 +4821,17 @@ Object.assign(ES, {
 Object.assign(ES, {
   'Copy task content': 'Copiar contenido de la tarea',
 })
+
+// Agent chat Side App
+Object.assign(ES, {
+  'Agent chat': 'Chat del Agent',
+  'Could not load chat': 'No se pudo cargar el chat',
+})
+
+// Task chain merged groups and acknowledgement
+Object.assign(ES, {
+  'Claimed & completed': 'Reclamadas y completadas',
+  'Acknowledge': 'Reconocer',
+  'Archived': 'Archivadas',
+  'Could not archive task': 'No se pudo archivar la tarea',
+})

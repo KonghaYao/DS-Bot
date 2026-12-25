@@ -32,6 +32,7 @@ export function DesktopQueueDock({
   actions,
   onWithdraw,
   classic = false,
+  roster = null,
 }) {
   const rawQueue = useSessionQueues?.(map => map?.[sessionId] ?? EMPTY_ROWS) ?? EMPTY_ROWS
   const queue = useMemo(
@@ -70,7 +71,7 @@ export function DesktopQueueDock({
 
   return h(Fragment, null,
     // Sits above the queue dock and the composer; Classic keeps the queue alone.
-    !classic ? h(TaskChainDock) : null,
+    !classic ? h(TaskChainDock, { actions, sessionId, roster }) : null,
     h(QueueDockPresenter, {
       queue,
       pendingQueue,

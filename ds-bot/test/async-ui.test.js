@@ -97,3 +97,53 @@ test('teamActions task deck, right-panel read-only task viewer, stopTask, sendTa
     ['bot-task-read', { botId: 'a', taskId: 'k_1', steps: true }],
   ])
 })
+
+test('teamActions openAgentChat switches to Agent chat, keeps an open panel subject, and opens a closed panel on the current session', () => {
+  const ui = fakeSource({ details: 'dm-a', view: 'details', renaming: false, tab: null, agentChat: null })
+  const roster = fakeSource({ byId: { a: { id: 'a' }, b: { id: 'b' } }, roomsById: {}, sideChats: {} })
+  const actions = teamActions({
+    call: async () => true,
+    after: p => p,
+    partFor: id => id,
+    roster,
+    ui,
+    live: fakeSource({}),
+    cards: fakeSource({}),
+    heldCards: fakeSource({}),
+    turnClock: fakeSource({}),
+  })
+  actions.openAgentChat('b', 'dm-other')
+  assert.equal(ui.getSnapshot().details, 'dm-a', 'an open panel keeps its current subject')
+  assert.equal(ui.getSnapshot().view, 'agent-chat')
+  assert.equal(ui.getSnapshot().agentChat, 'b')
+  assert.equal(ui.getSnapshot().tab, null)
+  assert.equal(ui.getSnapshot().renaming, false)
+
+  actions.openAgentChat('a', 'dm-other')
+  assert.equal(ui.getSnapshot().details, 'dm-a')
+  assert.equal(ui.getSnapshot().view, 'agent-chat')
+  assert.equal(ui.getSnapshot().agentChat, 'a', 'clicking another assignee switches the target Bot')
+
+  actions.setPanelView('details')
+  assert.equal(ui.getSnapshot().view, 'details')
+  actions.openAgentChat('b', 'dm-other')
+  assert.equal(ui.getSnapshot().view, 'agent-chat')
+
+  ui.set(state => ({ ...state, details: null, view: 'details', agentChat: null }))
+  actions.openAgentChat('b', 'dm-b')
+  assert.equal(ui.getSnapshot().details, 'dm-b', 'a closed panel opens on the current conversation')
+  assert.equal(ui.getSnapshot().view, 'agent-chat')
+  assert.equal(ui.getSnapshot().agentChat, 'b')
+
+  ui.set(state => ({ ...state, details: null, view: 'details', agentChat: null }))
+  actions.openAgentChat('b')
+  assert.equal(ui.getSnapshot().details, null, 'no panel subject leaves the panel closed')
+  assert.equal(ui.getSnapshot().view, 'details')
+
+  ui.set(state => ({ ...state, details: 'dm-a', view: 'details' }))
+  actions.openAgentChat('', 'dm-a')
+  actions.openAgentChat(null, 'dm-a')
+  actions.openAgentChat('   ', 'dm-a')
+  assert.equal(ui.getSnapshot().details, 'dm-a')
+  assert.equal(ui.getSnapshot().view, 'details', 'empty Bot ids are ignored')
+})
