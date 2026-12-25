@@ -66,16 +66,14 @@ export const TASK_CHAIN_DOCK_CSS = `
 .bt-tcd-row[data-state=canceled] .bt-tcd-id{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-tcd-row-meta{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:46%}
 .bt-tcd-assignee{min-width:0;font-size:11px;line-height:16px;color:var(--bt-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-tcd-details{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
-.bt-tcd-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-tcd-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-tcd-details:disabled{opacity:.5;cursor:default}
 .bt-tcd-chat{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
 .bt-tcd-chat:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tcd-chat:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-tcd-chat:disabled{opacity:.5;cursor:default}
-.bt-tcd-ack{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent;font-weight:500}
+.bt-tcd-ack{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid transparent;border-radius:6px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:10.5px;line-height:16px;font-weight:500;white-space:nowrap;cursor:pointer}
 .bt-tcd-ack:hover{background:var(--bt-accent);color:var(--bt-accent-ink);opacity:.88}
+.bt-tcd-ack:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-ack:disabled{opacity:.5;cursor:default}
 .bt-tcd-error{padding:4px 10px;border-top:.5px solid var(--bt-line);color:var(--bt-danger);font-size:11px;line-height:16px;overflow-wrap:anywhere}
 .bt-tcd-following{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-tcd-needs{min-width:0;font-size:10.5px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

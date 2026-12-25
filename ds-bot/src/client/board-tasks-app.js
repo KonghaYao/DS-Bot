@@ -404,7 +404,6 @@ function TaskRow({
   togglesList = false,
   opensTimeline = false,
   itemsId = null,
-  detailsButton = null,
   chatButton = null,
   followingLabel = '',
   current = false,
@@ -447,10 +446,9 @@ function TaskRow({
         },
       }, h(ChevronRightIcon))
     : null
-  const actionsNode = chatButton || detailsButton || (isCompleted && typeof onAcknowledge === 'function')
+  const actionsNode = chatButton || (isCompleted && typeof onAcknowledge === 'function')
     ? h('div', { className: 'bt-tchain-row-actions' },
         chatButton,
-        detailsButton,
         isCompleted && typeof onAcknowledge === 'function'
           ? h('button', {
               type: 'button',
@@ -473,7 +471,6 @@ function TaskRow({
       'bt-cmap-row',
       'bt-tchain-row',
       root ? 'bt-tchain-root-body' : '',
-      root && detailsButton ? 'has-details' : '',
       current ? 'is-selected' : '',
     ].filter(Boolean).join(' '),
     'data-task-id': node.id,
@@ -847,19 +844,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const showError = error !== '' && tasks.length === 0
   const showErrorStatus = error !== '' && tasks.length > 0
 
-  const detailsButtonFor = (node, compact = false) => h('button', {
-    type: 'button',
-    className: compact ? 'bt-tchain-details bt-tchain-details-compact' : 'bt-tchain-details',
-    'aria-haspopup': 'dialog',
-    'aria-label': t('Task details: {title}', { title: `#${node.id} ${node.title || node.id}` }),
-    title: t('Details'),
-    onClick: (event) => {
-      event?.preventDefault?.()
-      event?.stopPropagation?.()
-      openDetail(node.id)
-    },
-  }, t('Details'))
-
   const chatButtonFor = (node, compact = false) => {
     if (node.assignee === '' || assigneeBotOf(node.assignee, roster) === null) return null
     if (typeof actions?.openAgentChat !== 'function') return null
@@ -885,7 +869,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     const itemsId = `task-chain-items-${node.id}`
     const opensTimeline = typeof actions?.openTaskTimeline === 'function'
     const compactActions = !root || !hasChildren
-    const detailsButton = detailsButtonFor(node, compactActions)
     const chatButton = chatButtonFor(node, compactActions)
     const row = h(TaskRow, {
       node,
@@ -897,7 +880,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       opensTimeline,
       expanded,
       itemsId,
-      detailsButton,
       chatButton,
       followingLabel: root ? followingLabel : '',
       current: selectedId === node.id,
@@ -993,7 +975,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       ? (descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants }))
       : ''
     const opensTimeline = typeof actions?.openTaskTimeline === 'function'
-    const detailsButton = detailsButtonFor(node, true)
     const chatButton = chatButtonFor(node, true)
     const row = h(TaskRow, {
       node,
@@ -1007,7 +988,6 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       hasChildren: false,
       togglesList: false,
       opensTimeline,
-      detailsButton,
       chatButton,
       followingLabel,
       current: selectedId === node.id,

@@ -395,22 +395,10 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
               },
             }, t('Agent chat'))
           : null,
-        h('button', {
-          type: 'button',
-          className: 'bt-tcd-details',
-          title: t('Details'),
-          'aria-label': t('Task details: {title}', { title: `#${node.id} ${title}` }),
-          'aria-haspopup': 'dialog',
-          onClick: (event) => {
-            event?.preventDefault?.()
-            event?.stopPropagation?.()
-            openTask(node.id)
-          },
-        }, t('Details')),
         completed
           ? h('button', {
               type: 'button',
-              className: 'bt-tcd-details bt-tcd-ack',
+              className: 'bt-tcd-ack',
               disabled: busy,
               'aria-busy': busy || undefined,
               'aria-label': t('Acknowledge'),

@@ -103933,10 +103933,6 @@ var SIDE_APP_CSS = `
 .bt-tchain-root-body{position:relative;background:transparent}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}
-.bt-tchain-details{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
-.bt-tchain-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-tchain-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
-.bt-tchain-details-compact{height:20px;padding:0 5px;font-size:10.5px;line-height:14px}
 .bt-tchain-chat{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:88px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
 .bt-tchain-chat:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-chat:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
@@ -104094,7 +104090,7 @@ var SIDE_APP_CSS = `
 .bt-tchain-todo-flag{flex:none;background:var(--bt-accent-soft);color:var(--bt-accent)}
 .bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
 .bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
-@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
 @media (prefers-reduced-motion:reduce){.bt-tchain-chat{transition:none}}
 `;
 
@@ -115425,7 +115421,6 @@ function TaskRow4({
   togglesList = false,
   opensTimeline = false,
   itemsId = null,
-  detailsButton = null,
   chatButton = null,
   followingLabel = "",
   current: current2 = false,
@@ -115462,11 +115457,10 @@ function TaskRow4({
       else onActivate(node.id);
     }
   }, (0, import_react138.createElement)(ChevronRightIcon)) : null;
-  const actionsNode = chatButton || detailsButton || isCompleted && typeof onAcknowledge === "function" ? (0, import_react138.createElement)(
+  const actionsNode = chatButton || isCompleted && typeof onAcknowledge === "function" ? (0, import_react138.createElement)(
     "div",
     { className: "bt-tchain-row-actions" },
     chatButton,
-    detailsButton,
     isCompleted && typeof onAcknowledge === "function" ? (0, import_react138.createElement)("button", {
       type: "button",
       className: "bt-soft bt-soft-sm bt-tchain-ack",
@@ -115488,7 +115482,6 @@ function TaskRow4({
         "bt-cmap-row",
         "bt-tchain-row",
         root ? "bt-tchain-root-body" : "",
-        root && detailsButton ? "has-details" : "",
         current2 ? "is-selected" : ""
       ].filter(Boolean).join(" "),
       "data-task-id": node.id,
@@ -115850,18 +115843,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
   const showSkeleton = loading && tasks.length === 0;
   const showError = error !== "" && tasks.length === 0;
   const showErrorStatus = error !== "" && tasks.length > 0;
-  const detailsButtonFor = (node, compact2 = false) => (0, import_react138.createElement)("button", {
-    type: "button",
-    className: compact2 ? "bt-tchain-details bt-tchain-details-compact" : "bt-tchain-details",
-    "aria-haspopup": "dialog",
-    "aria-label": t("Task details: {title}", { title: `#${node.id} ${node.title || node.id}` }),
-    title: t("Details"),
-    onClick: (event) => {
-      event?.preventDefault?.();
-      event?.stopPropagation?.();
-      openDetail(node.id);
-    }
-  }, t("Details"));
   const chatButtonFor = (node, compact2 = false) => {
     if (node.assignee === "" || assigneeBotOf(node.assignee, roster) === null) return null;
     if (typeof actions?.openAgentChat !== "function") return null;
@@ -115886,7 +115867,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
     const itemsId = `task-chain-items-${node.id}`;
     const opensTimeline = typeof actions?.openTaskTimeline === "function";
     const compactActions = !root || !hasChildren;
-    const detailsButton = detailsButtonFor(node, compactActions);
     const chatButton = chatButtonFor(node, compactActions);
     const row = (0, import_react138.createElement)(TaskRow4, {
       node,
@@ -115898,7 +115878,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       opensTimeline,
       expanded,
       itemsId,
-      detailsButton,
       chatButton,
       followingLabel: root ? followingLabel : "",
       current: selectedId === node.id,
@@ -115994,7 +115973,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
     const descendants = descendantsByRootId.get(rootId) ?? 0;
     const followingLabel = isRootTask && descendants > 0 ? descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants }) : "";
     const opensTimeline = typeof actions?.openTaskTimeline === "function";
-    const detailsButton = detailsButtonFor(node, true);
     const chatButton = chatButtonFor(node, true);
     const row = (0, import_react138.createElement)(TaskRow4, {
       node,
@@ -116008,7 +115986,6 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null }) {
       hasChildren: false,
       togglesList: false,
       opensTimeline,
-      detailsButton,
       chatButton,
       followingLabel,
       current: selectedId === node.id,
@@ -120912,16 +120889,14 @@ var TASK_CHAIN_DOCK_CSS = `
 .bt-tcd-row[data-state=canceled] .bt-tcd-id{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-tcd-row-meta{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:46%}
 .bt-tcd-assignee{min-width:0;font-size:11px;line-height:16px;color:var(--bt-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-tcd-details{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
-.bt-tcd-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
-.bt-tcd-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-tcd-details:disabled{opacity:.5;cursor:default}
 .bt-tcd-chat{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
 .bt-tcd-chat:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tcd-chat:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-tcd-chat:disabled{opacity:.5;cursor:default}
-.bt-tcd-ack{background:var(--bt-accent);color:var(--bt-accent-ink);border-color:transparent;font-weight:500}
+.bt-tcd-ack{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid transparent;border-radius:6px;background:var(--bt-accent);color:var(--bt-accent-ink);font:inherit;font-size:10.5px;line-height:16px;font-weight:500;white-space:nowrap;cursor:pointer}
 .bt-tcd-ack:hover{background:var(--bt-accent);color:var(--bt-accent-ink);opacity:.88}
+.bt-tcd-ack:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
+.bt-tcd-ack:disabled{opacity:.5;cursor:default}
 .bt-tcd-error{padding:4px 10px;border-top:.5px solid var(--bt-line);color:var(--bt-danger);font-size:11px;line-height:16px;overflow-wrap:anywhere}
 .bt-tcd-following{flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-tcd-needs{min-width:0;font-size:10.5px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -121295,21 +121270,9 @@ function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null, sessi
             openAssigneeFor(node);
           }
         }, t("Agent chat")) : null,
-        (0, import_react146.createElement)("button", {
-          type: "button",
-          className: "bt-tcd-details",
-          title: t("Details"),
-          "aria-label": t("Task details: {title}", { title: `#${node.id} ${title}` }),
-          "aria-haspopup": "dialog",
-          onClick: (event) => {
-            event?.preventDefault?.();
-            event?.stopPropagation?.();
-            openTask(node.id);
-          }
-        }, t("Details")),
         completed ? (0, import_react146.createElement)("button", {
           type: "button",
-          className: "bt-tcd-details bt-tcd-ack",
+          className: "bt-tcd-ack",
           disabled: busy,
           "aria-busy": busy || void 0,
           "aria-label": t("Acknowledge"),
