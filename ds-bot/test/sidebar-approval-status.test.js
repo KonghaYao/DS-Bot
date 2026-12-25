@@ -720,11 +720,12 @@ test('browser_handoff and computer_handoff holds surface alert state on BotRow a
   assert.equal(textOf(walk(qhRow, node => classes(node).includes('bt-row-preview-wait'))[0]), 'Waiting for your answer')
 })
 
-test('Main Bot tile shows an amber wait dot when busy with a non-blocking approval and hides it when active or idle-alert', () => {
+test('Main Bot block shows working/alert status in the block and hides the amber wait dot when active', () => {
   const chief = { id: 'chief', name: 'Chief', role: 'Lead', createdAt: 1 }
   const learning = { mainBotId: 'chief', ...waiting(['learning', 'p1', { botId: 'chief' }]) }
+  const statusOf = node => walk(node, child => classes(child).includes('bt-row-status'))[0]
 
-  // Busy + non-blocking learning proposal + inactive: working avatar + amber .bt-dot-wait on tile.
+  // Busy + non-blocking learning proposal + inactive: working status dot + amber .bt-dot-wait on block.
   const busyTile = renderSidebar({
     bots: [chief],
     rosterExtra: learning,
@@ -733,10 +734,11 @@ test('Main Bot tile shows an amber wait dot when busy with a non-blocking approv
   })
   const [tileBtn] = walk(busyTile, node => classes(node).includes('bt-tile'))
   assert.ok(tileBtn !== undefined)
-  assert.equal(walk(tileBtn, node => classes(node).includes('bt-badge-working')).length, 1)
+  assert.equal(walk(tileBtn, node => classes(node).includes('bt-mark')).length, 0, 'Main Bot block has no avatar')
+  assert.equal(statusOf(tileBtn)?.props['data-kind'], 'working')
   assert.equal(walk(tileBtn, node => classes(node).includes('bt-dot-wait')).length, 1)
 
-  // Active: hides the amber tile dot.
+  // Active: hides the amber tile dot, keeping the working status.
   const activeTile = renderSidebar({
     bots: [chief],
     rosterExtra: learning,
@@ -745,15 +747,16 @@ test('Main Bot tile shows an amber wait dot when busy with a non-blocking approv
     activeSession: 'chief',
   })
   const [activeTileBtn] = walk(activeTile, node => classes(node).includes('bt-tile'))
+  assert.equal(statusOf(activeTileBtn)?.props['data-kind'], 'working')
   assert.equal(walk(activeTileBtn, node => classes(node).includes('bt-dot-wait')).length, 0)
 
-  // Idle with approval: avatar wears '?' badge, no redundant corner dot.
+  // Idle with approval: alert status dot, no redundant amber wait dot.
   const idleTile = renderSidebar({
     bots: [chief],
     rosterExtra: learning,
   })
   const [idleTileBtn] = walk(idleTile, node => classes(node).includes('bt-tile'))
-  assert.equal(walk(idleTileBtn, node => classes(node).includes('bt-badge-alert')).length, 1)
+  assert.equal(statusOf(idleTileBtn)?.props['data-kind'], 'alert')
   assert.equal(walk(idleTileBtn, node => classes(node).includes('bt-dot-wait')).length, 0)
 })
 
