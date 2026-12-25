@@ -35,7 +35,14 @@ runInNewContext(bundle.outputFiles[0].text, {
 })
 const { HeaderPill } = module.exports
 
-const roster = { byId: { a: { id: 'a', name: 'Chief', sessionId: 'a' } }, roomsById: {}, bots: [], exchangeTurns: {}, questions: {} }
+const roster = {
+  mainBotId: 'a',
+  byId: {
+    a: { id: 'a', name: 'Chief', sessionId: 'a' },
+    b: { id: 'b', name: 'Member', sessionId: 'b' },
+  },
+  roomsById: {}, bots: [], exchangeTurns: {}, questions: {},
+}
 const hook = value => select => select(value)
 const header = (actions, navigation = {}) => HeaderPill({
   sessionId: 'a',
@@ -87,34 +94,44 @@ test('another Conversation View keeps its view and the pill opens details', () =
   assert.equal(details, 1)
 })
 
-test('an ordinary Bot chat opens in and returns to the Quest view', () => {
-  const runEffects = () => {
-    const cleanups = []
-    for (const run of effects.splice(0)) {
-      try {
-        const clean = run()
-        if (typeof clean === 'function') cleanups.push(clean)
-      } catch { /* DOM-only effects are ignored in this node harness */ }
-    }
-    for (const clean of cleanups) { try { clean() } catch {} }
+const runEffects = () => {
+  const cleanups = []
+  for (const run of effects.splice(0)) {
+    try {
+      const clean = run()
+      if (typeof clean === 'function') cleanups.push(clean)
+    } catch { /* DOM-only effects are ignored in this node harness */ }
   }
-  const viewAction = state => ({
-    useStore: hook(state),
-    useConversationViews: hook([{ id: 'chat' }, { id: 'quest' }]),
-    selectView: view => { state.view = view },
-  })
+  for (const clean of cleanups) { try { clean() } catch {} }
+}
+
+const viewAction = state => ({
+  useStore: hook(state),
+  useConversationViews: hook([{ id: 'chat' }, { id: 'quest' }]),
+  selectView: view => { state.view = view },
+})
+
+test('the main Bot private chat opens in and returns to the Quest view', () => {
   const picked = { view: null }
   const started = { ...picked }
   effects.length = 0
   header({}, viewAction(started))
   runEffects()
-  assert.equal(started.view, 'quest', 'a fresh Bot chat starts in Quest')
+  assert.equal(started.view, 'quest', 'a fresh main Bot chat starts in Quest')
 
   const chosen = { view: 'chat' }
   effects.length = 0
   header({}, viewAction(chosen))
   runEffects()
   assert.equal(chosen.view, 'quest', 'a stored raw Chat view returns to Quest')
+
+  const quest = { view: 'quest' }
+  const calls = []
+  effects.length = 0
+  header({}, { ...viewAction(quest), selectView: view => { calls.push(view); quest.view = view } })
+  runEffects()
+  assert.equal(quest.view, 'quest')
+  assert.deepEqual(calls, [], 'staying in Quest does not reselect the view')
 
   const otherView = { view: 'study-workspace' }
   effects.length = 0
@@ -127,25 +144,39 @@ test('an ordinary Bot chat opens in and returns to the Quest view', () => {
   header({}, { ...viewAction(noQuest), useConversationViews: hook([{ id: 'chat' }]) })
   runEffects()
   assert.equal(noQuest.view, null, 'nothing switches before the Quest view is registered')
+})
 
-  const room = { view: null }
-  effects.length = 0
-  HeaderPill({
-    sessionId: 'r1',
-    useRoster: hook({ byId: {}, roomsById: { r1: { id: 'r1', name: 'Team', members: [] } } }),
-    useSessions: hook({ byId: {} }),
-    useSessionStatus: hook(new Map()),
-    useSession: hook({}),
-    useActivity: hook({}),
-    useMemoryNews: hook({}),
-    useTurnClock: hook({}),
-    useUi: hook({}),
-    useLive: hook({}),
-    actions: {},
-    ...viewAction(room),
-  })
-  runEffects()
-  assert.equal(room.view, null, 'group chats keep their ordinary transcript')
+test('other Bot chats, agents, subagents and rooms never default to Quest and leave a stale Quest view', () => {
+  for (const [label, navigation] of [
+    ['non-main Bot', { sessionId: 'b' }],
+    ['Agent session', { sessionId: 'agent' }],
+    ['subagent view', { sessionId: 'a', useSession: hook({ subagent: { sessionId: 'child', parentSessionId: 'a', mode: 'continuable' } }) }],
+    ['room', { sessionId: 'r1', useRoster: hook({ mainBotId: 'a', byId: {}, roomsById: { r1: { id: 'r1', name: 'Team', members: [] } } }) }],
+  ]) {
+    const fresh = { view: null }
+    effects.length = 0
+    header({}, { ...navigation, ...viewAction(fresh) })
+    runEffects()
+    assert.equal(fresh.view, null, `${label} keeps the ordinary transcript by default`)
+
+    const chat = { view: 'chat' }
+    effects.length = 0
+    header({}, { ...navigation, ...viewAction(chat) })
+    runEffects()
+    assert.equal(chat.view, 'chat', `${label} keeps an explicit Chat view`)
+
+    const stale = { view: 'quest' }
+    effects.length = 0
+    header({}, { ...navigation, ...viewAction(stale) })
+    runEffects()
+    assert.equal(stale.view, 'chat', `${label} leaves a leftover Quest view for Chat`)
+
+    const other = { view: 'study-workspace' }
+    effects.length = 0
+    header({}, { ...navigation, ...viewAction(other) })
+    runEffects()
+    assert.equal(other.view, 'study-workspace', `${label} keeps another plugin view`)
+  }
 })
 
 test('a missing View or navigation face keeps the ordinary Bot header', () => {

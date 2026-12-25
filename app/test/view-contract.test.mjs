@@ -37,6 +37,7 @@ const PLUGIN_ACTION_ALLOWLIST = {
 
 const DSH_SLOT_HOOK_REASONS = {
   useQuestChat: 'Injected as a keyed slot hook (hooks.questChat) by QuestView’s own slot inject in ds-bot/src/client/quest.js, not provided by the team store.',
+  useQuestEligible: 'Injected as a keyed slot hook (hooks.questEligible) by QuestView’s own slot inject in ds-bot/src/client/quest.js; true only for the main Bot private chat.',
   useConnectionState: 'Injected by DSH’s SettingsShell slot runtime, not by the team face.',
   useConversation: 'Injected by DSH’s conversation slot runtime (DraftKeeper only mounts in plugin mode).',
   useConversationViews: 'Injected by DSH’s header navigation slot in plugin mode.',

@@ -340,6 +340,7 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
   const { actions, hooks, chat: feed } = team
   const bot = hooks.useRoster(value => value.byId[sessionId])
   const room = hooks.useRoster(value => value.roomsById[sessionId])
+  const mainBotId = hooks.useRoster(value => value.mainBotId)
   const isRoom = room !== undefined
   // Always follow the Bot's current segment (parts may roll over mid-conversation).
   const activeSessionId = isRoom ? sessionId : (bot ? currentPart(bot) : sessionId)
@@ -884,8 +885,8 @@ export function Chat({ sessionId, team, registry, classic = false, sessionContro
   ])
   const subagentSessionId = viewingSubagent?.sessionId ?? null
   const isViewingSubagent = Boolean(viewingSubagent)
-  // Quest mode is on by default for ordinary Bot chats.
-  const questActive = !isRoom && !isClassic && !isViewingSubagent
+  // Quest mode is only for the main Bot's ordinary private chat.
+  const questActive = !isRoom && !isClassic && !isViewingSubagent && bot !== undefined && mainBotId === bot.id
   const tail = useMemo(() => h(ChatTail, {
     sessionId: activeSessionId,
     botId,

@@ -2849,14 +2849,16 @@ test('W66: agent drag/drop is blocked in continuable subagent views and hides th
   }
 })
 
-test('Quest view is the default Bot chat view; rooms, classic sessions and subagent views stay normal with no toggle buttons', async () => {
+test('Quest view is the default for the main Bot chat; other Bot chats, rooms, classic sessions and subagent views stay normal with no toggle buttons', async () => {
   const makeRoster = () => {
     const b1 = { id: 'b1', name: 'Bot', sessionId: 'b1', parts: [] }
+    const b2 = { id: 'b2', name: 'Designer', sessionId: 'b2', parts: [] }
     return {
       ready: true, readOnly: null, prefs: { enterToSend: true },
-      bots: [b1], byId: { b1 },
-      rooms: [{ id: 'r1', name: 'Design', members: ['b1'] }],
-      roomsById: { r1: { id: 'r1', name: 'Design', members: ['b1'] } },
+      mainBotId: 'b1',
+      bots: [b1, b2], byId: { b1, b2 },
+      rooms: [{ id: 'r1', name: 'Design', members: ['b1', 'b2'] }],
+      roomsById: { r1: { id: 'r1', name: 'Design', members: ['b1', 'b2'] } },
       questions: {}, views: {}, exchangeTurns: {},
     }
   }
@@ -2884,15 +2886,25 @@ test('Quest view is the default Bot chat view; rooms, classic sessions and subag
   const requested = []
   sandbox.fetch = (...args) => { requested.push(String(args[0])) ; return previousFetch(...args) }
   try {
-    // Ordinary Bot chat enters the Quest view by default without any quest state RPC or toggle button.
+    // The main Bot's private chat enters the Quest view by default without any quest state RPC or toggle button.
     const bot = mount({ sessionId: 'b1', team: makeTeam(makeRoster()) })
     try {
       const tree = await settle(() => bot.render())
-      assert.equal(questViews(tree), 1, 'ordinary Bot chat renders the Quest view')
+      assert.equal(questViews(tree), 1, 'the main Bot private chat renders the Quest view')
       assert.equal(toggles(tree), 0, 'no Quest mode toggle button is rendered')
       assert.equal(requested.some(url => url.includes('quest/rpc')), false, 'default Quest view needs no quest state RPC')
     } finally {
       bot.unmount()
+    }
+
+    // Another Bot's private chat stays in the ordinary Chat transcript.
+    const member = mount({ sessionId: 'b2', team: makeTeam(makeRoster()) })
+    try {
+      const tree = await settle(() => member.render())
+      assert.equal(questViews(tree), 0, 'a non-main Bot chat does not use the Quest view')
+      assert.equal(toggles(tree), 0)
+    } finally {
+      member.unmount()
     }
 
     // Classic DSH Agent sessions keep the normal transcript.

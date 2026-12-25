@@ -101172,10 +101172,13 @@ function HeaderPill({ sessionId, useRoster, useSessions, useSessionStatus, useSe
   const room2 = roster.roomsById[sessionId];
   const subagent = useSession?.((state) => state?.subagent ?? null) ?? null;
   const questView = useConversationViews?.((views) => views.some((view2) => view2.id === "quest")) === true;
-  const defaultToQuest = bot !== void 0 && room2 === void 0 && subagent === null && (selectedView === null || selectedView === "chat") && questView && typeof selectView === "function";
+  const mainChat = bot !== void 0 && room2 === void 0 && subagent === null && roster.mainBotId === bot.id;
+  const defaultToQuest = mainChat && (selectedView === null || selectedView === "chat") && questView && typeof selectView === "function";
+  const leaveQuest = !mainChat && selectedView === "quest" && typeof selectView === "function";
   (0, import_react111.useEffect)(() => {
     if (defaultToQuest) selectView("quest");
-  }, [defaultToQuest, selectView, sessionId]);
+    else if (leaveQuest) selectView("chat");
+  }, [defaultToQuest, leaveQuest, selectView, sessionId]);
   const cleanHistory = inlineCleanHistory && typeof actions.earlier === "function" && (followsCleanPart(bot, bot?.parts, sessionId) || followsCleanPart(room2, room2?.ownParts, sessionId));
   const [cleanHistoryMounted, setCleanHistoryMounted] = (0, import_react111.useState)(false);
   (0, import_react111.useEffect)(() => {
@@ -119218,6 +119221,7 @@ function createQuestPlugin() {
     "view.loadOlder": "加载更早消息",
     "view.loadingOlder": "加载中…",
     "view.subagent": "Quest 模式仅适用于普通会话。",
+    "view.mainOnly": "Quest 模式仅适用于主 Bot 的私聊。",
     "view.attachmentImage": "[图片]",
     "view.attachmentFile": "[文件]"
   };
@@ -119262,6 +119266,7 @@ function createQuestPlugin() {
     "view.loadOlder": "Load earlier messages",
     "view.loadingOlder": "Loading…",
     "view.subagent": "Quest mode is only available for ordinary sessions.",
+    "view.mainOnly": "Quest mode is only available for the main Bot's private chat.",
     "view.attachmentImage": "[image]",
     "view.attachmentFile": "[file]"
   };
@@ -121065,11 +121070,13 @@ function createQuestPlugin() {
     sessionId,
     useSession,
     useQuestChat,
+    useQuestEligible = () => true,
     loadOlder,
     t: qt,
     inputActions
   }) {
     const mode = useQuestMode(sessionId);
+    const questEligible = useQuestEligible((value) => value);
     const snapshot = useQuestChat((s) => s);
     const running = useSession((s) => s.running);
     const subagent = useSession((s) => s.subagent);
@@ -121143,6 +121150,7 @@ function createQuestPlugin() {
       setQuoteAction(null);
     }, [insertQuoteText]);
     useEffect111(() => {
+      if (!questEligible) return;
       if (subagent !== null) return;
       if (running) return;
       if (mode.status !== "ready" || mode.busy) return;
@@ -121151,7 +121159,7 @@ function createQuestPlugin() {
       if (!mode.on) {
         void setQuestMode(sessionId, true).catch(() => void 0);
       }
-    }, [mode.status, mode.on, mode.busy, subagent, running, sessionId]);
+    }, [questEligible, mode.status, mode.on, mode.busy, subagent, running, sessionId]);
     useEffect111(() => {
       setCollapsedQuests(new Set(collapsedQuestsBySession.get(sessionId) ?? []));
       setEnteringQuestIds((previous) => previous.size === 0 ? previous : /* @__PURE__ */ new Set());
@@ -121402,6 +121410,17 @@ function createQuestPlugin() {
           "div",
           { className: "dq-column" },
           h133("div", { className: "dq-state-card" }, qt("view.subagent"))
+        )
+      );
+    }
+    if (!questEligible) {
+      return h133(
+        "div",
+        { className: "dq-view", ref: rootRef, "data-quest-view": "" },
+        h133(
+          "div",
+          { className: "dq-column" },
+          h133("div", { className: "dq-state-card" }, qt("view.mainOnly"))
         )
       );
     }
@@ -121734,12 +121753,24 @@ function createQuestPlugin() {
       const chat = ctx.uiConversation.binding(binding).target("chat");
       const scope = ctx.sessions.scope(sessionId);
       const conversation = scope?.get("conversation");
+      const roster = typeof ctx.roster === "function" ? ctx.roster() : void 0;
+      const questEligible = roster === void 0 ? { getSnapshot: () => true, subscribe: () => () => {
+      } } : {
+        getSnapshot: () => {
+          const snapshot = roster.getSnapshot();
+          const bot = snapshot?.byId?.[sessionId];
+          const room2 = snapshot?.roomsById?.[sessionId];
+          return bot !== void 0 && room2 === void 0 && snapshot.mainBotId === bot.id;
+        },
+        subscribe: (listener) => roster.subscribe(listener)
+      };
       return {
         hooks: {
           questChat: {
             getSnapshot: () => chat.getSnapshot(),
             subscribe: (listener) => chat.subscribe(listener)
-          }
+          },
+          questEligible
         },
         loadOlder: () => binding.session.loadOlder(),
         updateQueue: conversation === void 0 ? void 0 : (itemId, action) => conversation.updateQueue(itemId, action)
@@ -121799,7 +121830,7 @@ init_diagnostics();
 var inject = ["sessions", "uiWorkspace", "uiConversation", "uiSession", "slots", "theme", "layout"];
 var WINDOWS = globalThis.navigator?.userAgentData?.platform === "Windows" || String(globalThis.navigator?.platform ?? "").startsWith("Win");
 var SuppressTakeover = () => (0, import_react146.createElement)("span", { "data-bt-suppress-takeover": "", hidden: true });
-function installQuestClient(ctx) {
+function installQuestClient(ctx, rosterOf) {
   if (typeof ctx.uiConversation?.views?.register !== "function") return () => {
   };
   const fiber = ctx.inject(["locale", "conversation"], (scope) => {
@@ -121808,6 +121839,7 @@ function installQuestClient(ctx) {
       uiConversation: ctx.uiConversation,
       sessions: ctx.sessions,
       locale: scope.locale,
+      roster: rosterOf,
       effect: (execute, label) => scope.effect(execute, label)
     });
   });
@@ -121833,7 +121865,7 @@ function apply(ctx) {
       return fiber.dispose();
     };
   }, "ds-bot: interface copy lifecycle");
-  ctx.effect(() => installQuestClient(ctx), "ds-bot: quest mode");
+  ctx.effect(() => installQuestClient(ctx, () => roster), "ds-bot: quest mode");
   const sessionStatus = createSessionStatusSource(ctx);
   ctx.effect(() => () => sessionStatus.dispose(), "ds-bot: session status");
   const store = createTeamStore({ surfaceExtra: { plain: false } });

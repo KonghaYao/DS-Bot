@@ -74,6 +74,7 @@ export function createQuestPlugin() {
     'view.loadOlder': '加载更早消息',
     'view.loadingOlder': '加载中…',
     'view.subagent': 'Quest 模式仅适用于普通会话。',
+    'view.mainOnly': 'Quest 模式仅适用于主 Bot 的私聊。',
     'view.attachmentImage': '[图片]',
     'view.attachmentFile': '[文件]',
   };
@@ -119,6 +120,7 @@ export function createQuestPlugin() {
     'view.loadOlder': 'Load earlier messages',
     'view.loadingOlder': 'Loading…',
     'view.subagent': 'Quest mode is only available for ordinary sessions.',
+    'view.mainOnly': "Quest mode is only available for the main Bot's private chat.",
     'view.attachmentImage': '[image]',
     'view.attachmentFile': '[file]',
   };
@@ -2009,9 +2011,10 @@ export function createQuestPlugin() {
   }
 
   function QuestView({
-    sessionId, useSession, useQuestChat, loadOlder, t: qt, inputActions,
+    sessionId, useSession, useQuestChat, useQuestEligible = () => true, loadOlder, t: qt, inputActions,
   }) {
     const mode = useQuestMode(sessionId);
+    const questEligible = useQuestEligible(value => value);
     const snapshot = useQuestChat(s => s);
     const running = useSession(s => s.running);
     const subagent = useSession(s => s.subagent);
@@ -2099,6 +2102,7 @@ export function createQuestPlugin() {
     }, [insertQuoteText]);
 
     useEffect(() => {
+      if (!questEligible) return;
       if (subagent !== null) return;
       if (running) return;
       if (mode.status !== 'ready' || mode.busy) return;
@@ -2107,7 +2111,7 @@ export function createQuestPlugin() {
       if (!mode.on) {
         void setQuestMode(sessionId, true).catch(() => undefined);
       }
-    }, [mode.status, mode.on, mode.busy, subagent, running, sessionId]);
+    }, [questEligible, mode.status, mode.on, mode.busy, subagent, running, sessionId]);
 
     useEffect(() => {
       setCollapsedQuests(new Set(collapsedQuestsBySession.get(sessionId) ?? []));
@@ -2371,6 +2375,12 @@ export function createQuestPlugin() {
       return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
         h('div', { className: 'dq-column' },
           h('div', { className: 'dq-state-card' }, qt('view.subagent'))));
+    }
+
+    if (!questEligible) {
+      return h('div', { className: 'dq-view', ref: rootRef, 'data-quest-view': '' },
+        h('div', { className: 'dq-column' },
+          h('div', { className: 'dq-state-card' }, qt('view.mainOnly'))));
     }
 
     if (mode.status === 'loading') {
@@ -2673,12 +2683,25 @@ export function createQuestPlugin() {
       const chat = ctx.uiConversation.binding(binding).target('chat');
       const scope = ctx.sessions.scope(sessionId);
       const conversation = scope?.get('conversation');
+      const roster = typeof ctx.roster === 'function' ? ctx.roster() : undefined;
+      const questEligible = roster === undefined
+        ? { getSnapshot: () => true, subscribe: () => () => {} }
+        : {
+            getSnapshot: () => {
+              const snapshot = roster.getSnapshot();
+              const bot = snapshot?.byId?.[sessionId];
+              const room = snapshot?.roomsById?.[sessionId];
+              return bot !== undefined && room === undefined && snapshot.mainBotId === bot.id;
+            },
+            subscribe: (listener) => roster.subscribe(listener),
+          };
       return {
         hooks: {
           questChat: {
             getSnapshot: () => chat.getSnapshot(),
             subscribe: (listener) => chat.subscribe(listener),
           },
+          questEligible,
         },
         loadOlder: () => binding.session.loadOlder(),
         updateQueue: conversation === undefined
