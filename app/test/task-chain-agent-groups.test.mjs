@@ -278,7 +278,7 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   const useActivity = selector => React.useSyncExternalStore(activityStore.subscribe, () => selector(activityStore.get()))
   const roster = {
     bots: [
-      { id: 'chief', name: 'Chief', role: 'CEO' },
+      { id: 'chief', name: 'Chief', role: 'CEO', avatar: { image: 'data:image/png;base64,fenix' } },
       { id: 'coder', name: 'Coder UI', role: 'Frontend' },
       { id: 'writer', name: 'Writer', role: 'Docs' },
     ],
@@ -345,6 +345,9 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   const linesOf = id => Array.from(hitOf(id).children)
   const subOf = id => rowOf(id).querySelector('.bt-tchain-sub')
   const liveOf = id => rowOf(id).querySelector('.bt-tchain-live')
+  // The avatar is an element child; the assignee text stays its own text node.
+  const assigneeText = el => Array.from(el.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join('')
+  const assigneeOf = id => subOf(id).querySelector('.bt-tchain-assignee')
 
   // Root rows allow multiline and never show live status or an independent active row.
   assert.equal(rowOf('1000').getAttribute('data-root-task'), 'true')
@@ -374,7 +377,28 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   assert.equal(rowOf('1001').querySelectorAll('.bt-tchain-state').length, 0)
   assert.equal(rowOf('1001').querySelectorAll('.bt-tchain-dot').length, 0)
   assert.equal(rowOf('1001').querySelectorAll('.bt-tchain-replies').length, 0)
-  assert.equal(subOf('1001').querySelector('.bt-tchain-assignee').textContent, '@Coder UI')
+  assert.equal(assigneeText(assigneeOf('1001')), '@Coder UI')
+  const subAvatar = assigneeOf('1001').querySelector('.bt-name-ava')
+  assert.ok(subAvatar, 'subtask assignee renders an inline avatar')
+  assert.equal(subAvatar.getAttribute('aria-hidden'), 'true')
+  assert.equal(subAvatar.getAttribute('title'), 'Coder UI')
+  assert.equal(subAvatar.querySelector('.bt-mark').style.width, '15px')
+  assert.equal(subAvatar.querySelector('.bt-mark-img'), null, 'character avatar keeps its svg mark')
+  assert.ok(subAvatar.querySelector('svg'))
+  assert.equal(subAvatar.querySelector('.bt-badge'), null, 'inline avatar has no state badge')
+  const rootMeta = rowOf('1000').querySelector('.bt-tchain-meta')
+  const rootAssignee = rootMeta.querySelector('.bt-tchain-assignee')
+  const rootAvatar = rootAssignee.querySelector('.bt-name-ava')
+  assert.ok(rootAvatar, 'root meta assignee renders an inline avatar')
+  assert.equal(rootAvatar.getAttribute('title'), 'Chief')
+  assert.equal(rootAvatar.querySelector('.bt-mark').getAttribute('data-shape'), 'image')
+  const rootImg = rootAvatar.querySelector('.bt-mark-img')
+  assert.equal(rootImg.localName, 'img')
+  assert.equal(rootImg.getAttribute('src'), 'data:image/png;base64,fenix')
+  assert.equal(rootImg.getAttribute('alt'), '')
+  const unmatchedAssignee = rowOf('1200').querySelector('.bt-tchain-meta').querySelector('.bt-tchain-assignee')
+  assert.equal(assigneeText(unmatchedAssignee), '@Ghost')
+  assert.equal(unmatchedAssignee.querySelector('.bt-name-ava'), null, 'unmatched assignee keeps plain text')
   assert.equal(liveOf('1001').getAttribute('data-live-state'), 'working')
   assert.ok(liveOf('1001').textContent.includes('Running shell commands'))
   assert.ok(liveOf('1001').querySelector('.bt-shimmer'))
@@ -384,13 +408,13 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
 
   // Non-claimed/completed subtasks keep @assignee on line 2 and hide running status.
   assert.equal(linesOf('1002').length, 2)
-  assert.equal(subOf('1002').querySelector('.bt-tchain-assignee').textContent, '@Coder UI')
+  assert.equal(assigneeText(assigneeOf('1002')), '@Coder UI')
   assert.equal(rowOf('1002').querySelectorAll('.bt-tchain-live').length, 0)
   assert.equal(linesOf('1003').length, 2)
-  assert.equal(subOf('1003').querySelector('.bt-tchain-assignee').textContent, '@Writer')
+  assert.equal(assigneeText(assigneeOf('1003')), '@Writer')
   assert.equal(rowOf('1003').querySelectorAll('.bt-tchain-live').length, 0)
   assert.equal(linesOf('1004').length, 2)
-  assert.equal(subOf('1004').querySelector('.bt-tchain-assignee').textContent, '@Chief')
+  assert.equal(assigneeText(assigneeOf('1004')), '@Chief')
   assert.equal(rowOf('1004').querySelectorAll('.bt-tchain-live').length, 0)
   assert.equal(hitOf('1004').getAttribute('aria-label').includes('Blocked'), true)
 
@@ -446,7 +470,8 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   await settle()
   assert.equal(liveOf('1001'), null)
   assert.equal(linesOf('1001').length, 2)
-  assert.equal(subOf('1001').querySelector('.bt-tchain-assignee').textContent, '@Coder UI')
+  assert.equal(assigneeText(assigneeOf('1001')), '@Coder UI')
+  assert.ok(assigneeOf('1001').querySelector('.bt-name-ava'), 'avatar stays beside the assignee after live status ends')
   assert.equal(document.querySelectorAll('.bt-tchain-live').length, 0)
 
   // Collapsing the root hides its subtasks; no third line ever appears.
@@ -554,7 +579,9 @@ test('task chain flattens every deeper level into the root list and deep locate 
   // Flattened rows keep the two-line subtask layout, state-colored ids and row clicks; subtasks render no acknowledge.
   assert.equal(hitOf('2003').children.length, 2, 'flattened subtask keeps its two lines')
   assert.equal(hitOf('2003').querySelector('.bt-tchain-title').textContent, 'Level three')
-  assert.equal(hitOf('2003').querySelector('.bt-tchain-sub').querySelector('.bt-tchain-assignee').textContent, '@Coder UI')
+  const flattenedAssignee = hitOf('2003').querySelector('.bt-tchain-sub').querySelector('.bt-tchain-assignee')
+  assert.equal(Array.from(flattenedAssignee.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join(''), '@Coder UI')
+  assert.ok(flattenedAssignee.querySelector('.bt-name-ava'), 'flattened subtask assignee carries the inline avatar')
   assert.equal(hitOf('2003').querySelector('.bt-tchain-id').getAttribute('data-state'), 'claimed')
   assert.equal(hitOf('2002').querySelector('.bt-tchain-id').getAttribute('data-state'), 'completed')
   assert.equal(rowOf('2002').querySelector('.bt-tchain-ack'), null, 'flattened completed subtask renders no acknowledge icon')

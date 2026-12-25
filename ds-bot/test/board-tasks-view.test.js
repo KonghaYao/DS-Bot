@@ -244,6 +244,20 @@ const expandComponent = (node) => {
   if (node.type.name === 'Segmented') return expandSegmented(node)
   if (node.type.name === 'Elapsed') return { type: 'span', props: { className: node.props.className }, children: ['· 5s'] }
   if (node.type.name === 'Shimmer') return { type: 'span', props: { className: 'bt-shimmer' }, children: node.children }
+  if (node.type.name === 'BotMark') {
+    const bot = node.props.bot ?? {}
+    return {
+      type: 'span',
+      props: {
+        className: 'bt-mark',
+        'data-bot': bot.id ?? '',
+        'data-size': node.props.size,
+        'data-shape': bot.avatar?.image ? 'image' : 'shape',
+        'aria-hidden': true,
+      },
+      children: bot.avatar?.image ? [{ type: 'img', props: { className: 'bt-mark-img', src: bot.avatar.image, alt: '' }, children: [] }] : [],
+    }
+  }
   return node.type(node.props)
 }
 const flatten = (node, out = []) => {
@@ -2005,6 +2019,21 @@ test('task rows open the root timeline while Agent Chat buttons, chevrons and ro
   assert.equal(assigneeOf('101').type, 'span')
   assert.equal(textOf(assigneeOf('101')), '@Chief')
   assert.equal(nodes(row('101'), node => node.type === 'button' && hasClass(node, 'bt-tchain-assignee')).length, 0)
+  const rootAvatar = byClass(assigneeOf('101'), 'bt-name-ava')[0]
+  assert.ok(rootAvatar, 'root meta assignee carries an inline Bot avatar')
+  assert.equal(rootAvatar.type, 'span')
+  assert.equal(rootAvatar.props['aria-hidden'], true)
+  assert.equal(rootAvatar.props.title, 'Chief')
+  assert.equal(byClass(assigneeOf('101'), 'bt-mark')[0].props['data-bot'], 'bot-chief')
+  assert.equal(byClass(assigneeOf('101'), 'bt-mark')[0].props['data-size'], 15)
+  const ghostAssignee = assigneeOf('104')
+  assert.ok(ghostAssignee, 'unmatched root assignee keeps its text')
+  assert.equal(textOf(ghostAssignee), '@Ghost')
+  assert.equal(byClass(ghostAssignee, 'bt-name-ava').length, 0, 'unmatched root assignee renders no avatar')
+  const nobodyAssignee = assigneeOf('105')
+  assert.ok(nobodyAssignee, 'unmatched subtask assignee keeps its text')
+  assert.equal(textOf(nobodyAssignee), '@Nobody')
+  assert.equal(byClass(nobodyAssignee, 'bt-name-ava').length, 0, 'unmatched subtask assignee renders no avatar')
 
   rowHit('101').props.onClick()
   await settle()
@@ -2442,6 +2471,20 @@ test('subtasks render two lines with live status only while working, root rows s
   assert.equal(byClass(rowOf('811'), 'bt-tchain-dot').length, 0)
   assert.equal(byClass(rowOf('811'), 'bt-tchain-replies').length, 0)
   assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
+  const subAvatar = id => byClass(byClass(subOf(id), 'bt-tchain-assignee')[0], 'bt-name-ava')[0]
+  const subAvatarMark = id => byClass(byClass(subOf(id), 'bt-tchain-assignee')[0], 'bt-mark')[0]
+  assert.ok(subAvatar('811'), 'subtask second-line assignee carries an inline Bot avatar')
+  assert.equal(subAvatar('811').props['aria-hidden'], true)
+  assert.equal(subAvatar('811').props.title, 'Chief')
+  assert.equal(subAvatarMark('811').props['data-bot'], 'bot-chief')
+  assert.equal(subAvatarMark('811').props['data-size'], 15)
+  assert.equal(subAvatarMark('811').props['data-shape'], 'shape')
+  assert.equal(byClass(subAvatar('811'), 'bt-badge').length, 0, 'inline avatar has no state ring or badge')
+  assert.equal(subAvatarMark('813').props['data-bot'], 'bot-coder')
+  assert.equal(subAvatar('814').props.title, 'Chief')
+  assert.equal(subAvatar('812').props.title, 'Coder UI')
+  assert.equal(byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-name-ava').length, 1, 'root meta assignee carries the inline avatar too')
+  assert.equal(byClass(byClass(rowOf('810'), 'bt-tchain-meta')[0], 'bt-mark')[0].props['data-bot'], 'bot-chief')
   assert.equal(liveOf('811').props['data-live-state'], 'working')
   assert.equal(liveOf('811').props.role, 'status')
   assert.match(textOf(liveOf('811')), /Opening a file · foo\.ts/)

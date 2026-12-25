@@ -10,6 +10,8 @@ import { dateLocale, mdLabels, t } from './i18n.js'
 import { CheckIcon, ChevronRightIcon, CopyIcon, RefreshIcon } from './icons.js'
 import { Dialog } from './ui/dialog.js'
 import { TaskChainIcon } from './side-app-icons.js'
+import { assigneeBotOf } from './board-assignee.js'
+import { BotMark } from './mark.js'
 import { buildTaskChain, buildTaskChainTree, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
 import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
 import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
@@ -30,6 +32,15 @@ const TASK_STATE_KEY = {
 }
 
 const CLAIMED_GROUP = 'claimed'
+
+// Inline Bot avatar before an assignee name; silent to screen readers (the name is
+// already read) and null when no roster Bot matches, so the plain text stays.
+const agentAvatar = (name, roster, given = null) => {
+  const bot = given ?? assigneeBotOf(name, roster)
+  return bot
+    ? h('span', { className: 'bt-name-ava', title: bot.name || name, 'aria-hidden': true }, h(BotMark, { bot, size: 15 }))
+    : null
+}
 
 const TASK_GROUP_LABEL_KEY = {
   'needs-human': 'Needs your decision',
@@ -274,6 +285,7 @@ function TaskRow({
   followingLabel = '',
   current = false,
   nodeById,
+  roster = null,
   linkedTodos = [],
   onActivate,
   onToggle = null,
@@ -354,7 +366,7 @@ function TaskRow({
     h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title))
   const rootMeta = root && (assignee !== '' || followingLabel !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, agentAvatar(assignee, roster), `@${assignee}`) : null,
         followingLabel !== '' ? h('span', { className: 'bt-tchain-following' }, followingLabel) : null,
         ...hintNodes)
     : null
@@ -370,7 +382,7 @@ function TaskRow({
     : null
   const subLine = showSubLine
     ? h('span', { className: 'bt-tchain-sub' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, agentAvatar(assignee, roster), `@${assignee}`) : null,
         liveNode,
         ...hintNodes)
     : null
@@ -736,6 +748,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       followingLabel: '',
       current: selectedId === node.id,
       nodeById,
+      roster,
       linkedTodos: todosFor(node.id),
       onActivate: () => {
         if (opensTimeline) {
@@ -784,6 +797,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       followingLabel,
       current: selectedId === node.id,
       nodeById,
+      roster,
       linkedTodos: todosFor(node.id),
       onActivate: () => {
         if (opensTimeline) {

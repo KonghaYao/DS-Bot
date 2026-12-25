@@ -1257,7 +1257,7 @@ export const BROWSER_CSS = `
 .bt-timeline-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;min-width:0}
 .bt-timeline-meta-item{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:16px}
 .bt-timeline-meta-key{color:var(--bt-ink-3);white-space:nowrap}
-.bt-timeline-meta-val{color:var(--bt-ink-2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bt-timeline-meta-val{display:inline-flex;align-items:center;gap:4px;min-width:0;color:var(--bt-ink-2);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .bt-timeline-needs{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-timeline-need{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
 .bt-timeline-live{display:flex;flex-direction:column;gap:2px;min-width:0;margin-top:-8px}
@@ -1265,7 +1265,8 @@ export const BROWSER_CSS = `
 button.bt-timeline-live-row{cursor:pointer}
 button.bt-timeline-live-row:hover{background:var(--bt-hover)}
 button.bt-timeline-live-row:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
-.bt-timeline-live-agent{flex:none;max-width:34%;min-width:0;font-size:11.5px;line-height:17px;font-weight:500;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-live-agent{display:inline-flex;align-items:center;gap:4px;flex:none;max-width:34%;min-width:0;font-size:11.5px;line-height:17px;font-weight:500;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-live-agent-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-timeline-live-task{flex:none;max-width:42%;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-timeline-live-state{display:inline-flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-timeline-live-phrase{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

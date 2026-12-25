@@ -226,7 +226,11 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   }
   const chatCalls = []
   const actions = { openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]) }
-  const view = await mount({ taskId: '102', sessionId: 'sess-main', roster: rosterOf(), actions })
+  const view = await mount({
+    taskId: '102', sessionId: 'sess-main',
+    roster: rosterOf({ bots: [{ id: 'bot-chief', name: 'Chief', avatar: { image: 'data:image/png;base64,fenix' } }] }),
+    actions,
+  })
   await settle()
   assert.equal(text(document.body.querySelector('.bt-sapp-empty')), 'Loading…')
   assert.equal(fetchCalls.length, 1)
@@ -246,6 +250,19 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   assert.equal(req.querySelector('.md_markdown')?.getAttribute('data-markdown-text'), '# Root requirement\n\nFull **root** body')
   assert.ok(text(req.querySelector('.bt-timeline-meta')).includes('@Chief'))
   assert.ok(text(req.querySelector('.bt-timeline-meta')).includes('#90'))
+  const metaVal = req.querySelector('.bt-timeline-meta-val')
+  const rootAvatar = metaVal.querySelector('.bt-name-ava')
+  assert.ok(rootAvatar, 'root assignee renders an inline Bot avatar')
+  assert.equal(rootAvatar.getAttribute('aria-hidden'), 'true')
+  assert.equal(rootAvatar.getAttribute('title'), 'Chief')
+  assert.equal(rootAvatar.querySelector('.bt-badge'), null, 'inline avatar has no state badge')
+  const rootMark = rootAvatar.querySelector('.bt-mark')
+  assert.equal(rootMark.getAttribute('data-shape'), 'image')
+  assert.equal(rootMark.style.width, '15px')
+  const rootImg = rootAvatar.querySelector('.bt-mark-img')
+  assert.equal(rootImg.localName, 'img')
+  assert.equal(rootImg.getAttribute('src'), 'data:image/png;base64,fenix')
+  assert.equal(rootImg.getAttribute('alt'), '')
   assert.equal(text(req.querySelector('.bt-timeline-state')), 'Claimed')
   assert.equal(req.querySelector('.bt-timeline-state')?.getAttribute('data-state'), 'claimed')
   const from = req.querySelector('.bt-timeline-from')
@@ -274,6 +291,7 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   assert.equal(rootComment.getAttribute('data-marker'), 'comment-human')
   assert.equal(rootComment.getAttribute('data-delivery-type'), 'comment')
   assert.equal(rootComment.getAttribute('data-event-type'), null)
+  assert.equal(rootComment.querySelector('.bt-name-ava'), null, 'human comment authors stay plain text')
 
   const claimedNode = nodes.find(el => el.getAttribute('data-event-type') === 'task.claimed')
   assert.ok(claimedNode)
@@ -333,6 +351,8 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
 
   await view.rerender({ taskId: '102', sessionId: 'sess-main', roster: { bots: [] }, actions })
   assert.equal(document.body.querySelector('.bt-timeline-chat'), null, 'no Agent Chat button when the root assignee matches no Bot')
+  assert.equal(document.body.querySelector('.bt-name-ava'), null, 'unmatched root assignee renders no avatar')
+  assert.ok(text(document.body.querySelector('.bt-timeline-meta')).includes('@Chief'), 'unmatched root assignee keeps its text')
   await view.unmount()
 })
 
@@ -901,14 +921,15 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   const activityStore = makeStore({})
   const useWork = selector => React.useSyncExternalStore(workStore.subscribe, () => selector(workStore.get()))
   const useActivity = selector => React.useSyncExternalStore(activityStore.subscribe, () => selector(activityStore.get()))
+  const chiefBot = { id: 'bot-chief', name: 'Chief', avatar: { image: 'data:image/png;base64,fenix' } }
   const roster = {
     byId: {
-      'bot-chief': { id: 'bot-chief', name: 'Chief' },
+      'bot-chief': chiefBot,
       'bot-coder': { id: 'bot-coder', name: 'Coder UI' },
       'bot-writer': { id: 'bot-writer', name: 'Writer' },
     },
     bots: [
-      { id: 'bot-chief', name: 'Chief' },
+      chiefBot,
       { id: 'bot-coder', name: 'Coder UI' },
       { id: 'bot-writer', name: 'Writer' },
     ],
@@ -987,6 +1008,24 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
     assert.ok(row.querySelector('.bt-timeline-live-time'), 'live row shows elapsed')
   }
   const [rootRow, childRow, subRow] = rows()
+  const liveAvatar = row => row.querySelector('.bt-timeline-live-agent').querySelector('.bt-name-ava')
+  const rootLiveAvatar = liveAvatar(rootRow)
+  assert.ok(rootLiveAvatar, 'live task row renders the agent avatar before the name')
+  assert.equal(rootLiveAvatar.getAttribute('aria-hidden'), 'true')
+  assert.equal(rootLiveAvatar.getAttribute('title'), 'Chief')
+  assert.equal(rootLiveAvatar.querySelector('.bt-badge'), null, 'inline avatar has no state ring or badge')
+  assert.equal(rootLiveAvatar.querySelector('.bt-mark').style.width, '15px')
+  assert.equal(rootLiveAvatar.querySelector('.bt-mark').getAttribute('data-shape'), 'image')
+  const liveImg = rootLiveAvatar.querySelector('.bt-mark-img')
+  assert.equal(liveImg.localName, 'img')
+  assert.equal(liveImg.getAttribute('src'), 'data:image/png;base64,fenix')
+  assert.equal(liveImg.getAttribute('alt'), '')
+  const childLiveAvatar = liveAvatar(childRow)
+  assert.ok(childLiveAvatar, 'matched agent keeps its character avatar')
+  assert.equal(childLiveAvatar.getAttribute('title'), 'Coder UI')
+  assert.ok(childLiveAvatar.querySelector('svg'))
+  assert.equal(liveAvatar(subRow), null, 'unmatched subagent label keeps plain text without an avatar')
+  assert.ok(text(subRow).includes('Explorer'))
   assert.ok(text(rootRow).includes('Chief'))
   assert.ok(text(rootRow).includes('#700 Big task'))
   assert.ok(text(rootRow).includes('Opening a file · foo.ts'))
