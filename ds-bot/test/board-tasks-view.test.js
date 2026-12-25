@@ -1720,6 +1720,12 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   assert.deepEqual(byClass(row('103'), 'bt-tchain-need').map(span => textOf(span)), ['#101', '#102'])
   assert.equal(byClass(row('102'), 'bt-tchain-chevron').length, 0)
   assert.ok(byClass(row('103'), 'bt-tchain-ack')[0], 'completed nested rows keep acknowledge')
+  assert.equal(row('101').props['data-state'], 'claimed')
+  assert.equal(textOf(byClass(row('101'), 'bt-tchain-state')[0]), 'Claimed')
+  assert.equal(row('104').props['data-state'], 'claimed')
+  assert.equal(textOf(byClass(row('104'), 'bt-tchain-state')[0]), 'Claimed')
+  assert.equal(row('103').props['data-state'], 'completed')
+  assert.equal(textOf(byClass(row('103'), 'bt-tchain-state')[0]), 'Completed')
 
   let stopped = 0
   let prevented = 0
@@ -1779,6 +1785,9 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   byClass(row('103'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #103: Join')
+  const completedBadge = byClass(dialogBodyOf(view.tree), 'bt-tchain-badge')[0]
+  assert.equal(completedBadge.props['data-state'], 'completed')
+  assert.equal(textOf(completedBadge), 'Completed')
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
   byClass(row('104'), 'bt-tchain-row-hit')[0].props.onClick()
@@ -1787,6 +1796,9 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   byClass(row('102'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #102: Other branch')
+  const claimedBadge = byClass(dialogBodyOf(view.tree), 'bt-tchain-badge')[0]
+  assert.equal(claimedBadge.props['data-state'], 'claimed')
+  assert.equal(textOf(claimedBadge), 'Claimed')
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
   view.unmount()
@@ -1796,6 +1808,10 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
   assert.ok(css.includes('.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}'))
   assert.ok(css.includes('.bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-star)}'), 'claimed dots use yellow')
+  assert.ok(css.includes('.bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}'), 'completed dots stay green')
+  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}'), 'claimed state text uses yellow')
+  assert.ok(css.includes('.bt-tchain-row[data-state=completed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}'), 'completed state text uses green')
   assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}'))
   assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}'))
   assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}'))
@@ -1829,7 +1845,8 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(dialogCss.length > 0)
   for (const selector of [
     '.bt-tchain-badge{',
-    '.bt-tchain-badge[data-state=ready],.bt-tchain-badge[data-state=claimed]{',
+    '.bt-tchain-badge[data-state=ready]{',
+    '.bt-tchain-badge[data-state=claimed]{',
     '.bt-tchain-badge[data-state=waiting]{',
     '.bt-tchain-badge[data-state=blocked]{',
     '.bt-tchain-badge[data-state=completed]{',
@@ -1856,6 +1873,8 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(scopedMarkdownCount > 15)
   assert.equal(dialogCss.replaceAll('.bt-tchain-md .md_markdown', '').includes('.md_markdown'), false, 'every markdown rule is scoped to the task dialog')
   assert.doesNotMatch(dialogCss, /#[0-9a-f]{3,8}|rgba?\(|!important/iu, 'dialog CSS uses scoped theme tokens only')
+  assert.ok(dialogCss.includes('.bt-tchain-badge[data-state=ready]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent)'))
+  assert.ok(dialogCss.includes('.bt-tchain-badge[data-state=claimed]{border-color:color-mix(in srgb,var(--bt-star) 34%,transparent)'))
   assert.ok(dialogCss.includes('.bt-tchain-badge[data-state=completed]{border-color:color-mix(in srgb,var(--bt-green) 30%,transparent)'))
   assert.ok(dialogCss.includes('.bt-tchain-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'))
 })

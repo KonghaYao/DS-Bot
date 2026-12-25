@@ -499,12 +499,14 @@ export const SIDE_APP_CSS = `
 .bt-tchain-flag[data-kind=cycle]{background:color-mix(in srgb,var(--bt-danger) 13%,transparent);color:var(--bt-danger)}
 .bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}
 .bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}
-.bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-accent)}
+.bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-star)}
 .bt-tchain-row[data-state=blocked] .bt-tchain-dot,.bt-tchain-detail[data-state=blocked] .bt-tchain-dot{background:var(--bt-warn)}
 .bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
 .bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
 .bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
 .bt-tchain-row[data-state=archived] .bt-tchain-dot,.bt-tchain-detail[data-state=archived] .bt-tchain-dot{background:var(--bt-ink-3)}
+.bt-tchain-row[data-state=claimed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-tchain-row[data-state=completed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}
@@ -524,7 +526,8 @@ export const SIDE_APP_CSS = `
 .bt-tchain-detail-actions{display:flex;align-items:center;gap:6px;flex:none}
 .bt-tchain-archive-error{grid-column:1/-1;padding:6px 9px;border:.5px solid color-mix(in srgb,var(--bt-danger) 32%,transparent);border-radius:6px;background:var(--bt-danger-soft);color:var(--bt-danger);font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-badge{display:inline-flex;align-items:center;gap:5px;height:22px;max-width:100%;padding:0 9px;border:.5px solid var(--bt-line);border-radius:999px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;box-sizing:border-box}
-.bt-tchain-badge[data-state=ready],.bt-tchain-badge[data-state=claimed]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);background:color-mix(in srgb,var(--bt-accent) 12%,transparent);color:var(--bt-accent)}
+.bt-tchain-badge[data-state=ready]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);background:color-mix(in srgb,var(--bt-accent) 12%,transparent);color:var(--bt-accent)}
+.bt-tchain-badge[data-state=claimed]{border-color:color-mix(in srgb,var(--bt-star) 34%,transparent);background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
 .bt-tchain-badge[data-state=waiting]{border-color:color-mix(in srgb,var(--bt-star) 34%,transparent);background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 68%,var(--bt-ink))}
 .bt-tchain-badge[data-state=blocked]{border-color:color-mix(in srgb,var(--bt-warn) 32%,transparent);background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink))}
 .bt-tchain-badge[data-state=completed]{border-color:color-mix(in srgb,var(--bt-green) 30%,transparent);background:color-mix(in srgb,var(--bt-green) 13%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
