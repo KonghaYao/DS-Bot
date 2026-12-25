@@ -4801,3 +4801,17 @@ Object.assign(KO, {
   'Green: Final delivery': '초록색: 최종 인도',
   'Lines: Handoffs': '선: 협업 인계',
 })
+
+// Dissolve section dialog
+Object.assign(KO, {
+  'Dissolve section and remove members': '섹션 해산 및 구성원 제거',
+  'Dissolve section “{name}” and remove all its members?': '섹션 “{name}”을(를) 해산하고 모든 구성원을 제거할까요?',
+  'Bots ({count}): {names}': 'Bot ({count}): {names}',
+  'Group chats ({count}): {names}': '그룹 채팅 ({count}): {names}',
+  'DSH Agents ({count}): {names}': 'DSH Agent ({count}): {names}',
+  'Non-main Bots will be deleted; their conversations will be archived and this cannot be undone.': '메인 Bot이 아닌 Bot은 삭제됩니다. 대화는 보관되며 되돌릴 수 없습니다.',
+  'The Main Bot cannot be deleted and will be kept and moved out of this section: {names}.': '메인 Bot은 삭제할 수 없으며 유지된 후 이 섹션에서 제거됩니다: {names}.',
+  'Dissolving… {done}/{total}': '해산 중… {done}/{total}',
+  'Some removals failed; the section was kept so you can retry:': '일부 항목을 제거하지 못했습니다. 다시 시도할 수 있도록 섹션을 유지했습니다:',
+  'Dissolve and remove': '해산 및 제거',
+})

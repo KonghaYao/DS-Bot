@@ -4801,3 +4801,17 @@ Object.assign(DE, {
   'Green: Final delivery': 'Grün: finale Lieferung',
   'Lines: Handoffs': 'Linien: Übergaben',
 })
+
+// Dissolve section dialog
+Object.assign(DE, {
+  'Dissolve section and remove members': 'Gruppe auflösen und Mitglieder entfernen',
+  'Dissolve section “{name}” and remove all its members?': 'Gruppe „{name}“ auflösen und alle Mitglieder entfernen?',
+  'Bots ({count}): {names}': 'Bots ({count}) – {names}',
+  'Group chats ({count}): {names}': 'Gruppenchats ({count}): {names}',
+  'DSH Agents ({count}): {names}': 'DSH-Agents ({count}): {names}',
+  'Non-main Bots will be deleted; their conversations will be archived and this cannot be undone.': 'Nicht-Haupt-Bots werden gelöscht; ihre Unterhaltungen werden archiviert und dies kann nicht rückgängig gemacht werden.',
+  'The Main Bot cannot be deleted and will be kept and moved out of this section: {names}.': 'Der Haupt-Bot kann nicht gelöscht werden; er bleibt erhalten und wird aus dieser Gruppe entfernt: {names}.',
+  'Dissolving… {done}/{total}': 'Auflösen… {done}/{total}',
+  'Some removals failed; the section was kept so you can retry:': 'Einige Entfernungen sind fehlgeschlagen; die Gruppe wurde zum erneuten Versuch beibehalten:',
+  'Dissolve and remove': 'Auflösen und entfernen',
+})

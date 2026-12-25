@@ -244,6 +244,32 @@ test('task chain dock copy is translated in every supported locale', async () =>
   assert.equal(DICTIONARY['zh-TW']['Claimed {count}'], '已認領 {count}')
 })
 
+test('dissolve section dialog copy is translated in every supported locale', async () => {
+  await loadAllLocales()
+  const keys = [
+    'Dissolve section and remove members',
+    'Dissolve section “{name}” and remove all its members?',
+    'Bots ({count}): {names}',
+    'Group chats ({count}): {names}',
+    'DSH Agents ({count}): {names}',
+    'Non-main Bots will be deleted; their conversations will be archived and this cannot be undone.',
+    'The Main Bot cannot be deleted and will be kept and moved out of this section: {names}.',
+    'Dissolving… {done}/{total}',
+    'Some removals failed; the section was kept so you can retry:',
+    'Dissolve and remove',
+  ]
+  for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    for (const key of keys) {
+      const value = DICTIONARY[loc]?.[key]
+      assert.ok(typeof value === 'string' && value !== '' && value !== key, `${loc}: ${key}`)
+    }
+  }
+  assert.equal(DICTIONARY.zh['Dissolve section and remove members'], '解散分组并移除成员')
+  assert.equal(DICTIONARY.zh['Dissolve and remove'], '解散并移除')
+  assert.equal(DICTIONARY.zh['Bots ({count}): {names}'], 'Bot（{count}）：{names}')
+  assert.equal(DICTIONARY['zh-TW']['Dissolve and remove'], '解散並移除')
+})
+
 test('the group task board heading has its own key, apart from the drawer Tasks tab', async () => {
   await loadAllLocales()
   const client = new URL('../src/client/', import.meta.url)
