@@ -524,6 +524,11 @@ export const SIDE_APP_CSS = `
 .bt-tchain-judgment{grid-column:1/-1;margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-judgment-label{font-weight:600}
 .bt-tchain-judgment-reason{overflow-wrap:anywhere}
+.bt-tchain-row-live{grid-column:2/-1;display:flex;align-items:center;gap:6px;min-width:0;padding:0 8px 6px 10px;font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-tchain-live-phrase{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--bt-ink-2)}
+.bt-tchain-row-live[data-live-state=alert] .bt-tchain-live-phrase{color:var(--bt-warn)}
+.bt-tchain-row-live[data-live-state=waiting] .bt-tchain-live-phrase{color:var(--bt-accent)}
+.bt-tchain-live-time{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-tchain-seg{flex:none}
 .bt-tchain-agent-group{display:flex;flex-direction:column;gap:4px;min-width:0}
 .bt-tchain-agent-head{display:flex;align-items:flex-start;gap:6px;width:100%;min-width:0;padding:5px 6px;border:0;border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;text-align:left;cursor:pointer}

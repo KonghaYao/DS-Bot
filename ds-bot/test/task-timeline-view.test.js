@@ -13,7 +13,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { buildTaskTimeline, TASK_TIMELINE_POLL_MS, REQUIREMENT_COLLAPSED_MAX_HEIGHT } from './src/client/task-timeline-app.js'\nexport { fetchBoardTaskTimeline, postBoardTaskComment, BOARD_TASK_TIMELINE_VIEW, BOARD_TASK_POST_ROUTE } from './src/client/board-tasks-fetch.js'\n",
+    contents: "export { buildTaskTimeline, buildTaskLiveRows, TASK_TIMELINE_POLL_MS, REQUIREMENT_COLLAPSED_MAX_HEIGHT } from './src/client/task-timeline-app.js'\nexport { liveStatusOf, liveStatusForAssignee, isClaimedState } from './src/client/board-live-status.js'\nexport { fetchBoardTaskTimeline, postBoardTaskComment, BOARD_TASK_TIMELINE_VIEW, BOARD_TASK_POST_ROUTE } from './src/client/board-tasks-fetch.js'\n",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -46,6 +46,10 @@ runInNewContext(outputFiles[0].text, {
 })
 const {
   buildTaskTimeline,
+  buildTaskLiveRows,
+  liveStatusOf,
+  liveStatusForAssignee,
+  isClaimedState,
   TASK_TIMELINE_POLL_MS,
   REQUIREMENT_COLLAPSED_MAX_HEIGHT,
   fetchBoardTaskTimeline,
@@ -274,7 +278,9 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
   assert.match(panel, /import \{ TaskTimelineView \} from '\.\/task-timeline-app\.js'/)
   assert.match(panel, /id: 'task-timeline'/)
   assert.match(panel, /menu: false/)
-  assert.match(panel, /render: \(\{ taskTimeline, roster, actions, visible, subject \}\)/)
+  assert.match(panel, /render: \(\{ taskTimeline, roster, actions, visible, subject, useActivity, useWork \}\)/)
+  assert.match(panel, /render: \(\{ visible, actions, roster, subject, useActivity, useWork \}\) => h\(BoardTasksView, \{ key: 'task-chain', visible, actions, roster, sessionId: subject, useActivity, useWork \}\)/)
+  assert.match(panel, /customSideApp\.render\(\{[^)]*useSessions, useSessionStatus, useActivity, useWork \}\)/)
   assert.match(panel, /taskId: taskTimeline/)
   assert.match(panel, /if \(actions\.openTaskTimeline\) next\.openTaskTimeline =/)
   assert.match(panel, /taskTimeline: pane\.taskTimeline/)
@@ -289,6 +295,21 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
     assert.match(text, /ui\.taskTimeline, shown === null/, `${file} tracks taskTimeline in the panel keep effect`)
     assert.match(text, /\$\{pane\.taskTimeline \?\? ''\}/, `${file} resets the panel when the clicked task changes`)
   }
+
+  const timelineApp = source('../src/client/task-timeline-app.js')
+  assert.match(timelineApp, /import \{ EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork \} from '\.\/board-live-status\.js'/)
+  assert.match(timelineApp, /const useReadActivity = useActivity \?\? useNoActivity/)
+  assert.match(timelineApp, /const useReadWork = useWork \?\? useNoWork/)
+  assert.match(timelineApp, /const activityMap = useReadActivity\(map => map \?\? EMPTY_LIVE_ACTIVITY\)/)
+  assert.match(timelineApp, /const workBots = useReadWork\(work => work\?\.bots \?\? EMPTY_LIVE_BOTS\)/)
+  assert.match(timelineApp, /export function buildTaskLiveRows\(/)
+  assert.match(timelineApp, /if \(!isClaimedState\(task\.state\)\) continue/)
+  assert.match(timelineApp, /if \(subagent\.state !== 'started'\) continue/)
+  assert.match(timelineApp, /className: 'bt-timeline-live'/)
+  assert.match(timelineApp, /className: 'bt-timeline-live-row'/)
+  assert.match(timelineApp, /if \(!isClaimedState\(taskState\)\) continue/)
+  assert.match(timelineApp, /const openLiveChat = \(row\) => \{[\s\S]*?actions\.openAgentChat\(row\.bot\.id, sessionId\)[\s\S]*?\}/)
+  assert.match(timelineApp, /const canChat = Boolean\(row\.bot && typeof actions\?\.openAgentChat === 'function'\)/)
 
   const boardApp = source('../src/client/board-tasks-app.js')
   assert.match(boardApp, /typeof actions\?\.openTaskTimeline === 'function'/)
@@ -327,6 +348,13 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
     assert.doesNotMatch(body, /box-shadow/, `${selector} has no card shadow`)
     if (allowed !== '') assert.match(body, new RegExp(allowed))
   }
+
+  // The live status area hugs the root requirement without a card shell; each row is
+  // one ellipsis line.
+  assertFlat('.bt-timeline-live{')
+  assert.match(ruleFor('.bt-timeline-live{'), /margin-top:-8px/)
+  assert.match(ruleFor('.bt-timeline-live-row{'), /min-width:0/)
+  assert.match(ruleFor('.bt-timeline-live-phrase{'), /overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
 
   // Fully flattened cards: the root requirement keeps only a bottom hairline and
   // nodes/empty state have no card shell at all.
@@ -471,4 +499,192 @@ test('buildTaskTimeline keeps canceled and parent-only grandchild deliveries und
   assert.equal(canceled.every(node => node.isSubtask && node.taskState === 'canceled' && node.parent === '500'), true)
   assert.equal(canceled[0].label, 'Canceled')
   assert.equal(timeline.nodes.find(node => node.kind === 'subagent').parent, '501')
+})
+
+test('buildTaskTimeline keeps task assignees, claim times and active subagent metadata', () => {
+  const payload = {
+    rootId: '600',
+    requestedId: '601',
+    message: {
+      id: '600',
+      text: 'Big requirement',
+      createdAt: '2026-12-24T00:00:01.000Z',
+      author: { name: 'lead', kind: 'person' },
+      task: { title: 'Big task', state: 'claimed', needs: [], for: 'local:user:k+Chief' },
+    },
+    root: { id: '600', title: 'Big task', state: 'claimed', needs: [] },
+    tasks: [
+      { id: '600', title: 'Big task', state: 'claimed', needs: [] },
+      { id: '601', title: 'Child with direct assignee', state: 'claimed', needs: ['600'], assignee: 'Coder UI' },
+      { id: '602', title: 'Child with task for', state: 'completed', needs: ['600'], task: { for: 'local:user:k+Writer' } },
+    ],
+    replies: [],
+    events: [
+      {
+        type: 'task.claimed', cursor: '2', createdAt: '2026-12-24T00:00:07.000Z',
+        taskId: '601', taskTitle: 'Child with direct assignee', taskState: 'claimed', isSubtask: true,
+        message: { id: '601' },
+      },
+    ],
+    subagentSessions: [
+      {
+        sessionId: 'sub-a', label: 'Explorer', name: 'Coder UI', state: 'started',
+        startedAt: '2026-12-24T00:00:08.000Z', at: '2026-12-24T00:00:08.000Z',
+        taskId: '601', taskTitle: 'Child with direct assignee', taskState: 'claimed', isSubtask: true,
+      },
+    ],
+  }
+  const timeline = plain(buildTaskTimeline(payload, '601'))
+  assert.deepEqual(timeline.tasks.map(task => [task.id, task.state, task.assignee]), [
+    ['600', 'claimed', 'Chief'],
+    ['601', 'claimed', 'Coder UI'],
+    ['602', 'completed', 'Writer'],
+  ])
+  assert.equal(timeline.tasks.find(task => task.id === '601').claimedAt, Date.parse('2026-12-24T00:00:07.000Z'))
+  assert.equal(timeline.subagentSessions.length, 1)
+  const subagent = timeline.subagentSessions[0]
+  assert.equal(subagent.sessionId, 'sub-a')
+  assert.equal(subagent.label, 'Explorer')
+  assert.equal(subagent.name, 'Coder UI')
+  assert.equal(subagent.state, 'started')
+  assert.equal(subagent.taskId, '601')
+  assert.equal(subagent.taskState, 'claimed')
+  assert.equal(subagent.startedAt, Date.parse('2026-12-24T00:00:08.000Z'))
+})
+
+test('buildTaskLiveRows lists only claimed tasks and started subagents with tool phrases and fallbacks', () => {
+  const payload = {
+    rootId: '700',
+    requestedId: '701',
+    message: {
+      id: '700',
+      text: 'Root requirement',
+      createdAt: '2026-12-24T00:00:01.000Z',
+      author: { name: 'lead', kind: 'person' },
+      task: { title: 'Root task', state: 'claimed', needs: [], for: 'local:user:k+Chief' },
+    },
+    root: { id: '700', title: 'Root task', state: 'claimed', needs: [] },
+    tasks: [
+      { id: '700', title: 'Root task', state: 'claimed', needs: [] },
+      { id: '701', title: 'Implement UI', state: 'claimed', needs: ['700'], assignee: 'Coder UI' },
+      { id: '702', title: 'Ready child', state: 'ready', needs: ['700'], assignee: 'Coder UI' },
+      { id: '703', title: 'Blocked child', state: 'blocked', needs: ['700'], assignee: 'Chief' },
+      { id: '704', title: 'Completed child', state: 'completed', needs: ['700'], assignee: 'Writer' },
+    ],
+    replies: [],
+    events: [
+      {
+        type: 'task.claimed', cursor: '2', createdAt: '2026-12-24T00:00:10.000Z',
+        taskId: '701', taskTitle: 'Implement UI', taskState: 'claimed', isSubtask: true,
+        message: { id: '701' },
+      },
+    ],
+    subagentSessions: [
+      { sessionId: 'sub-a', label: 'Explorer', state: 'started', at: '2026-12-24T00:00:11.000Z', taskId: '701', taskTitle: 'Implement UI', taskState: 'claimed', isSubtask: true },
+      { sessionId: 'sub-b', label: 'Hidden ready', state: 'started', at: '2026-12-24T00:00:12.000Z', taskId: '702', taskTitle: 'Ready child', taskState: 'ready', isSubtask: true },
+      { sessionId: 'sub-c', label: 'Ended', state: 'ended', at: '2026-12-24T00:00:13.000Z', taskId: '701', taskTitle: 'Implement UI', taskState: 'claimed', isSubtask: true },
+      { sessionId: 'sub-d', label: 'Root worker', state: 'started', at: '2026-12-24T00:00:14.000Z', taskId: '700', taskTitle: 'Root task', taskState: 'claimed', isSubtask: false },
+    ],
+  }
+  const timeline = plain(buildTaskTimeline(payload, '701'))
+  const roster = {
+    bots: [
+      { id: 'chief', name: 'Chief' },
+      { id: 'coder', name: 'Coder UI' },
+      { id: 'writer', name: 'Writer' },
+    ],
+  }
+  const workBots = {
+    chief: { since: 100000, tool: 'read', target: 'foo.ts' },
+    coder: { since: 200000, tool: 'bash' },
+  }
+  const activityMap = { chief: 'working', coder: 'waiting' }
+  const rows = plain(buildTaskLiveRows(timeline, { roster, workBots, activityMap }))
+
+  assert.deepEqual(rows.map(row => row.key), ['task:700', 'task:701', 'subagent:sub-a', 'subagent:sub-d'])
+  assert.deepEqual(rows.map(row => row.kind), ['task', 'task', 'subagent', 'subagent'])
+  assert.deepEqual(rows.map(row => row.taskId), ['700', '701', '701', '700'])
+  assert.equal(rows.some(row => ['702', '703', '704'].includes(row.taskId) && row.kind === 'task'), false, 'only claimed tasks render live rows')
+
+  const rootRow = rows[0]
+  assert.equal(rootRow.agent, 'Chief')
+  assert.equal(rootRow.status.status, 'working')
+  assert.match(rootRow.status.phrase, /Opening a file · foo\.ts/)
+  assert.equal(rootRow.status.since, 100000)
+  assert.equal(rootRow.bot.id, 'chief')
+
+  const coderRow = rows[1]
+  assert.equal(coderRow.agent, 'Coder UI')
+  assert.equal(coderRow.status.status, 'waiting')
+  assert.match(coderRow.status.phrase, /Waiting · Running shell commands/)
+  assert.equal(coderRow.status.since, 200000)
+
+  const subExplorer = rows[2]
+  assert.equal(subExplorer.agent, 'Explorer')
+  assert.equal(subExplorer.taskTitle, 'Implement UI')
+  assert.equal(subExplorer.kind, 'subagent')
+  assert.match(subExplorer.status.phrase, /Waiting · Running shell commands/)
+  const subRoot = rows[3]
+  assert.equal(subRoot.agent, 'Root worker')
+  assert.equal(subRoot.kind, 'subagent')
+  assert.match(subRoot.status.phrase, /Opening a file · foo\.ts/)
+
+  // Missing doing falls back to the shimmering Working label; elapsed uses the claim time.
+  const idleRows = plain(buildTaskLiveRows(timeline, { roster, workBots: {}, activityMap: {} }))
+  assert.equal(idleRows[0].status.phrase, 'Working')
+  assert.equal(idleRows[0].status.since, undefined)
+  assert.equal(idleRows[1].status.phrase, 'Working')
+  assert.equal(idleRows[1].status.since, Date.parse('2026-12-24T00:00:10.000Z'))
+
+  // Work updates change the phrase; waiting/alert activity labels stay clear.
+  const edited = plain(buildTaskLiveRows(timeline, {
+    roster,
+    workBots: { ...workBots, coder: { since: 200000, tool: 'edit', target: 'lib.js' } },
+    activityMap: { chief: 'alert', coder: 'working' },
+  }))
+  assert.equal(edited[1].status.phrase, 'Writing changes · lib.js')
+  assert.equal(edited[1].status.status, 'working')
+  assert.equal(edited[0].status.status, 'alert')
+  assert.match(edited[0].status.phrase, /^Needs your decision · Opening a file · foo\.ts/)
+
+  // Subagents with no available doing still get a separate generic row.
+  const genericSub = plain(buildTaskLiveRows(timeline, {
+    roster,
+    workBots: { chief: { since: 100000, tool: 'read', target: 'foo.ts' } },
+    activityMap: { chief: 'working' },
+  }))
+  const generic = genericSub.find(row => row.key === 'subagent:sub-a')
+  assert.equal(generic.status.phrase, 'Working')
+  assert.equal(generic.kind, 'subagent')
+
+  // No claimed task means no live rows at all.
+  assert.deepEqual(plain(buildTaskLiveRows({
+    ...timeline,
+    tasks: timeline.tasks.map(task => ({ ...task, state: 'completed' })),
+  }, { roster, workBots, activityMap })), [])
+})
+
+test('live status helpers map tools, fallbacks and assignees', () => {
+  assert.equal(isClaimedState(' Claimed '), true)
+  assert.equal(isClaimedState('ready'), false)
+  assert.deepEqual(plain(liveStatusOf({ since: 5000, tool: 'read', target: 'foo.ts' }, 'working')), {
+    status: 'working',
+    phrase: 'Opening a file · foo.ts',
+    doing: { since: 5000, tool: 'read', target: 'foo.ts' },
+    since: 5000,
+    activity: 'working',
+  })
+  assert.equal(liveStatusOf(undefined, undefined, 7000).phrase, 'Working')
+  assert.equal(liveStatusOf(undefined, undefined, 7000).since, 7000)
+  assert.equal(liveStatusOf({ since: 1, tool: 'bash' }, 'waiting').phrase, 'Waiting · Running shell commands')
+  assert.equal(liveStatusOf({ since: 1, tool: 'edit', target: 'x.js' }, 'working').phrase, 'Writing changes · x.js')
+  const roster = { bots: [{ id: 'coder', name: 'Coder UI' }] }
+  const matched = liveStatusForAssignee({ assignee: 'Coder UI', roster, workBots: { coder: { since: 3, tool: 'read', target: 'a.js' } }, activityMap: { coder: 'working' } })
+  assert.equal(matched.bot.id, 'coder')
+  assert.equal(matched.agentName, 'Coder UI')
+  assert.equal(matched.phrase, 'Opening a file · a.js')
+  const fallback = liveStatusForAssignee({ assignee: '', roster })
+  assert.equal(fallback.bot, null)
+  assert.equal(fallback.agentName, 'Unassigned')
+  assert.equal(fallback.phrase, 'Working')
 })

@@ -7,6 +7,7 @@ import { dateLocale, hostText, mdLabels, t } from './i18n.js'
 import { ArrowUpIcon, RefreshIcon } from './icons.js'
 import { AgentChatIcon } from './side-app-icons.js'
 import { assigneeBotOf } from './board-assignee.js'
+import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
 import { fetchBoardTaskTimeline, postBoardTaskComment } from './board-tasks-fetch.js'
 import { isImeComposing } from './enter-key.js'
 
@@ -204,8 +205,17 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
     createdTime: timeInfoOf(rootCreated),
   }
 
+  const rootClaimedAt = timeOf(message?.task?.claimedAt ?? rootInfo?.task?.claimedAt ?? rootInfo?.claimedAt)
   const taskInfo = new Map()
-  taskInfo.set(rootId, { id: rootId, title: rootTitle, state: rootState, needs: rootNeeds, parent: textOf(rootInfo?.parent ?? message?.task?.parent).trim() })
+  taskInfo.set(rootId, {
+    id: rootId,
+    title: rootTitle,
+    state: rootState,
+    needs: rootNeeds,
+    parent: textOf(rootInfo?.parent ?? message?.task?.parent).trim(),
+    assignee: root.assignee,
+    ...(rootClaimedAt > 0 ? { claimedAt: rootClaimedAt } : {}),
+  })
   for (const raw of Array.isArray(data.tasks) ? data.tasks : []) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
     const entryMessage = raw.message && typeof raw.message === 'object' && !Array.isArray(raw.message) ? raw.message : null
@@ -218,6 +228,9 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
     const state = textOf(raw.state).trim() || textOf(raw.task?.state).trim() || textOf(entryMessage?.task?.state).trim()
     const needs = needsOf(raw.needs ?? raw.task?.needs ?? entryMessage?.task?.needs)
     const parent = (textOf(raw.parent) || textOf(raw.task?.parent) || textOf(entryMessage?.task?.parent)).trim()
+    const assigneeRaw = [raw.assignee, raw.task?.for, raw.task?.assignee, raw.for, entryMessage?.task?.for, entryMessage?.task?.assignee, entryMessage?.assignee].find(value => typeof value === 'string' && value.trim() !== '')
+    const assignee = assigneeOf(assigneeRaw)
+    const claimedAt = timeOf(raw.claimedAt ?? raw.task?.claimedAt ?? entryMessage?.task?.claimedAt ?? entryMessage?.claimedAt)
     const previous = taskInfo.get(id)
     taskInfo.set(id, {
       id,
@@ -225,6 +238,8 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
       state: previous?.state || state,
       needs: previous?.needs?.length ? previous.needs : needs,
       parent: previous?.parent || parent,
+      assignee: previous?.assignee || assignee,
+      ...(previous?.claimedAt || claimedAt ? { claimedAt: previous?.claimedAt || claimedAt } : {}),
     })
   }
   const knownTaskIds = new Set(taskInfo.keys())
@@ -324,6 +339,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
     const info = taskInfo.get(taskId)
     const isSubtask = typeof raw.isSubtask === 'boolean' ? raw.isSubtask : taskId !== rootId
     const time = timeInfoOf(raw.createdAt)
+    if (type === 'task.claimed' && info && time.ms > 0 && !(info.claimedAt > 0)) info.claimedAt = time.ms
     nodes.push({
       kind: 'event',
       key: `event:${raw.cursor ?? order}:${type}`,
@@ -349,6 +365,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
   }
 
   const subagentSeen = new Set()
+  const timelineSubagents = []
   const addSubagent = (raw, source) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return
     const body = raw.payload && typeof raw.payload === 'object' && !Array.isArray(raw.payload) ? raw.payload : raw
@@ -365,9 +382,25 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
     const label = (textOf(raw.label) || textOf(raw.name) || textOf(body.label) || textOf(body.name)).trim()
     const stateValue = textOf(raw.state) || textOf(body.state)
     const state = subagentStateOf(stateValue)
+    const subagentKey = `subagent:${sessionId || order}`
+    const resolvedLabel = label || t('Subagent session')
+    const resolvedTaskTitle = textOf(raw.taskTitle).trim() || info?.title || ''
+    const resolvedTaskState = textOf(raw.taskState).trim() || info?.state || ''
+    timelineSubagents.push({
+      key: subagentKey,
+      source,
+      label: resolvedLabel,
+      name: (textOf(raw.name) || textOf(body.name)).trim(),
+      sessionId,
+      state: state.key,
+      taskId,
+      taskTitle: resolvedTaskTitle,
+      taskState: resolvedTaskState,
+      startedAt: time.ms,
+    })
     nodes.push({
       kind: 'subagent',
-      key: `subagent:${sessionId || order}`,
+      key: subagentKey,
       order: order++,
       sortTime: time.ms > 0 ? time.ms : Number.MAX_SAFE_INTEGER,
       time: time.ms,
@@ -376,14 +409,14 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
       rawTime: time.raw,
       cursor: null,
       source,
-      label: label || t('Subagent session'),
+      label: resolvedLabel,
       sessionId,
       parentSessionId: (textOf(raw.parentSessionId) || textOf(body.parentSessionId)).trim(),
       subState: state.key,
       stateLabel: state.label,
       taskId,
-      taskTitle: textOf(raw.taskTitle).trim() || info?.title || '',
-      taskState: textOf(raw.taskState).trim() || info?.state || '',
+      taskTitle: resolvedTaskTitle,
+      taskState: resolvedTaskState,
       parent: textOf(raw.parent).trim() || textOf(body.parent).trim() || info?.parent || '',
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : (isSubtask ? 1 : 0),
@@ -404,8 +437,63 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
     fromSubtask: requestedId !== '' && rootId !== '' && requestedId !== rootId,
     requestedTitle,
     root,
+    tasks: [...taskInfo.values()],
+    subagentSessions: timelineSubagents,
     nodes,
   }
+}
+
+/**
+ * Live rows for the Task timeline: each claimed task in the chain (including a
+ * claimed root) and each started subagent session whose task is still claimed.
+ */
+export function buildTaskLiveRows(timeline, { roster = null, workBots = null, activityMap = null } = {}) {
+  const tasks = Array.isArray(timeline?.tasks) ? timeline.tasks : []
+  const taskById = new Map(tasks.map(task => [task.id, task]))
+  const rows = []
+  for (const task of tasks) {
+    if (!isClaimedState(task.state)) continue
+    const status = liveStatusForAssignee({
+      assignee: task.assignee,
+      roster,
+      workBots,
+      activityMap,
+      fallbackSince: task.claimedAt,
+    })
+    rows.push({
+      key: `task:${task.id}`,
+      kind: 'task',
+      taskId: task.id,
+      taskTitle: task.title || `#${task.id}`,
+      agent: status.agentName,
+      bot: status.bot,
+      status,
+    })
+  }
+  const subagents = Array.isArray(timeline?.subagentSessions) ? timeline.subagentSessions : []
+  for (const subagent of subagents) {
+    if (subagent.state !== 'started') continue
+    const task = taskById.get(subagent.taskId)
+    const taskState = task?.state ?? subagent.taskState
+    if (!isClaimedState(taskState)) continue
+    const status = liveStatusForAssignee({
+      assignee: task?.assignee ?? '',
+      roster,
+      workBots,
+      activityMap,
+      fallbackSince: subagent.startedAt,
+    })
+    rows.push({
+      key: `subagent:${subagent.sessionId || subagent.key || subagent.taskId || ''}`,
+      kind: 'subagent',
+      taskId: task?.id ?? subagent.taskId ?? '',
+      taskTitle: task?.title || subagent.taskTitle || '',
+      agent: subagent.label || subagent.name || t('Subagent session'),
+      bot: status.bot,
+      status,
+    })
+  }
+  return rows
 }
 
 function errorMessageOf(error) {
@@ -601,7 +689,13 @@ export function TaskTimelineView({
   actions = null,
   visible = true,
   pollMs = TASK_TIMELINE_POLL_MS,
+  useActivity,
+  useWork,
 }) {
+  const useReadActivity = useActivity ?? useNoActivity
+  const useReadWork = useWork ?? useNoWork
+  const activityMap = useReadActivity(map => map ?? EMPTY_LIVE_ACTIVITY)
+  const workBots = useReadWork(work => work?.bots ?? EMPTY_LIVE_BOTS)
   const [payload, setPayload] = useState(null)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState('')
@@ -718,6 +812,7 @@ export function TaskTimelineView({
   }, [taskId, visible, pollMs])
 
   const timeline = useMemo(() => (payload ? buildTaskTimeline(payload, taskId) : EMPTY_TIMELINE), [payload, taskId])
+  const liveRows = buildTaskLiveRows(timeline, { roster, workBots, activityMap })
   rootIdRef.current = timeline.rootId
   const root = timeline.root
   const requirementId = `bt-timeline-req-${timeline.rootId || 'root'}`
@@ -844,6 +939,37 @@ export function TaskTimelineView({
         metaItems.length > 0 ? h('div', { className: 'bt-timeline-meta' }, metaItems) : null)
     : null
 
+  const openLiveChat = (row) => {
+    if (!row.bot || typeof actions?.openAgentChat !== 'function') return
+    if (sessionId) actions.openAgentChat(row.bot.id, sessionId)
+    else actions.openAgentChat(row.bot.id)
+  }
+  const liveSection = liveRows.length > 0
+    ? h('div', { className: 'bt-timeline-live', 'aria-label': t('Status') },
+        liveRows.map((row) => {
+          const canChat = Boolean(row.bot && typeof actions?.openAgentChat === 'function')
+          const taskLabel = `#${row.taskId}${row.taskTitle !== '' ? ` ${row.taskTitle}` : ''}`
+          const content = [
+            h('span', { key: 'agent', className: 'bt-timeline-live-agent', title: row.agent }, row.agent),
+            h('span', { key: 'task', className: 'bt-timeline-live-task', title: taskLabel }, taskLabel),
+            h('span', { key: 'state', className: 'bt-timeline-live-state', 'data-status': row.status.status },
+              h('span', { key: 'phrase', className: 'bt-timeline-live-phrase', title: row.status.phrase }, livePhraseNode(row.status)),
+              liveElapsedNode(row.status, 'bt-timeline-live-time')),
+          ]
+          const props = {
+            key: row.key,
+            className: 'bt-timeline-live-row',
+            'data-live-kind': row.kind,
+            'data-live-state': row.status.status,
+            'data-task-id': row.taskId,
+            'data-live-id': row.key,
+          }
+          return canChat
+            ? h('button', { ...props, type: 'button', onClick: () => openLiveChat(row) }, content)
+            : h('div', props, content)
+        }))
+    : null
+
   let body
   if (!taskId) {
     body = h('div', { className: 'bt-sapp-empty' },
@@ -863,6 +989,7 @@ export function TaskTimelineView({
   } else {
     body = h('div', { className: 'bt-side-scroll bt-timeline-scroll', role: 'log' },
       rootHeader,
+      liveSection,
       timeline.nodes.length > 0
         ? h('div', { className: 'bt-timeline-list', role: 'list' },
             timeline.nodes.map(node => h('div', { key: node.key, className: 'bt-timeline-item', role: 'listitem' },
