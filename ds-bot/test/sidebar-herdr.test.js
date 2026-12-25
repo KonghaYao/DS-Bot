@@ -598,12 +598,13 @@ test('wide Herdr rows are compact single-line rows while normal Bot rows keep th
   assert.equal(data['text/plain'], '@code 2 · peri ')
   assert.deepEqual(JSON.parse(data['application/x-dsb-agent-mention']), { id: 'peri', name: 'code 2 · peri' })
 
-  // Normal Bot rows keep the 36px avatar, engine badge, preview line, and hover-title behavior.
+  // Normal worker rows show a status dot instead of the avatar, keep the engine badge and preview line.
   const writerRow = rowOf('writer')
   assert.ok(writerRow)
-  const writerMarks = marksOf(writerRow)
-  assert.ok(writerMarks.length > 0)
-  assert.ok(writerMarks.every(node => node.props.style.width === 36 && node.props.style.height === 36))
+  assert.equal(marksOf(writerRow).length, 0, 'ordinary wide worker rows replace the Bot avatar with a status dot')
+  const writerStatus = walk(writerRow, node => hasClass(node, 'bt-row-status'))
+  assert.equal(writerStatus.length, 1)
+  assert.equal(writerStatus[0].props['data-kind'], 'idle')
   assert.equal(walk(writerRow, node => hasClass(node, 'bt-row-preview')).length, 1)
   assert.equal(walk(writerRow, node => hasClass(node, 'bt-agent-badge')).length, 1)
   assert.equal(writerRow.props.title, undefined)

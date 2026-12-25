@@ -1,10 +1,6 @@
 // Desktop-only lazy proxy for the 3D live avatar engine (`ds-bot/src/client/avatar/live.js`).
 // Flat SVG avatars paint immediately on frame 0; the 3D canvas engine loads asynchronously
 // on first animation/mount so ~60 KB of 3D geometry and animation clips stay off cold start.
-import { DOZE_MS, MARGIN } from '../../../../ds-bot/src/client/avatar/stage.js'
-
-export { DOZE_MS, MARGIN }
-
 let liveModulePromise = null
 let liveModule = null
 

@@ -69,6 +69,7 @@ const textOf = (node) => {
 }
 
 const classes = node => String(node?.props?.className ?? '').split(/\s+/).filter(Boolean)
+const toneOf = node => walk(node, child => classes(child).includes('bt-row-status'))[0]?.props['data-kind']
 
 const noopActions = Object.fromEntries(
   ['openSession', 'openAgent', 'openAgentSession', 'newAgentSession', 'openMenu', 'openPalette', 'openNewChat', 'toggleSidebar', 'clearUnread', 'openTaskDeck', 'saveSection', 'beginSectionRename', 'endSectionRename', 'reportError'].map(name => [name, () => {}]),
@@ -311,21 +312,21 @@ test('a Bot with a pending skill learning proposal shows alert badge, approval s
   const reviewer = { id: 'reviewer', name: 'Reviewer', createdAt: 1 }
   const learning = waiting(['learning', 'p1', { botId: 'reviewer' }])
 
-  // Inactive in wide sidebar: avatar ? badge, "Waiting for your approval" line, and amber wait dot.
+  // Inactive in wide sidebar: alert status dot, "Waiting for your approval" line, and amber wait dot.
   const inactiveWide = renderSidebar({ bots: [reviewer], rosterExtra: learning })
   const [row] = walk(inactiveWide, node => node.props?.['data-bot-id'] === 'reviewer')
   assert.ok(row !== undefined)
-  assert.equal(walk(row, node => classes(node).includes('bt-badge-alert')).length, 1)
+  assert.equal(toneOf(row), 'alert')
   const [preview] = walk(row, node => classes(node).includes('bt-row-preview'))
   assert.ok(preview !== undefined)
   assert.ok(classes(preview).includes('bt-row-preview-wait'))
   assert.equal(textOf(preview), 'Waiting for your approval')
   assert.equal(walk(row, node => classes(node).includes('bt-unread-wait')).length, 1)
 
-  // Active in wide sidebar: still shows avatar ? badge and "Waiting for your approval", hides unread dot.
+  // Active in wide sidebar: still shows the alert status dot and "Waiting for your approval", hides unread dot.
   const activeWide = renderSidebar({ bots: [reviewer], rosterExtra: learning, activeSession: 'reviewer' })
   const [activeRow] = walk(activeWide, node => node.props?.['data-bot-id'] === 'reviewer')
-  assert.equal(walk(activeRow, node => classes(node).includes('bt-badge-alert')).length, 1)
+  assert.equal(toneOf(activeRow), 'alert')
   assert.equal(textOf(walk(activeRow, node => classes(node).includes('bt-row-preview-wait'))[0]), 'Waiting for your approval')
   assert.equal(walk(activeRow, node => classes(node).includes('bt-unread-wait')).length, 0)
 
@@ -359,7 +360,7 @@ test('a running Bot paused on a tool approval shows "Waiting for your approval",
     rosterExtra: waiting(['approval', 'a1', { botId: 'coder', sessionId: 'coder', tool: 'bash' }]),
   })
   const [row] = walk(tree, node => node.props?.['data-bot-id'] === 'coder')
-  assert.equal(walk(row, node => classes(node).includes('bt-badge-alert')).length, 1)
+  assert.equal(toneOf(row), 'alert')
   const [preview] = walk(row, node => classes(node).includes('bt-row-preview-wait'))
   assert.equal(textOf(preview), 'Waiting for your approval')
 
@@ -383,7 +384,7 @@ test('a running Bot paused on a tool approval shows "Waiting for your approval",
   })
   const [quietRow] = walk(unanswerable, node => node.props?.['data-bot-id'] === 'coder')
   const [quietRoom] = walk(unanswerable, node => node.props?.['data-room-id'] === 'r1')
-  assert.equal(walk(quietRow, node => classes(node).includes('bt-badge-alert')).length, 0)
+  assert.notEqual(toneOf(quietRow), 'alert')
   assert.equal(walk(quietRow, node => classes(node).includes('bt-row-preview-wait')).length, 0)
   assert.equal(walk(quietRoom, node => classes(node).includes('bt-row-preview-wait')).length, 0)
   assert.equal(walk(quietRoom, node => classes(node).includes('bt-unread-wait')).length, 0)
@@ -391,9 +392,18 @@ test('a running Bot paused on a tool approval shows "Waiting for your approval",
   assert.equal(secStatus?.props?.['data-kind'], 'working')
 })
 
-test('a group approval does not leak alert badge onto a running DM Bot that also has a non-blocking learning proposal', () => {
+test('a group approval does not leak onto a running DM Bot, while its own pending learning proposal marks the status dot alert', () => {
   const reviewer = { id: 'reviewer', name: 'Reviewer', createdAt: 1 }
   const room = { id: 'r1', name: 'Review Group', members: ['reviewer'], createdAt: 2 }
+  const groupOnly = renderSidebar({
+    bots: [reviewer],
+    rooms: [room],
+    rosterExtra: waiting(['approval', 'a1', { botId: 'reviewer', roomId: 'r1', tool: 'bash' }]),
+    activity: { reviewer: 'alert' },
+    statusMap: new Map([['reviewer', { running: true }]]),
+  })
+  const [groupOnlyRow] = walk(groupOnly, node => node.props?.['data-bot-id'] === 'reviewer')
+  assert.equal(toneOf(groupOnlyRow), 'working')
   const tree = renderSidebar({
     bots: [reviewer],
     rooms: [room],
@@ -402,8 +412,7 @@ test('a group approval does not leak alert badge onto a running DM Bot that also
     statusMap: new Map([['reviewer', { running: true }]]),
   })
   const [botRow] = walk(tree, node => node.props?.['data-bot-id'] === 'reviewer')
-  assert.equal(walk(botRow, node => classes(node).includes('bt-badge-alert')).length, 0)
-  assert.equal(walk(botRow, node => classes(node).includes('bt-badge-working')).length, 1)
+  assert.equal(toneOf(botRow), 'alert')
 })
 
 test('a Bot with both a blocking question and a non-blocking learning proposal reports "Waiting for your answer" consistently', () => {
@@ -436,7 +445,7 @@ test('a running Bot paused on a secret, connector, mail, question, or view card 
       statusMap: new Map([['ops', { running: true }]]),
     })
     const [row] = walk(tree, node => node.props?.['data-bot-id'] === 'ops')
-    assert.equal(walk(row, node => classes(node).includes('bt-badge-alert')).length, 1, expected)
+    assert.equal(toneOf(row), 'alert', expected)
     assert.equal(textOf(walk(row, node => classes(node).includes('bt-row-preview-wait'))[0]), expected)
   }
 })
@@ -453,7 +462,7 @@ test('a group approval shows "Waiting for your approval" on the group row withou
   })
   const [botRow] = walk(tree, node => node.props?.['data-bot-id'] === 'reviewer')
   const [roomRow] = walk(tree, node => node.props?.['data-room-id'] === 'r1')
-  assert.equal(walk(botRow, node => classes(node).includes('bt-badge-alert')).length, 0)
+  assert.notEqual(toneOf(botRow), 'alert')
   assert.equal(walk(botRow, node => classes(node).includes('bt-row-preview-wait')).length, 0)
   assert.equal(textOf(walk(roomRow, node => classes(node).includes('bt-row-preview-wait'))[0]), 'Waiting for your approval')
   assert.equal(walk(roomRow, node => classes(node).includes('bt-unread-wait')).length, 1)
@@ -549,7 +558,7 @@ test('a background task approval does not mask a foreground question, and still 
     rosterExtra: waiting(['approval', 'a1', { botId: 'ops', taskId: 't1', tool: 'bash' }]),
   })
   const [idleRow] = walk(idleBg, node => node.props?.['data-bot-id'] === 'ops')
-  assert.equal(walk(idleRow, node => classes(node).includes('bt-badge-alert')).length, 1)
+  assert.equal(toneOf(idleRow), 'alert')
   assert.equal(textOf(walk(idleRow, node => classes(node).includes('bt-row-preview-wait'))[0]), 'Waiting for your approval')
 })
 
@@ -597,9 +606,9 @@ test('a running DM keeps its working shimmer line even if stale alert activity a
   assert.ok(groupOnlyPreview !== undefined)
   assert.ok(!classes(groupOnlyPreview).includes('bt-row-preview-wait'))
   assert.match(textOf(groupOnlyPreview), /^.+…$/)
-  assert.equal(walk(groupOnlyRow, node => classes(node).includes('bt-badge-working')).length, 1)
+  assert.equal(toneOf(groupOnlyRow), 'working')
 
-  // (b) Group approval + running DM + learning keeps runningLine (not "Waiting for your approval").
+  // (b) Group approval + running DM + learning keeps runningLine and shows the alert dot for its own learning proposal.
   const groupAndLearning = renderSidebar({
     bots: [bot],
     rooms: [room],
@@ -612,10 +621,10 @@ test('a running DM keeps its working shimmer line even if stale alert activity a
   assert.ok(glPreview !== undefined)
   assert.ok(!classes(glPreview).includes('bt-row-preview-wait'))
   assert.match(textOf(glPreview), /^.+…$/)
-  assert.equal(walk(glRow, node => classes(node).includes('bt-badge-working')).length, 1)
+  assert.equal(toneOf(glRow), 'alert')
   assert.equal(walk(glRow, node => classes(node).includes('bt-unread-wait')).length, 1)
 
-  // (c) Background task approval + running DM keeps runningLine (not "Waiting for your approval").
+  // (c) Background task approval + running DM keeps runningLine and shows the alert dot for that approval.
   const bgRunning = renderSidebar({
     bots: [bot],
     activity: { reviewer: 'alert' },
@@ -627,7 +636,7 @@ test('a running DM keeps its working shimmer line even if stale alert activity a
   assert.ok(bgPreview !== undefined)
   assert.ok(!classes(bgPreview).includes('bt-row-preview-wait'))
   assert.match(textOf(bgPreview), /^.+…$/)
-  assert.equal(walk(bgRow, node => classes(node).includes('bt-badge-working')).length, 1)
+  assert.equal(toneOf(bgRow), 'alert')
   assert.equal(walk(bgRow, node => classes(node).includes('bt-unread-wait')).length, 1)
 
   // (d) Unanswerable approval + running DM keeps runningLine shimmer (the inbox omits unanswerable approvals).
@@ -642,8 +651,7 @@ test('a running DM keeps its working shimmer line even if stale alert activity a
   assert.ok(unansPreview !== undefined)
   assert.ok(!classes(unansPreview).includes('bt-row-preview-wait'))
   assert.match(textOf(unansPreview), /^.+…$/)
-  assert.equal(walk(unansRow, node => classes(node).includes('bt-badge-alert')).length, 0)
-  assert.equal(walk(unansRow, node => classes(node).includes('bt-badge-working')).length, 1)
+  assert.equal(toneOf(unansRow), 'working')
 
   // (e) Turn-start poll lag (running: true, activity: {}) + non-blocking approval (learning or bgApproval)
   // still renders the working shimmer subtitle instead of falling through to amber approval text.
@@ -662,7 +670,7 @@ test('a running DM keeps its working shimmer line even if stale alert activity a
     assert.ok(lagPreview !== undefined)
     assert.ok(!classes(lagPreview).includes('bt-row-preview-wait'))
     assert.equal(textOf(lagPreview), 'On it…')
-    assert.equal(walk(lagRow, node => classes(node).includes('bt-badge-working')).length, 1)
+    assert.equal(toneOf(lagRow), 'alert')
     assert.equal(walk(lagRow, node => classes(node).includes('bt-unread-wait')).length, 1)
   }
 })
@@ -681,7 +689,7 @@ test('browser_handoff and computer_handoff holds surface alert state on BotRow a
       statusMap: new Map([['ops', { running: true }]]),
     })
     const [row] = walk(tree, node => node.props?.['data-bot-id'] === 'ops')
-    assert.equal(walk(row, node => classes(node).includes('bt-badge-alert')).length, 1)
+    assert.equal(toneOf(row), 'alert')
     assert.equal(textOf(walk(row, node => classes(node).includes('bt-row-preview-wait'))[0]), 'Waiting for you')
     assert.equal(walk(row, node => classes(node).includes('bt-unread-wait')).length, 1)
     const [secStatus] = walk(tree, node => classes(node).includes('bt-sec-status'))
@@ -695,7 +703,7 @@ test('browser_handoff and computer_handoff holds surface alert state on BotRow a
   ]) {
     const tree = renderSidebar({ bots: [ops], sections, ...extra })
     const [row] = walk(tree, node => node.props?.['data-bot-id'] === 'ops')
-    assert.equal(walk(row, node => classes(node).includes('bt-badge-alert')).length, 0)
+    assert.notEqual(toneOf(row), 'alert')
     assert.equal(walk(row, node => classes(node).includes('bt-row-preview-wait')).length, 0)
     assert.equal(walk(tree, node => classes(node).includes('bt-sec-status')).length, 0)
   }

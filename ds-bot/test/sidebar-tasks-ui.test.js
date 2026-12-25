@@ -1,0 +1,303 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { build } from 'esbuild'
+import { mapOpenTasksByBot, normalizeOpenTasks } from '../src/client/sidebar-tasks.js'
+
+const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
+const tick = () => new Promise(resolve => setImmediate(resolve))
+
+const row = (id, state, { for: assignee, claim, labelBot, title, text, createdAt, blocked, blockedReason } = {}) => ({
+  message: {
+    id: String(id),
+    ...(text === undefined ? {} : { text }),
+    ...(title === undefined ? {} : { title }),
+    ...(createdAt === undefined ? {} : { createdAt }),
+    ...(labelBot === undefined ? {} : { labels: { bot: labelBot } }),
+    task: {
+      state,
+      ...(assignee === undefined ? {} : { for: assignee }),
+      ...(claim === undefined ? {} : { claim: { actor: claim } }),
+      ...(title === undefined ? {} : { title }),
+      ...(blocked === undefined ? {} : { blocked }),
+      ...(blockedReason === undefined ? {} : { blockedReason }),
+    },
+  },
+})
+
+const { outputFiles } = await build({
+  stdin: { contents: "export { BotRow, TeamSidebar } from './src/client/sidebar.js'\nexport { SIDEBAR_CSS } from './src/client/sidebar.js'", resolveDir: PLUGIN },
+  bundle: true,
+  format: 'cjs',
+  platform: 'browser',
+  write: false,
+  logLevel: 'silent',
+  external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
+})
+
+const react = {
+  createContext: initial => { const ctx = { value: initial }; ctx.Provider = ({ value, children }) => { ctx.value = value; return children }; return ctx },
+  useContext: ctx => ctx.value,
+  useCallback: fn => fn,
+  useSyncExternalStore: (_subscribe, getSnapshot) => getSnapshot(),
+  createElement: (type, props, ...children) => ({ type, props: { ...props, children } }),
+  Fragment: Symbol('Fragment'),
+  useEffect() {},
+  useLayoutEffect() {},
+  useState: initial => [typeof initial === 'function' ? initial() : initial, () => {}],
+  useMemo: make => make(),
+  useRef: current => ({ current }),
+  useId: () => 'sidebar-task-id',
+}
+let fetchMock = async () => ({ ok: true, json: async () => ({ tasks: [] }) })
+const sidebarModule = { exports: {} }
+runInNewContext(outputFiles[0].text, {
+  module: sidebarModule,
+  exports: sidebarModule.exports,
+  console,
+  window: { innerWidth: 1280 },
+  document: { body: {}, documentElement: { hasAttribute: () => false }, querySelector: () => null },
+  fetch: (...args) => fetchMock(...args),
+  AbortController,
+  URLSearchParams,
+  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: child => child } : {}),
+})
+const { BotRow, TeamSidebar, SIDEBAR_CSS } = sidebarModule.exports
+
+const expand = (node) => {
+  if (Array.isArray(node)) return node.map(expand)
+  if (!node || typeof node !== 'object') return node
+  if (typeof node.type === 'function') return expand(node.type(node.props ?? {}))
+  return { ...node, props: { ...node.props, children: expand(node.props?.children) } }
+}
+const walk = (node, match, out = []) => {
+  if (Array.isArray(node)) { node.forEach(child => walk(child, match, out)); return out }
+  if (!node || typeof node !== 'object') return out
+  if (match(node)) out.push(node)
+  walk(node.props?.children, match, out)
+  return out
+}
+const classes = node => String(node?.props?.className ?? '').split(/\s+/).filter(Boolean)
+const hasClass = (node, name) => classes(node).includes(name)
+const textOf = (node) => {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(textOf).join('')
+  return textOf(node.props?.children)
+}
+
+function renderBotRow({
+  bot = { id: 'writer', sessionId: 'writer', name: 'Writer', createdAt: 1 },
+  rosterExtra = {},
+  botTasks = {},
+  wide = true,
+  statusMap = new Map(),
+  inbox = { count: 0, items: [] },
+  activity = {},
+  work = { waiting: {}, rooms: {}, approvals: [] },
+  preview = 'Draft preview',
+  onOpen = () => {},
+  onMenu = () => {},
+} = {}) {
+  const roster = {
+    bots: [bot],
+    rooms: [],
+    sections: [],
+    byId: { [bot.id]: bot },
+    roomsById: {},
+    exchangeTurns: {},
+    inbox,
+    prefs: {},
+    botTails: preview === undefined ? {} : { [bot.id]: { preview } },
+    ...rosterExtra,
+  }
+  const row = BotRow({
+    bot,
+    roster,
+    actions: { openSession: onOpen, openMenu: onMenu },
+    useSessions: pick => pick({ ids: [], byId: {}, projectionsBySession: {} }),
+    useBotCompletions: pick => pick({}),
+    useSessionStatus: pick => pick(statusMap),
+    useSessionRetainInfo: (_id, pick) => pick({}),
+    useActivity: pick => pick(activity),
+    useWork: pick => pick(work),
+    wide,
+    botTasks,
+    marked: false,
+    canDrag: true,
+    dragging: false,
+    dropPos: '',
+    onDragStart: () => {},
+    onDragOverRow: undefined,
+    onDropRow: undefined,
+    onKeyDownRow: undefined,
+  })
+  return expand(row)
+}
+
+const alertInbox = botId => ({ count: 1, items: [{ id: 'approval:a1', kind: 'approval', group: 'decide', ref: 'a1', botId }] })
+
+test('wide worker rows use an idle status dot, keep preview and controls, and leave rail/Herdr/main avatars alone', () => {
+  const opened = []
+  const idle = renderBotRow({ onOpen: id => opened.push(id) })
+  assert.equal(hasClass(idle, 'bt-row'), true)
+  assert.equal(walk(idle, node => hasClass(node, 'bt-mark')).length, 0, 'wide worker row has no Bot avatar')
+  const dot = walk(idle, node => hasClass(node, 'bt-row-status'))
+  assert.equal(dot.length, 1)
+  assert.equal(dot[0].props['data-kind'], 'idle')
+  assert.equal(dot[0].props['data-state'], 'idle')
+  assert.equal(dot[0].props['aria-hidden'], true)
+  assert.equal(textOf(walk(idle, node => hasClass(node, 'bt-row-preview'))[0]), 'Draft preview')
+  assert.doesNotMatch(idle.props['aria-label'], /Task #/)
+  idle.props.onClick()
+  assert.deepEqual(opened, ['writer'])
+  assert.equal(idle.props.draggable, true)
+
+  const rail = renderBotRow({ wide: false })
+  assert.equal(walk(rail, node => hasClass(node, 'bt-row-status')).length, 0)
+  const railMark = walk(rail, node => hasClass(node, 'bt-mark') && node.props?.style?.width !== undefined)
+  assert.ok(railMark.length > 0, 'rail keeps its avatar')
+
+  const herdrBot = { id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default' }
+  const herdr = renderBotRow({ bot: herdrBot })
+  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-status')).length, 0, 'Herdr row keeps its avatar')
+  assert.ok(walk(herdr, node => hasClass(node, 'bt-mark')).length > 0)
+  assert.equal(walk(herdr, node => hasClass(node, 'bt-row-preview')).length, 0, 'Herdr row keeps no preview line')
+
+  const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] } })
+  const mainTile = walk(main, node => hasClass(node, 'bt-tile'))
+  assert.equal(mainTile.length, 1)
+  assert.ok(walk(mainTile[0], node => hasClass(node, 'bt-mark')).length > 0, 'Main Bot tile keeps its avatar')
+  assert.equal(walk(main, node => hasClass(node, 'bt-row-status')).length, 0)
+})
+
+test('status dot priority: alert yellow > running/claimed green > idle gray', () => {
+  const status = running => new Map([['writer', { running }]])
+  const tone = options => walk(renderBotRow(options), node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind']
+  assert.equal(tone({}), 'idle')
+  assert.equal(tone({ statusMap: status(true) }), 'working')
+  assert.equal(tone({ work: { waiting: {}, rooms: { r1: [{ botId: 'writer', tool: 'bash', since: Date.now() - 1000 }] }, approvals: [] } }), 'working', 'group work also counts as working')
+  assert.equal(tone({ statusMap: status(true), inbox: alertInbox('writer') }), 'alert', 'pending approval wins over running')
+  assert.equal(tone({ inbox: alertInbox('writer') }), 'alert')
+
+  const claimed = mapOpenTasksByBot([row(80, 'claimed', { for: 'principal+Writer', title: 'Write it' })])
+  assert.equal(tone({ botTasks: claimed }), 'working', 'a claimed task marks the Bot working')
+  assert.equal(tone({ botTasks: claimed, statusMap: status(true) }), 'working')
+
+  const blocked = mapOpenTasksByBot([row(81, 'blocked', { for: 'principal+Writer', title: 'Blocked task' })])
+  assert.equal(tone({ botTasks: blocked }), 'alert', 'a blocked task marks the Bot needing attention')
+  assert.equal(tone({ botTasks: blocked, statusMap: status(true) }), 'alert', 'blocked task wins over running')
+  const blockedClaimed = mapOpenTasksByBot([row(82, 'claimed', { for: 'principal+Writer', title: 'Needs review', blocked: { reason: 'Approve' } })])
+  assert.equal(tone({ botTasks: blockedClaimed }), 'alert', 'a claimed task with a pending blocker needs attention')
+
+  const ready = mapOpenTasksByBot([row(83, 'ready', { for: 'principal+Writer', title: 'Queued' })])
+  assert.equal(tone({ botTasks: ready }), 'idle', 'ready tasks do not spin the dot')
+  assert.equal(tone({ botTasks: ready, statusMap: status(true) }), 'working')
+})
+
+test('a worker task line overrides the preview, truncates inline, and keeps the full tooltip and aria', () => {
+  const long = 'Implement the sidebar task line with a long descriptive title that gets clipped inline'
+  const rows = [row(90, 'claimed', { for: 'principal+Writer', title: long, createdAt: 10 })]
+  const task = normalizeOpenTasks(rows)[0]
+  const map = mapOpenTasksByBot(rows)
+  const withTask = renderBotRow({ botTasks: map, preview: 'Old preview text' })
+  const line = walk(withTask, node => hasClass(node, 'bt-row-preview'))
+  assert.equal(line.length, 1)
+  assert.equal(hasClass(line[0], 'bt-row-task'), true)
+  assert.equal(line[0].props['data-task'], '90')
+  assert.equal(textOf(line[0]), `Task #90 · ${task.title}`)
+  assert.ok(textOf(line[0]).endsWith('…'))
+  assert.equal(line[0].props.title, long)
+  assert.match(withTask.props['aria-label'], /Task #90 · /)
+  assert.equal(textOf(withTask).includes('Old preview text'), false)
+
+  const ready = renderBotRow({ botTasks: mapOpenTasksByBot([row(91, 'waiting', { for: 'principal+Writer', title: 'Waiting task' })]) })
+  assert.equal(textOf(walk(ready, node => hasClass(node, 'bt-row-preview'))[0]), 'Task #91 · Waiting task')
+
+  const noTask = renderBotRow({ preview: 'Still here' })
+  assert.equal(textOf(walk(noTask, node => hasClass(node, 'bt-row-preview'))[0]), 'Still here')
+  assert.equal(walk(noTask, node => hasClass(node, 'bt-row-task')).length, 0)
+  assert.doesNotMatch(noTask.props['aria-label'], /Task #/)
+})
+
+test('status dot CSS uses theme tokens, blinks when working, and honors reduced motion', () => {
+  assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*background:var\(--bt-ink-3\)/)
+  assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=working\]\{[^}]*background:var\(--bt-green\)[^}]*animation:bt-row-status-blink/)
+  assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=alert\]\{background:var\(--bt-star\)\}/)
+  assert.match(SIDEBAR_CSS, /@keyframes bt-row-status-blink\{/)
+  assert.match(SIDEBAR_CSS, /@media \(prefers-reduced-motion:reduce\)\{\.bt-row-status\[data-kind=working\]\{animation:none\}\}/)
+  assert.doesNotMatch(SIDEBAR_CSS, /\.bt-row-status\[[^\]]+\]\{[^}]*#[0-9a-f]{3,8}/i)
+})
+
+test('TeamSidebar loads open tasks through the lazy poller, shows the task row, and clears it on unsubscribe', async () => {
+  const calls = []
+  fetchMock = async (url) => {
+    calls.push(url)
+    return {
+      ok: true,
+      json: async () => ({
+        tasks: [row(99, 'claimed', { for: 'principal+Writer', title: 'Board task for Writer', createdAt: 10 })],
+      }),
+    }
+  }
+  const original = react.useSyncExternalStore
+  let unsubscribe = null
+  let subscribeCalls = 0
+  react.useSyncExternalStore = (subscribe, getSnapshot) => {
+    if (subscribe.name === 'subscribeBotTasks' && unsubscribe === null) {
+      subscribeCalls += 1
+      unsubscribe = subscribe(() => {})
+    }
+    return getSnapshot()
+  }
+  const bot = { id: 'writer', name: 'Writer', createdAt: 1 }
+  const roster = {
+    bots: [bot], rooms: [], agents: [], sections: [],
+    byId: { writer: bot }, roomsById: {}, agentsById: {}, exchangeTurns: {},
+    questions: {}, views: {}, learning: {}, secretRequests: {}, connectorRequests: {}, mailRequests: {},
+    prefs: {}, botTails: {}, ready: true,
+  }
+  const actions = {
+    openSession() {}, openMenu() {}, openPalette() {}, openNewChat() {}, toggleLeftHidden() {}, syncHerdr() {},
+    openInbox() {}, setLeftDrawer() {}, clearUnread() {}, saveSection() {}, reportError() {},
+  }
+  const props = {
+    actions,
+    useSidebarPref: pick => pick('open'),
+    useRoster: pick => pick(roster),
+    useUi: pick => pick({ unread: {} }),
+    useRegistry: pick => pick({}),
+    useSessions: pick => pick({ ids: [], byId: {}, projectionsBySession: {} }),
+    useBotCompletions: pick => pick({}),
+    useUpdate: () => ({}),
+    useSessionStatus: pick => pick(new Map()),
+    useSessionRetainInfo: (_id, pick) => pick({}),
+    useActivity: pick => pick({}),
+    useWork: pick => pick({ waiting: {}, rooms: {}, approvals: [] }),
+  }
+  try {
+    expand(TeamSidebar(props))
+    for (let i = 0; i < 5; i += 1) await tick()
+    assert.equal(subscribeCalls, 1)
+    assert.deepEqual(calls, ['api/rs-board.read?view=tasks&state=open&limit=200'])
+    const tree = expand(TeamSidebar(props))
+    const line = walk(tree, node => hasClass(node, 'bt-row-preview') && hasClass(node, 'bt-row-task'))
+    assert.equal(line.length, 1)
+    assert.equal(textOf(line[0]), 'Task #99 · Board task for Writer')
+    assert.equal(line[0].props['data-task'], '99')
+    assert.equal(walk(tree, node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind'], 'working')
+    assert.match(walk(tree, node => node.props?.['data-bot-id'] === 'writer')[0].props['aria-label'], /Task #99 · Board task for Writer/)
+
+    unsubscribe()
+    unsubscribe = null
+    for (let i = 0; i < 3; i += 1) await tick()
+    const cleared = expand(TeamSidebar(props))
+    assert.equal(walk(cleared, node => hasClass(node, 'bt-row-task')).length, 0, 'unsubscribing clears the task row')
+    assert.equal(walk(cleared, node => hasClass(node, 'bt-row-status'))[0]?.props['data-kind'], 'idle')
+  } finally {
+    unsubscribe?.()
+    react.useSyncExternalStore = original
+  }
+})
