@@ -4183,6 +4183,7 @@ var init_zh = __esm({
     });
     Object.assign(ZH, {
       "Needs your decision": "需要你判断",
+      "Needs you": "需要你",
       "Needs your decision: {reason}": "需要你判断：{reason}"
     });
     Object.assign(ZH, {
@@ -9094,6 +9095,7 @@ var init_ja = __esm({
     });
     Object.assign(JA, {
       "Needs your decision": "判断が必要です",
+      "Needs you": "要対応",
       "Needs your decision: {reason}": "判断が必要です：{reason}"
     });
     Object.assign(JA, {
@@ -13912,6 +13914,7 @@ var init_ko = __esm({
     });
     Object.assign(KO, {
       "Needs your decision": "사용자 판단이 필요합니다",
+      "Needs you": "확인 필요",
       "Needs your decision: {reason}": "사용자 판단이 필요합니다: {reason}"
     });
     Object.assign(KO, {
@@ -18730,6 +18733,7 @@ var init_es = __esm({
     });
     Object.assign(ES, {
       "Needs your decision": "Necesita tu decisión",
+      "Needs you": "Te necesita",
       "Needs your decision: {reason}": "Necesita tu decisión: {reason}"
     });
     Object.assign(ES, {
@@ -23503,6 +23507,7 @@ var init_fr = __esm({
     });
     Object.assign(FR, {
       "Needs your decision": "Décision requise",
+      "Needs you": "À vous",
       "Needs your decision: {reason}": "Décision requise : {reason}"
     });
     Object.assign(FR, {
@@ -28321,6 +28326,7 @@ var init_de = __esm({
     });
     Object.assign(DE, {
       "Needs your decision": "Entscheidung erforderlich",
+      "Needs you": "Du bist dran",
       "Needs your decision: {reason}": "Entscheidung erforderlich: {reason}"
     });
     Object.assign(DE, {

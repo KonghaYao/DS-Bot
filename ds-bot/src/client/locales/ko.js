@@ -4751,6 +4751,7 @@ Object.assign(KO, {
 // Task chain decision callout
 Object.assign(KO, {
   'Needs your decision': '사용자 판단이 필요합니다',
+  'Needs you': '확인 필요',
   'Needs your decision: {reason}': '사용자 판단이 필요합니다: {reason}',
 })
 

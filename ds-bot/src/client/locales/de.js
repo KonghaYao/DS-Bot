@@ -4751,6 +4751,7 @@ Object.assign(DE, {
 // Task chain decision callout
 Object.assign(DE, {
   'Needs your decision': 'Entscheidung erforderlich',
+  'Needs you': 'Du bist dran',
   'Needs your decision: {reason}': 'Entscheidung erforderlich: {reason}',
 })
 
