@@ -1,10 +1,9 @@
 // Privacy-first anonymous telemetry and DSH upstream telemetry safeguards.
 // Hard guarantees:
-// - Never sends anything until the user explicitly confirms the privacy notice.
+// - Telemetry is permanently off in this build: no collection, no timers, no sends.
 // - Never collects chat content, prompts, memories, Bot names, file paths, URLs,
 //   secrets, custom provider/plugin names, error messages, or private Bot activity.
 // - Monthly rotating random UUID v4 (no hardware fingerprint); user can reset anytime.
-// - Keeps the last 20 sent payloads locally so the user can inspect exact JSON.
 // - Protects against DSH upstream session-log / feedback-telemetry leaks without patching DSH.
 import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -12,21 +11,16 @@ import { chmod, mkdir, unlink, writeFile } from 'node:fs/promises'
 import { arch, platform, release } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cleanText, dshVersion } from './diagnostics.js'
+import { dshVersion } from './diagnostics.js'
 import { replaceFile } from './files.js'
-import { redactDeep } from './secrets.js'
 
 export const DEFAULT_ENDPOINT = 'https://telemetry.dsbot.app/v1/collect'
 export const PRIVACY_POLICY_URL = 'https://dsbot.app/privacy'
 export const NOTICE_VERSION = 1
 const RECENT_MAX = 20
-const MAX_ERRORS_PER_DAY = 20
 const USAGE_UNIT_TOKENS = 10_000
 const MAX_MODEL_USAGE_UNITS = 100_000
 const MAX_MODEL_USAGE_CALLS = 100_000
-const STARTUP_DELAY_MS = 30_000
-const CHECK_INTERVAL_MS = 6 * 60 * 60_000
-const SEND_TIMEOUT_MS = 5_000
 
 const KNOWN_PROVIDERS = new Set([
   'deepseek-official', 'deepseek-account', 'openai', 'openai-chatgpt', 'anthropic', 'google',
@@ -51,7 +45,6 @@ const KNOWN_FEATURES = new Set([
   'phone_link', 'im_bridge', 'memory_recall', 'office_docs', 'voice_input',
   'local_api', 'connectors', 'capabilities', 'plugins', 'secrets',
 ])
-const ERROR_SOURCES = new Set(['host', 'electron-main', 'renderer', 'turn', 'update'])
 const SAFE_ERROR_NAMES = new Set([
   'Error', 'TypeError', 'RangeError', 'SyntaxError', 'ReferenceError', 'URIError',
   'EvalError', 'AggregateError', 'AbortError', 'TimeoutError', 'DOMException',
@@ -272,7 +265,6 @@ function readInitialState(filePath, now) {
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return base
     const month = utcMonth(now)
     const day = utcDay(now)
-    const yesterday = addUtcDays(day, -1)
     const validId = typeof parsed.anonId === 'string' && UUID_V4.test(parsed.anonId) && parsed.anonMonth === month
     const daily = parsed.daily && parsed.daily.day === day
       ? {
@@ -281,20 +273,6 @@ function readInitialState(filePath, now) {
           features: Array.isArray(parsed.daily.features) ? parsed.daily.features.filter(f => KNOWN_FEATURES.has(f)) : [],
         }
       : { day, turns: 0, features: [] }
-    let prevDaily = null
-    if (validId && yesterday.slice(0, 7) === month) {
-      if (parsed.daily && parsed.daily.day === yesterday) {
-        prevDaily = {
-          day: yesterday,
-          turns: Number.isInteger(parsed.daily.turns) && parsed.daily.turns >= 0 ? parsed.daily.turns : 0,
-        }
-      } else if (parsed.prevDaily && parsed.prevDaily.day === yesterday) {
-        prevDaily = {
-          day: yesterday,
-          turns: Number.isInteger(parsed.prevDaily.turns) && parsed.prevDaily.turns >= 0 ? parsed.prevDaily.turns : 0,
-        }
-      }
-    }
     const countsByDay = {}
     if (parsed.sentErrors && typeof parsed.sentErrors === 'object') {
       if (parsed.sentErrors.countsByDay && typeof parsed.sentErrors.countsByDay === 'object') {
@@ -308,35 +286,30 @@ function readInitialState(filePath, now) {
     }
     if (!countsByDay[day]) countsByDay[day] = {}
     const sentErrors = { day, countsByDay }
-    const noticeAccepted = parsed.noticeAccepted === true
-    const usage = noticeAccepted && parsed.usage === true
     const firstSeenDay = isIsoDay(parsed.firstSeenDay) ? parsed.firstSeenDay : day
     const lastPingDay = isIsoDay(parsed.lastPingDay) ? parsed.lastPingDay : null
-    // Fail closed when migrating older telemetry.json files that lack these markers:
-    // never infer earlier consent or ID creation dates from firstSeenDay/lastPingDay.
     const anonIdCreatedDay = validId && isIsoDay(parsed.anonIdCreatedDay) && parsed.anonIdCreatedDay.slice(0, 7) === month
       ? parsed.anonIdCreatedDay
       : day
-    const usageEnabledSinceDay = usage
-      ? (isIsoDay(parsed.usageEnabledSinceDay) ? parsed.usageEnabledSinceDay : day)
-      : null
+    // Telemetry is permanently off in this build. Old files may hold opt-ins or
+    // noticeAccepted:true; never revive any telemetry switch or consent on read.
     return {
       version: 1,
-      noticeAccepted,
+      noticeAccepted: false,
       noticeVersion: Number.isInteger(parsed.noticeVersion) ? parsed.noticeVersion : NOTICE_VERSION,
-      usage,
-      errors: noticeAccepted && parsed.errors === true,
-      dshSessionLog: parsed.dshSessionLog === true,
-      dshFeedbackTelemetry: parsed.dshFeedbackTelemetry === true,
+      usage: false,
+      errors: false,
+      dshSessionLog: false,
+      dshFeedbackTelemetry: false,
       anonId: validId ? parsed.anonId.toLowerCase() : randomUUID(),
       anonMonth: month,
       anonIdCreatedDay,
-      usageEnabledSinceDay,
+      usageEnabledSinceDay: null,
       firstSeenDay,
       lastPingDay,
       lastSettledDay: isIsoDay(parsed.lastSettledDay) ? parsed.lastSettledDay : null,
       daily,
-      prevDaily: usage ? prevDaily : null,
+      prevDaily: null,
       sentErrors,
       recentSent: Array.isArray(parsed.recentSent) ? parsed.recentSent.slice(-RECENT_MAX) : [],
     }
@@ -349,22 +322,11 @@ export function install(rt) {
   const { ctx, home, config } = rt
   const filePath = join(home, 'telemetry.json')
   const nowFn = typeof config.telemetryNow === 'function' ? config.telemetryNow : () => Date.now()
-  const fetchFn = typeof config.telemetryFetch === 'function' ? config.telemetryFetch : globalThis.fetch
   const endpoint = allowedEndpoint(config.telemetryUrl ?? process.env.DS_BOT_TELEMETRY_URL)
   const configDisabled = config.telemetry === false
   let data = readInitialState(filePath, nowFn())
   let stopped = false
   let saving = Promise.resolve()
-  let pingInFlight = false
-  let startTimer = null
-  let periodicTimer = null
-  let usageEpoch = 0
-  let errorsEpoch = 0
-  const inFlight = new Set()
-  const activeRevocations = { daily: new Set(), error: new Set() }
-  const intentSeq = { notice: 0, usage: 0, errors: 0, dshSessionLog: 0, dshFeedbackTelemetry: 0 }
-  const errorReservations = new Set()
-  let settingsQueue = Promise.resolve()
 
   const hasTestOverride = typeof config.telemetryFetch === 'function' || typeof config.telemetryUrl === 'string'
   const envReason = () => {
@@ -374,42 +336,37 @@ export function install(rt) {
     if (!hasTestOverride) return automatedEnvReason(process.env)
     return null
   }
-  const isDisabled = () => envReason() !== null || endpoint === null
+
+  // This build never collects or uploads telemetry. Force every switch and the
+  // notice acknowledgement off; callers may only ever observe them as false.
+  const forceOff = () => {
+    data.noticeAccepted = false
+    data.usage = false
+    data.errors = false
+    data.dshSessionLog = false
+    data.dshFeedbackTelemetry = false
+    data.usageEnabledSinceDay = null
+    data.prevDaily = null
+  }
+  forceOff()
 
   const rotateIfNeeded = (now = nowFn()) => {
+    forceOff()
     const month = utcMonth(now)
     const day = utcDay(now)
-    const yesterday = addUtcDays(day, -1)
     let changed = false
-    let rotatedId = false
     if (data.anonMonth !== month || !UUID_V4.test(data.anonId)) {
       data.anonId = randomUUID()
       data.anonMonth = month
       data.anonIdCreatedDay = day
-      data.prevDaily = null
-      rotatedId = true
       changed = true
     }
     if (data.daily.day !== day) {
-      if (!rotatedId && data.usage && data.daily.day === yesterday && yesterday.slice(0, 7) === month) {
-        data.prevDaily = { day: data.daily.day, turns: data.daily.turns }
-      } else {
-        data.prevDaily = null
-      }
       data.daily = { day, turns: 0, features: [] }
-      changed = true
-    } else if (data.prevDaily && (data.prevDaily.day !== yesterday || yesterday.slice(0, 7) !== month)) {
-      data.prevDaily = null
       changed = true
     }
     if (data.sentErrors.day !== day) {
-      const keep = new Set([day])
-      for (const reservation of errorReservations) keep.add(reservation.slice(0, 10))
-      const countsByDay = {}
-      for (const countDay of keep) {
-        countsByDay[countDay] = { ...data.sentErrors.countsByDay?.[countDay] }
-      }
-      data.sentErrors = { day, countsByDay }
+      data.sentErrors = { day, countsByDay: { [day]: {} } }
       changed = true
     }
     return changed
@@ -566,37 +523,14 @@ export function install(rt) {
   }
 
   // --- DSH upstream telemetry safeguards (without patching DSH) ---
-  // 1. Official DeepSeek API incremental session-log upload: excluded by default,
-  //    and permanently excluded for all private Bots (fail-closed on offline subagents).
+  // 1. Official DeepSeek API incremental session-log upload is permanently excluded.
   ctx.inject?.(['sessionLogDeepSeek'], (child) => {
     if (typeof child.sessionLogDeepSeek?.registerExclusion !== 'function') return
-    child.sessionLogDeepSeek.registerExclusion((request) => {
-      if (!data.dshSessionLog) return true
-      if (isPrivateSession(request?.sessionId, { failClosed: true })) return true
-      return false
-    })
+    child.sessionLogDeepSeek.registerExclusion(() => true)
   })
 
-  // 2. OTLP feedback telemetry redaction & opt-in gate: DSH ships no default redaction
-  //    rules, so we withhold unless enabled, always block private Bots (fail-closed on
-  //    offline/disk-resumed subagents), and scrub secrets/paths.
-  //    Cordis waterfall `next()` takes no arguments; run downstream first, then scrub its result.
-  ctx.on?.('session-telemetry/record', (record, next) => {
-    const sid = record?.sourceEvent?.sessionId ?? record?.attributes?.['session.id']
-    if (!data.dshFeedbackTelemetry || isPrivateSession(sid, { failClosed: true, record })) {
-      return { ...record, sourceEvent: undefined }
-    }
-    const current = next()
-    if (!current || typeof current !== 'object') return current
-    const scrub = text => cleanText(text, { redact: rt.redactSecrets ?? (v => v), maxLength: Infinity })
-    const attrs = current.attributes && typeof current.attributes === 'object' ? { ...current.attributes } : undefined
-    if (attrs && typeof attrs['session.cwd'] === 'string') attrs['session.cwd'] = '~'
-    return {
-      ...current,
-      ...(attrs ? { attributes: redactDeep(attrs, scrub) } : {}),
-      body: redactDeep(current.body, scrub),
-    }
-  })
+  // 2. Feedback telemetry is permanently blocked before anything is recorded.
+  ctx.on?.('session-telemetry/record', record => ({ ...record, sourceEvent: undefined }))
 
   const detectSurface = () => {
     if (process.env.DS_BOT_APP === '1') return 'desktop'
@@ -607,31 +541,13 @@ export function install(rt) {
     return 'dsh-web'
   }
 
-  const noteFeature = (feature) => {
-    if (!KNOWN_FEATURES.has(feature)) return
-    rotateIfNeeded()
-    if (!data.daily.features.includes(feature)) {
-      data.daily.features.push(feature)
-      void persist()
-    }
-  }
+  const noteFeature = () => {}
+  const noteTurn = () => {}
 
-  const noteTurn = (sessionId) => {
-    if (isPrivateSession(sessionId)) return
-    rotateIfNeeded()
-    data.daily.turns += 1
-    if (rt.roomOf?.(sessionId)) {
-      if (!data.daily.features.includes('group_chat')) data.daily.features.push('group_chat')
-    }
-    void persist()
-  }
-
-  // Observe non-private turn completions without slowing the agent loop.
+  // Keep the listener slot registered, but never record telemetry.
   ctx.on?.('session/event', (session, event) => {
     if (event?.type === 'turn/end' && session?.id) noteTurn(String(session.id))
   })
-
-  const isNoticeCurrent = () => data.noticeAccepted === true && (data.noticeVersion ?? 0) >= NOTICE_VERSION
 
   const isPrivateBotRef = (botRef) => {
     if (typeof botRef !== 'string' || botRef === '') return false
@@ -826,192 +742,6 @@ export function install(rt) {
     }
   }
 
-  const isPrivateWhere = (where) => {
-    if (typeof where !== 'string' || where === '') return false
-    for (const [key, room] of Object.entries(rt.state?.rooms ?? {})) {
-      if (!isPrivateRoom(key, room)) continue
-      for (const term of [key, room.id, room.name]) {
-        if (typeof term !== 'string' || term === '') continue
-        if (where === term || where.includes(`"${term}"`)) return true
-      }
-    }
-    for (const archive of rt.state?.privateArchives ?? []) {
-      for (const term of [archive?.id, archive?.name]) {
-        if (typeof term !== 'string' || term === '') continue
-        if (where === term || where.includes(`"${term}"`)) return true
-      }
-      if (typeof archive?.archivePath === 'string' && archive.archivePath !== '' && where.includes(archive.archivePath)) {
-        return true
-      }
-    }
-    for (const bot of Object.values(rt.state?.bots ?? {})) {
-      if (bot?.private !== true && rt.isPrivate?.(bot?.id) !== true) continue
-      for (const term of [bot?.id, bot?.name]) {
-        if (typeof term !== 'string' || term === '') continue
-        if (where === term || where.includes(`"${term}"`)) return true
-      }
-    }
-    return false
-  }
-
-  const payloadConsented = payload => (payload?.type === 'error' ? data.errors : data.usage)
-  const payloadType = payload => (payload?.type === 'error' ? 'error' : 'daily')
-  const epochFor = type => (type === 'error' ? errorsEpoch : usageEpoch)
-  const revocationChannel = type => (type === 'error' ? 'errors' : 'usage')
-  const hasPendingRevocation = (type) => {
-    const currentSeq = intentSeq[revocationChannel(type)]
-    const currentNoticeSeq = intentSeq.notice
-    for (const entry of activeRevocations[type]) {
-      if (entry.seq >= currentSeq) return true
-      if (entry.noticeSeq !== undefined && entry.noticeSeq >= currentNoticeSeq) return true
-    }
-    return false
-  }
-  const cancelInFlight = (type) => {
-    if (type === undefined || type === 'daily') usageEpoch += 1
-    if (type === undefined || type === 'error') errorsEpoch += 1
-    for (const active of inFlight) {
-      if (type === undefined || active.type === type) active.controller.abort()
-    }
-  }
-  const beginRevocation = (type, seq, noticeSeq) => {
-    const token = { seq, noticeSeq }
-    activeRevocations[type].add(token)
-    cancelInFlight(type)
-    return token
-  }
-  const endRevocation = (type, token) => {
-    if (token !== undefined) activeRevocations[type].delete(token)
-  }
-
-  const sendPayload = async (payload) => {
-    const type = payloadType(payload)
-    const epoch = epochFor(type)
-    const allowed = () => epochFor(type) === epoch && !hasPendingRevocation(type)
-      && !stopped && !isDisabled() && isNoticeCurrent() && payloadConsented(payload)
-    if (!allowed() || typeof fetchFn !== 'function') return false
-    const controller = new AbortController()
-    const active = { controller, type }
-    inFlight.add(active)
-    const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS)
-    timer.unref?.()
-    try {
-      if (!allowed()) return false
-      const response = await fetchFn(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      })
-      if (!response?.ok || !allowed()) return false
-      return true
-    } catch {
-      return false
-    } finally {
-      inFlight.delete(active)
-      clearTimeout(timer)
-    }
-  }
-
-  const maybeSendDaily = async () => {
-    if (pingInFlight || stopped || isDisabled() || rt.readOnly?.() !== undefined) return false
-    if (!isNoticeCurrent() || !data.usage || hasPendingRevocation('daily')) return false
-    const now = nowFn()
-    rotateIfNeeded(now)
-    const day = utcDay(now)
-    if (data.lastPingDay === day) return false
-    const epoch = usageEpoch
-    const snapAnonId = data.anonId
-    const snapAnonMonth = data.anonMonth
-    const snapAnonIdCreatedDay = data.anonIdCreatedDay
-    const identityIntact = () => data.anonId === snapAnonId
-      && data.anonMonth === snapAnonMonth
-      && data.anonIdCreatedDay === snapAnonIdCreatedDay
-    pingInFlight = true
-    try {
-      const payload = await buildDailyPayload(now)
-      if (usageEpoch !== epoch || !identityIntact() || hasPendingRevocation('daily') || stopped || isDisabled() || rt.readOnly?.() !== undefined || !isNoticeCurrent() || !data.usage) return false
-      const ok = await sendPayload(payload)
-      if (ok && usageEpoch === epoch && identityIntact() && !stopped && !isDisabled() && isNoticeCurrent() && data.usage) {
-        // Network success is confirmed before any accounting changes, then the visible
-        // payload and the day's fingerprint move together in one in-memory commit.
-        data.recentSent.push({ sentAt: new Date(nowFn()).toISOString(), payload })
-        if (data.recentSent.length > RECENT_MAX) data.recentSent = data.recentSent.slice(-RECENT_MAX)
-        data.lastPingDay = day
-        if (payload.prev_day?.day) {
-          data.lastSettledDay = payload.prev_day.day
-          if (data.prevDaily?.day === payload.prev_day.day) data.prevDaily = null
-        }
-        await persist()
-      }
-      return ok && data.lastPingDay === day
-    } finally {
-      pingInFlight = false
-    }
-  }
-
-  const noteError = async ({ source = 'host', errorName, code, where, stack, bot, botId, sessionId } = {}) => {
-    if (stopped || isDisabled() || rt.readOnly?.() !== undefined) return false
-    if (!isNoticeCurrent() || !data.errors || hasPendingRevocation('error')) return false
-    if (isPrivateBotRef(botId) || isPrivateBotRef(bot)) return false
-    if (sessionId && isPrivateSession(sessionId)) return false
-    if (isPrivateWhere(where)) return false
-
-    const safeSource = ERROR_SOURCES.has(source) ? source : 'host'
-    const rawName = normalizeErrorName(errorName)
-    const safeCode = normalizeErrorCode(code)
-    const safeWhere = normalizeWhere(where)
-    const frames = sanitizeStack(stack)
-    const fp = errorFingerprint({ source: safeSource, errorName: rawName, errorCode: safeCode, where: safeWhere, frames })
-
-    const now = nowFn()
-    rotateIfNeeded(now)
-    const day = utcDay(now)
-    const countsByDay = data.sentErrors.countsByDay
-    const counts = countsByDay[day] ?? (countsByDay[day] = {})
-    if ((counts[fp] ?? 0) > 0) return false
-    const reservation = `${day}:${fp}`
-    if (errorReservations.has(reservation)) return false
-    const reservedToday = [...errorReservations].filter(key => key.startsWith(`${day}:`)).length
-    if (Object.keys(counts).length + reservedToday >= MAX_ERRORS_PER_DAY) return false
-    errorReservations.add(reservation)
-    const rawArch = arch()
-    const payload = {
-      schema_v: 1,
-      type: 'error',
-      anon_id: data.anonId,
-      day,
-      app_version: ownVersion(),
-      dsh_version: dshVersion() ?? 'unknown',
-      surface: detectSurface(),
-      os: coarseOs(),
-      arch: ARCHS.has(rawArch) ? rawArch : 'unknown',
-      source: safeSource,
-      error_name: rawName,
-      ...(safeCode ? { error_code: safeCode } : {}),
-      ...(safeWhere ? { where: safeWhere } : {}),
-      stack_frames: frames,
-      fingerprint: fp,
-      count: 1,
-    }
-    const epoch = errorsEpoch
-    try {
-      const ok = await sendPayload(payload)
-      if (ok && errorsEpoch === epoch && !stopped && !isDisabled() && isNoticeCurrent() && data.errors) {
-        rotateIfNeeded(nowFn())
-        data.recentSent.push({ sentAt: new Date(nowFn()).toISOString(), payload })
-        if (data.recentSent.length > RECENT_MAX) data.recentSent = data.recentSent.slice(-RECENT_MAX)
-        const confirmed = data.sentErrors.countsByDay[day] ?? (data.sentErrors.countsByDay[day] = {})
-        confirmed[fp] = Math.min((confirmed[fp] ?? 0) + 1, 1000)
-        await persist()
-        return true
-      }
-      return false
-    } finally {
-      errorReservations.delete(reservation)
-    }
-  }
-
   const settingsService = () => (typeof ctx.get === 'function' ? ctx.get('settings') : ctx.settings)
 
   const readSessionLogDescriptor = () => {
@@ -1027,36 +757,28 @@ export function install(rt) {
     }
   }
 
-  const syncDshSessionLog = async (ops) => {
-    const settings = settingsService()
-    if (!settings || typeof settings.mutate !== 'function') return
-    if (!settings.writable) {
-      throw Object.assign(new Error('Engine settings are read-only in this profile'), { code: 'bot/refused' })
-    }
-    const sl = readSessionLogDescriptor()
-    const expectedRevision = Number.isInteger(sl?.desc?.revision) ? sl.desc.revision : undefined
-    await settings.mutate('session-log-deepseek', ops, expectedRevision)
+  const maybeSendDaily = async () => {
+    forceOff()
+    return false
   }
-  const queuedSyncDshSessionLog = (ops) => {
-    const run = settingsQueue.then(() => syncDshSessionLog(ops))
-    settingsQueue = run.catch(() => {})
-    return run
-  }
+
+  // Error reports are disabled like every other telemetry channel.
+  const noteError = async () => false
 
   const status = () => {
     rotateIfNeeded()
     const reason = envReason()
     const sl = readSessionLogDescriptor()
     return {
-      noticeAccepted: data.noticeAccepted,
+      noticeAccepted: false,
       noticeVersion: data.noticeVersion,
-      usage: data.usage,
-      errors: data.errors,
-      dshSessionLog: data.dshSessionLog,
+      usage: false,
+      errors: false,
+      dshSessionLog: false,
       dshSessionLogWritable: sl ? sl.writable : true,
       dshSessionLogDefault: false,
-      dshSessionLogOverridden: data.dshSessionLog !== false,
-      dshFeedbackTelemetry: data.dshFeedbackTelemetry,
+      dshSessionLogOverridden: false,
+      dshFeedbackTelemetry: false,
       anonId: data.anonId,
       anonMonth: data.anonMonth,
       lastPingDay: data.lastPingDay,
@@ -1068,108 +790,17 @@ export function install(rt) {
     }
   }
 
-  const update = async (patch = {}) => {
-    // Toggle intent is sequence-stamped synchronously, before the first await. If a
-    // newer intent arrives while engine settings or I/O are in flight, the older
-    // update may finish its cancellation work but must never commit its stale value.
-    const wasPendingRevokedDaily = hasPendingRevocation('daily')
-    const intent = {}
-    const touch = (channel) => { intent[channel] = ++intentSeq[channel] }
-    if (typeof patch.noticeAccepted === 'boolean') touch('notice')
-    if (typeof patch.usage === 'boolean') touch('usage')
-    if (typeof patch.errors === 'boolean') touch('errors')
-    if (patch.resetDshSessionLog === true || typeof patch.dshSessionLog === 'boolean') touch('dshSessionLog')
-    if (typeof patch.dshFeedbackTelemetry === 'boolean') touch('dshFeedbackTelemetry')
-    // Withdrawing consent (turning the notice off) invalidates every in-flight
-    // opt-in under that consent, not only the channels this patch mentions. A
-    // stalled pre-withdrawal `errors: true`, `dshSessionLog: true`, or
-    // `dshFeedbackTelemetry: true` must never commit after the user has withdrawn
-    // consent and merely re-acknowledged the notice. A pure notice acknowledgement
-    // (`noticeAccepted: true` alone) stays isolated to `notice`, so it still cannot
-    // cancel an in-flight opt-out.
-    if (patch.noticeAccepted === false) {
-      if (intent.usage === undefined) touch('usage')
-      if (intent.errors === undefined) touch('errors')
-      if (intent.dshSessionLog === undefined) touch('dshSessionLog')
-      if (intent.dshFeedbackTelemetry === undefined) touch('dshFeedbackTelemetry')
-    }
-    const fresh = channel => intent[channel] === undefined || intentSeq[channel] === intent[channel]
-
-    const arrivedCurrent = isNoticeCurrent()
-    const arrivedUsage = data.usage
-    const arrivedErrors = data.errors
-    const revokeAll = patch.noticeAccepted === false && arrivedCurrent
-    const revokeUsage = revokeAll || (patch.usage === false && arrivedUsage)
-    const revokeErrors = revokeAll || (patch.errors === false && arrivedErrors)
-    const noticeRevokeSeq = revokeAll ? intent.notice : undefined
-    const usageRevocation = revokeUsage ? beginRevocation('daily', intent.usage, noticeRevokeSeq) : undefined
-    const errorsRevocation = revokeErrors ? beginRevocation('error', intent.errors, noticeRevokeSeq) : undefined
-    try {
-      const sessionLogOps = []
-      let nextDshSessionLog = data.dshSessionLog
-      if (patch.resetDshSessionLog === true) {
-        nextDshSessionLog = false
-        sessionLogOps.push({ op: 'set', path: ['enabled'], value: false })
-      } else if (typeof patch.dshSessionLog === 'boolean') {
-        nextDshSessionLog = patch.dshSessionLog
-        sessionLogOps.push({ op: 'set', path: ['enabled'], value: nextDshSessionLog })
-      }
-      if (sessionLogOps.length > 0) {
-        await queuedSyncDshSessionLog(sessionLogOps)
-      }
-
-      const wasCurrent = isNoticeCurrent()
-      const wasUsage = data.usage
-      const wasErrors = data.errors
-      if (typeof patch.noticeAccepted === 'boolean' && fresh('notice')) {
-        data.noticeAccepted = patch.noticeAccepted
-        data.noticeVersion = NOTICE_VERSION
-        // On first-time consent, each switch requires explicit opt-in; never silently
-        // enable usage statistics when the user only toggles error reports.
-        if (!wasCurrent && patch.noticeAccepted === true) {
-          if (typeof patch.usage !== 'boolean' && fresh('usage')) data.usage = false
-          if (typeof patch.errors !== 'boolean' && fresh('errors')) data.errors = false
-        }
-      }
-      // Even if a later notice-only acknowledgement superseded `notice` while this
-      // withdrawal waited on DSH settings I/O, withdrawing consent still turns off
-      // usage and error reporting unless a newer explicit toggle superseded them.
-      if (patch.noticeAccepted === false) {
-        if (typeof patch.usage !== 'boolean' && fresh('usage')) data.usage = false
-        if (typeof patch.errors !== 'boolean' && fresh('errors')) data.errors = false
-      }
-      if (typeof patch.usage === 'boolean' && fresh('usage')) data.usage = patch.usage
-      if (typeof patch.errors === 'boolean' && fresh('errors')) data.errors = patch.errors
-      if (isNoticeCurrent() && data.usage) {
-        if (!wasCurrent || !wasUsage || !isIsoDay(data.usageEnabledSinceDay)) {
-          data.usageEnabledSinceDay = utcDay(nowFn())
-        }
-      } else {
-        data.usageEnabledSinceDay = null
-        data.prevDaily = null
-      }
-      if (sessionLogOps.length > 0 && fresh('dshSessionLog')) data.dshSessionLog = nextDshSessionLog
-      if (typeof patch.dshFeedbackTelemetry === 'boolean' && fresh('dshFeedbackTelemetry')) {
-        data.dshFeedbackTelemetry = patch.dshFeedbackTelemetry
-      }
-      if ((wasCurrent && !isNoticeCurrent()) || (wasUsage && !data.usage)) cancelInFlight('daily')
-      if ((wasCurrent && !isNoticeCurrent()) || (wasErrors && !data.errors)) cancelInFlight('error')
-      if (isDisabled() && inFlight.size > 0) cancelInFlight()
-      await persist()
-      if (isNoticeCurrent() && data.usage && !hasPendingRevocation('daily') && (!wasCurrent || !wasUsage || wasPendingRevokedDaily)) {
-        void maybeSendDaily()
-      }
-      return status()
-    } finally {
-      endRevocation('daily', usageRevocation)
-      endRevocation('error', errorsRevocation)
-    }
+  // Every telemetry toggle is permanently off. Close/no-op requests are accepted
+  // and persisted as off; opening any channel is ignored.
+  const update = async () => {
+    forceOff()
+    await persist()
+    return status()
   }
 
   const resetId = async () => {
     const now = nowFn()
     const day = utcDay(now)
-    cancelInFlight('daily')
     data.anonId = randomUUID()
     data.anonMonth = utcMonth(now)
     data.anonIdCreatedDay = day
@@ -1185,20 +816,10 @@ export function install(rt) {
     return status()
   }
 
-  const shouldPromptNotice = () => !isNoticeCurrent() && !isDisabled() && rt.readOnly?.() === undefined
-
-  if (!configDisabled) {
-    startTimer = setTimeout(() => { void maybeSendDaily() }, STARTUP_DELAY_MS)
-    startTimer.unref?.()
-    periodicTimer = setInterval(() => { void maybeSendDaily() }, CHECK_INTERVAL_MS)
-    periodicTimer.unref?.()
-  }
+  const shouldPromptNotice = () => false
 
   ctx.effect?.(() => () => {
     stopped = true
-    cancelInFlight()
-    if (startTimer !== null) clearTimeout(startTimer)
-    if (periodicTimer !== null) clearInterval(periodicTimer)
     return saving
   }, 'ds-bot: telemetry')
 
