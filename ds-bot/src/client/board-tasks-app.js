@@ -33,8 +33,8 @@ const TASK_STATE_KEY = {
 
 const CLAIMED_GROUP = 'claimed'
 
-// Inline Bot avatar before an assignee name; silent to screen readers (the name is
-// already read) and null when no roster Bot matches, so the plain text stays.
+// Inline Bot avatar after an assignee name; silent to screen readers (the name is
+// already read), omitted for completed tasks, and null when no roster Bot matches.
 const agentAvatar = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster)
   return bot
@@ -364,7 +364,7 @@ function TaskRow({
     h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`))
   const rootMeta = root && (assignee !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, agentAvatar(assignee, roster), `@${assignee}`) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? null : agentAvatar(assignee, roster)) : null,
         ...hintNodes)
     : null
   const liveNode = live
@@ -379,7 +379,7 @@ function TaskRow({
     : null
   const subLine = showSubLine
     ? h('span', { className: 'bt-tchain-sub' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, agentAvatar(assignee, roster), `@${assignee}`) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? null : agentAvatar(assignee, roster)) : null,
         liveNode,
         ...hintNodes)
     : null

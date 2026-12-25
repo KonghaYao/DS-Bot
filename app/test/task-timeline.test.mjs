@@ -253,6 +253,10 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   const metaVal = req.querySelector('.bt-timeline-meta-val')
   const rootAvatar = metaVal.querySelector('.bt-name-ava')
   assert.ok(rootAvatar, 'root assignee renders an inline Bot avatar')
+  const metaKids = Array.from(metaVal.childNodes)
+  const metaNameAt = metaKids.findIndex(node => node.nodeType === 3 && node.textContent.includes('@Chief'))
+  const metaAvatarAt = metaKids.findIndex(node => node.nodeType === 1 && node.classList.contains('bt-name-ava'))
+  assert.ok(metaNameAt >= 0 && metaAvatarAt > metaNameAt, 'root assignee name renders before the avatar')
   assert.equal(rootAvatar.getAttribute('aria-hidden'), 'true')
   assert.equal(rootAvatar.getAttribute('title'), 'Chief')
   assert.equal(rootAvatar.querySelector('.bt-badge'), null, 'inline avatar has no state badge')
@@ -1009,8 +1013,13 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   }
   const [rootRow, childRow, subRow] = rows()
   const liveAvatar = row => row.querySelector('.bt-timeline-live-agent').querySelector('.bt-name-ava')
+  const liveAgentKids = row => Array.from(row.querySelector('.bt-timeline-live-agent').children)
+  assert.equal(liveAgentKids(rootRow)[0].classList.contains('bt-timeline-live-agent-name'), true, 'live task row renders the agent name before the avatar')
+  assert.equal(liveAgentKids(rootRow)[1].classList.contains('bt-name-ava'), true, 'live task row avatar follows the agent name')
+  assert.equal(liveAgentKids(childRow)[0].classList.contains('bt-timeline-live-agent-name'), true, 'matched live row keeps the name before its avatar')
+  assert.equal(liveAgentKids(childRow)[1].classList.contains('bt-name-ava'), true)
   const rootLiveAvatar = liveAvatar(rootRow)
-  assert.ok(rootLiveAvatar, 'live task row renders the agent avatar before the name')
+  assert.ok(rootLiveAvatar, 'live task row renders the agent avatar after the name')
   assert.equal(rootLiveAvatar.getAttribute('aria-hidden'), 'true')
   assert.equal(rootLiveAvatar.getAttribute('title'), 'Chief')
   assert.equal(rootLiveAvatar.querySelector('.bt-badge'), null, 'inline avatar has no state ring or badge')
@@ -1093,5 +1102,27 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   await React.act(async () => { intervals[0].fn() })
   await settle(10)
   assert.equal(live(), null, 'no claimed tasks means no live area')
+  await view.unmount()
+})
+
+test('TaskTimelineView hides the root assignee avatar when the root task is completed', async () => {
+  resetHarness()
+  const completed = timelinePayload()
+  completed.message = { ...completed.message, task: { ...completed.message.task, state: 'completed', for: 'local:user:konghayao+Chief' } }
+  completed.root = { ...completed.root, state: 'completed' }
+  completed.tasks = completed.tasks.map(task => (task.id === '100' ? { ...task, state: 'completed', assignee: 'Chief' } : task))
+  fetchImpl = routeFetch({ timeline: () => completed })
+  const roster = rosterOf({
+    bots: [{ id: 'bot-chief', name: 'Chief', avatar: { image: 'data:image/png;base64,fenix' } }],
+  })
+  const view = await mount({ taskId: '102', sessionId: 'sess-main', roster })
+  await settle(10)
+  const req = document.body.querySelector('.bt-timeline-req')
+  assert.ok(req)
+  assert.equal(req.getAttribute('data-state'), 'completed')
+  const metaVal = req.querySelector('.bt-timeline-meta-val')
+  assert.ok(text(req.querySelector('.bt-timeline-meta')).includes('@Chief'), 'completed root keeps its @assignee text')
+  assert.equal(metaVal.querySelector('.bt-name-ava'), null, 'completed root hides the inline Bot avatar')
+  assert.equal(Array.from(metaVal.childNodes).filter(node => node.nodeType === 1).length, 0, 'no avatar element follows the completed root name')
   await view.unmount()
 })

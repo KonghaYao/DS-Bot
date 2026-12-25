@@ -115440,7 +115440,7 @@ function TaskRow4({
   const rootMeta = root && (assignee !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-meta" },
-    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, agentAvatar2(assignee, roster), `@${assignee}`) : null,
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? null : agentAvatar2(assignee, roster)) : null,
     ...hintNodes
   ) : null;
   const liveNode = live ? (0, import_react139.createElement)(
@@ -115457,7 +115457,7 @@ function TaskRow4({
   const subLine = showSubLine ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-sub" },
-    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, agentAvatar2(assignee, roster), `@${assignee}`) : null,
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? null : agentAvatar2(assignee, roster)) : null,
     liveNode,
     ...hintNodes
   ) : null;
@@ -117306,7 +117306,7 @@ function TaskTimelineView({
         "span",
         { key: "assignee", className: "bt-timeline-meta-item" },
         (0, import_react141.createElement)("span", { className: "bt-timeline-meta-key" }, t("Assignee")),
-        (0, import_react141.createElement)("span", { className: "bt-timeline-meta-val" }, agentAvatar3(root.assignee, roster, assigneeBot), `@${root.assignee}`)
+        (0, import_react141.createElement)("span", { className: "bt-timeline-meta-val" }, `@${root.assignee}`, rootStateKey === "completed" ? null : agentAvatar3(root.assignee, roster, assigneeBot))
       ));
     }
     if (root.needs.length > 0) {
@@ -117380,8 +117380,8 @@ function TaskTimelineView({
         (0, import_react141.createElement)(
           "span",
           { key: "agent", className: "bt-timeline-live-agent", title: row.agent },
-          agentAvatar3(row.agent, roster, row.kind === "task" ? row.bot : null),
-          (0, import_react141.createElement)("span", { className: "bt-timeline-live-agent-name" }, row.agent)
+          (0, import_react141.createElement)("span", { className: "bt-timeline-live-agent-name" }, row.agent),
+          agentAvatar3(row.agent, roster, row.kind === "task" ? row.bot : null)
         ),
         (0, import_react141.createElement)("span", { key: "task", className: "bt-timeline-live-task", title: taskLabel }, taskLabel),
         (0, import_react141.createElement)(
