@@ -4786,3 +4786,17 @@ Object.assign(ES, {
   'Collaboration: {text}': 'Colaboración: {text}',
   'Workflow: {text}': 'Flujo: {text}',
 })
+
+// New team template graph and apply controls
+Object.assign(ES, {
+  'Apply': 'Aplicar',
+  'Templates': 'Plantillas',
+  'Workflow graph': 'Diagrama del flujo',
+  'Roles': 'Roles del equipo',
+  'Deliverables: {text}': 'Entregables: {text}',
+  'Blue: Roles': 'Azul: roles',
+  'White: Tasks': 'Blanco: tareas',
+  'Red: Feedback and rework': 'Rojo: comentarios y retrabajo',
+  'Green: Final delivery': 'Verde: entrega final',
+  'Lines: Handoffs': 'Líneas: traspasos',
+})

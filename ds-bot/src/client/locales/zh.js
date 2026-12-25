@@ -4175,3 +4175,17 @@ Object.assign(ZH, {
   'Collaboration: {text}': '协作机制：{text}',
   'Workflow: {text}': '流程：{text}',
 })
+
+// New team template graph and apply controls
+Object.assign(ZH, {
+  'Apply': '应用',
+  'Templates': '模板',
+  'Workflow graph': '流程图',
+  'Roles': '角色',
+  'Deliverables: {text}': '交付物：{text}',
+  'Blue: Roles': '蓝色：职位',
+  'White: Tasks': '白色：执行任务',
+  'Red: Feedback and rework': '红色：反馈与返工',
+  'Green: Final delivery': '绿色：最终交付',
+  'Lines: Handoffs': '连线：协作交接',
+})

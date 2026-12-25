@@ -4786,3 +4786,17 @@ Object.assign(KO, {
   'Collaboration: {text}': '협업 방식: {text}',
   'Workflow: {text}': '흐름: {text}',
 })
+
+// New team template graph and apply controls
+Object.assign(KO, {
+  'Apply': '적용',
+  'Templates': '템플릿',
+  'Workflow graph': '워크플로 그래프',
+  'Roles': '역할',
+  'Deliverables: {text}': '산출물: {text}',
+  'Blue: Roles': '파란색: 역할',
+  'White: Tasks': '흰색: 실행 작업',
+  'Red: Feedback and rework': '빨간색: 피드백 및 재작업',
+  'Green: Final delivery': '초록색: 최종 인도',
+  'Lines: Handoffs': '선: 협업 인계',
+})

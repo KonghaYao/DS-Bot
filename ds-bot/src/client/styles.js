@@ -1719,33 +1719,13 @@ body[data-ds-dark-theme] .bt-rn-sponsor-setup:hover:not(:disabled){background:co
 .bt-rn-link:focus-visible{outline:2px solid var(--bt-accent);outline-offset:2px;border-radius:4px}
 .bt-rn-ok{flex:none;white-space:nowrap;height:36px;padding:0 20px;font-size:14px;line-height:20px;font-weight:500}
 @media (prefers-reduced-motion:reduce){.bt-rn-dialog,.bt-ui-dialog-mask[data-leaving]>.bt-rn-dialog{animation:none}}
-/* Team template picker (New team dialog) */
+/* New team entry; the template dialog and graph styles are injected lazily by team-template-dialog.js. */
 .bt-newteam{display:flex;align-items:center;gap:6px;width:100%;height:30px;padding:0 8px 0 6px;border:0;border-radius:8px;background:transparent;color:var(--bt-ink-2);font-family:var(--bt-font);font-size:12px;line-height:16px;font-weight:600;cursor:pointer;text-align:left}
 .bt-newteam:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-newteam:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
 .bt-newteam svg{flex:none;width:14px;height:14px;color:var(--bt-ink-3)}
 .bt-rail .bt-newteam{width:56px;height:56px;padding:0;justify-content:center;font-size:0;border-radius:16px;background:var(--bt-hover);box-shadow:inset 0 0 0 .5px var(--bt-line-2)}
 .bt-rail .bt-newteam svg{width:22px;height:22px}
-.bt-team-tpl-body{flex:1;min-height:0;overflow-y:auto;overflow-anchor:none;padding:12px 16px 16px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--bt-line-2) transparent}
-.bt-team-tpl-intro{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}
-.bt-team-tpl-reason,.bt-team-tpl-busy{padding:8px 10px;border-radius:8px;background:var(--bt-hover);font-size:12px;line-height:17px;color:var(--bt-ink-2)}
-.bt-team-tpl-error{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:8px;background:var(--bt-danger-soft);font-size:12px;line-height:17px;color:var(--bt-danger)}
-.bt-team-tpl-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch}
-.bt-team-tpl-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;height:100%;min-width:0;padding:12px;border:0;border-radius:12px;background:var(--bt-card);box-shadow:inset 0 0 0 1px var(--bt-line);color:var(--bt-ink);text-align:left;font:inherit;cursor:pointer;transition:background-color .12s ease}
-.bt-team-tpl-card:hover:not(:disabled){background:var(--bt-hover)}
-.bt-team-tpl-card:active:not(:disabled){transform:scale(.99)}
-.bt-team-tpl-card:disabled{opacity:.55;cursor:default}
-.bt-team-tpl-card:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-2px}
-.bt-team-tpl-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.bt-team-tpl-name{font-size:13px;line-height:18px;font-weight:600}
-.bt-team-tpl-badge{padding:1px 6px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500}
-.bt-team-tpl-tagline{font-size:12px;line-height:17px;color:var(--bt-ink)}
-.bt-team-tpl-desc{font-size:12px;line-height:17px;color:var(--bt-ink-2)}
-.bt-team-tpl-collab{font-size:11.5px;line-height:16px;color:var(--bt-ink-2)}
-.bt-team-tpl-flow{display:-webkit-box;max-width:100%;font-size:11.5px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.bt-team-tpl-roles{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
-.bt-team-tpl-role{padding:1px 6px;border-radius:6px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px}
-@media (max-width:600px){.bt-team-tpl-list{grid-template-columns:1fr}}
 body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us):not(.bt-spin):not(.bt-model-spin):not(.bt-mem-spin):not(.bt-loading-spin),body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us) *:not(.bt-spin):not(.bt-model-spin):not(.bt-mem-spin):not(.bt-loading-spin),body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us)::before,body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us)::after,body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us) *::before,body[data-bt-effects=off] :is(.bt-ui-dialog-mask,.bt-ui-dialog,.bt-panel,.bt-dialog,.bt-scrim,.bt-menu,.bt-drop,.bt-toast,.bt-avedit,.bt-react-strip,.bt-hover-tip,.bt-app,.bt-us) *::after{animation:none!important;transition:none!important}
 body[data-bt-effects=off] :is(.bt-spin,.bt-model-spin,.bt-mem-spin,.bt-loading-spin){animation-timing-function:steps(8)!important;transition:none!important}
 /* Canonical popover scroll wrapper, lightweight HoverTip, and copy-safe MiddleEllipsis. */
