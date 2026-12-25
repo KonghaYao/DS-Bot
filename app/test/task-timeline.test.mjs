@@ -765,6 +765,80 @@ test('each timeline node content block folds independently, keeps state across p
   await view.unmount()
 })
 
+test('TaskTimelineView shows the big-task root header and keeps canceled grandchild deliveries as subtask nodes', async () => {
+  resetHarness()
+  const payload = {
+    rootId: '500',
+    requestedId: '502',
+    root: { id: '500', title: 'Big task', state: 'claimed', needs: [] },
+    message: {
+      id: '500',
+      text: 'Big task full requirement',
+      createdAt: '2026-12-24T00:00:01.000Z',
+      author: { name: 'lead', kind: 'person' },
+      task: { title: 'Big task', state: 'claimed', needs: [] },
+    },
+    tasks: [
+      { id: '500', title: 'Big task', state: 'claimed', needs: [], parent: null },
+      { id: '501', title: 'Parent-only child', state: 'ready', needs: [], parent: '500' },
+      { id: '502', title: 'Grandchild task', state: 'claimed', needs: [], parent: '501' },
+      { id: '503', title: 'Canceled child', state: 'canceled', needs: [], parent: '500' },
+    ],
+    replies: [
+      { id: 'r0', text: 'Root comment', createdAt: '2026-12-24T00:00:02.000Z', author: { name: 'lead', kind: 'person' }, taskId: '500', taskTitle: 'Big task', taskState: 'claimed', isSubtask: false },
+      { id: 'r-cancel', text: 'Canceled child comment', createdAt: '2026-12-24T00:00:04.000Z', author: { name: 'Coder', kind: 'agent' }, taskId: '503', taskTitle: 'Canceled child', taskState: 'canceled', parent: '500', isSubtask: true, depth: 1 },
+      { id: 'r-grand', text: 'Grandchild comment', createdAt: '2026-12-24T00:00:05.000Z', author: { name: 'Coder', kind: 'agent' }, taskId: '502', taskTitle: 'Grandchild task', taskState: 'claimed', parent: '501', isSubtask: true, depth: 2 },
+    ],
+    events: [
+      { type: 'task.canceled', cursor: '3', createdAt: '2026-12-24T00:00:03.000Z', payload: { reason: 'Dropped' }, actor: { name: 'Chief', kind: 'agent' }, message: { id: '503' }, taskId: '503', taskTitle: 'Canceled child', taskState: 'canceled', parent: '500', isSubtask: true, depth: 1 },
+    ],
+    subagentSessions: [
+      { sessionId: 'sub-grand', label: 'Explorer', state: 'ended', at: '2026-12-24T00:00:06.000Z', taskId: '502', taskTitle: 'Grandchild task', taskState: 'claimed', parent: '501', isSubtask: true, depth: 2 },
+    ],
+  }
+  fetchImpl = routeFetch({ timeline: () => payload })
+  const view = await mount({ taskId: '502', sessionId: 'sess-main', roster: rosterOf(), actions: { openAgentChat: () => {} } })
+  await settle()
+  const req = document.body.querySelector('.bt-timeline-req')
+  assert.equal(req.getAttribute('data-root-id'), '500')
+  assert.equal(text(req.querySelector('.bt-timeline-req-title')), 'Big task')
+  assert.ok(text(req.querySelector('.bt-timeline-from')).includes('From subtask #502'))
+  assert.ok(text(req.querySelector('.bt-timeline-from')).includes('Grandchild task'))
+
+  const nodes = byClass('bt-timeline-node')
+  assert.equal(nodes.length, 5)
+  const subtaskNodes = nodes.filter(node => node.getAttribute('data-delivery') === 'subtask')
+  assert.equal(subtaskNodes.length, 4)
+  const canceledNodes = subtaskNodes.filter(node => node.getAttribute('data-task-id') === '503')
+  assert.equal(canceledNodes.length, 2, 'canceled child comment and canceled event both render')
+  for (const node of canceledNodes) {
+    assert.equal(node.getAttribute('data-task-state'), 'canceled')
+    assert.equal(node.getAttribute('data-parent-task'), '500')
+    assert.ok(text(node).includes('Subtask delivery'))
+    assert.ok(text(node).includes('#503 Canceled child'))
+    assert.equal(text(node.querySelector('[data-kind="state"]')), 'Canceled')
+    assert.ok(node.querySelector('.bt-timeline-time')?.textContent.length > 0)
+  }
+  const canceledEvent = canceledNodes.find(node => node.getAttribute('data-kind') === 'event')
+  assert.ok(text(canceledEvent).includes('Status change'))
+  assert.ok(text(canceledEvent).includes('Canceled'))
+  assert.ok(text(canceledEvent).includes('Dropped'))
+  const grandchildComment = subtaskNodes.find(node => node.getAttribute('data-kind') === 'comment' && node.getAttribute('data-task-id') === '502')
+  assert.ok(grandchildComment)
+  assert.equal(grandchildComment.getAttribute('data-parent-task'), '501')
+  assert.ok(text(grandchildComment).includes('Subtask delivery'))
+  assert.ok(text(grandchildComment).includes('#502 Grandchild task'))
+  assert.ok(text(grandchildComment).includes('Comment'))
+  assert.ok(text(grandchildComment).includes('Grandchild comment'))
+  const subagent = subtaskNodes.find(node => node.getAttribute('data-kind') === 'subagent')
+  assert.ok(subagent)
+  assert.equal(subagent.getAttribute('data-task-id'), '502')
+  assert.equal(subagent.getAttribute('data-parent-task'), '501')
+  assert.ok(text(subagent).includes('Subagent session'))
+  assert.ok(text(subagent).includes('Explorer'))
+  await view.unmount()
+})
+
 test('task timeline stays in the lazy BotPanel side app and keeps the eager bundle within budget', () => {
   const panel = readFileSync(join(REPO, 'ds-bot/src/client/browser-pane.js'), 'utf8')
   assert.match(panel, /import \{ TaskTimelineView \} from '\.\/task-timeline-app\.js'/)

@@ -205,7 +205,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
   }
 
   const taskInfo = new Map()
-  taskInfo.set(rootId, { id: rootId, title: rootTitle, state: rootState, needs: rootNeeds })
+  taskInfo.set(rootId, { id: rootId, title: rootTitle, state: rootState, needs: rootNeeds, parent: textOf(rootInfo?.parent ?? message?.task?.parent).trim() })
   for (const raw of Array.isArray(data.tasks) ? data.tasks : []) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue
     const entryMessage = raw.message && typeof raw.message === 'object' && !Array.isArray(raw.message) ? raw.message : null
@@ -217,12 +217,14 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
     )
     const state = textOf(raw.state).trim() || textOf(raw.task?.state).trim() || textOf(entryMessage?.task?.state).trim()
     const needs = needsOf(raw.needs ?? raw.task?.needs ?? entryMessage?.task?.needs)
+    const parent = (textOf(raw.parent) || textOf(raw.task?.parent) || textOf(entryMessage?.task?.parent)).trim()
     const previous = taskInfo.get(id)
     taskInfo.set(id, {
       id,
       title: previous?.title || title,
       state: previous?.state || state,
       needs: previous?.needs?.length ? previous.needs : needs,
+      parent: previous?.parent || parent,
     })
   }
   const knownTaskIds = new Set(taskInfo.keys())
@@ -256,6 +258,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
       taskId: meta.taskId,
       taskTitle: meta.taskTitle,
       taskState: meta.taskState,
+      parent: meta.parent || '',
       isSubtask: meta.isSubtask,
       depth: meta.depth,
       author: authorNameOf(source) || meta.author || '—',
@@ -276,6 +279,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
       taskId,
       taskTitle: textOf(raw.taskTitle).trim() || info?.title || '',
       taskState: textOf(raw.taskState).trim() || info?.state || '',
+      parent: textOf(raw.parent).trim() || info?.parent || '',
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : (isSubtask ? 1 : 0),
     })
@@ -304,6 +308,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
         taskId,
         taskTitle: textOf(raw.taskTitle).trim() || info?.title || '',
         taskState: textOf(raw.taskState).trim() || info?.state || '',
+        parent: textOf(raw.parent).trim() || info?.parent || '',
         isSubtask,
         depth: Number.isFinite(raw.depth) ? raw.depth : (isSubtask ? 1 : 0),
         author: authorNameOf(raw.actor),
@@ -335,6 +340,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
       taskId,
       taskTitle: textOf(raw.taskTitle).trim() || info?.title || '',
       taskState: textOf(raw.taskState).trim() || info?.state || '',
+      parent: textOf(raw.parent).trim() || info?.parent || '',
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : (isSubtask ? 1 : 0),
       author: authorNameOf(raw.actor),
@@ -378,6 +384,7 @@ export function buildTaskTimeline(payload, requestedTaskId = '') {
       taskId,
       taskTitle: textOf(raw.taskTitle).trim() || info?.title || '',
       taskState: textOf(raw.taskState).trim() || info?.state || '',
+      parent: textOf(raw.parent).trim() || textOf(body.parent).trim() || info?.parent || '',
       isSubtask,
       depth: Number.isFinite(raw.depth) ? raw.depth : (isSubtask ? 1 : 0),
     })
@@ -563,6 +570,7 @@ function TimelineNode({ node, markdownLabels, expanded = false, onExpandedChange
     'data-task-id': node.taskId,
     'data-task-title': node.taskTitle || undefined,
     'data-task-state': node.taskState || undefined,
+    'data-parent-task': node.parent || undefined,
     'data-delivery-type': node.kind,
     'data-is-subtask': node.isSubtask ? 'true' : 'false',
     'data-time': node.iso || undefined,
@@ -574,6 +582,9 @@ function TimelineNode({ node, markdownLabels, expanded = false, onExpandedChange
     h('div', { className: 'bt-timeline-node-head' },
       node.isSubtask ? h('span', { key: 'delivery', className: 'bt-timeline-tag', 'data-kind': 'delivery' }, t('Subtask delivery')) : null,
       node.isSubtask ? h('span', { key: 'subtask', className: 'bt-timeline-subtask', title: taskLabel }, taskLabel) : null,
+      node.isSubtask && node.taskState === 'canceled'
+        ? h('span', { key: 'state', className: 'bt-timeline-tag', 'data-kind': 'state', 'data-state': 'canceled' }, t('Canceled'))
+        : null,
       node.kind === 'subagent'
         ? h('span', { key: 'icon', className: 'bt-timeline-node-icon', 'aria-hidden': true }, h(AgentChatIcon))
         : null,

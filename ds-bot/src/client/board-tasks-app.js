@@ -345,6 +345,9 @@ function TaskRow({
     'data-task-id': node.id,
     'data-depth': depth,
     'data-parent-id': parentId ?? undefined,
+    'data-parent-task': node.parent ? node.parent : undefined,
+    'data-root-task': root ? 'true' : undefined,
+    'data-has-children': root ? (hasChildren ? 'true' : 'false') : undefined,
     'data-state': stateKey,
     'data-tone': tone,
     ref: (el) => registerRow(node.id, el),
@@ -760,6 +763,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       className: root ? 'bt-tchain-node bt-tchain-node-root' : 'bt-tchain-node',
       role: root ? undefined : 'listitem',
       'data-node-id': node.id,
+      ...(root ? { 'data-root-task': 'true', 'data-has-children': hasChildren ? 'true' : 'false' } : { 'data-parent-task': node.parent ? node.parent : undefined }),
     }, row, children)
   }
 
@@ -772,8 +776,13 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       className: 'bt-tchain-chain',
       'data-root-id': rootId,
     },
-      h('div', { className: 'bt-tchain-root' },
-        renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : '')))
+      h('div', {
+        className: 'bt-tchain-root',
+        'data-root-id': rootId,
+        'data-root-task': 'true',
+        'data-has-children': rootTree.children.length > 0 ? 'true' : 'false',
+        'data-descendants': String(descendants),
+      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : '')))
   }
 
   const groupSections = taskGroups.map(({ key, chains }) => {

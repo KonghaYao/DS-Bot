@@ -16,6 +16,9 @@ test('the plugin conversation face installs the shared Task chain dock CSS and r
   assert.match(dock, /roster = null, useRoster/)
   assert.match(dock, /const resolvedRoster = roster \?\? \(useRoster \?\? useNoRoster\)/)
   assert.match(dock, /export function TaskChainDock\(\{ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null/)
+  assert.match(dock, /className: root \? 'bt-tcd-item bt-tcd-item-root' : 'bt-tcd-item'/)
+  assert.match(dock, /'data-root-task': root \? 'true' : undefined/)
+  assert.match(dock, /'data-parent-task': node\.parent \? node\.parent : undefined/)
 })
 
 test('the shared Task chain dock stylesheet keeps tree, state and More rules on DS Bot tokens', () => {
@@ -26,6 +29,9 @@ test('the shared Task chain dock stylesheet keeps tree, state and More rules on 
   assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-state\[data-state=claimed\]\{[^}]*var\(--bt-star\)/)
   assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-state\[data-state=completed\]\{[^}]*var\(--bt-green\)/)
   assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-more-menu\{min-width:180px\}/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-item-root\{[^}]*border:\.5px solid var\(--bt-line\)/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-item-root\[data-has-children=true\]\{[^}]*var\(--bt-accent\)/)
+  assert.match(TASK_CHAIN_DOCK_CSS, /\.bt-tcd-state\[data-state=canceled\]\{[^}]*var\(--bt-ink-3\)/)
   assert.match(TASK_CHAIN_DOCK_CSS, /@media \(max-width:520px\)\{\.bt-tcd-lead\{display:none\}/)
   assert.doesNotMatch(TASK_CHAIN_DOCK_CSS, /\[class\*="_/, 'shared dock CSS does not depend on DSH private class names')
 })

@@ -2179,3 +2179,95 @@ test('task dialog offers acknowledge for completed tasks and surfaces archive fa
   assert.ok(textOf(errors[0]).includes('Archive refused'))
   view.unmount()
 })
+
+test('explicit parent hierarchy renders one big-task container with parent-only, canceled and needs children and opens the root timeline', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('500', { state: 'claimed', title: 'Big task', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('501', { state: 'ready', title: 'Parent-only child', parent: '500' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('502', { state: 'claimed', title: 'Grandchild', parent: '501' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('503', { state: 'canceled', title: 'Canceled child', parent: '500' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+      boardRow('504', { state: 'ready', title: 'Needs child', parent: '501', needs: ['500'] }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('600', { state: 'ready', title: 'Standalone root' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const timelineCalls = []
+  const chatCalls = []
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]),
+  }
+  const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }] }
+  const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'sess-h' })
+  await settle()
+  const section = id => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === id)
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  const rootSection = section('500')
+  assert.ok(rootSection, 'big task stays one root chain')
+  assert.equal(section('503'), undefined, 'canceled child has no separate root section')
+  const rootBox = byClass(rootSection, 'bt-tchain-root')[0]
+  assert.equal(rootBox.props['data-root-id'], '500')
+  assert.equal(rootBox.props['data-root-task'], 'true')
+  assert.equal(rootBox.props['data-has-children'], 'true')
+  assert.equal(rootBox.props['data-descendants'], '4')
+  const rootBody = byClass(rootSection, 'bt-tchain-root-body')[0]
+  assert.equal(rootBody.props['data-root-task'], 'true')
+  assert.equal(rootBody.props['data-has-children'], 'true')
+
+  assert.equal(byClass(rootBox, 'bt-tchain-row').some(item => item.props['data-task-id'] === '503'), true, 'canceled child renders inside the big-task container')
+  assert.deepEqual(
+    ['501', '502', '503', '504'].map(id => [id, row(id).props['data-depth'], row(id).props['data-parent-id'], row(id).props['data-parent-task']]),
+    [
+      ['501', 1, '500', '500'],
+      ['502', 2, '501', '501'],
+      ['503', 1, '500', '500'],
+      ['504', 2, '501', '501'],
+    ],
+  )
+  assert.equal(byClass(row('501'), 'bt-tchain-needs').length, 0, 'parent-only child needs no needs label')
+  assert.equal(textOf(byClass(row('504'), 'bt-tchain-needs')[0]), 'Needs: #500', 'needs label remains visible alongside parent hierarchy')
+  assert.equal(row('503').props['data-state'], 'canceled')
+  assert.equal(textOf(byClass(row('503'), 'bt-tchain-state')[0]), 'Canceled')
+  assert.equal(row('503').props['data-tone'], 'muted')
+  assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(group => group.props['data-group']), ['claimed', 'ready'], 'groups follow the big-task root state, not the canceled child')
+  const claimedGroup = byClass(view.tree, 'bt-tchain-group').find(group => group.props['data-group'] === 'claimed')
+  assert.deepEqual(byClass(claimedGroup, 'bt-tchain-chain').map(item => item.props['data-root-id']), ['500'])
+
+  // Clicking root or any descendant opens the timeline with that clicked task id.
+  byClass(row('502'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls, [['502', 'sess-h']])
+  byClass(row('503'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls.at(-1), ['503', 'sess-h'])
+  byClass(row('500'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls.at(-1), ['500', 'sess-h'])
+
+  // Matched Agent Chat button still works separately.
+  byClass(row('500'), 'bt-tchain-chat')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.deepEqual(chatCalls, [['bot-chief', 'sess-h']])
+  assert.deepEqual(timelineCalls.at(-1), ['500', 'sess-h'])
+
+  // TaskDialog children follow the explicit parent hierarchy, and needs still show.
+  byClass(row('500'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #500: Big task')
+  assert.deepEqual(byClass(dialogBodyOf(view.tree), 'bt-tchain-link').map(link => textOf(link)), ['#501', '#503', '#504'])
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  byClass(row('504'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #504: Needs child')
+  assert.deepEqual(byClass(dialogBodyOf(view.tree), 'bt-tchain-link').map(link => textOf(link)), ['#500'])
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
+  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]{'))
+  assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}'))
+  view.unmount()
+})

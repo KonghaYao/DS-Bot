@@ -1285,6 +1285,7 @@ export const BROWSER_CSS = `
 .bt-timeline-tag{display:inline-flex;align-items:center;flex:none;max-width:100%;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
 .bt-timeline-tag[data-kind=type]{height:auto;padding:0;background:none;color:var(--bt-ink-3);letter-spacing:.01em}
 .bt-timeline-tag[data-kind=delivery]{height:19px;padding:0 7px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-weight:500;letter-spacing:0}
+.bt-timeline-tag[data-kind=state][data-state=canceled]{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-timeline-subtask{min-width:0;max-width:100%;font-size:11.5px;line-height:16px;font-weight:600;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-timeline-node-icon{flex:none;display:inline-flex;align-items:center;color:var(--bt-accent)}
 .bt-timeline-node-icon svg{width:13px;height:13px}
