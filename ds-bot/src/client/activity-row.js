@@ -1,7 +1,7 @@
 import { createElement as h, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { BotMark, RoomAvatar } from './mark.js'
-import { Elapsed, Shimmer, PHRASES, localActivityNote } from './cells.js'
+import { Elapsed, Shimmer, PHRASES, localActivityNote, workPhrase } from './cells.js'
 import { noteClientError } from './diagnostics.js'
 import { reducedEffects, reducedMotion } from './motion.js'
 import { currentPart } from './text.js'
@@ -250,8 +250,17 @@ export function ActivityIndicator({ sessionId, away = false, useRoster, useSessi
     if (!running || bot === undefined) return ''
     const entry = work.bots?.[bot.id]
     if (!entry || entry.switching === true || entry.roomId !== undefined) return ''
-    if (entry.tool !== 'read' && entry.tool !== 'cli') return ''
-    return JSON.stringify({ tool: entry.tool, note: entry.note ?? '' })
+    if (entry.tool === 'read' || entry.tool === 'cli') {
+      return JSON.stringify({ kind: 'local', tool: entry.tool, note: entry.note ?? '' })
+    }
+    if (bot.engine) return ''
+    return JSON.stringify({
+      kind: 'model',
+      tool: entry.tool ?? '',
+      said: entry.said ?? '',
+      note: entry.note ?? '',
+      target: entry.target ?? '',
+    })
   }) ?? ''
   const localSeen = useRef({ key: '', at: 0 })
   if (localSeen.current.key !== localWorkKey) {
@@ -260,6 +269,7 @@ export function ActivityIndicator({ sessionId, away = false, useRoster, useSessi
   const localNote = useMemo(() => {
     if (!localWorkKey) return null
     const parsed = JSON.parse(localWorkKey)
+    if (parsed.kind === 'model') return { label: workPhrase(parsed), state: 'working' }
     return localActivityNote(parsed.note, parsed.tool)
   }, [localWorkKey])
   const waitingLocal = localNote?.waiting === true

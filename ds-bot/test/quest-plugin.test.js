@@ -3,10 +3,13 @@
 // ds-bot/client.js for the DSH Web page.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { build } from 'esbuild'
 import { apply as applyQuest, inject, name, questIdForMessage } from '../src/quest/index.js'
 import { createQuestPlugin } from '../src/client/quest.js'
 
@@ -459,6 +462,168 @@ test('the merged quest browser module registers its view target and slots', () =
   } finally {
     if (previousDocument === undefined) delete globalThis.document
     else globalThis.document = previousDocument
+  }
+})
+
+test('QuestView wraps every branch in a flow column with a running slot for the activity row', async () => {
+  const { JSDOM } = createRequire(join(process.env.DSH_HARNESS ?? join(PLUGIN, '..', 'deepseek-harness'), 'package.json'))('jsdom')
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'http://localhost/' })
+  const { outputFiles } = await build({
+    stdin: {
+      contents: "export { createQuestPlugin } from './src/client/quest.js'\nexport { findHost, releaseHost } from './src/client/activity-row.js'\n",
+      resolveDir: PLUGIN,
+    },
+    bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
+    external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
+  })
+  let currentMode = { status: 'loading', on: false, busy: false, error: null }
+  const ReactStub = {
+    Fragment: Symbol('Fragment'),
+    memo: fn => fn,
+    createElement(type, props, ...children) {
+      return {
+        type,
+        props: props ?? {},
+        children: children.flat(Infinity).filter(child => child !== null && child !== undefined && child !== false && child !== true),
+      }
+    },
+    useState(initial) { return [typeof initial === 'function' ? initial() : initial, () => {}] },
+    useRef(initial) { return { current: initial } },
+    useMemo(make) { return make() },
+    useCallback(fn) { return fn },
+    useEffect() {},
+    useLayoutEffect() {},
+    useSyncExternalStore() { return currentMode },
+    createContext(value) { return { Provider: ({ children }) => children, _value: value } },
+    useContext(context) { return context?._value },
+  }
+  const mod = { exports: {} }
+  runInNewContext(outputFiles[0].text, {
+    module: mod, exports: mod.exports, console,
+    window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage,
+    setTimeout, clearTimeout,
+    requestAnimationFrame: fn => { fn(); return 1 }, cancelAnimationFrame() {},
+    fetch: async () => ({ ok: true, status: 200, json: async () => ({ ok: true, value: { on: true } }) }),
+    require: name => (name === 'react' ? ReactStub : name === 'react-dom' ? { createPortal: node => node } : {}),
+  })
+  const { createQuestPlugin, findHost, releaseHost } = mod.exports
+  const plugin = createQuestPlugin()
+  let QuestView = null
+  const ctx = {
+    locale: { bind: () => key => key, register: () => () => {} },
+    effect(fn) { fn(); return () => {} },
+    slots: {
+      entries() { return [] },
+      inject(slotName, setup) { setup(); return () => {} },
+      register(options, component) {
+        if (options.name === 'conversation.view' && options.id === 'quest') QuestView = component
+        return () => {}
+      },
+    },
+    uiConversation: { views: { register() { return () => {} } } },
+    sessions: { binding() { return undefined }, scope() { return undefined } },
+  }
+  plugin.apply(ctx)
+  assert.equal(typeof QuestView, 'function')
+
+  // CSS: the column owns the flow vars and the running slot is absolute (no layout gap),
+  // with no new !important.
+  const style = dom.window.document.getElementById('dsh-quest-styles')
+  assert.ok(style, 'quest styles are installed')
+  const css = style.textContent
+  const columnRule = /\.dq-column\s*\{([^}]*)\}/s.exec(css)
+  assert.ok(columnRule)
+  assert.match(columnRule[1], /position:\s*relative/)
+  assert.match(columnRule[1], /--bt-flow-gap:\s*0px/)
+  assert.doesNotMatch(columnRule[1], /!important/)
+  const runningRule = /\.dq-column\s*>\s*\[data-bt-running\]\s*\{([^}]*)\}/s.exec(css)
+  assert.ok(runningRule)
+  const runningCss = runningRule[1].replace(/\s+/g, ' ')
+  for (const prop of ['position: absolute', 'left: 0', 'top: 0', 'width: 0', 'height: 0', 'overflow: hidden']) {
+    assert.ok(runningCss.includes(prop), `running slot rule missing ${prop}`)
+  }
+  assert.doesNotMatch(runningRule[1], /!important/)
+  assert.equal((css.match(/!important/g) ?? []).length, 0)
+
+  const findNodes = (node, pred, out = []) => {
+    if (node === null || node === undefined || typeof node !== 'object') return out
+    if (Array.isArray(node)) { for (const child of node) findNodes(child, pred, out); return out }
+    if (pred(node)) out.push(node)
+    for (const child of node.children ?? []) findNodes(child, pred, out)
+    return out
+  }
+  const textOf = (node) => {
+    if (node === null || node === undefined || typeof node === 'boolean') return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(textOf).join('')
+    return textOf(node.children)
+  }
+  const treeToDom = (node) => {
+    if (typeof node === 'string' || typeof node === 'number') return dom.window.document.createTextNode(String(node))
+    if (!node || typeof node !== 'object') return null
+    if (typeof node.type !== 'string') throw new Error(`unexpected component ${String(node.type)} in QuestView branch`)
+    const el = dom.window.document.createElement(node.type)
+    for (const [key, value] of Object.entries(node.props ?? {})) {
+      if (key === 'children' || key === 'key' || key === 'ref' || typeof value === 'function' || value === undefined || value === null || value === false) continue
+      if (key === 'className') el.className = value
+      else if (value === true) el.setAttribute(key, '')
+      else el.setAttribute(key, String(value))
+    }
+    for (const child of node.children ?? []) {
+      const childEl = treeToDom(child)
+      if (childEl) el.appendChild(childEl)
+    }
+    return el
+  }
+
+  const branches = [
+    { name: 'subagent', session: { subagent: { id: 'sub' } }, marker: 'view.subagent' },
+    { name: 'main-only', eligible: false, mode: { status: 'ready', on: true, busy: false, error: null }, marker: 'view.mainOnly' },
+    { name: 'loading', mode: { status: 'loading', on: false, busy: false, error: null }, marker: 'view.loading' },
+    { name: 'error', mode: { status: 'error', on: false, busy: false, error: 'boom' }, marker: 'view.modeError' },
+    { name: 'off', mode: { status: 'ready', on: false, busy: false, error: null }, marker: 'view.off' },
+    { name: 'snapshot-loading', mode: { status: 'ready', on: true, busy: false, error: null }, snapshot: undefined, marker: 'view.loadingThread' },
+    { name: 'normal', mode: { status: 'ready', on: true, busy: false, error: null }, snapshot: {}, marker: 'view.empty' },
+  ]
+  try {
+    for (const branch of branches) {
+      currentMode = branch.mode ?? { status: 'loading', on: false, busy: false, error: null }
+      const session = { running: false, subagent: null, removed: false, hasMore: false, loadingOlder: false, ...(branch.session ?? {}) }
+      const snapshot = Object.prototype.hasOwnProperty.call(branch, 'snapshot') ? branch.snapshot : undefined
+      const eligible = branch.eligible ?? true
+      const tree = QuestView({
+        sessionId: 'sess-quest',
+        useSession: selector => selector(session),
+        useQuestChat: selector => selector(snapshot),
+        useQuestEligible: selector => selector(eligible),
+        t: key => key,
+        loadOlder: async () => {},
+      })
+      const columns = findNodes(tree, node => node.props?.className === 'dq-column')
+      assert.equal(columns.length, 1, branch.name)
+      const column = columns[0]
+      assert.equal(column.props['data-bt-flow'], '', branch.name)
+      const visibleChildren = (column.children ?? []).filter(Boolean)
+      const runningSlots = visibleChildren.filter(child => child?.props && Object.prototype.hasOwnProperty.call(child.props, 'data-bt-running'))
+      assert.equal(runningSlots.length, 1, `${branch.name}: one running slot`)
+      assert.equal(runningSlots[0], visibleChildren.at(-1), `${branch.name}: running slot is the column tail`)
+      assert.equal(runningSlots[0].props['data-bt-running'], '')
+      assert.ok(textOf(column).includes(branch.marker), `${branch.name}: marker ${branch.marker}`)
+
+      dom.window.document.body.innerHTML = ''
+      const view = dom.window.document.createElement('div')
+      view.className = 'dq-view'
+      view.appendChild(treeToDom(column))
+      dom.window.document.body.appendChild(view)
+      releaseHost()
+      const host = findHost()
+      assert.ok(host, `${branch.name}: findHost returns a host`)
+      assert.ok(host.classList.contains('dq-column'), `${branch.name}: findHost returns .dq-column`)
+      assert.equal(host.getAttribute('data-bt-flow'), '')
+    }
+  } finally {
+    releaseHost()
+    dom.window.close()
   }
 })
 

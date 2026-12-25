@@ -568,3 +568,107 @@ test('ActivityIndicator keeps server-anchored elapsed timer when leaving and re-
     secondVisit.unmount()
   }
 })
+
+test('model Bot work entries feed workPhrase through the activity row while local CLI logic and visibility rules stay intact', async () => {
+  const { outputFiles: compFiles } = await build({
+    stdin: { contents: "export { ActivityIndicator } from './src/client/activity-row.js'", resolveDir: PLUGIN },
+    bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
+    external: ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives'],
+  })
+  const makeEnv = () => {
+    const { React: baseReact, render: baseRender, unmount } = makeStatefulReact()
+    const deferredEffects = []
+    const React = {
+      ...baseReact,
+      useEffect: (fn, deps) => baseReact.useEffect(() => {
+        let cleanup
+        deferredEffects.push(() => { cleanup = fn() })
+        return () => { if (typeof cleanup === 'function') cleanup() }
+      }, deps),
+    }
+    const render = (el) => {
+      const tree = baseRender(el)
+      while (deferredEffects.length > 0) deferredEffects.shift()()
+      return tree
+    }
+    const compDom = new JSDOM('<!doctype html><body><div data-bt-flow id="flow"><div data-bt-running></div></div></body>')
+    const compMod = { exports: {} }
+    runInNewContext(compFiles[0].text, {
+      module: compMod, exports: compMod.exports,
+      document: compDom.window.document,
+      window: { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} },
+      Element: compDom.window.Element,
+      MutationObserver: compDom.window.MutationObserver,
+      requestAnimationFrame: () => 1,
+      cancelAnimationFrame: () => {},
+      setTimeout: () => 1, clearTimeout: () => {},
+      require: name => (name === 'react' ? React : name === 'react-dom' ? { createPortal: node => node } : {}),
+    })
+    return { React, render, unmount, ActivityIndicator: compMod.exports.ActivityIndicator }
+  }
+  const findNode = (node, pred) => {
+    if (!node || typeof node !== 'object') return null
+    if (Array.isArray(node)) {
+      for (const child of node) {
+        const hit = findNode(child, pred)
+        if (hit) return hit
+      }
+      return null
+    }
+    if (pred(node)) return node
+    for (const child of node.children ?? []) {
+      const hit = findNode(child, pred)
+      if (hit) return hit
+    }
+    return null
+  }
+  const textOf = (node) => {
+    if (node === null || node === undefined) return ''
+    if (typeof node === 'string' || typeof node === 'number') return String(node)
+    if (Array.isArray(node)) return node.map(textOf).join('')
+    return textOf(node.children)
+  }
+  const renderCase = ({ bot = { id: 'b1', name: 'Chief' }, bots = {}, live = {} } = {}) => {
+    const env = makeEnv()
+    try {
+      const props = {
+        sessionId: 'b1',
+        away: false,
+        useRoster: sel => sel({ byId: { b1: bot }, roomsById: {} }),
+        useSessionStatus: sel => sel(new Map([['b1', { running: true }]])),
+        useSession: sel => sel({ pendingSubmissions: [] }),
+        useLive: sel => sel(live),
+        useWork: sel => sel({ canBackground: {}, turns: { b1: 1000 }, bots }),
+        actions: { clearLive() {}, reportError() {} },
+      }
+      let tree = env.render(env.React.createElement(env.ActivityIndicator, props))
+      tree = env.render(env.React.createElement(env.ActivityIndicator, props))
+      const row = findNode(tree, n => n.props?.className === 'bt-typing')
+      const label = findNode(row, n => n.props?.className === 'bt-typing-label')
+      return { row, label: label === null ? null : textOf(label) }
+    } finally {
+      env.unmount()
+    }
+  }
+  const thinkingPhrases = ['Thinking about it', 'Weighing the options', 'Working out a plan', 'Sorting out the details'].map(phrase => `${phrase}…`)
+
+  // Model Bot (no bot.engine): said > note > tool/target via workPhrase.
+  assert.equal(renderCase({ bots: { b1: { tool: 'edit', said: 'Reviewing the diff.', note: 'Update README', target: 'README.md' } } }).label, 'Reviewing the diff…')
+  assert.equal(renderCase({ bots: { b1: { tool: 'edit', note: 'Updating the README', target: 'README.md' } } }).label, 'Updating the README…')
+  assert.equal(renderCase({ bots: { b1: { tool: 'web_search', target: 'release notes' } } }).label, 'Searching online · release notes…')
+
+  // Local CLI/read entries keep the original localActivityNote path (said ignored).
+  const localBot = { id: 'b1', name: 'Codex', engine: 'codex' }
+  assert.equal(renderCase({ bot: localBot, bots: { b1: { tool: 'cli', said: 'Not the local note', note: 'run tests' } } }).label, 'Running shell commands…')
+  assert.equal(renderCase({ bot: localBot, bots: { b1: { tool: 'read', note: 'read package.json' } } }).label, 'Opening a file…')
+  assert.ok(thinkingPhrases.includes(renderCase({ bot: localBot, bots: { b1: { tool: 'edit', said: 'Local edit stays ignored' } } }).label))
+
+  // Switching and group-owned work entries never leak into the DM action copy.
+  assert.ok(thinkingPhrases.includes(renderCase({ bots: { b1: { switching: true, folder: false, tool: 'edit', said: 'Switching said' } } }).label))
+  assert.ok(thinkingPhrases.includes(renderCase({ bots: { b1: { roomId: 'r1', tool: 'edit', said: 'Room said' } } }).label))
+
+  // Streaming reply text keeps hiding host-only work, while a newer live tool still wins via pickActivity priority.
+  assert.equal(renderCase({ bots: { b1: { tool: 'edit', said: 'Streaming action' } }, live: { b1: { t1: { text: true, at: 1 } } } }).row, null)
+  const liveWins = renderCase({ bots: { b1: { tool: 'edit', said: 'Host action' } }, live: { b1: { t1: { label: 'Live tool', state: 'working', at: Date.now() + 60_000 } } } })
+  assert.equal(liveWins.label, 'Live tool…')
+})
