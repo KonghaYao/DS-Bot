@@ -7,6 +7,7 @@ import { dateLocale, hostText, mdLabels, t } from './i18n.js'
 import { ArrowUpIcon, RefreshIcon } from './icons.js'
 import { AgentChatIcon } from './side-app-icons.js'
 import { assigneeBotOf } from './board-assignee.js'
+import { BotMark } from './mark.js'
 import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
 import { fetchBoardTaskTimeline, postBoardTaskComment } from './board-tasks-fetch.js'
 import { isImeComposing } from './enter-key.js'
@@ -496,6 +497,13 @@ export function buildTaskLiveRows(timeline, { roster = null, workBots = null, ac
   return rows
 }
 
+const agentAvatar = (name, roster, given = null) => {
+  const bot = given ?? assigneeBotOf(name, roster)
+  return bot
+    ? h('span', { className: 'bt-name-ava', title: bot.name || name, 'aria-hidden': true }, h(BotMark, { bot, size: 15 }))
+    : null
+}
+
 function errorMessageOf(error) {
   if (error && typeof error.message === 'string' && error.message.trim() !== '') return error.message.trim()
   return String(error ?? 'Request failed')
@@ -896,7 +904,7 @@ export function TaskTimelineView({
     if (root.assignee !== '') {
       metaItems.push(h('span', { key: 'assignee', className: 'bt-timeline-meta-item' },
         h('span', { className: 'bt-timeline-meta-key' }, t('Assignee')),
-        h('span', { className: 'bt-timeline-meta-val' }, `@${root.assignee}`)))
+        h('span', { className: 'bt-timeline-meta-val' }, agentAvatar(root.assignee, roster, assigneeBot), `@${root.assignee}`)))
     }
     if (root.needs.length > 0) {
       metaItems.push(h('span', { key: 'needs', className: 'bt-timeline-meta-item' },
@@ -950,7 +958,9 @@ export function TaskTimelineView({
           const canChat = Boolean(row.bot && typeof actions?.openAgentChat === 'function')
           const taskLabel = `#${row.taskId}${row.taskTitle !== '' ? ` ${row.taskTitle}` : ''}`
           const content = [
-            h('span', { key: 'agent', className: 'bt-timeline-live-agent', title: row.agent }, row.agent),
+            h('span', { key: 'agent', className: 'bt-timeline-live-agent', title: row.agent },
+              agentAvatar(row.agent, roster, row.kind === 'task' ? row.bot : null),
+              h('span', { className: 'bt-timeline-live-agent-name' }, row.agent)),
             h('span', { key: 'task', className: 'bt-timeline-live-task', title: taskLabel }, taskLabel),
             h('span', { key: 'state', className: 'bt-timeline-live-state', 'data-status': row.status.status },
               h('span', { key: 'phrase', className: 'bt-timeline-live-phrase', title: row.status.phrase }, livePhraseNode(row.status)),
