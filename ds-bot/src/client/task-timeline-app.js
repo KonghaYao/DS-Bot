@@ -8,7 +8,7 @@ import { ArrowUpIcon, CheckIcon, RefreshIcon } from './icons.js'
 import { AgentChatIcon } from './side-app-icons.js'
 import { assigneeBotOf } from './board-assignee.js'
 import { BotMark } from './mark.js'
-import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
+import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, liveIndicatorNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
 import { fetchBoardTaskTimeline, postBoardTaskComment } from './board-tasks-fetch.js'
 import { isImeComposing } from './enter-key.js'
 
@@ -969,6 +969,7 @@ export function TaskTimelineView({
               h('span', { className: 'bt-timeline-live-agent-name' }, row.agent)),
             h('span', { key: 'task', className: 'bt-timeline-live-task', title: taskLabel }, taskLabel),
             h('span', { key: 'state', className: 'bt-timeline-live-state', 'data-status': row.status.status },
+              liveIndicatorNode(row.status),
               h('span', { key: 'phrase', className: 'bt-timeline-live-phrase', title: row.status.phrase }, livePhraseNode(row.status)),
               liveElapsedNode(row.status, 'bt-timeline-live-time')),
           ]

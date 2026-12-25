@@ -13,7 +13,7 @@ import { TaskChainIcon } from './side-app-icons.js'
 import { assigneeBotOf } from './board-assignee.js'
 import { BotMark } from './mark.js'
 import { buildTaskChain, buildTaskChainTree, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
-import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
+import { EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, liveIndicatorNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork } from './board-live-status.js'
 import { archiveBoardTask, fetchBoardTasks } from './board-tasks-fetch.js'
 import { consumeTaskChainFocus, peekTaskChainFocus, subscribeTaskChainFocus } from './task-chain-focus.js'
 
@@ -378,6 +378,7 @@ function TaskRow({
         'data-live-for': node.id,
         'data-live-state': live.status,
       },
+      liveIndicatorNode(live),
       h('span', { className: 'bt-tchain-live-phrase', title: live.phrase }, livePhraseNode(live)),
       liveElapsedNode(live, 'bt-tchain-live-time'))
     : null

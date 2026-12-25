@@ -56,6 +56,14 @@ export function liveStatusForAssignee({ assignee = '', roster = null, workBots =
   }
 }
 
+export function liveIndicatorNode(status) {
+  return h('span', {
+    className: 'bt-live-spin',
+    'data-live-state': status.status,
+    'aria-hidden': true,
+  })
+}
+
 export function livePhraseNode(status) {
   return status.status === 'alert' ? status.phrase : h(Shimmer, null, status.phrase)
 }
