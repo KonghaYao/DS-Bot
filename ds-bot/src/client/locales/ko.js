@@ -4776,7 +4776,7 @@ Object.assign(KO, {
 // New team dialog
 Object.assign(KO, {
   'New team': '새 팀',
-  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': '템플릿을 선택하면 Chief가 기존 팀을 확인하고 맞는 Bot을 재사용하며 부족한 역할만 만듭니다.',
+  'Chief will first ask whether you need to adjust the template, then create the team after you confirm.': 'Chief가 먼저 이 템플릿을 조정할 필요가 있는지 묻고, 확인한 뒤 팀을 만듭니다.',
   'Basic': '기본',
   'No Main Bot yet. Set one in Bots first.': '아직 메인 Bot이 없습니다. 먼저 Bot 설정에서 메인 Bot을 지정하세요.',
 })

@@ -4742,7 +4742,7 @@ Object.assign(FR, {
 // New team dialog
 Object.assign(FR, {
   'New team': 'Nouvelle équipe',
-  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': 'Choisissez un modèle. Chief vérifie l’équipe existante, réutilise les Bots adaptés et ne crée que les rôles manquants.',
+  'Chief will first ask whether you need to adjust the template, then create the team after you confirm.': 'Chief vous demandera d’abord si vous devez ajuster ce modèle, puis créera l’équipe après votre confirmation.',
   'Basic': 'De base',
   'No Main Bot yet. Set one in Bots first.': 'Aucun Bot principal pour l’instant. Choisissez-en un dans Bots.',
 })

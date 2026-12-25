@@ -4742,7 +4742,7 @@ Object.assign(JA, {
 // New team dialog
 Object.assign(JA, {
   'New team': '新しいチーム',
-  'Pick a template. Chief will review the existing team, reuse matching Bots, and create only the missing roles.': 'テンプレートを選ぶと、Chief が既存のチームを確認し、適した Bot を再利用して不足している役割だけを作成します。',
+  'Chief will first ask whether you need to adjust the template, then create the team after you confirm.': 'Chief は先にこのテンプレートを調整する必要があるか確認し、確認後にチームを作成します。',
   'Basic': '基本',
   'No Main Bot yet. Set one in Bots first.': 'メイン Bot がまだありません。先に Bot 設定でメイン Bot を設定してください。',
 })
