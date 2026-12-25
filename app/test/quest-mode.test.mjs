@@ -127,6 +127,10 @@ test('Quest mode button and toggle sources are gone, and ordinary Bot chats defa
   assert.match(chatJs, /const questActive = !isRoom && !isClassic && !isViewingSubagent && bot !== undefined && mainBotId === bot\.id/)
   const questJs = readFileSync(fileURLToPath(new URL('../../ds-bot/src/client/quest.js', import.meta.url)), 'utf8')
   assert.doesNotMatch(questJs, /\.dq-mode-toggle|dq-mode-state|QuestModeToggle|installModeToggles|mode\.exit|mode\.enter/)
+  // Quest header title and kicker use normal weight, not bold.
+  assert.match(appCss, /\.dsq-title\{[^}]*font-weight:400[^}]*\}/)
+  assert.match(appCss, /\.dsq-kicker\{[^}]*font-weight:400[^}]*\}/)
+  assert.doesNotMatch(appCss, /\.dsq-head[^{]*\{[^}]*font-weight:(?:500|600|650|700)/)
 })
 
 test('archived quest ids stay per session', () => {

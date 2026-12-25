@@ -659,6 +659,10 @@ test('the merged quest browser module animates only the body layer and memoizes 
   assert.match(source, /target: SOURCE_VIEW/)
   assert.match(source, /id: SOURCE_VIEW/)
   assert.match(source, /\.dq-quest\[data-open='true'\] > \.dq-quest-head \{\s*position: sticky;\s*top: var\(--dq-quest-sticky-top\);\s*z-index: 3;\s*background: linear-gradient\(var\(--bt-main\), var\(--bt-main\)\), linear-gradient\(var\(--bt-main\), var\(--bt-main\)\), var\(--bt-main\);\s*box-shadow: 0 1px 0 var\(--dsw-alias-border-l1\);\s*\}/)
+  // Quest header title and kicker use normal weight, not bold.
+  assert.match(source, /\.dq-quest-title \{[^}]*font-weight: 400;[^}]*\}/)
+  assert.match(source, /\.dq-kicker \{[^}]*font-weight: 400;[^}]*\}/)
+  assert.doesNotMatch(source, /\.dq-quest-head[^{]*\{[^}]*font-weight: (?:500|600|650|700)/)
   assert.match(source, /linear-gradient\(var\(--dq-quest-hover\), var\(--dq-quest-hover\)\),\s*linear-gradient\(var\(--bt-main\), var\(--bt-main\)\),\s*linear-gradient\(var\(--bt-main\), var\(--bt-main\)\),\s*var\(--bt-main\);/)
   const dshCss = readFileSync(join(PLUGIN, 'src/client/styles-dsh.js'), 'utf8')
   // DSH Quest lays the header in flow and moves scroll top clearance to the inner column,
