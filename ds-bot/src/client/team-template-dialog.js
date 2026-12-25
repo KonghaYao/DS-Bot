@@ -2,7 +2,7 @@
 // template catalog, graph view and dialog styles stay out of the eager bundle.
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import { hostText, t } from './i18n.js'
-import { TEAM_TEMPLATES, teamTemplatePrompt, workflowText } from '../shared/team-templates.js'
+import { TEAM_TEMPLATES, teamNameOf, teamTemplatePrompt, workflowText } from '../shared/team-templates.js'
 import { installStyles } from './style-install.js'
 import { Dialog } from './ui/dialog.js'
 import { TeamTemplateGraph } from './team-template-graph.js'
@@ -136,12 +136,12 @@ export function NewTeamDialog({ roster, actions, onClose }) {
           'aria-busy': busy || undefined,
           onClick: () => select(template),
         },
-        h('span', { className: 'bt-team-tpl-item-name' }, template.name),
+        h('span', { className: 'bt-team-tpl-item-name' }, teamNameOf(template)),
         template.badge ? h('span', { className: 'bt-team-tpl-badge' }, t('Basic')) : null))),
-      h('div', { className: 'bt-team-tpl-preview', role: 'region', 'aria-label': selected?.name ?? '' },
+      h('div', { className: 'bt-team-tpl-preview', role: 'region', 'aria-label': selected ? teamNameOf(selected) : '' },
         h('div', { className: 'bt-team-tpl-preview-scroll' },
           h('div', { className: 'bt-team-tpl-head' },
-            h('span', { className: 'bt-team-tpl-name' }, selected?.name),
+            h('span', { className: 'bt-team-tpl-name' }, selected ? teamNameOf(selected) : ''),
             selected?.badge ? h('span', { className: 'bt-team-tpl-badge' }, t('Basic')) : null),
           h('span', { className: 'bt-team-tpl-tagline' }, selected?.tagline),
           h('span', { className: 'bt-team-tpl-desc' }, selected?.description),

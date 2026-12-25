@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 import { makeStatefulReact } from './stateful-react.js'
-import { TEAM_TEMPLATES, teamTemplateOf, teamTemplatePrompt, workflowText } from '../src/shared/team-templates.js'
+import { TEAM_TEMPLATES, teamNameOf, teamTemplateOf, teamTemplatePrompt, workflowText } from '../src/shared/team-templates.js'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const bundle = await build({
@@ -46,11 +46,23 @@ const expectedRoles = {
 }
 
 const newTemplates = [
-  { id: 'factory', name: '软件工厂', collaboration: '专业分工、并行开发、独立验收、反馈返工', multi: [] },
-  { id: 'auto-benchmark', name: '自动评测', collaboration: '实验设计、并行执行、独立质疑、补充验证', multi: ['实验执行员（多名）'] },
-  { id: 'bug-finder', name: '自主缺陷探索', collaboration: '分布式探索、信息共享、独立复现、交叉验证', multi: ['用户模拟员（多名）'] },
-  { id: 'auto-designer', name: '自动设计', collaboration: '独立创作、多方案竞争、多维评审、迭代融合', multi: [] },
+  { id: 'factory', name: '软件工厂', emoji: '🏭', collaboration: '专业分工、并行开发、独立验收、反馈返工', multi: [] },
+  { id: 'auto-benchmark', name: '自动评测', emoji: '🧪', collaboration: '实验设计、并行执行、独立质疑、补充验证', multi: ['实验执行员（多名）'] },
+  { id: 'bug-finder', name: '自主缺陷探索', emoji: '🐞', collaboration: '分布式探索、信息共享、独立复现、交叉验证', multi: ['用户模拟员（多名）'] },
+  { id: 'auto-designer', name: '自动设计', emoji: '🎨', collaboration: '独立创作、多方案竞争、多维评审、迭代融合', multi: [] },
 ]
+
+const expectedEmoji = {
+  factory: '🏭',
+  'auto-benchmark': '🧪',
+  'bug-finder': '🐞',
+  'auto-designer': '🎨',
+  'startup-squad': '🚀',
+  'product-studio': '🎯',
+  'content-growth': '📣',
+  'research-lab': '🔬',
+  'agency-delivery': '🤝',
+}
 
 const stageOf = (template, title) => template.workflow.stages.find(step => step.title === title)
 const nextTitles = (template, title) => {
@@ -105,9 +117,20 @@ test('the catalog leads with four Chinese strict-workflow templates and keeps th
     'factory', 'auto-benchmark', 'bug-finder', 'auto-designer',
     'startup-squad', 'product-studio', 'content-growth', 'research-lab', 'agency-delivery',
   ])
+  const emojis = new Set()
+  const displayNames = new Set()
   for (const template of TEAM_TEMPLATES) {
     assert.ok(template.name && template.tagline && template.description && template.playbook, template.id)
     assert.match(template.name, /^[\u4e00-\u9fff]+$/u, `${template.id}: template name is Chinese`)
+    assert.equal(template.emoji, expectedEmoji[template.id], `${template.id}: leading emoji`)
+    assert.match(template.emoji, /^\p{Extended_Pictographic}\uFE0F?$/u, `${template.id}: emoji is a single pictograph`)
+    assert.equal(emojis.has(template.emoji), false, `${template.id}: emoji is unique`)
+    emojis.add(template.emoji)
+    const displayName = teamNameOf(template)
+    assert.equal(displayName, `${template.emoji} ${template.name}`)
+    assert.ok(displayName.startsWith(`${template.emoji} `), `${template.id}: display name starts with emoji`)
+    assert.equal(displayNames.has(displayName), false, `${template.id}: display name is unique`)
+    displayNames.add(displayName)
     assert.equal('nameZh' in template, false, `${template.id}: no separate English subtitle field`)
     assert.deepEqual(template.roles.map(role => role.name), expectedRoles[template.id], template.id)
     assert.equal(template.badge, template.id === 'factory', `${template.id}: only Factory is basic`)
@@ -121,11 +144,17 @@ test('the catalog leads with four Chinese strict-workflow templates and keeps th
   }
   const serialized = JSON.stringify(TEAM_TEMPLATES)
   assert.doesNotMatch(serialized, /Factory|Auto Benchmark|Bug Finder|Auto Designer/u, 'no English team names remain in templates or role instructions')
+  assert.equal(emojis.size, 9, 'all nine templates have a unique emoji')
   assert.equal(teamTemplateOf('factory').name, '软件工厂')
+  assert.equal(teamTemplateOf('factory').emoji, '🏭')
+  assert.equal(teamNameOf(teamTemplateOf('factory')), '🏭 软件工厂')
+  assert.equal(teamNameOf(null), '')
+  assert.equal(teamNameOf({ name: 'No emoji' }), 'No emoji')
   assert.equal(teamTemplateOf('software-factory'), teamTemplateOf('factory'), 'legacy software-factory alias resolves to 软件工厂')
   for (const expected of newTemplates) {
     const template = teamTemplateOf(expected.id)
     assert.equal(template.name, expected.name)
+    assert.equal(template.emoji, expected.emoji)
     assert.equal(template.collaboration, expected.collaboration)
     assert.ok(template.deliverable, `${template.id} needs final deliverables`)
     assert.ok(template.workflow && Array.isArray(template.workflow.stages) && template.workflow.stages.length > 0)
@@ -222,7 +251,17 @@ test('the four strict workflows encode every stage, parallel branch, feedback lo
 test('teamTemplatePrompt carries Chinese names, every role instruction, structured workflow and Chief build rules', () => {
   for (const template of TEAM_TEMPLATES) {
     const prompt = teamTemplatePrompt(template, { mainBotName: 'Chief' })
+    const displayName = teamNameOf(template)
     assert.match(prompt, new RegExp(template.name, 'u'))
+    assert.ok(prompt.includes(`用户选择了团队模板「${displayName}」（id: ${template.id}）`), `${template.id}: prompt title uses emoji display name`)
+    assert.ok(prompt.includes(`模板名称：${displayName}`), `${template.id}: prompt template name uses emoji display name`)
+    assert.ok(prompt.includes(`设置 section 为「${displayName}」`), `${template.id}: section uses emoji display name`)
+    assert.ok(prompt.includes(`分组名「${displayName}」`), `${template.id}: group name uses emoji display name`)
+    assert.ok(prompt.includes(`团队名/分组必须保留模板 emoji 前缀「${displayName}」`), `${template.id}: adjusted team keeps emoji prefix`)
+    assert.match(prompt, /团队名（section）以模板 emoji 开头/u, `${template.id}: prompt reminds about emoji section prefix`)
+    assert.ok(prompt.includes('以保持侧栏的视觉隔离'))
+    assert.ok(prompt.includes('不要改已有其他 Bot 或 section 的名称'))
+    assert.ok(prompt.includes('即使按用户需求调整团队名/分组，也要保留该 emoji 前缀'))
     assert.match(prompt, new RegExp(template.tagline, 'u'))
     assert.match(prompt, new RegExp(template.playbook.slice(0, 16), 'u'))
     assert.ok(prompt.includes(`- ${template.roles[0].name}（${template.roles[0].role}）`))
@@ -230,7 +269,7 @@ test('teamTemplatePrompt carries Chinese names, every role instruction, structur
       assert.match(prompt, new RegExp(`- ${role.name}（${role.role}）`, 'u'))
       assert.ok(prompt.includes(role.instructions), `${template.id}:${role.name} instructions in prompt`)
     }
-    for (const required of ['list_bots', 'create_bot', 'update_bot', '不要删除任何 Bot', '不要改动与模板无关的 Bot', '不要自动唤醒成员', 'section', `「${template.name}」`, '复用']) {
+    for (const required of ['list_bots', 'create_bot', 'update_bot', '不要删除任何 Bot', '不要改动与模板无关的 Bot', '不要自动唤醒成员', 'section', `「${displayName}」`, '复用']) {
       assert.ok(prompt.includes(required), `${template.id}: prompt must mention ${required}`)
     }
     assert.match(prompt, /请按以下要求执行：\n1\. 强制先询问用户/u)
@@ -250,7 +289,7 @@ test('teamTemplatePrompt carries Chinese names, every role instruction, structur
   for (const expected of newTemplates) {
     const template = teamTemplateOf(expected.id)
     const prompt = teamTemplatePrompt(template, { mainBotName: 'Chief' })
-    assert.match(prompt, new RegExp(`模板名称：${expected.name}`, 'u'))
+    assert.ok(prompt.includes(`模板名称：${teamNameOf(template)}`))
     assert.ok(prompt.includes(`协作机制：${expected.collaboration}`))
     assert.ok(prompt.includes(`最终交付物：${template.deliverable}`))
     assert.match(prompt, /严格流程（结构化步骤/u)
@@ -262,7 +301,7 @@ test('teamTemplatePrompt carries Chinese names, every role instruction, structur
     assert.match(prompt, /不要用你自己替代/u)
     assert.match(prompt, /不要声称 Chief 是模板成员/u)
     assert.match(prompt, /模板职位一律按中文职位名创建/u)
-    assert.match(prompt, new RegExp(`section 统一使用中文团队名「${expected.name}」`, 'u'))
+    assert.ok(prompt.includes(`section 统一使用中文团队名「${teamNameOf(template)}」`))
     assert.doesNotMatch(prompt, /模板里的 Chief 角色由你承担/u)
     assert.match(prompt, /不得省略任何步骤、并行分支或反馈返工回环/u)
     assert.match(prompt, /流程执行约定/u)
@@ -279,11 +318,19 @@ test('teamTemplatePrompt carries Chinese names, every role instruction, structur
       assert.doesNotMatch(prompt, /多名角色创建要求/u, `${template.id} has no multi role`)
     }
   }
+  for (const legacy of TEAM_TEMPLATES.slice(4)) {
+    const prompt = teamTemplatePrompt(legacy, { mainBotName: 'Chief' })
+    const displayName = teamNameOf(legacy)
+    assert.ok(prompt.includes(`模板名称：${displayName}`), `${legacy.id}: legacy prompt uses emoji display name`)
+    assert.ok(prompt.includes(`section 为「${displayName}」`), `${legacy.id}: legacy section uses emoji display name`)
+    assert.ok(prompt.includes(`「${legacy.name}」团队的`), `${legacy.id}: role instructions keep the pure Chinese team name`)
+    assert.doesNotMatch(prompt, /section 统一使用中文团队名/u, `${legacy.id}: legacy templates keep the plain playbook prompt`)
+  }
   const old = teamTemplateOf('startup-squad')
   const named = teamTemplatePrompt(old, { mainBotName: 'Chief' })
   assert.match(named, /你是 Chief（主 Bot \/ Chief）/u)
   assert.match(named, /模板里的 Chief 角色由你承担/u)
-  assert.match(named, /section 为「创业小队」/u)
+  assert.match(named, /section 为「🚀 创业小队」/u)
   assert.doesNotMatch(named, /本模板没有 Chief 角色/u)
   assert.doesNotMatch(named, /严格流程（结构化步骤/u)
   const custom = teamTemplatePrompt(old, { mainBotName: 'Boss' })
@@ -368,6 +415,14 @@ test('the lazy dialog selects templates without sending, previews the graph, and
   assert.equal(items(tree).length, 9)
   assert.equal(items(tree)[0].props['aria-current'], 'true')
   assert.equal(items(tree)[0].props['aria-pressed'], true)
+  assert.deepEqual(
+    items(tree).map(item => textOfPreviewNode(walk(item, node => hasClass(node, 'bt-team-tpl-item-name'))[0])),
+    TEAM_TEMPLATES.map(teamNameOf),
+    'every template list item shows the emoji-prefixed team name',
+  )
+  assert.equal(textOfPreviewNode(walk(items(tree)[0], node => hasClass(node, 'bt-team-tpl-item-name'))[0]), '🏭 软件工厂')
+  assert.equal(textOfPreviewNode(walk(preview(tree), node => hasClass(node, 'bt-team-tpl-name'))[0]), '🏭 软件工厂')
+  assert.equal(preview(tree).props['aria-label'], '🏭 软件工厂')
   assert.equal(textOfPreviewNode(preview(tree)).includes('软件工厂'), true)
   assert.equal(sent.length, 0, 'default selection sends nothing')
   assert.equal(textOfPreviewNode(preview(tree)).includes('Factory'), false)
@@ -378,6 +433,7 @@ test('the lazy dialog selects templates without sending, previews the graph, and
   assert.equal(previewRegions.length, 1)
   const graph = walk(tree, node => hasClass(node, 'bt-team-tpl-graph'))[0]
   assert.equal(graph.props['data-graph'], 'workflow')
+  assert.equal(graph.props['aria-label'], 'Workflow graph', 'the graph has no separate template title of its own')
   const nodes = walk(graph, node => hasClass(node, 'bt-team-tpl-graph-node'))
   assert.equal(nodes.length, teamTemplateOf('factory').workflow.stages.length)
   assert.deepEqual([...new Set(nodes.map(node => node.props['data-kind']))].sort(), ['delivery', 'feedback', 'task'])
@@ -400,8 +456,11 @@ test('the lazy dialog selects templates without sending, previews the graph, and
   assert.equal(sent.length, 0, 'selecting another template never sends')
   assert.equal(items(tree)[1].props['aria-current'], 'true')
   assert.equal(items(tree)[0].props['aria-current'], undefined)
+  assert.equal(textOfPreviewNode(walk(items(tree)[1], node => hasClass(node, 'bt-team-tpl-item-name'))[0]), '🧪 自动评测')
+  assert.equal(textOfPreviewNode(walk(preview(tree), node => hasClass(node, 'bt-team-tpl-name'))[0]), '🧪 自动评测')
+  assert.equal(preview(tree).props['aria-label'], '🧪 自动评测')
   const autoPreview = textOfPreviewNode(preview(tree))
-  assert.match(autoPreview, /自动评测/u)
+  assert.match(autoPreview, /🧪 自动评测/u)
   assert.doesNotMatch(autoPreview, /软件工厂/u)
   assert.match(autoPreview, /确定评测目标/u)
   assert.match(autoPreview, /交付评测结果/u)
@@ -419,12 +478,12 @@ test('the lazy dialog selects templates without sending, previews the graph, and
   await tick()
   assert.equal(sent.length, 1)
   assert.equal(sent[0][0], 'chief')
-  assert.match(sent[0][1], /模板名称：自动评测/u)
+  assert.ok(sent[0][1].includes('模板名称：🧪 自动评测'))
   assert.match(sent[0][1], /- 项目负责人（评测目标 \/ 实验预算 \/ 结束条件）/u)
   assert.match(sent[0][1], /严格流程（结构化步骤/u)
   assert.match(sent[0][1], /必须先调用 ask_user/u)
   assert.match(sent[0][1], /未得到用户回答前不得调用 list_bots/u)
-  assert.match(sent[0][1], /section 统一使用中文团队名「自动评测」/u)
+  assert.ok(sent[0][1].includes('section 统一使用中文团队名「🧪 自动评测」'))
   assert.doesNotMatch(sent[0][1], /Factory|Auto Benchmark|Bug Finder|Auto Designer/u)
   tree = treeOf()
   assert.match(textOfPreviewNode(tree), /Sending…/u)
@@ -460,7 +519,9 @@ test('the dialog previews legacy templates with a role graph fallback', async ()
   tree = treeOf()
   assert.equal(sent.length, 0)
   const preview = walk(tree, node => hasClass(node, 'bt-team-tpl-preview'))[0]
-  assert.match(textOfPreviewNode(preview), /创业小队/u)
+  assert.match(textOfPreviewNode(preview), /🚀 创业小队/u)
+  assert.equal(preview.props['aria-label'], '🚀 创业小队')
+  assert.equal(textOfPreviewNode(walk(preview, node => hasClass(node, 'bt-team-tpl-name'))[0]), '🚀 创业小队')
   assert.doesNotMatch(textOfPreviewNode(preview), /Factory|Auto Benchmark|Bug Finder|Auto Designer/u)
   const fallbackGraph = walk(preview, node => hasClass(node, 'bt-team-tpl-graph'))[0]
   assert.equal(fallbackGraph.props['data-graph'], 'fallback')
@@ -478,7 +539,7 @@ test('the dialog previews legacy templates with a role graph fallback', async ()
   await tick()
   await tick()
   assert.equal(sent.length, 1)
-  assert.match(sent[0][1], /模板名称：创业小队/u)
+  assert.ok(sent[0][1].includes('模板名称：🚀 创业小队'))
   assert.match(sent[0][1], /你是 Chief（主 Bot \/ Chief）/u)
   assert.match(sent[0][1], /必须先调用 ask_user/u)
   assert.match(sent[0][1], /无需调整，直接创建/u)
@@ -580,9 +641,9 @@ test('the sidebar NewTeamEntry opens the lazy dialog, injects its styles and onl
     await tick()
     assert.equal(sent.length, 1)
     assert.equal(sent[0][0], 'chief')
-    assert.match(sent[0][1], /模板名称：自动评测/u)
+    assert.ok(sent[0][1].includes('模板名称：🧪 自动评测'))
     assert.match(sent[0][1], /必须先调用 ask_user/u)
-    assert.match(sent[0][1], /section 统一使用中文团队名「自动评测」/u)
+    assert.ok(sent[0][1].includes('section 统一使用中文团队名「🧪 自动评测」'))
     assert.doesNotMatch(sent[0][1], /Factory|Auto Benchmark|Bug Finder|Auto Designer/u)
     assert.deepEqual(opened, ['chief'])
     tree = draw()
