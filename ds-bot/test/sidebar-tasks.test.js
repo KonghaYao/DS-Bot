@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+  MAIN_BOT_LOGO,
   TASK_POLL_MS,
   fetchOpenBoardTasks,
   mapOpenTasksByBot,
@@ -179,22 +180,26 @@ test('watchSidebarTasks polls every 5s, keeps the last result on failure, pauses
     clearInterval: env.clearInterval,
     fetchTasks,
   })
+  assert.equal(snapshots.length, 1, 'the initial snapshot carries the Main Bot logo before the first fetch')
+  assert.equal(snapshots[0].explorer, undefined)
+  assert.equal(snapshots[0].__logo, MAIN_BOT_LOGO)
   await tick()
   assert.equal(env.intervals[0], 5000)
   assert.equal(env.timers.size, 1)
-  assert.equal(snapshots.length, 1)
-  assert.equal(snapshots[0].explorer.id, '60')
+  assert.equal(snapshots.length, 2)
+  assert.equal(snapshots[1].explorer.id, '60')
+  assert.equal(snapshots[1].__logo, MAIN_BOT_LOGO)
   assert.equal(env.doc.listenerCount('visibilitychange'), 1)
 
   // A failed poll is silent and keeps the previous snapshot.
   fail = true
   env.tick(1)
   await tick()
-  assert.equal(snapshots.length, 1)
+  assert.equal(snapshots.length, 2)
   fail = false
   env.tick(1)
   await tick()
-  assert.equal(snapshots.length, 1, 'identical results do not notify')
+  assert.equal(snapshots.length, 2, 'identical results do not notify')
 
   // Hidden aborts an in-flight request and pauses the timer.
   let aborted = false
@@ -247,6 +252,8 @@ test('watchSidebarTasks ignores hidden refreshes and resumes when visible', asyn
       return [row(70, 'ready', { for: 'principal+Deploy', title: 'Release' })]
     },
   })
+  assert.equal(snapshots.length, 1, 'the logo snapshot arrives even while hidden')
+  assert.equal(snapshots[0].__logo, MAIN_BOT_LOGO)
   await tick()
   assert.equal(calls, 0)
   env.timers.get(1)?.()
@@ -256,8 +263,8 @@ test('watchSidebarTasks ignores hidden refreshes and resumes when visible', asyn
   env.doc.fire('visibilitychange')
   await tick()
   assert.equal(calls, 1)
-  assert.equal(snapshots.length, 1)
-  assert.equal(snapshots[0].deploy.id, '70')
+  assert.equal(snapshots.length, 2)
+  assert.equal(snapshots[1].deploy.id, '70')
   stop()
   assert.equal(env.timers.size, 0)
 })

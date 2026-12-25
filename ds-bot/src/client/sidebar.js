@@ -1,4 +1,6 @@
-import { createElement as h, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createElement, Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+// Bind locally so bundlers emit a short call for every element instead of a namespace member access.
+const h = createElement
 import { createPortal } from 'react-dom'
 import { memo } from './memo.js'
 import { FishLogo } from './dsh-primitives.js'
@@ -280,10 +282,12 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
       onDragStart: canDrag && onDragStart ? event => onDragStart(event, id, bot) : undefined,
     },
     alert && !active && state !== 'alert' ? h('span', { className: 'bt-dot bt-dot-wait', 'aria-hidden': true }) : null,
-    h('span', { className: 'bt-tile-name' },
-      h('span', { className: 'bt-row-status', 'data-kind': kind, 'aria-hidden': true }),
-      h('span', { className: 'bt-tile-title' }, bot.name)),
-    bot.role && bot.role !== bot.name ? h('span', { className: 'bt-chip' }, bot.role) : null))
+    botTasks?.__logo ? h('img', { className: 'bt-tile-logo', src: botTasks.__logo, alt: '', 'aria-hidden': true }) : null,
+    h('span', { className: 'bt-tile-body' },
+      h('span', { className: 'bt-tile-name' },
+        h('span', { className: 'bt-row-status', 'data-kind': kind, 'aria-hidden': true }),
+        h('span', { className: 'bt-tile-title' }, bot.name)),
+      bot.role && bot.role !== bot.name ? h('span', { className: 'bt-chip' }, bot.role) : null)))
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true)
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow
