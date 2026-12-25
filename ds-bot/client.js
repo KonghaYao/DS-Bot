@@ -103929,10 +103929,8 @@ var SIDE_APP_CSS = `
 .bt-tchain-group-body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bt-tchain-group-body[hidden]{display:none}
 .bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
-.bt-tchain-root{display:flex;flex-direction:column;min-width:0;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));overflow:hidden}
-.bt-tchain-root[data-has-children=true]{border-color:color-mix(in srgb,var(--bt-accent) 22%,var(--bt-line));background:color-mix(in srgb,var(--bt-card) 90%,var(--bt-main));box-shadow:inset 2px 0 0 color-mix(in srgb,var(--bt-accent) 42%,transparent)}
+.bt-tchain-root{display:flex;flex-direction:column;min-width:0}
 .bt-tchain-root-body{position:relative;background:transparent}
-.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body{box-shadow:inset 0 -.5px 0 var(--bt-line)}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}
 .bt-tchain-details{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:72px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
@@ -120885,11 +120883,9 @@ var TASK_CHAIN_DOCK_CSS = `
 .bt-tcd-more-menu .bt-menu-check svg{width:14px;height:14px;color:var(--bt-accent)}
 .bt-tcd-item{min-width:0;list-style:none}
 .bt-tcd-item+.bt-tcd-item>.bt-tcd-row{box-shadow:inset 0 1px 0 var(--bt-line)}
-.bt-tcd-item-root{overflow:hidden;border:.5px solid var(--bt-line);border-radius:8px;background:color-mix(in srgb,var(--bt-card) 86%,var(--bt-main))}
+.bt-tcd-item-root{min-width:0}
 .bt-tcd-item-root+.bt-tcd-item-root{margin-top:6px}
-.bt-tcd-item-root[data-has-children=true]{border-color:color-mix(in srgb,var(--bt-accent) 22%,var(--bt-line));background:color-mix(in srgb,var(--bt-card) 90%,var(--bt-main));box-shadow:inset 2px 0 0 color-mix(in srgb,var(--bt-accent) 42%,transparent)}
 .bt-tcd-list>.bt-tcd-item-root>.bt-tcd-row{box-shadow:none}
-.bt-tcd-list>.bt-tcd-item-root[data-has-children=true]>.bt-tcd-row{box-shadow:inset 0 -.5px 0 var(--bt-line)}
 .bt-tcd-item-root>.bt-tcd-row .bt-tcd-row-title{font-weight:600}
 .bt-tcd-item-root>.bt-tcd-row .bt-tcd-id{background:var(--bt-tag-bg);color:var(--bt-tag-ink)}
 .bt-tcd-item-root>.bt-tcd-children{padding-bottom:4px}

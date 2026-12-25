@@ -1195,8 +1195,12 @@ test('task chain dock renders one big-task container with parent-only, canceled 
     await settle()
 
     const css = TASK_CHAIN_DOCK_CSS
-    assert.match(css, /\.bt-tcd-item-root\{[^}]*border:\.5px solid var\(--bt-line\)/)
-    assert.match(css, /\.bt-tcd-item-root\[data-has-children=true\]\{[^}]*var\(--bt-accent\)/)
+    assert.match(css, /\.bt-tcd-item-root\{min-width:0\}/)
+    assert.doesNotMatch(css, /\.bt-tcd-item-root\{[^}]*(?:border|background|border-radius|box-shadow|overflow)/, 'root items stay flat and transparent')
+    assert.doesNotMatch(css, /\.bt-tcd-item-root\[data-has-children=true\]\{/, 'no accent frame on root items')
+    assert.doesNotMatch(css, /\.bt-tcd-list>\.bt-tcd-item-root\[data-has-children=true\]/, 'no root inner separator')
+    assert.match(css, /\.bt-tcd-children\{[^}]*border-left:\.5px solid var\(--bt-line\)/, 'neutral tree line remains')
+    assert.match(css, /\.bt-tcd-item-root>\.bt-tcd-row \.bt-tcd-row-title\{font-weight:600\}/)
     assert.match(css, /\.bt-tcd-state\[data-state=canceled\]\{[^}]*var\(--bt-ink-3\)/)
   } finally {
     await view.unmount()

@@ -2284,9 +2284,25 @@ test('explicit parent hierarchy renders one big-task container with parent-only,
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
-  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]{'))
+  assert.ok(css.includes('.bt-tchain-root{display:flex;flex-direction:column;min-width:0}'))
   assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}'))
   view.unmount()
+})
+
+test('big-task chain containers stay flat and transparent without frames or colour bars', () => {
+  const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
+  const rootRule = /\.bt-tchain-root\{([^}]*)\}/.exec(css)
+  assert.ok(rootRule)
+  assert.equal(rootRule[1], 'display:flex;flex-direction:column;min-width:0')
+  assert.doesNotMatch(css, /\.bt-tchain-root\[data-has-children=true\]\{/, 'no accent frame rule on big-task containers')
+  assert.doesNotMatch(css, /\.bt-tchain-root\[data-has-children=true\][^{]*\{[^}]*(?:border|background|box-shadow|border-radius)/, 'no tinted frame, colour bar or inner separator on big-task containers')
+  assert.ok(css.includes('.bt-tchain-root-body{position:relative;background:transparent}'))
+  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}'))
+  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}'))
+  assert.ok(css.includes('.bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}'), 'neutral tree line remains')
+  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-dot'), 'status dot colours remain')
+  assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}'), 'canceled styling remains')
+  assert.ok(css.includes('.bt-tchain-agent-progress[data-progress=working]'), 'agent progress pill remains')
 })
 
 test('groupTasksByAgent buckets roster Bots, unmatched assignees and unassigned tasks with derived progress', () => {
