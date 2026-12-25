@@ -57,6 +57,11 @@ function withDsh(baseline, extracted) {
 test('all composer-adjacent mount surfaces stay within the closed allowlist with zero legacy debt', () => {
   const allowlist = readAllowlist()
   assert.deepEqual(allowlist.forbiddenLegacy, {}, 'dev has zero remaining composer legacy debt')
+  assert.equal(
+    Object.hasOwn(allowlist.allowed.dshInputDock, 'bot-task-chain:TaskChainDock'),
+    false,
+    'the hidden Task chain dock stays removed from the composer slot allowlist',
+  )
   const scanned = scanComposerSlots(undefined, { allowlist })
   const violations = evaluateComposerSlots(allowlist, scanned)
   assert.deepEqual(

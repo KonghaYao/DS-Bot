@@ -977,6 +977,9 @@ test('built client.js mounts cleanly on strict split-service DSH host (#2383/#23
   for (const slotName of requiredSlots) {
     assert.ok(host.slots.entries(slotName).length > 0, `expected ds-bot entry in slot "${slotName}"`)
   }
+  const inputDockIds = host.slots.entries('conversation.input.dock').map(entry => entry.options.id)
+  assert.equal(inputDockIds.includes('bot-task-chain'), false, 'the hidden Task chain dock is not registered in conversation.input.dock')
+  assert.ok(inputDockIds.includes('bot-tail') && inputDockIds.includes('queue'), 'the other conversation docks stay registered')
 
   // Exercise EVERY registered slot's inject() callback and every returned observable hook.
   const allEntries = host.slots.allEntries()

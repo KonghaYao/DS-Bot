@@ -141,7 +141,6 @@ const ALLOWED_CROSS_PACKAGE_TARGETS = [
   'ds-bot/src/client/storage.js',
   'ds-bot/src/client/style-install.js',
   'ds-bot/src/client/surface.js',
-  'ds-bot/src/client/task-chain-dock.js',
   'ds-bot/src/client/team-core/drafts.js',
   'ds-bot/src/client/team-core/index.js',
   'ds-bot/src/client/team-core/store.js',

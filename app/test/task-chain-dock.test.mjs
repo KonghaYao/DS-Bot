@@ -836,15 +836,20 @@ test('TaskChainDock renders nested dependency trees with per-node folding, multi
   }
 })
 
-test('the desktop composer mounts the dock with inline header tabs, a More menu, and narrow-safe CSS', () => {
+test('the desktop composer hides the Task chain dock, keeps the queue dock, and keeps the reusable dock CSS', () => {
   const queueDock = readFileSync(new URL('../ui/src/queue-dock.js', import.meta.url), 'utf8')
-  assert.match(queueDock, /import \{ TaskChainDock, TASK_CHAIN_DOCK_CSS \} from '\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/task-chain-dock\.js'/)
-  assert.match(queueDock, /installStyles\(TASK_CHAIN_DOCK_CSS, 'task-chain-dock'\)/)
-  assert.match(queueDock, /!classic \? h\(TaskChainDock, \{ actions, sessionId, roster \}\) : null/)
+  assert.doesNotMatch(queueDock, /TaskChainDock|TASK_CHAIN_DOCK_CSS|task-chain-dock/, 'the desktop queue dock no longer imports, installs or renders the Task chain dock')
+  assert.match(queueDock, /import \{ OWN_QUEUE_KINDS, QueueDockPresenter, queueRowText \}/)
+  assert.match(queueDock, /export function DesktopQueueDock\(/)
+  assert.match(queueDock, /return h\(QueueDockPresenter, \{/)
   const composerArea = readFileSync(new URL('../ui/src/composer-area.js', import.meta.url), 'utf8')
-  assert.match(composerArea, /h\(MemoDesktopQueueDock, \{[\s\S]*?roster,\s*\}\)/)
+  const queueDockMount = /h\(MemoDesktopQueueDock, \{([\s\S]*?)\}\)/.exec(composerArea)
+  assert.ok(queueDockMount, 'composer-area keeps mounting MemoDesktopQueueDock')
+  assert.match(queueDockMount[1], /actions,/)
+  assert.doesNotMatch(queueDockMount[1], /roster/, 'the queue dock no longer receives the Task chain roster prop')
   const lazy = readFileSync(new URL('../ui/src/lazy-client/queue-dock-lazy.js', import.meta.url), 'utf8')
-  assert.match(lazy, /const canTaskChain = !classic\n/)
+  assert.doesNotMatch(lazy, /TaskChainDock|canTaskChain|task-chain/, 'the lazy queue chunk no longer eagerly loads for the hidden Task chain dock')
+  assert.match(lazy, /if \(hasQueued \|\| pendingQueue\.length > 0\) everActiveRef\.current = true/)
   assert.doesNotMatch(lazy, /openTaskChain/)
   const dock = readFileSync(new URL('../../ds-bot/src/client/task-chain-dock.js', import.meta.url), 'utf8')
   assert.match(dock, /import \{ PopoverMenu, useAnchoredMenu \} from '\.\/ui\/popover\.js'/)
