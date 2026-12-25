@@ -277,6 +277,107 @@ test('the bundled Board entry serves human posts through /api/rs-board.post with
   }
 })
 
+test('the bundled Board entry archives completed tasks through /api/rs-board.archive without dispatch', async () => {
+  const { apply } = await import('../src/board/index.js')
+  const { ctx, routes, tools, disposers } = context()
+  let dispatches = 0
+  ctx.subagents.startActivation = async () => {
+    dispatches += 1
+    throw new Error('archive must not dispatch')
+  }
+  await apply(ctx, { autoDispatch: true })
+  try {
+    const archiveRoute = routes.get('/api/rs-board.archive')
+    assert.ok(archiveRoute, 'archive route is registered')
+    const boardTask = tools.get('board_task')
+    const created = JSON.parse(await boardTask.execute({
+      action: 'create',
+      channel: 'work',
+      title: 'Archive me',
+      text: 'Archive body',
+      as: 'qa',
+    }, {}))
+    const archive = async (body, method = 'POST') => {
+      const request = new Request('http://localhost/api/rs-board.archive', {
+        method,
+        ...(method === 'POST'
+          ? { headers: { 'content-type': 'application/json' }, body: typeof body === 'string' ? body : JSON.stringify(body) }
+          : {}),
+      })
+      const response = await archiveRoute.fetch(request)
+      return { status: response.status, body: await response.json() }
+    }
+
+    const notCompleted = await archive({ id: created.id })
+    assert.equal(notCompleted.status, 409)
+    assert.equal(notCompleted.body.ok, false)
+    assert.match(notCompleted.body.error, /只有已完成的任务可以归档/u)
+
+    assert.equal((await archive(undefined, 'GET')).status, 405)
+    assert.equal((await archive('not json')).status, 400)
+    assert.equal((await archive([1, 2])).status, 400)
+    assert.equal((await archive({})).status, 400)
+    assert.equal((await archive({ id: '' })).status, 400)
+    assert.equal((await archive({ id: 123 })).status, 400)
+    assert.equal((await archive({ id: 'bad id' })).status, 400)
+    assert.equal((await archive({ id: '9999' })).status, 404)
+    for (const body of [
+      { id: created.id, as: 'qa' },
+      { id: created.id, labels: { area: 'ui' } },
+      { id: created.id, task: { state: 'archived' } },
+      { id: created.id, agent: 'qa' },
+    ]) {
+      const result = await archive(body)
+      assert.equal(result.status, 400)
+      assert.equal(result.body.ok, false)
+      assert.match(result.body.error, /Unsupported field/u)
+    }
+    assert.equal(dispatches, 0)
+
+    await boardTask.execute({ action: 'claim', id: created.id, as: 'qa' }, {})
+    const completed = JSON.parse(await boardTask.execute({
+      action: 'complete',
+      id: created.id,
+      as: 'qa',
+      result: 'done',
+    }, {}))
+    assert.equal(completed.task.state, 'completed')
+    assert.equal(boardTask.parameters.properties.action.enum.includes('archive'), false)
+    await assert.rejects(
+      boardTask.execute({ action: 'archive', id: created.id, as: 'qa' }, {}),
+      /must be one of|未知任务动作/u,
+    )
+
+    const archived = await archive({ id: created.id })
+    assert.equal(archived.status, 200)
+    assert.equal(archived.body.ok, true)
+    assert.equal(archived.body.message.id, created.id)
+    assert.equal(archived.body.message.task.state, 'archived')
+    assert.equal(archived.body.message.labels['board.task'], 'archived')
+    assert.equal(dispatches, 0)
+
+    const archivedEvents = async () => JSON.parse(
+      await tools.get('board_read').execute({ view: 'events' }, {}),
+    ).events.filter((event) => event.type === 'task.archived' && event.message?.id === created.id)
+    assert.equal((await archivedEvents()).length, 1)
+    const repeated = await archive({ id: created.id })
+    assert.equal(repeated.status, 200)
+    assert.equal(repeated.body.message.task.state, 'archived')
+    assert.equal((await archivedEvents()).length, 1)
+
+    const all = JSON.parse(await tools.get('board_read').execute({ view: 'tasks', state: 'all' }, {}))
+      .tasks.find((row) => row.message.id === created.id)
+    assert.equal(all.message.task.state, 'archived')
+    const open = JSON.parse(await tools.get('board_read').execute({ view: 'tasks', state: 'open' }, {})).tasks
+    assert.equal(open.some((row) => row.message.id === created.id), false)
+    const onlyArchived = JSON.parse(await tools.get('board_read').execute({ view: 'tasks', state: 'archived' }, {})).tasks
+    assert.equal(onlyArchived.some((row) => row.message.id === created.id), true)
+    assert.equal(dispatches, 0)
+  } finally {
+    for (const dispose of disposers.splice(0).reverse()) dispose()
+  }
+})
+
 test('the bundled Board entry registers its tools, route and storage domain', async () => {
   const { apply, Config, inject } = await import('../src/board/index.js')
   assert.deepEqual(inject, ['connection', 'storageDomain', 'tools', 'sessionController', 'subagents'])
@@ -292,11 +393,13 @@ test('the bundled Board entry registers its tools, route and storage domain', as
       'board_read',
       'board_task',
     ])
-    assert.deepEqual([...routes.keys()].sort(), ['/api/rs-board.post', '/api/rs-board.read'])
+    assert.deepEqual([...routes.keys()].sort(), ['/api/rs-board.archive', '/api/rs-board.post', '/api/rs-board.read'])
     const route = routes.get('/api/rs-board.read')
     assert.deepEqual(route.methods, ['GET'])
     assert.deepEqual(routes.get('/api/rs-board.post').methods, ['POST'])
+    assert.deepEqual(routes.get('/api/rs-board.archive').methods, ['POST'])
     assert.equal(tools.get('board_read').parameters.properties.view.enum.includes('channel'), true)
+    assert.equal(tools.get('board_read').parameters.properties.state.enum.includes('archived'), true)
     const response = await route.fetch(new Request('http://localhost/api/rs-board.read?view=status'))
     assert.equal(response.status, 200)
     const status = await response.json()

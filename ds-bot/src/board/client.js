@@ -215,6 +215,7 @@ window.__ModuleLoader__.load({
       completed: '已完成',
       failed: '失败',
       canceled: '已取消',
+      archived: '已归档',
     }
 
     const effectiveSort = (view, sort) => {
@@ -228,8 +229,9 @@ window.__ModuleLoader__.load({
       'var(--dsw-alias-state-warn-primary, #a36c27)',
       'var(--dsw-alias-state-done-primary, #9155be)',
       'var(--dsw-alias-state-error-primary, #c85862)',
+      'var(--dsw-alias-state-idle-primary, #9198a3)',
     ]
-    const tones = { ready: 0, completed: 1, waiting: 2, claimed: 3, blocked: 4, failed: 4 }
+    const tones = { ready: 0, completed: 1, waiting: 2, claimed: 3, blocked: 4, failed: 4, archived: 5 }
     const glyphs = {
       board: 'M4 4h16v16H4z M9 4v16 M14 9h3 M14 13h3',
       search: 'M17 17l4 4 M18 10.5A7.5 7.5 0 1 1 3 10.5a7.5 7.5 0 0 1 15 0',

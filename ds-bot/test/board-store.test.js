@@ -657,16 +657,20 @@ test('status sorting groups task states and keeps ordinary threads last', async 
   const completed = await store.createTask({ channel: 'work', text: 'completed', as: 'qa' })
   await store.taskAction({ action: 'claim', id: completed.id, as: 'qa' })
   await store.taskAction({ action: 'complete', id: completed.id, as: 'qa' })
+  const archived = await store.createTask({ channel: 'work', text: 'archived', as: 'qa' })
+  await store.taskAction({ action: 'claim', id: archived.id, as: 'qa' })
+  await store.taskAction({ action: 'complete', id: archived.id, as: 'qa' })
+  await store.archiveTask(archived.id)
   const canceled = await store.createTask({ channel: 'work', text: 'canceled', as: 'qa' })
   await store.taskAction({ action: 'cancel', id: canceled.id, as: 'qa' })
 
   assert.deepEqual(
     store.read({ view: 'tasks' }).tasks.map((row) => row.message.task.state),
-    ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'canceled'],
+    ['ready', 'waiting', 'claimed', 'blocked', 'completed', 'canceled', 'archived'],
   )
   assert.deepEqual(
     store.read({ view: 'tasks', sort: 'status-desc' }).tasks.map((row) => row.message.task.state),
-    ['canceled', 'completed', 'blocked', 'claimed', 'waiting', 'ready'],
+    ['archived', 'canceled', 'completed', 'blocked', 'claimed', 'waiting', 'ready'],
   )
   assert.equal(Number(store.read({ view: 'tasks', sort: 'time' }).tasks[0].message.id), Number(canceled.id))
 
@@ -684,6 +688,57 @@ test('status sorting groups task states and keeps ordinary threads last', async 
   assert.equal(threadStates.filter((state) => state === 'message').length, 1)
   const inbox = store.read({ view: 'inbox', sort: 'status' }).items
   assert.equal(inbox.at(-1).first.id, normal.id)
+})
+
+test('archive moves only completed tasks to archived with events and is idempotent', async () => {
+  const { store, tables } = makeStore()
+  await store.init()
+  const task = await store.createTask({ channel: 'work', title: 'Archive title', text: 'body', as: 'qa' })
+  const post = await store.postMessage({ channel: 'work', text: 'not a task', as: 'qa' })
+  await assert.rejects(
+    store.archiveTask(task.id),
+    (error) => /只有已完成的任务可以归档/u.test(error.message) && error.statusCode === 409,
+  )
+  await assert.rejects(store.archiveTask('9999'), /不存在/u)
+  await assert.rejects(store.archiveTask(post.id), /不是任务/u)
+  assert.equal(store.read({ view: 'tasks', state: 'archived' }).tasks.length, 0)
+
+  await store.taskAction({ action: 'claim', id: task.id, as: 'qa' })
+  const completed = await store.taskAction({ action: 'complete', id: task.id, as: 'qa', result: 'done' })
+  const versionBefore = completed.message.version
+  const revisionBefore = completed.message.revision
+
+  const archived = await store.archiveTask(task.id)
+  assert.equal(archived.changed, true)
+  assert.equal(archived.previous, 'completed')
+  assert.equal(archived.task.state, 'archived')
+  assert.equal(archived.task.title, 'Archive title')
+  assert.equal(archived.message.labels['board.task'], 'archived')
+  assert.equal(archived.message.version, versionBefore + 1)
+  assert.equal(archived.message.revision, revisionBefore + 1)
+  assert.equal(tables.messages.get(task.id).task.state, 'archived')
+  const archivedEvents = () => store.read({ view: 'events' }).events
+    .filter((event) => event.type === 'task.archived' && event.message?.id === task.id)
+  assert.equal(archivedEvents().length, 1)
+  assert.equal(archivedEvents()[0].payload.state, 'archived')
+
+  const repeated = await store.archiveTask(task.id)
+  assert.equal(repeated.changed, false)
+  assert.equal(repeated.task.state, 'archived')
+  assert.equal(repeated.message.version, versionBefore + 1)
+  assert.equal(archivedEvents().length, 1)
+
+  const archivedRows = store.read({ view: 'tasks', state: 'archived' }).tasks
+  assert.equal(archivedRows.some((row) => row.message.id === task.id), true)
+  assert.equal(store.read({ view: 'tasks', state: 'all' }).tasks.some((row) => row.message.id === task.id), true)
+  assert.equal(store.read({ view: 'tasks', state: 'open' }).tasks.some((row) => row.message.id === task.id), false)
+
+  await assert.rejects(store.taskAction({ action: 'archive', id: task.id, as: 'qa' }), /未知任务动作/u)
+  await assert.rejects(store.taskAction({ action: 'claim', id: task.id, as: 'qa' }), /不能认领/u)
+  await assert.rejects(store.taskAction({ action: 'block', id: task.id, as: 'qa', reason: 'x' }), /任务已结束/u)
+  await assert.rejects(store.taskAction({ action: 'cancel', id: task.id, as: 'qa', reason: 'x' }), /完成的任务不能取消/u)
+  await assert.rejects(store.taskAction({ action: 'needs', id: task.id, as: 'qa', needs: [] }), /任务已结束/u)
+  assert.equal(store.read({ view: 'thread', id: task.id }).message.task.state, 'archived')
 })
 
 test('delegated work tasks start claimed for the assigned Bot with work labels and no inbox noise', async () => {
