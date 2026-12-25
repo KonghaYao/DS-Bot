@@ -20,6 +20,7 @@ class Table {
 function makeStore(clock) {
   const tables = Object.fromEntries(BOARD_TABLES.map((name) => [name, new Table()]))
   let tick = 0
+  let threads = 0
   const store = createBoardStore({
     tables,
     me: {
@@ -33,7 +34,7 @@ function makeStore(clock) {
       can: {},
     },
     now: clock || (() => new Date(Date.UTC(2026, 11, 18, 6, 0, tick++))),
-    uuid: () => `thread-${tick}`,
+    uuid: () => `thread-${threads++}`,
   })
   return { store, tables }
 }
@@ -986,4 +987,280 @@ test('room mirroring creates one thread per room, keeps authors, dedups by room 
 
   await store.mirrorRoomLine({ roomId: 'r2', title: 'Design', channel: 'dsh/DS-Bot', seq: 1, text: 'design talk' })
   assert.equal(store.read({ view: 'channel', channel: 'dsh/DS-Bot' }).totals.threads, 2)
+})
+
+test('task-timeline aggregates the root task chain replies, events and subagent nodes', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const root = await store.createTask({ channel: 'work', title: 'Root task', text: 'Root body', as: 'lead' })
+  const child = await store.createTask({ channel: 'work', title: 'Child task', text: 'Child body', needs: [root.id], as: 'lead' })
+  const grandchild = await store.createTask({ channel: 'work', title: 'Grandchild task', text: 'Grand body', needs: [child.id], as: 'lead' })
+  const sidebar = await store.createTask({ channel: 'work', title: 'Other task', text: 'Other body', as: 'lead' })
+
+  await store.postMessage({ replyTo: root.id, text: 'root comment', as: 'lead' })
+  await store.postMessage({ replyTo: child.id, text: 'child comment', as: 'coder' })
+  await store.postMessage({ replyTo: grandchild.id, text: 'grandchild comment', as: 'coder' })
+  await store.postMessage({ replyTo: sidebar.id, text: 'other comment', as: 'qa' })
+
+  await store.taskAction({ action: 'claim', id: root.id, as: 'lead' })
+  await store.taskAction({ action: 'complete', id: root.id, as: 'lead', result: 'root done' })
+  const claimedChild = await store.taskAction({ action: 'claim', id: child.id, as: 'coder' })
+  assert.equal(claimedChild.task.state, 'claimed')
+  await store.recordTaskDispatch({
+    id: child.id,
+    dispatch: { at: '2026-12-18T06:05:00.000Z', member: 'coder', sessionId: 'sub-child', mode: 'started', messageId: 'm-1' },
+  })
+  const sub = await store.recordSubagentSession({
+    sessionId: 'sub-child',
+    parentSessionId: 'parent-chat',
+    label: 'Board task #child: Child task',
+    name: 'coder',
+    at: '2026-12-18T06:06:00.000Z',
+  })
+  assert.equal(sub.changed, true)
+  assert.equal(sub.taskId, child.id)
+
+  const rootTimeline = store.read({ view: 'task-timeline', id: root.id })
+  const childTimeline = store.read({ view: 'task-timeline', id: child.id })
+  const grandchildTimeline = store.read({ view: 'task-timeline', id: grandchild.id })
+
+  for (const [timeline, requestedId] of [[rootTimeline, root.id], [childTimeline, child.id], [grandchildTimeline, grandchild.id]]) {
+    assert.equal(timeline.rootId, root.id)
+    assert.equal(timeline.requestedId, requestedId)
+    assert.equal(timeline.message.id, root.id)
+    assert.equal(timeline.message.text, 'Root body')
+    assert.equal(timeline.root.id, root.id)
+    assert.equal(timeline.root.title, 'Root task')
+    assert.equal(timeline.root.state, 'completed')
+    assert.deepEqual(timeline.tasks.map((task) => task.id), [root.id, child.id, grandchild.id])
+    assert.deepEqual(timeline.tasks.map((task) => task.depth), [0, 1, 2])
+    assert.deepEqual(timeline.tasks.map((task) => task.isSubtask), [false, true, true])
+    assert.deepEqual(timeline.tasks.find((task) => task.id === child.id).parents, [root.id])
+    assert.deepEqual(timeline.tasks.find((task) => task.id === grandchild.id).needs, [child.id])
+  }
+
+  assert.deepEqual(rootTimeline.replies.map((reply) => [reply.text, reply.taskId, reply.taskTitle, reply.taskState, reply.isSubtask, reply.depth]), [
+    ['root comment', root.id, 'Root task', 'completed', false, 0],
+    ['child comment', child.id, 'Child task', 'claimed', true, 1],
+    ['grandchild comment', grandchild.id, 'Grandchild task', 'waiting', true, 2],
+  ])
+  assert.equal(rootTimeline.replies.some((reply) => reply.text === 'other comment'), false)
+
+  const eventTypes = rootTimeline.events.map((event) => event.type)
+  assert.ok(eventTypes.includes('task.created'))
+  assert.ok(eventTypes.includes('task.claimed'))
+  assert.ok(eventTypes.includes('task.completed'))
+  assert.ok(eventTypes.includes('task.dispatched'))
+  assert.ok(eventTypes.includes('task.subagent'))
+  assert.equal(rootTimeline.events.some((event) => event.taskId === sidebar.id || event.messageId === sidebar.id), false)
+  for (const event of rootTimeline.events) {
+    assert.equal(typeof event.taskId, 'string')
+    assert.equal(typeof event.taskTitle, 'string')
+    assert.equal(typeof event.taskState, 'string')
+    assert.equal(typeof event.isSubtask, 'boolean')
+    assert.equal(typeof event.depth, 'number')
+  }
+  const times = rootTimeline.events.map((event) => Date.parse(event.createdAt))
+  assert.deepEqual(times, [...times].sort((a, b) => a - b))
+
+  const dispatched = rootTimeline.events.find((event) => event.type === 'task.dispatched')
+  assert.deepEqual(dispatched.payload, { member: 'coder', sessionId: 'sub-child', mode: 'started', messageId: 'm-1' })
+  assert.equal(dispatched.taskId, child.id)
+  assert.equal(dispatched.isSubtask, true)
+  assert.equal(dispatched.depth, 1)
+  assert.equal(dispatched.messageId, child.id)
+
+  const subagentEvent = rootTimeline.events.find((event) => event.type === 'task.subagent')
+  assert.equal(subagentEvent.taskId, child.id)
+  assert.equal(subagentEvent.messageId, child.id)
+  assert.equal(subagentEvent.payload.sessionId, 'sub-child')
+  assert.equal(subagentEvent.payload.parentSessionId, 'parent-chat')
+  assert.equal(subagentEvent.payload.state, 'started')
+  assert.equal(subagentEvent.payload.label, 'Board task #child: Child task')
+  assert.equal(subagentEvent.payload.name, 'coder')
+
+  assert.deepEqual(rootTimeline.subagentSessions, [{
+    sessionId: 'sub-child',
+    parentSessionId: 'parent-chat',
+    label: 'Board task #child: Child task',
+    name: 'coder',
+    state: 'started',
+    startedAt: '2026-12-18T06:06:00.000Z',
+    taskId: child.id,
+    taskTitle: 'Child task',
+    taskState: 'claimed',
+    isSubtask: true,
+    depth: 1,
+  }])
+  assert.equal(childTimeline.subagentSessions.length, 1)
+  assert.equal(grandchildTimeline.subagentSessions.length, 1)
+})
+
+test('task-timeline resolves multi-parent joins to the earliest root and tolerates missing parents and cycles', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const rootA = await store.createTask({ channel: 'work', title: 'Root A', text: 'A', as: 'lead' })
+  const rootB = await store.createTask({ channel: 'work', title: 'Root B', text: 'B', as: 'lead' })
+  const joined = await store.createTask({ channel: 'work', title: 'Joined', text: 'Joined body', needs: [rootB.id, rootA.id], as: 'lead' })
+  const leaf = await store.createTask({ channel: 'work', title: 'Leaf', text: 'Leaf body', needs: [joined.id], as: 'lead' })
+  const missing = await store.createTask({ channel: 'work', title: 'Missing parent', text: 'needs gone', needs: ['9999'], as: 'lead' })
+  const cycleA = await store.createTask({ channel: 'work', title: 'Cycle A', text: 'cycle A', as: 'lead' })
+  const cycleB = await store.createTask({ channel: 'work', title: 'Cycle B', text: 'cycle B', needs: [cycleA.id], as: 'lead' })
+  await store.taskAction({ action: 'needs', id: cycleA.id, needs: [cycleB.id], as: 'lead' })
+
+  const fromJoined = store.read({ view: 'task-timeline', id: joined.id })
+  assert.equal(fromJoined.rootId, rootA.id)
+  assert.equal(fromJoined.requestedId, joined.id)
+  assert.equal(fromJoined.message.id, rootA.id)
+  assert.deepEqual(fromJoined.tasks.map((task) => task.id), [rootA.id, joined.id, leaf.id])
+  assert.deepEqual(fromJoined.tasks.find((task) => task.id === joined.id).parents, [rootA.id, rootB.id])
+  assert.equal(fromJoined.tasks.some((task) => task.id === rootB.id), false)
+  assert.equal(fromJoined.tasks.find((task) => task.id === leaf.id).depth, 2)
+
+  const fromRootB = store.read({ view: 'task-timeline', id: rootB.id })
+  assert.equal(fromRootB.rootId, rootB.id)
+  assert.deepEqual(fromRootB.tasks.map((task) => task.id), [rootB.id])
+
+  const fromMissing = store.read({ view: 'task-timeline', id: missing.id })
+  assert.equal(fromMissing.rootId, missing.id)
+  assert.deepEqual(fromMissing.tasks.map((task) => task.id), [missing.id])
+  assert.deepEqual(fromMissing.tasks[0].parents, [])
+  assert.deepEqual(fromMissing.tasks[0].needs, ['9999'])
+
+  const fromCycle = store.read({ view: 'task-timeline', id: cycleB.id })
+  assert.equal(fromCycle.rootId, cycleA.id)
+  assert.deepEqual(fromCycle.tasks.map((task) => task.id).sort(), [cycleA.id, cycleB.id].sort())
+})
+
+test('recordTaskDispatch records a task.dispatched event with dispatch details', async () => {
+  const { store } = makeStore()
+  await store.init()
+  const task = await store.createTask({ channel: 'work', title: 'Dispatch task', text: 'body', as: 'lead' })
+  const result = await store.recordTaskDispatch({
+    id: task.id,
+    dispatch: { at: '2026-12-18T07:00:00.000Z', member: 'coder', sessionId: 'sub-1', mode: 'started', messageId: 'msg-1' },
+  })
+  assert.equal(result.task.dispatch.sessionId, 'sub-1')
+  const events = store.read({ view: 'events' }).events.filter((event) => event.type === 'task.dispatched' && event.message?.id === task.id)
+  assert.equal(events.length, 1)
+  assert.equal(events[0].taskId, task.id)
+  assert.equal(events[0].message.id, task.id)
+  assert.deepEqual(events[0].payload, { member: 'coder', sessionId: 'sub-1', mode: 'started', messageId: 'msg-1' })
+  const timeline = store.read({ view: 'task-timeline', id: task.id })
+  assert.equal(timeline.events.some((event) => event.type === 'task.dispatched' && event.taskId === task.id), true)
+})
+
+test('subagent timeline nodes resolve by dispatch, parent inheritance and roster owner, and stay idempotent', async () => {
+  let clock = Date.UTC(2026, 11, 18, 7, 0, 0)
+  const { store } = makeStore(() => new Date(clock))
+  const advance = (ms) => { clock += ms }
+  await store.init()
+  await store.saveMember({ handle: 'coder', name: 'Coder', as: 'lead', create: true })
+
+  const dispatched = await store.createTask({ channel: 'work', title: 'Dispatched', text: 'a', as: 'lead' })
+  advance(10_000)
+  await store.recordTaskDispatch({
+    id: dispatched.id,
+    dispatch: { at: '2026-12-18T07:00:10.000Z', member: 'coder', sessionId: 'sub-a', mode: 'started', messageId: 'm-a' },
+  })
+  advance(5_000)
+  const first = await store.recordSubagentSession({
+    sessionId: 'sub-a',
+    parentSessionId: 'root-chat',
+    at: '2026-12-18T07:00:15.000Z',
+  })
+  assert.equal(first.changed, true)
+  assert.equal(first.taskId, dispatched.id)
+  assert.equal(first.event.payload.name, 'coder')
+  advance(5_000)
+  const duplicate = await store.recordSubagentSession({
+    sessionId: 'sub-a',
+    parentSessionId: 'root-chat',
+    at: '2026-12-18T07:00:20.000Z',
+  })
+  assert.equal(duplicate.changed, false)
+  assert.equal(duplicate.event.cursor, first.event.cursor)
+  assert.equal(
+    store.read({ view: 'task-timeline', id: dispatched.id }).events
+      .filter((event) => event.type === 'task.subagent' && event.payload?.sessionId === 'sub-a').length,
+    1,
+  )
+
+  advance(10_000)
+  const memberTask = await store.createTask({ channel: 'work', title: 'Member dispatched', text: 'm', as: 'lead' })
+  await store.recordMemberDispatch({
+    handle: 'coder',
+    sessionId: 'sub-member',
+    taskId: memberTask.id,
+    mode: 'started',
+    messageId: 'm-member',
+    at: '2026-12-18T07:00:30.000Z',
+  })
+  advance(5_000)
+  const fromMember = await store.recordSubagentSession({ sessionId: 'sub-member', at: '2026-12-18T07:00:35.000Z' })
+  assert.equal(fromMember.taskId, memberTask.id)
+
+  advance(10_000)
+  const older = await store.createTask({ channel: 'work', title: 'Older Coder task', text: 'old', as: 'lead', tags: { bot: 'Coder' } })
+  advance(10_000)
+  const newer = await store.createTask({ channel: 'work', title: 'Newer Coder task', text: 'new', as: 'lead', tags: { bot: 'Coder' } })
+  const owner = { botId: 'bot-coder', name: 'Coder' }
+  advance(5_000)
+  const pickedNewer = await store.recordSubagentSession({
+    sessionId: 'sub-owner-1',
+    parentSessionId: 'coder-chat',
+    owner,
+    at: '2026-12-18T07:01:05.000Z',
+  })
+  assert.equal(pickedNewer.taskId, newer.id)
+
+  // Path b: a child of a recorded subagent inherits its task (the parent was not a dispatch session).
+  advance(5_000)
+  const inherited = await store.recordSubagentSession({
+    sessionId: 'sub-owner-child',
+    parentSessionId: 'sub-owner-1',
+    at: '2026-12-18T07:01:10.000Z',
+  })
+  assert.equal(inherited.taskId, newer.id)
+  assert.deepEqual(
+    store.read({ view: 'task-timeline', id: newer.id }).subagentSessions.map((node) => node.sessionId),
+    ['sub-owner-1', 'sub-owner-child'],
+  )
+
+  // A later claim makes the older task the newest activity for that Bot.
+  advance(20_000)
+  await store.taskAction({ action: 'claim', id: older.id, as: 'lead' })
+  const pickedOlder = await store.recordSubagentSession({
+    sessionId: 'sub-owner-2',
+    parentSessionId: 'coder-chat',
+    owner,
+    at: '2026-12-18T07:01:35.000Z',
+  })
+  assert.equal(pickedOlder.taskId, older.id)
+
+  // Group member/room owners (with roomId) and unknown parents write nothing.
+  const skippedRoom = await store.recordSubagentSession({
+    sessionId: 'sub-room',
+    parentSessionId: 'room-member-chat',
+    owner: { botId: 'bot-coder', name: 'Coder', roomId: 'room-1' },
+    at: '2026-12-18T07:12:00.000Z',
+  })
+  assert.equal(skippedRoom, null)
+  const unknown = await store.recordSubagentSession({ sessionId: 'sub-unknown', parentSessionId: 'unknown', at: '2026-12-18T07:13:00.000Z' })
+  assert.equal(unknown, null)
+  assert.equal(
+    store.read({ view: 'events' }).events.some((event) => event.type === 'task.subagent' && event.payload?.sessionId === 'sub-unknown'),
+    false,
+  )
+
+  const ended = await store.updateSubagentSession({ sessionId: 'sub-a', state: 'ended', endedAt: '2026-12-18T07:20:00.000Z' })
+  assert.equal(ended.changed, true)
+  assert.equal(ended.event.payload.state, 'ended')
+  assert.equal(ended.event.payload.endedAt, '2026-12-18T07:20:00.000Z')
+  const endedAgain = await store.updateSubagentSession({ sessionId: 'sub-a', state: 'ended', endedAt: '2026-12-18T07:21:00.000Z' })
+  assert.equal(endedAgain.changed, false)
+  const node = store.read({ view: 'task-timeline', id: dispatched.id }).subagentSessions.find((item) => item.sessionId === 'sub-a')
+  assert.equal(node.state, 'ended')
+  assert.equal(node.endedAt, '2026-12-18T07:20:00.000Z')
+  assert.equal(await store.updateSubagentSession({ sessionId: 'sub-unknown', state: 'ended' }), null)
 })

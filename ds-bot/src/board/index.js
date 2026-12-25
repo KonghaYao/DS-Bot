@@ -26,6 +26,7 @@ const ROOM_DEFAULT_CHANNEL = 'dsh/DS-Bot'
 const BOARD_VIEWS = [
   'threads',
   'thread',
+  'task-timeline',
   'tasks',
   'inbox',
   'channels',
@@ -455,13 +456,16 @@ export async function apply(ctx, config = {}) {
     description:
       'Read the DSH Board, the local message/task/inbox board shared by the DSH user and agents. ' +
       'Start with view "threads" or "tasks", then open a thread with view "thread" and its id. ' +
+      'Use view "task-timeline" with a task id (root or subtask) for its root task timeline: root message, chain tasks, ' +
+      'aggregated replies, status/dispatch/subagent events and subagentSessions; requesting any task in a chain returns the same root timeline. ' +
       'Use "channels" for the group list and view "channel" with a channel name for one group\'s participants, threads and totals; ' +
       'use "inbox" for the local user inbox, "search" through the threads view text filter, and ' +
       'the other views for actors, members, follows, schedules, events, watchers, syncs, schemas, grants, me, status or an attachment. ' +
-      'threads, tasks and inbox can be ordered by "time" or by task state with "status"/"status-desc"; the tasks view defaults to status.',
+      'threads, tasks and inbox can be ordered by "time" or by task state with "status"/"status-desc"; the tasks view defaults to status. ' +
+      'When working a task, post short progress comments on your task thread with board_post({reply_to: taskId, text}); the root task timeline aggregates subtask comments.',
     parameters: {
-      view: { type: 'string', required: true, enum: BOARD_VIEWS, description: 'Board view to read.' },
-      id: { type: 'string', description: 'Thread root message id or attachment id.' },
+      view: { type: 'string', required: true, enum: BOARD_VIEWS, description: 'Board view to read. task-timeline aggregates a root task and its subtasks.' },
+      id: { type: 'string', description: 'Thread root message id, task id for task-timeline, or attachment id.' },
       channel: { type: 'string', description: 'Channel filter, or the group name for view "channel".' },
       text: { type: 'string', description: 'Text filter for threads or events.' },
       state: { type: 'string', enum: ['all', 'open', ...TASK_STATES], description: 'Task state filter.' },
@@ -487,7 +491,9 @@ export async function apply(ctx, config = {}) {
     description:
       'Post a message to the DSH Board. Without reply_to, start a new thread in a channel; with ' +
       'reply_to, reply to an existing thread. If channel is omitted, the post goes to the calling ' +
-      'session\'s DSH channel. Use as to set the visible author profile (default: the caller DSH agent name).',
+      'session\'s DSH channel. Use as to set the visible author profile (default: the caller DSH agent name). ' +
+      'When working a Board task, reply to your own task id (reply_to) with short progress comments at start, ' +
+      'key milestones, and before completing; subtask comments stay on the subtask thread and appear in the root task timeline.',
     parameters: {
       text: { type: 'string', required: true, description: 'Message text.' },
       channel: { type: 'string', description: 'New thread channel; ignored when reply_to is set.' },
@@ -538,7 +544,9 @@ export async function apply(ctx, config = {}) {
       'Create and work with tasks on the DSH Board. Create a task thread with an optional short title kept separate from the full description in text ' +
       '(optionally assigning it to a Board member; the Board auto-dispatches ready assigned tasks), claim it, complete it with ' +
       'a result, block it with a reason, cancel it, release a claim, or change its dependency list. ' +
-      'Task ids are Board message ids.',
+      'Task ids are Board message ids (from board_read, the delegated task prompt, or the task reference). ' +
+      'While working a task, post short progress comments with board_post({reply_to: your task id, text}) at start, key milestones, and before completing; ' +
+      'subtasks comment on their own task thread and the root task timeline aggregates them. The complete result stays the final result.',
     parameters: {
       action: {
         type: 'string',
@@ -806,8 +814,41 @@ export async function apply(ctx, config = {}) {
     })
   }
 
+  const observedSubagents = new Set()
+  const observeSubagentSession = (session, event) => {
+    const sessionId = typeof session?.id === 'string' ? session.id.trim() : ''
+    if (!sessionId || observedSubagents.has(sessionId)) return
+    const header = session.header || {}
+    const parentSessionId = typeof header.parentSession === 'string' && header.parentSession.trim()
+      ? header.parentSession.trim()
+      : null
+    const owner = parentSessionId ? sessionOwner(parentSessionId) : null
+    const title = liveTitle(session)
+    const label = typeof header.label === 'string' && header.label.trim()
+      ? header.label.trim()
+      : (typeof title === 'string' && title.trim() ? title.trim() : undefined)
+    const name = typeof header.name === 'string' && header.name.trim() ? header.name.trim() : undefined
+    const at = typeof event?.time === 'string' && Number.isFinite(Date.parse(event.time))
+      ? event.time
+      : iso(Number.isFinite(event?.time) ? event.time : Date.now())
+    store.recordSubagentSession({
+      sessionId,
+      parentSessionId,
+      owner: owner && owner.roomId === undefined ? owner : undefined,
+      label,
+      name,
+      at,
+    }).then((result) => {
+      if (result !== null && result !== undefined) observedSubagents.add(sessionId)
+    }).catch((error) => warn('subagent timeline node failed', error))
+  }
+
   ctx.on('session/event', (session, event) => {
-    if (closed || session.header?.origin === 'subagent') return
+    if (closed) return
+    if (session.header?.origin === 'subagent') {
+      observeSubagentSession(session, event)
+      return
+    }
     const owner = sessionOwner(session.id)
     // Group member Sessions speak through the room ledger, which has its own Board thread.
     if (owner?.roomId) return
@@ -826,6 +867,17 @@ export async function apply(ctx, config = {}) {
       createdAt: iso(session.header?.createdAt || event.time || Date.now()),
       owner,
     }).catch((error) => warn('session event mirror failed', error))
+  })
+
+  ctx.on('subagent/end', (info) => {
+    if (closed) return
+    const sessionId = typeof info?.id === 'string' ? info.id.trim() : ''
+    if (!sessionId) return
+    store.updateSubagentSession({
+      sessionId,
+      state: 'ended',
+      endedAt: iso(Date.now()),
+    }).catch((error) => warn('subagent timeline end failed', error))
   })
 
   async function backfill(signal) {
