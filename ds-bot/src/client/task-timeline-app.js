@@ -504,9 +504,9 @@ const agentAvatar = (name, roster, given = null) => {
     : null
 }
 
-// Green check badge after a completed assignee name; shown even when no roster Bot
-// matches, and silent to screen readers because the name text is already read.
-const agentCheck = () => h('span', { className: 'bt-name-ava bt-name-check', title: t('Completed'), 'aria-hidden': true }, h(CheckIcon))
+// Bare green check icon before a completed assignee name; shown even when no roster
+// Bot matches, and silent to screen readers because the name text is already read.
+const agentCheck = () => h('span', { className: 'bt-name-check', title: t('Completed'), 'aria-hidden': true }, h(CheckIcon))
 
 function errorMessageOf(error) {
   if (error && typeof error.message === 'string' && error.message.trim() !== '') return error.message.trim()
@@ -906,9 +906,10 @@ export function TaskTimelineView({
   const metaItems = []
   if (root) {
     if (root.assignee !== '') {
+      const rootAssigneeMark = rootStateKey === 'completed' ? agentCheck() : agentAvatar(root.assignee, roster, assigneeBot)
       metaItems.push(h('span', { key: 'assignee', className: 'bt-timeline-meta-item' },
         h('span', { className: 'bt-timeline-meta-key' }, t('Assignee')),
-        h('span', { className: 'bt-timeline-meta-val' }, `@${root.assignee}`, rootStateKey === 'completed' ? agentCheck() : agentAvatar(root.assignee, roster, assigneeBot))))
+        h('span', { className: 'bt-timeline-meta-val' }, ...(rootAssigneeMark ? [rootAssigneeMark] : []), `@${root.assignee}`)))
     }
     if (root.needs.length > 0) {
       metaItems.push(h('span', { key: 'needs', className: 'bt-timeline-meta-item' },
@@ -961,10 +962,11 @@ export function TaskTimelineView({
         liveRows.map((row) => {
           const canChat = Boolean(row.bot && typeof actions?.openAgentChat === 'function')
           const taskLabel = `#${row.taskId}${row.taskTitle !== '' ? ` ${row.taskTitle}` : ''}`
+          const rowAvatar = agentAvatar(row.agent, roster, row.kind === 'task' ? row.bot : null)
           const content = [
             h('span', { key: 'agent', className: 'bt-timeline-live-agent', title: row.agent },
-              h('span', { className: 'bt-timeline-live-agent-name' }, row.agent),
-              agentAvatar(row.agent, roster, row.kind === 'task' ? row.bot : null)),
+              ...(rowAvatar ? [rowAvatar] : []),
+              h('span', { className: 'bt-timeline-live-agent-name' }, row.agent)),
             h('span', { key: 'task', className: 'bt-timeline-live-task', title: taskLabel }, taskLabel),
             h('span', { key: 'state', className: 'bt-timeline-live-state', 'data-status': row.status.status },
               h('span', { key: 'phrase', className: 'bt-timeline-live-phrase', title: row.status.phrase }, livePhraseNode(row.status)),

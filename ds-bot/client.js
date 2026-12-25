@@ -103986,8 +103986,8 @@ var SIDE_APP_CSS = `
 .bt-tchain-sub>*{flex:0 1 auto;min-width:0}
 .bt-name-ava{display:inline-flex;align-items:center;justify-content:center;flex:none;width:15px;height:15px;border-radius:50%;overflow:hidden;background:var(--bt-hover);box-shadow:inset 0 0 0 .5px var(--bt-line);line-height:0;vertical-align:middle}
 .bt-name-ava>.bt-mark{display:block;flex:none}
-.bt-name-ava.bt-name-check{background:var(--bt-green);box-shadow:none;color:var(--bt-accent-ink)}
-.bt-name-ava.bt-name-check>svg{width:10px;height:10px;stroke-width:2.2}
+.bt-name-check{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--bt-green);line-height:0;vertical-align:middle}
+.bt-name-check>svg{display:block;flex:none}
 .bt-tchain-assignee{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;line-height:16px;color:var(--bt-accent);white-space:nowrap}
 
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -115084,7 +115084,7 @@ var agentAvatar2 = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster);
   return bot ? (0, import_react139.createElement)("span", { className: "bt-name-ava", title: bot.name || name, "aria-hidden": true }, (0, import_react139.createElement)(BotMark, { bot, size: 15 })) : null;
 };
-var agentCheck = () => (0, import_react139.createElement)("span", { className: "bt-name-ava bt-name-check", title: t("Completed"), "aria-hidden": true }, (0, import_react139.createElement)(CheckIcon));
+var agentCheck = () => (0, import_react139.createElement)("span", { className: "bt-name-check", title: t("Completed"), "aria-hidden": true }, (0, import_react139.createElement)(CheckIcon));
 var TASK_GROUP_LABEL_KEY = {
   "needs-human": "Needs your decision",
   claimed: "Claimed & completed",
@@ -115387,6 +115387,7 @@ function TaskRow4({
   const tone = stateKey === "completed" || stateKey === "claimed" ? "normal" : "muted";
   const isCompleted = stateKey === "completed";
   const assignee = typeof node.assignee === "string" ? node.assignee.trim() : "";
+  const assigneeMark = assignee !== "" ? isCompleted ? agentCheck() : agentAvatar2(assignee, roster) : null;
   const live = root ? null : liveStatus;
   const showSubLine = !root && (assignee !== "" || live !== null);
   const chevron = hasChildren ? (0, import_react139.createElement)("button", {
@@ -115443,7 +115444,7 @@ function TaskRow4({
   const rootMeta = root && (assignee !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-meta" },
-    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar2(assignee, roster)) : null,
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, ...assigneeMark ? [assigneeMark] : [], `@${assignee}`) : null,
     ...hintNodes
   ) : null;
   const liveNode = live ? (0, import_react139.createElement)(
@@ -115460,7 +115461,7 @@ function TaskRow4({
   const subLine = showSubLine ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-sub" },
-    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar2(assignee, roster)) : null,
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, ...assigneeMark ? [assigneeMark] : [], `@${assignee}`) : null,
     liveNode,
     ...hintNodes
   ) : null;
@@ -116933,7 +116934,7 @@ var agentAvatar3 = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster);
   return bot ? (0, import_react141.createElement)("span", { className: "bt-name-ava", title: bot.name || name, "aria-hidden": true }, (0, import_react141.createElement)(BotMark, { bot, size: 15 })) : null;
 };
-var agentCheck2 = () => (0, import_react141.createElement)("span", { className: "bt-name-ava bt-name-check", title: t("Completed"), "aria-hidden": true }, (0, import_react141.createElement)(CheckIcon));
+var agentCheck2 = () => (0, import_react141.createElement)("span", { className: "bt-name-check", title: t("Completed"), "aria-hidden": true }, (0, import_react141.createElement)(CheckIcon));
 function errorMessageOf3(error) {
   if (error && typeof error.message === "string" && error.message.trim() !== "") return error.message.trim();
   return String(error ?? "Request failed");
@@ -117306,11 +117307,12 @@ function TaskTimelineView({
   const metaItems = [];
   if (root) {
     if (root.assignee !== "") {
+      const rootAssigneeMark = rootStateKey === "completed" ? agentCheck2() : agentAvatar3(root.assignee, roster, assigneeBot);
       metaItems.push((0, import_react141.createElement)(
         "span",
         { key: "assignee", className: "bt-timeline-meta-item" },
         (0, import_react141.createElement)("span", { className: "bt-timeline-meta-key" }, t("Assignee")),
-        (0, import_react141.createElement)("span", { className: "bt-timeline-meta-val" }, `@${root.assignee}`, rootStateKey === "completed" ? agentCheck2() : agentAvatar3(root.assignee, roster, assigneeBot))
+        (0, import_react141.createElement)("span", { className: "bt-timeline-meta-val" }, ...rootAssigneeMark ? [rootAssigneeMark] : [], `@${root.assignee}`)
       ));
     }
     if (root.needs.length > 0) {
@@ -117380,12 +117382,13 @@ function TaskTimelineView({
     liveRows.map((row) => {
       const canChat2 = Boolean(row.bot && typeof actions?.openAgentChat === "function");
       const taskLabel = `#${row.taskId}${row.taskTitle !== "" ? ` ${row.taskTitle}` : ""}`;
+      const rowAvatar = agentAvatar3(row.agent, roster, row.kind === "task" ? row.bot : null);
       const content = [
         (0, import_react141.createElement)(
           "span",
           { key: "agent", className: "bt-timeline-live-agent", title: row.agent },
-          (0, import_react141.createElement)("span", { className: "bt-timeline-live-agent-name" }, row.agent),
-          agentAvatar3(row.agent, roster, row.kind === "task" ? row.bot : null)
+          ...rowAvatar ? [rowAvatar] : [],
+          (0, import_react141.createElement)("span", { className: "bt-timeline-live-agent-name" }, row.agent)
         ),
         (0, import_react141.createElement)("span", { key: "task", className: "bt-timeline-live-task", title: taskLabel }, taskLabel),
         (0, import_react141.createElement)(

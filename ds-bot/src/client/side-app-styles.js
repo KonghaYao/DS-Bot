@@ -499,8 +499,8 @@ export const SIDE_APP_CSS = `
 .bt-tchain-sub>*{flex:0 1 auto;min-width:0}
 .bt-name-ava{display:inline-flex;align-items:center;justify-content:center;flex:none;width:15px;height:15px;border-radius:50%;overflow:hidden;background:var(--bt-hover);box-shadow:inset 0 0 0 .5px var(--bt-line);line-height:0;vertical-align:middle}
 .bt-name-ava>.bt-mark{display:block;flex:none}
-.bt-name-ava.bt-name-check{background:var(--bt-green);box-shadow:none;color:var(--bt-accent-ink)}
-.bt-name-ava.bt-name-check>svg{width:10px;height:10px;stroke-width:2.2}
+.bt-name-check{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--bt-green);line-height:0;vertical-align:middle}
+.bt-name-check>svg{display:block;flex:none}
 .bt-tchain-assignee{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;line-height:16px;color:var(--bt-accent);white-space:nowrap}
 
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

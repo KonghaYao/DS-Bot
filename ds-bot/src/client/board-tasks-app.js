@@ -33,7 +33,7 @@ const TASK_STATE_KEY = {
 
 const CLAIMED_GROUP = 'claimed'
 
-// Inline Bot avatar after an assignee name; silent to screen readers (the name is
+// Inline Bot avatar before an assignee name; silent to screen readers (the name is
 // already read) and null when no roster Bot matches, so the plain text stays.
 const agentAvatar = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster)
@@ -42,9 +42,9 @@ const agentAvatar = (name, roster, given = null) => {
     : null
 }
 
-// Green check badge after a completed assignee name; shown even when no roster Bot
-// matches, and silent to screen readers because the name text is already read.
-const agentCheck = () => h('span', { className: 'bt-name-ava bt-name-check', title: t('Completed'), 'aria-hidden': true }, h(CheckIcon))
+// Bare green check icon before a completed assignee name; shown even when no roster
+// Bot matches, and silent to screen readers because the name text is already read.
+const agentCheck = () => h('span', { className: 'bt-name-check', title: t('Completed'), 'aria-hidden': true }, h(CheckIcon))
 
 const TASK_GROUP_LABEL_KEY = {
   'needs-human': 'Needs your decision',
@@ -315,6 +315,7 @@ function TaskRow({
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
   const isCompleted = stateKey === 'completed'
   const assignee = typeof node.assignee === 'string' ? node.assignee.trim() : ''
+  const assigneeMark = assignee !== '' ? (isCompleted ? agentCheck() : agentAvatar(assignee, roster)) : null
   const live = root ? null : liveStatus
   const showSubLine = !root && (assignee !== '' || live !== null)
   const chevron = hasChildren
@@ -368,7 +369,7 @@ function TaskRow({
     h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`))
   const rootMeta = root && (assignee !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar(assignee, roster)) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, ...(assigneeMark ? [assigneeMark] : []), `@${assignee}`) : null,
         ...hintNodes)
     : null
   const liveNode = live
@@ -383,7 +384,7 @@ function TaskRow({
     : null
   const subLine = showSubLine
     ? h('span', { className: 'bt-tchain-sub' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar(assignee, roster)) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, ...(assigneeMark ? [assigneeMark] : []), `@${assignee}`) : null,
         liveNode,
         ...hintNodes)
     : null
