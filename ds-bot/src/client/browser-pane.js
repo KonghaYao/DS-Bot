@@ -17,7 +17,7 @@ export { Favicon, GlobeIcon, PanelMenu, PlusTabIcon, menuItemFor, sideAppMenuIte
 import { SideChatView } from './side-chat.js'
 import { panelHasStrip, sideChatsOf, stripMenuKeys } from './side-model.js'
 import { FileIcon, SideIcon, ThreadMapIcon } from './icons.js'
-import { AgentChatIcon, CanvasIcon, LivePreviewIcon, ReaderIcon, TaskChainIcon } from './side-app-icons.js'
+import { AgentChatIcon, CanvasIcon, LivePreviewIcon, ReaderIcon, TaskChainIcon, TaskTimelineIcon } from './side-app-icons.js'
 import { ImportCard, ImportMenu, PreviewCard, RemoteDebugCard, SafariPermissionCard, orderImportSources, siteMatchesHost, useCookieImportFlow } from './cookie-import-ui.js'
 import { attachSideAppView, defaultWidthOf, getSideApp, isFileApp, isSideAppAvailable, registerSideApp, sideAppsVersion, subscribeSideApps, tabLabels, widthRangeOf } from './side-apps.js'
 import { focusTargetOnClose, openerBeforeOpen } from './panel-focus.js'
@@ -27,6 +27,7 @@ import { ReaderView } from './reader-app.js'
 import { ChatMapView } from './chat-map-app.js'
 import { BoardTasksView } from './board-tasks-app.js'
 import { AgentChatView } from './agent-chat-app.js'
+import { TaskTimelineView } from './task-timeline-app.js'
 import { t } from './i18n.js'
 import { rectsOverlap } from './browser-overlap.js'
 import { browserPaneMode } from './browser-plugin-mode.js'
@@ -61,6 +62,25 @@ registerSideApp({
     actions,
     visible,
     useSessionStatus,
+  }),
+})
+
+registerSideApp({
+  id: 'task-timeline',
+  pluginId: 'ds-bot',
+  order: 82,
+  title: 'Task timeline',
+  width: { min: 380, initial: 480, max: 760 },
+  icon: TaskTimelineIcon,
+  menu: false,
+  label: () => t('Task timeline'),
+  render: ({ taskTimeline, roster, actions, visible, subject }) => h(TaskTimelineView, {
+    key: `task-timeline:${taskTimeline ?? ''}`,
+    taskId: taskTimeline,
+    sessionId: subject,
+    roster,
+    actions,
+    visible,
   }),
 })
 
@@ -999,6 +1019,7 @@ export function BotPanel({ pane, leaving, covered, room, overlay, roster, action
       if (actions[name]) next[name] = (...args) => { if (viewRef.current !== 'workspace') beginSwitchRef.current('workspace'); return actions[name](...args) }
     }
     if (actions.openAgentChat) next.openAgentChat = (...args) => { if (viewRef.current !== 'agent-chat') beginSwitchRef.current('agent-chat'); return actions.openAgentChat(...args) }
+    if (actions.openTaskTimeline) next.openTaskTimeline = (...args) => { if (viewRef.current !== 'task-timeline') beginSwitchRef.current('task-timeline'); return actions.openTaskTimeline(...args) }
     return next
   }, [actions])
   // The note is good for the one switch it was made for. A view change without a note
@@ -1110,7 +1131,7 @@ export function BotPanel({ pane, leaving, covered, room, overlay, roster, action
         : fileTab && typeof activeFileApp?.render === 'function'
           ? activeFileApp.render({ tab: fileTab, mode: fileTab.mode, onMode: setMode, visible: !leaving, actions: panelActions, openFile, roster, subject: pane.id })
           : customSideApp
-            ? h('div', { key: `side-app:${customSideApp.id}`, className: 'bt-panel-view' }, customSideApp.render({ subject: pane.id, roster, actions: panelActions, visible: !leaving, agentChat: pane.agentChat, useSessions, useSessionStatus }))
+            ? h('div', { key: `side-app:${customSideApp.id}`, className: 'bt-panel-view' }, customSideApp.render({ subject: pane.id, roster, actions: panelActions, visible: !leaving, agentChat: pane.agentChat, taskTimeline: pane.taskTimeline, useSessions, useSessionStatus }))
             : view === 'side' && sideChat
               ? h('div', { key: `side:${sideChat.id}`, className: 'bt-panel-view' }, h(SideChatView, { subject: pane.id, chat: sideChat, roster, actions: panelActions }))
               : (hasSubjectDetails || workspace === undefined)
@@ -1180,6 +1201,75 @@ export const BROWSER_CSS = `
 .bt-agentchat-user .md_markdown{color:inherit;font-size:inherit;line-height:inherit}
 .bt-agentchat-bot{flex:1 1 auto;min-width:0;padding-top:1px}
 .bt-agentchat-divider{flex:none;height:.5px;background:var(--bt-line);margin:4px 0}
+
+.bt-timeline{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0}
+.bt-timeline-bar{flex:none;gap:6px;padding:6px 8px 6px 12px}
+.bt-timeline-heading{flex:1;min-width:0;font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-chat{flex:none}
+.bt-timeline-scroll{gap:12px;padding:12px 14px 18px}
+.bt-timeline-req{flex:none;display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px 12px;border:.5px solid var(--bt-line);border-radius:10px;background:color-mix(in srgb,var(--bt-card) 84%,var(--bt-main));box-sizing:border-box}
+.bt-timeline-req-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.bt-timeline-id{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-timeline-state{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:.5px solid var(--bt-line);border-radius:999px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.bt-timeline-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bt-ink-3)}
+.bt-timeline-state[data-state=ready]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);background:color-mix(in srgb,var(--bt-accent) 12%,transparent);color:var(--bt-accent)}
+.bt-timeline-state[data-state=ready] .bt-timeline-dot{background:var(--bt-accent)}
+.bt-timeline-state[data-state=claimed],.bt-timeline-state[data-state=waiting]{border-color:color-mix(in srgb,var(--bt-star) 34%,transparent);background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-timeline-state[data-state=claimed] .bt-timeline-dot,.bt-timeline-state[data-state=waiting] .bt-timeline-dot{background:var(--bt-star)}
+.bt-timeline-state[data-state=completed]{border-color:color-mix(in srgb,var(--bt-green) 30%,transparent);background:color-mix(in srgb,var(--bt-green) 13%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-timeline-state[data-state=completed] .bt-timeline-dot{background:var(--bt-green)}
+.bt-timeline-state[data-state=blocked]{border-color:color-mix(in srgb,var(--bt-warn) 32%,transparent);background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink))}
+.bt-timeline-state[data-state=blocked] .bt-timeline-dot{background:var(--bt-warn)}
+.bt-timeline-state[data-state=failed]{border-color:color-mix(in srgb,var(--bt-danger) 30%,transparent);background:var(--bt-danger-soft);color:var(--bt-danger)}
+.bt-timeline-state[data-state=failed] .bt-timeline-dot{background:var(--bt-danger)}
+.bt-timeline-state[data-state=canceled],.bt-timeline-state[data-state=archived]{color:var(--bt-ink-3)}
+.bt-timeline-from{display:inline-flex;align-items:center;min-width:0;max-width:100%;height:20px;padding:0 6px;border-radius:4px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:10.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.bt-timeline-req-title{margin:0;min-width:0;font-size:14px;line-height:20px;font-weight:600;color:var(--bt-ink);overflow-wrap:anywhere;text-wrap:balance}
+.bt-timeline-md{min-width:0}
+.bt-timeline-md .md_markdown{font-size:12.5px;line-height:19px;color:var(--bt-ink);overflow-wrap:anywhere;text-wrap:pretty}
+.bt-timeline-md .md_markdown>:first-child{margin-top:0}
+.bt-timeline-md .md_markdown>:last-child{margin-bottom:0}
+.bt-timeline-md .md_markdown p{margin:0}
+.bt-timeline-md .md_markdown>*+*{margin-top:8px}
+.bt-timeline-md .md_markdown :is(h1,h2,h3,h4,h5,h6){margin:0;font-size:inherit;line-height:1.4;font-weight:600;color:var(--bt-ink)}
+.bt-timeline-md .md_markdown :is(ul,ol){margin:0;padding-left:20px}
+.bt-timeline-md .md_markdown li+li{margin-top:2px}
+.bt-timeline-md .md_markdown a{color:var(--bt-accent);font-weight:500;text-decoration:none;text-underline-offset:2px}
+.bt-timeline-md .md_markdown a:hover{text-decoration:underline}
+.bt-timeline-md .md_markdown :not(pre)>code{padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--bt-ink) 7%,transparent);font-family:var(--bt-mono);font-size:.9em;color:var(--bt-ink)}
+.bt-timeline-md .md_markdown pre{margin:0;padding:8px 10px;border-radius:8px;background:color-mix(in srgb,var(--bt-ink) 5%,transparent);overflow-x:auto;font-size:11.5px;line-height:17px}
+.bt-timeline-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;min-width:0}
+.bt-timeline-meta-item{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:11px;line-height:16px}
+.bt-timeline-meta-key{color:var(--bt-ink-3);white-space:nowrap}
+.bt-timeline-meta-val{color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-timeline-needs{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.bt-timeline-need{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums}
+.bt-timeline-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0 0 0 10px;border-left:.5px solid var(--bt-line);min-width:0}
+.bt-timeline-item{min-width:0;list-style:none}
+.bt-timeline-node{position:relative;display:flex;flex-direction:column;gap:5px;min-width:0;padding:8px 10px 8px 12px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-card);box-sizing:border-box}
+.bt-timeline-node::before{content:"";position:absolute;left:-14px;top:15px;width:10px;height:.5px;background:var(--bt-line);pointer-events:none}
+.bt-timeline-node[data-delivery=subtask]{border-color:color-mix(in srgb,var(--bt-accent) 28%,var(--bt-line))}
+.bt-timeline-node[data-kind=event]{background:color-mix(in srgb,var(--bt-hover) 70%,var(--bt-card))}
+.bt-timeline-node[data-kind=subagent]{background:color-mix(in srgb,var(--bt-tag-bg) 55%,var(--bt-card))}
+.bt-timeline-node-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.bt-timeline-tag{display:inline-flex;align-items:center;flex:none;max-width:100%;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10.5px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}
+.bt-timeline-tag[data-kind=delivery]{background:var(--bt-accent-soft);color:var(--bt-accent);font-weight:500}
+.bt-timeline-subtask{min-width:0;max-width:100%;font-size:11.5px;line-height:16px;font-weight:600;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-node-icon{flex:none;display:inline-flex;align-items:center;color:var(--bt-ink-3)}
+.bt-timeline-node-icon svg{width:13px;height:13px}
+.bt-timeline-time{margin-left:auto;flex:none;font-size:10.5px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-timeline-node-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;min-width:0}
+.bt-timeline-node-author{font-size:11px;line-height:16px;font-weight:500;color:var(--bt-ink-2);min-width:0;overflow-wrap:anywhere}
+.bt-timeline-event-label,.bt-timeline-node-title{min-width:0;font-size:12px;line-height:17px;font-weight:600;color:var(--bt-ink);overflow-wrap:anywhere}
+.bt-timeline-substate{display:inline-flex;align-items:center;flex:none;height:18px;padding:0 6px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10.5px;line-height:16px;white-space:nowrap}
+.bt-timeline-substate[data-state=started],.bt-timeline-substate[data-state=running]{background:var(--bt-accent-soft);color:var(--bt-accent)}
+.bt-timeline-substate[data-state=ended],.bt-timeline-substate[data-state=finished],.bt-timeline-substate[data-state=completed],.bt-timeline-substate[data-state=failed],.bt-timeline-substate[data-state=stopped]{background:var(--bt-hover);color:var(--bt-ink-2)}
+.bt-timeline-detail{min-width:0;font-size:12px;line-height:17px;color:var(--bt-ink-2);overflow-wrap:anywhere;white-space:pre-wrap}
+.bt-timeline-session{min-width:0;font-family:var(--bt-mono);font-size:10.5px;line-height:16px;color:var(--bt-ink-3);overflow-wrap:anywhere}
+.bt-timeline-node-md{min-width:0}
+.bt-timeline-empty{flex:none;padding:14px 12px;border:.5px dashed var(--bt-line-2);border-radius:8px;color:var(--bt-ink-3);font-size:12px;line-height:18px;text-align:center}
+@media (max-width:520px){.bt-timeline-scroll{padding:10px 10px 16px}.bt-timeline-req{padding:8px 10px}.bt-timeline-node{padding:7px 8px 7px 10px}}
+@media (prefers-reduced-motion:reduce){.bt-timeline-state,.bt-timeline-node,.bt-timeline-tag{transition:none}}
 .bt-panel-workspace{overflow:hidden}
 @keyframes bt-panel-view-in{from{opacity:0}}
 /* While the panel changes width its views keep their final width on the right edge, so

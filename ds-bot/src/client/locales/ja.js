@@ -4801,3 +4801,20 @@ Object.assign(JA, {
   'Archived': 'アーカイブ済み',
   'Could not archive task': 'タスクをアーカイブできませんでした',
 })
+
+// Task timeline Side App
+Object.assign(JA, {
+  'Task timeline': 'タスクタイムライン',
+  'From subtask #{id}': 'サブタスク #{id} から',
+  'Subtask delivery': 'サブタスクの配送',
+  'Comment': 'コメント',
+  'Status change': 'ステータス変更',
+  'Dispatched': 'ディスパッチ済み',
+  'Released': '解放済み',
+  'Dependencies changed': '依存関係を変更',
+  'Started': '開始',
+  'No timeline entries yet': 'タイムラインの記録はまだありません',
+  'Could not load timeline': 'タイムラインを読み込めませんでした',
+  'Could not post comment': 'コメントを投稿できませんでした',
+  'Add a comment…': 'コメントを追加…',
+})

@@ -4,7 +4,8 @@
 // collapsible with localStorage persistence, read from the Board plugin's
 // same-origin read route. Header holds the title and the visible status tabs on
 // one row; the remaining groups live in a More popover menu. Clicking a row opens
-// the assignee Bot's Agent chat (or the TaskDialog in Chat when no Bot matches).
+// the root task timeline (or the TaskDialog when no action is provided); matched
+// rows keep a separate Agent Chat button.
 import { createElement as h, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.js'
 import { t } from './i18n.js'
@@ -252,6 +253,12 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
     else actions.openAgentChat(bot.id)
     return true
   }
+  const openTimelineFor = (node) => {
+    if (!node || typeof actions?.openTaskTimeline !== 'function') return false
+    if (sessionId) actions.openTaskTimeline(node.id, sessionId)
+    else actions.openTaskTimeline(node.id)
+    return true
+  }
   const toggleNode = (nodeId) => {
     setCollapsedNodes((previous) => {
       const next = new Set(previous)
@@ -261,7 +268,7 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
     })
   }
   const activateNode = (node) => {
-    if (!openAssigneeFor(node)) openTask(node.id)
+    if (!openTimelineFor(node)) openTask(node.id)
   }
   const archiveTask = async (id) => {
     const taskId = typeof id === 'string' ? id.trim() : ''
@@ -369,20 +376,31 @@ export function TaskChainDock({ pollMs = TASK_CHAIN_DOCK_POLL_MS, actions = null
                 following !== '' ? h('span', { className: 'bt-tcd-following' }, following) : null,
                 needText !== '' ? h('span', { className: 'bt-tcd-needs' }, needText) : null)
             : null),
-        matched
+        matched && typeof actions?.openAgentChat === 'function'
           ? h('button', {
               type: 'button',
-              className: 'bt-tcd-details',
-              title: t('Details'),
-              'aria-label': t('Task details: {title}', { title: `#${node.id} ${title}` }),
-              'aria-haspopup': 'dialog',
+              className: 'bt-tcd-chat',
+              title: t('Agent chat'),
+              'aria-label': t('Agent chat'),
               onClick: (event) => {
                 event?.preventDefault?.()
                 event?.stopPropagation?.()
-                openTask(node.id)
+                openAssigneeFor(node)
               },
-            }, t('Details'))
+            }, t('Agent chat'))
           : null,
+        h('button', {
+          type: 'button',
+          className: 'bt-tcd-details',
+          title: t('Details'),
+          'aria-label': t('Task details: {title}', { title: `#${node.id} ${title}` }),
+          'aria-haspopup': 'dialog',
+          onClick: (event) => {
+            event?.preventDefault?.()
+            event?.stopPropagation?.()
+            openTask(node.id)
+          },
+        }, t('Details')),
         completed
           ? h('button', {
               type: 'button',

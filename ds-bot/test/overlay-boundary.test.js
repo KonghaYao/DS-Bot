@@ -503,6 +503,43 @@ test('Overlays derives distinct panel reset keys for different background tasks'
   assert.ok(resetB.includes('bot-1:task-2'))
 })
 
+test('Overlays passes taskTimeline through the panel reset key and BotPanel pane', () => {
+  const { react } = createRuntime()
+  const { Overlays, OverlayBoundary } = loadModule(react)
+
+  const roster = { bots: [], rooms: [], byId: { 'bot-1': { id: 'bot-1', name: 'Chief' } }, roomsById: {}, exchangeTurns: {}, prefs: {} }
+  const renderPanel = (taskTimeline) => {
+    const tree = Overlays({
+      useRoster: select => select(roster),
+      useUi: select => select({ details: 'bot-1', view: 'task-timeline', renaming: false, tab: null, side: null, task: null, taskTimeline, leftDrawer: false, panelYield: false }),
+      useSessions: select => select({ byId: {} }),
+      useSessionStatus: select => select(new Map()),
+      useActivity: select => select({}),
+      useWork: select => select({ approvals: [], rooms: {}, waiting: {} }),
+      useComputer: select => select({ asks: {} }),
+      useRegistry: select => select(0),
+      useBrowserPages: select => select({}),
+      useBrowserTabs: select => select({}),
+      useBrowserHolds: select => select({}),
+      useUpdate: select => select({}),
+      useFrame: select => select({ viewport: 1400, sidebarWidth: 280, collapsedWidth: 0 }),
+      useSidebarPref: select => select('open'),
+      useSettingsShellHeld: select => select(false),
+      actions: {},
+    })
+    return tree.props.children.filter(Boolean).find(node => node.type === OverlayBoundary && node.props.name === 'panel')
+  }
+
+  const first = renderPanel('159')
+  const second = renderPanel('160')
+  assert.ok(first, 'panel boundary renders for task-timeline view')
+  assert.notEqual(first.props.reset, second.props.reset)
+  assert.ok(first.props.reset.includes(':159'))
+  assert.ok(second.props.reset.includes(':160'))
+  assert.equal(first.props.children.props.pane.taskTimeline, '159', 'BotPanel receives the clicked task id')
+  assert.equal(second.props.children.props.pane.taskTimeline, '160')
+})
+
 test('Overlays forwards optional workspace prop to BotPanel without a remounting key', () => {
   const { react } = createRuntime()
   const { Overlays, OverlayBoundary } = loadModule(react)

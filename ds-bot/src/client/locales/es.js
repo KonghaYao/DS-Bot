@@ -4835,3 +4835,20 @@ Object.assign(ES, {
   'Archived': 'Archivadas',
   'Could not archive task': 'No se pudo archivar la tarea',
 })
+
+// Task timeline Side App
+Object.assign(ES, {
+  'Task timeline': 'Cronología de la tarea',
+  'From subtask #{id}': 'Desde la subtarea #{id}',
+  'Subtask delivery': 'Entrega de subtarea',
+  'Comment': 'Comentario',
+  'Status change': 'Cambio de estado',
+  'Dispatched': 'Despachada',
+  'Released': 'Liberada',
+  'Dependencies changed': 'Dependencias cambiadas',
+  'Started': 'Iniciada',
+  'No timeline entries yet': 'Aún no hay entradas en la cronología',
+  'Could not load timeline': 'No se pudo cargar la cronología',
+  'Could not post comment': 'No se pudo publicar el comentario',
+  'Add a comment…': 'Añadir un comentario…',
+})

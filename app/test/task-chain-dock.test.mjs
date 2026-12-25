@@ -281,7 +281,7 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.match(firstHit.getAttribute('aria-label'), /^Task #101: Task 101 title · Claimed & completed$/)
     assert.equal(firstRow.querySelector('.bt-tcd-assignee')?.textContent, '@Chief')
     assert.equal(firstRow.querySelector('.bt-tcd-following')?.textContent, '1 following task')
-    assert.equal(firstRow.querySelectorAll('button').length, 2, 'rows with children add the tree chevron button')
+    assert.equal(firstRow.querySelectorAll('button').length, 3, 'rows with children add the tree chevron and Details buttons')
     assert.ok(firstRow.querySelector('.bt-tcd-chevron'), 'the root with a child dependency shows a chevron')
     assert.equal(firstRow.querySelector('.bt-tcd-chevron').getAttribute('aria-expanded'), 'true')
     const child104 = document.body.querySelector('[data-task-id="104"]')
@@ -290,7 +290,7 @@ test('visible status tabs sit in the header row with shortened Needs you label, 
     assert.equal(child104.querySelector('.bt-tcd-needs')?.textContent, 'Needs: #101')
     assert.equal(byClass('bt-tcd-row').length, 5, 'child 104 renders inside root 101\'s tree')
     assert.equal(completedRow.querySelector('.bt-tcd-ack')?.textContent, 'Acknowledge')
-    assert.equal(completedRow.querySelectorAll('button').length, 2, 'completed row adds only the acknowledge button')
+    assert.equal(completedRow.querySelectorAll('button').length, 3, 'completed row adds Details and the acknowledge button')
 
     const intervalCount = intervals.length
     await click(tabOf('needs-human'))
@@ -710,7 +710,11 @@ test('TaskChainDock renders nested dependency trees with per-node folding, multi
   let archived103 = false
   const archiveCalls = []
   const chatCalls = []
-  const actions = { openAgentChat: (...args) => chatCalls.push(args) }
+  const timelineCalls = []
+  const actions = {
+    openTaskTimeline: (...args) => timelineCalls.push(args),
+    openAgentChat: (...args) => chatCalls.push(args),
+  }
   const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' }] }
   const view = await mountDock({ actions, sessionId: 'sess-tree', roster }, async (url, init = {}) => {
     if (String(url).startsWith('api/rs-board.read')) {
@@ -764,12 +768,14 @@ test('TaskChainDock renders nested dependency trees with per-node folding, multi
     assert.equal(children101.hasAttribute('hidden'), true)
     assert.equal(childrenOf('103').hasAttribute('hidden'), false, 'child collapse state is independent')
     assert.deepEqual(chatCalls, [], 'chevron click does not open Agent chat')
+    assert.deepEqual(timelineCalls, [], 'chevron click does not open the timeline')
     assert.equal(dialogRoot(), null, 'chevron click does not open the dialog')
 
-    // Row click on a matched child still opens Agent chat and does not toggle the chevron.
+    // Row click opens the clicked task's root timeline and does not toggle the chevron.
     await click(row('101').querySelector('.bt-tcd-row-hit'))
     await settle()
-    assert.deepEqual(chatCalls, [['bot-chief', 'sess-tree']])
+    assert.deepEqual(timelineCalls, [['101', 'sess-tree']])
+    assert.deepEqual(chatCalls, [])
     assert.equal(children101.hasAttribute('hidden'), true)
     assert.equal(dialogRoot(), null)
 
@@ -787,21 +793,32 @@ test('TaskChainDock renders nested dependency trees with per-node folding, multi
     await click(chevron103())
     await settle()
 
-    // Child rows keep Agent chat / TaskDialog / details behavior.
+    // Child rows open the root timeline; Agent Chat and Details stay separate buttons.
     await click(row('103').querySelector('.bt-tcd-row-hit'))
     await settle()
-    assert.deepEqual(chatCalls.at(-1), ['bot-deploy', 'sess-tree'])
+    assert.deepEqual(timelineCalls.at(-1), ['103', 'sess-tree'])
     assert.equal(dialogRoot(), null)
+    await click(row('103').querySelector('.bt-tcd-chat'))
+    await settle()
+    assert.deepEqual(chatCalls.at(-1), ['bot-deploy', 'sess-tree'])
+    assert.deepEqual(timelineCalls.at(-1), ['103', 'sess-tree'])
     await click(row('104').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls.at(-1), ['104', 'sess-tree'])
+    await click(row('104').querySelector('.bt-tcd-chat'))
     await settle()
     assert.deepEqual(chatCalls.at(-1), ['bot-chief', 'sess-tree'])
     await click(row('103').querySelector('.bt-tcd-details'))
     await settle()
     assert.equal(dialogTitle(), 'Task #103: Join')
-    assert.deepEqual(chatCalls.length, 3, 'details click does not open Agent chat')
+    assert.deepEqual(chatCalls.length, 2, 'details click does not open Agent chat')
     await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
     await settle()
     await click(row('102').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls.at(-1), ['102', 'sess-tree'])
+    assert.equal(dialogRoot(), null)
+    await click(row('102').querySelector('.bt-tcd-details'))
     await settle()
     assert.equal(dialogTitle(), 'Task #102: Other branch')
     await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
@@ -820,7 +837,8 @@ test('TaskChainDock renders nested dependency trees with per-node folding, multi
     assert.equal(archiveCalls[0].init.method, 'POST')
     assert.equal(row('103').querySelector('.bt-tcd-state')?.textContent, 'Archived')
     assert.equal(row('103').querySelector('.bt-tcd-ack'), null)
-    assert.equal(chatCalls.length, 3)
+    assert.equal(chatCalls.length, 2)
+    assert.deepEqual(timelineCalls.at(-1), ['102', 'sess-tree'])
     assert.equal(dialogRoot(), null)
   } finally {
     await view.unmount()
@@ -883,10 +901,14 @@ test('the desktop composer mounts the dock with inline header tabs, a More menu,
   assert.match(css, /@media \(max-width:520px\)\{\.bt-tcd-lead\{display:none\}/)
 })
 
-test('task chain dock rows open Agent chat for matching assignees, keep details, and fall back to TaskDialog for unmatched rows', async () => {
+test('task chain dock rows open the root timeline, keep an Agent Chat button for matched assignees, and keep details', async () => {
   resetHarness()
+  const timelineCalls = []
   const calls = []
-  const actions = { openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]) }
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]),
+  }
   const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' }] }
   const view = await mountDock({ actions, sessionId: 'sess-main', roster }, async () => jsonResponse({
     tasks: [
@@ -904,43 +926,66 @@ test('task chain dock rows open Agent chat for matching assignees, keep details,
     assert.equal(row('101').querySelector('.bt-tcd-row-hit').querySelector('.bt-tcd-ack'), null)
     const hit101 = row('101').querySelector('.bt-tcd-row-hit')
     assert.equal(hit101.querySelector('.bt-tcd-details'), null, 'details is a sibling, not nested in the row button')
+    assert.equal(hit101.querySelector('.bt-tcd-chat'), null, 'Agent Chat is a sibling, not nested in the row button')
     assert.equal(hit101.querySelectorAll('button').length, 0, 'row button has no nested buttons')
 
     await click(hit101)
     await settle()
+    assert.deepEqual(timelineCalls, [['101', 'sess-main']])
+    assert.deepEqual(calls, [])
+    assert.equal(dialogRoot(), null, 'row click opens the root timeline instead of a dialog')
+    const chat101 = row('101').querySelector('.bt-tcd-chat')
+    assert.ok(chat101, 'matched rows keep an Agent Chat button')
+    await click(chat101)
+    await settle()
     assert.deepEqual(calls, [['bot-chief', 'sess-main']])
-    assert.equal(dialogRoot(), null, 'row click opens Agent chat instead of the dialog')
+    assert.deepEqual(timelineCalls, [['101', 'sess-main']])
     const details101 = row('101').querySelector('.bt-tcd-details')
-    assert.ok(details101, 'matched rows keep a details button')
+    assert.ok(details101, 'rows keep a details button')
     assert.equal(details101.getAttribute('aria-haspopup'), 'dialog')
     await click(details101)
     await settle()
     assert.equal(dialogTitle(), 'Task #101: Root task')
-    assert.deepEqual(calls.length, 1, 'details click does not open Agent chat')
+    assert.deepEqual(timelineCalls, [['101', 'sess-main']], 'details click does not open the timeline')
     await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
     await settle()
 
-    // Completed matched row still opens Agent chat from the row and offers acknowledge separately.
+    // Matched child row opens its root timeline; its Agent Chat button opens Deploy.
+    await click(row('102').querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls.at(-1), ['102', 'sess-main'])
+    await click(row('102').querySelector('.bt-tcd-chat'))
+    await settle()
+    assert.deepEqual(calls.at(-1), ['bot-deploy', 'sess-main'])
+
+    // Completed matched row still offers timeline, Agent Chat, Details and acknowledge separately.
     const row104 = row('104')
     assert.equal(row104.querySelector('.bt-tcd-state')?.textContent, 'Completed')
     await click(row104.querySelector('.bt-tcd-row-hit'))
     await settle()
-    assert.deepEqual(calls.at(-1), ['bot-chief', 'sess-main'])
+    assert.deepEqual(timelineCalls.at(-1), ['104', 'sess-main'])
     assert.equal(dialogRoot(), null)
+    await click(row104.querySelector('.bt-tcd-chat'))
+    await settle()
+    assert.deepEqual(calls.at(-1), ['bot-chief', 'sess-main'])
     assert.ok(row104.querySelector('.bt-tcd-details'))
     assert.ok(row104.querySelector('.bt-tcd-ack'))
 
-    // Unmatched root keeps the old row-click TaskDialog fallback and has no extra details button.
-    const before = calls.length
+    // Unmatched rows have no Agent Chat button, open the timeline, and keep Details.
+    const before = timelineCalls.length
     const row103 = row('103')
     assert.equal(row103.querySelector('.bt-tcd-assignee')?.tagName, 'SPAN')
     assert.equal(row103.querySelector('.bt-tcd-assignee')?.textContent, '@Nobody')
-    assert.equal(row103.querySelector('.bt-tcd-details'), null)
-    assert.equal(row103.querySelectorAll('button').length, 1)
+    assert.equal(row103.querySelector('.bt-tcd-chat'), null)
+    assert.ok(row103.querySelector('.bt-tcd-details'))
     await click(row103.querySelector('.bt-tcd-row-hit'))
     await settle()
+    assert.equal(timelineCalls.length, before + 1)
+    assert.equal(timelineCalls.at(-1)[0], '103')
+    assert.equal(dialogRoot(), null)
+    await click(row103.querySelector('.bt-tcd-details'))
+    await settle()
     assert.equal(dialogTitle(), 'Task #103: Unmatched root')
-    assert.equal(calls.length, before)
     await click(dialogRoot().querySelector('.bt-ui-dialog-close'))
     await settle()
   } finally {
@@ -948,11 +993,16 @@ test('task chain dock rows open Agent chat for matching assignees, keep details,
   }
 })
 
-test('task chain dock row click calls openAgentChat with one argument when no session is known', async () => {
+test('task chain dock row click and Agent Chat button call their actions with one argument when no session is known', async () => {
   resetHarness()
+  const timelineCalls = []
   const calls = []
   const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }] }
-  const view = await mountDock({ actions: { openAgentChat: (...args) => calls.push(args) }, roster }, async () => jsonResponse({
+  const actions = {
+    openTaskTimeline: (...args) => timelineCalls.push(args),
+    openAgentChat: (...args) => calls.push(args),
+  }
+  const view = await mountDock({ actions, roster }, async () => jsonResponse({
     tasks: [boardRow('104', { state: 'claimed', title: 'No session', for: 'local:user:konghayao+Chief' }, { createdAt: '2026-12-24T00:00:02.000Z' })],
     cursor: null,
   }))
@@ -960,6 +1010,10 @@ test('task chain dock row click calls openAgentChat with one argument when no se
     const row = document.body.querySelector('[data-task-id="104"]')
     assert.equal(row.querySelector('.bt-tcd-assignee')?.textContent, '@Chief')
     await click(row.querySelector('.bt-tcd-row-hit'))
+    await settle()
+    assert.deepEqual(timelineCalls, [['104']])
+    assert.deepEqual(calls, [])
+    await click(row.querySelector('.bt-tcd-chat'))
     await settle()
     assert.deepEqual(calls, [['bot-chief']])
   } finally {

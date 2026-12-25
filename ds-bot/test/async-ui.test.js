@@ -147,3 +147,57 @@ test('teamActions openAgentChat switches to Agent chat, keeps an open panel subj
   assert.equal(ui.getSnapshot().details, 'dm-a')
   assert.equal(ui.getSnapshot().view, 'details', 'empty Bot ids are ignored')
 })
+
+test('teamActions openTaskTimeline opens the task timeline, keeps an open panel subject, and opens a closed panel on the current session', () => {
+  const ui = fakeSource({ details: 'dm-a', view: 'details', renaming: false, tab: null, agentChat: null, taskTimeline: null })
+  const roster = fakeSource({ byId: { a: { id: 'a' }, b: { id: 'b' } }, roomsById: {}, sideChats: {} })
+  const actions = teamActions({
+    call: async () => true,
+    after: p => p,
+    partFor: id => id,
+    roster,
+    ui,
+    live: fakeSource({}),
+    cards: fakeSource({}),
+    heldCards: fakeSource({}),
+    turnClock: fakeSource({}),
+  })
+  actions.openTaskTimeline('159', 'dm-other')
+  assert.equal(ui.getSnapshot().details, 'dm-a', 'an open panel keeps its current subject')
+  assert.equal(ui.getSnapshot().view, 'task-timeline')
+  assert.equal(ui.getSnapshot().taskTimeline, '159')
+  assert.equal(ui.getSnapshot().tab, null)
+  assert.equal(ui.getSnapshot().renaming, false)
+
+  actions.openTaskTimeline('160', 'dm-other')
+  assert.equal(ui.getSnapshot().details, 'dm-a')
+  assert.equal(ui.getSnapshot().view, 'task-timeline')
+  assert.equal(ui.getSnapshot().taskTimeline, '160', 'clicking another task switches the timeline target')
+
+  actions.setPanelView('details')
+  assert.equal(ui.getSnapshot().view, 'details')
+  actions.openTaskTimeline('159', 'dm-other')
+  assert.equal(ui.getSnapshot().view, 'task-timeline')
+  assert.equal(ui.getSnapshot().taskTimeline, '159')
+
+  ui.set(state => ({ ...state, details: null, view: 'details', taskTimeline: null, panelYield: true }))
+  actions.openTaskTimeline('161', 'dm-b')
+  assert.equal(ui.getSnapshot().details, 'dm-b', 'a closed panel opens on the current conversation')
+  assert.equal(ui.getSnapshot().view, 'task-timeline')
+  assert.equal(ui.getSnapshot().taskTimeline, '161')
+  assert.equal(ui.getSnapshot().panelYield, true, 'a yielded panel stays yielded')
+
+  ui.set(state => ({ ...state, details: null, view: 'details', taskTimeline: null }))
+  actions.openTaskTimeline('162')
+  assert.equal(ui.getSnapshot().details, null, 'no panel subject leaves the panel closed')
+  assert.equal(ui.getSnapshot().view, 'details')
+  assert.equal(ui.getSnapshot().taskTimeline, null)
+
+  ui.set(state => ({ ...state, details: 'dm-a', view: 'details', taskTimeline: 'keep' }))
+  actions.openTaskTimeline('', 'dm-a')
+  actions.openTaskTimeline(null, 'dm-a')
+  actions.openTaskTimeline('   ', 'dm-a')
+  assert.equal(ui.getSnapshot().details, 'dm-a')
+  assert.equal(ui.getSnapshot().view, 'details', 'empty task ids are ignored')
+  assert.equal(ui.getSnapshot().taskTimeline, 'keep')
+})

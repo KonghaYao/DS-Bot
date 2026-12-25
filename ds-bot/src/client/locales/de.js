@@ -4835,3 +4835,20 @@ Object.assign(DE, {
   'Archived': 'Archiviert',
   'Could not archive task': 'Aufgabe konnte nicht archiviert werden',
 })
+
+// Task timeline Side App
+Object.assign(DE, {
+  'Task timeline': 'Aufgaben-Zeitachse',
+  'From subtask #{id}': 'Von Unteraufgabe #{id}',
+  'Subtask delivery': 'Unteraufgaben-Zustellung',
+  'Comment': 'Kommentar',
+  'Status change': 'Statusänderung',
+  'Dispatched': 'Zugestellt',
+  'Released': 'Freigegeben',
+  'Dependencies changed': 'Abhängigkeiten geändert',
+  'Started': 'Gestartet',
+  'No timeline entries yet': 'Noch keine Einträge in der Zeitachse',
+  'Could not load timeline': 'Zeitachse konnte nicht geladen werden',
+  'Could not post comment': 'Kommentar konnte nicht veröffentlicht werden',
+  'Add a comment…': 'Kommentar hinzufügen…',
+})

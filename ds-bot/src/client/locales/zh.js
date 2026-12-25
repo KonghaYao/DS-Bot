@@ -4224,3 +4224,20 @@ Object.assign(ZH, {
   'Archived': '已归档',
   'Could not archive task': '无法归档任务',
 })
+
+// Task timeline Side App
+Object.assign(ZH, {
+  'Task timeline': '任务时间线',
+  'From subtask #{id}': '来自子任务 #{id}',
+  'Subtask delivery': '子任务投递',
+  'Comment': '评论',
+  'Status change': '状态变化',
+  'Dispatched': '已派发',
+  'Released': '已释放',
+  'Dependencies changed': '依赖已变更',
+  'Started': '已开始',
+  'No timeline entries yet': '还没有时间线记录',
+  'Could not load timeline': '无法加载时间线',
+  'Could not post comment': '无法发表评论',
+  'Add a comment…': '添加评论…',
+})
