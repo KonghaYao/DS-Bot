@@ -1,6 +1,7 @@
-// The desktop Task chain dock above the composer: claimed root-chain filtering and
-// order, collapse persistence, row click -> panel action + Task chain focus request,
-// empty hiding, polling/visibility/abort/cleanup, and the desktop mount point.
+// The desktop Task chain dock above the composer: status-grouped tabs with counts,
+// default-tab selection, always-visible loading/empty/failure states, collapse
+// persistence, row click -> panel action + Task chain focus request, polling and
+// visibility cleanup, and the desktop mount point.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
@@ -12,7 +13,7 @@ import { build } from 'esbuild'
 const APP = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { TaskChainDock, claimedTaskChains, TASK_CHAIN_DOCK_POLL_MS, TASK_CHAIN_DOCK_COLLAPSED_KEY } from './ui/src/task-chain-dock.js'\nexport { peekTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from '../ds-bot/src/client/task-chain-focus.js'\n",
+    contents: "export { TaskChainDock, groupedTaskChains, defaultTabOf, TASK_CHAIN_DOCK_POLL_MS, TASK_CHAIN_DOCK_COLLAPSED_KEY } from './ui/src/task-chain-dock.js'\nexport { peekTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from '../ds-bot/src/client/task-chain-focus.js'\n",
     resolveDir: APP,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -48,7 +49,7 @@ const react = {
   },
   useId() {
     const entry = slot()
-    entry.id ??= 'tcd-list'
+    entry.id ??= 'tcd'
     return entry.id
   },
   useMemo: make => make(),
@@ -96,7 +97,6 @@ const nodes = (tree, match, out = []) => {
 }
 const hasClass = (node, className) => typeof node.props?.className === 'string' && node.props.className.split(/\s+/).includes(className)
 const byClass = (tree, className) => nodes(tree, node => hasClass(node, className))
-const byTag = (tree, tag) => nodes(tree, node => node.type === tag)
 const textOf = (tree, out = []) => {
   if (tree === null || tree === undefined || typeof tree === 'boolean') return out
   if (typeof tree === 'string' || typeof tree === 'number') { out.push(String(tree)); return out }
@@ -162,7 +162,8 @@ runInNewContext(outputFiles[0].text, {
 })
 const {
   TaskChainDock,
-  claimedTaskChains,
+  groupedTaskChains,
+  defaultTabOf,
   TASK_CHAIN_DOCK_POLL_MS,
   TASK_CHAIN_DOCK_COLLAPSED_KEY,
   peekTaskChainFocus,
@@ -170,6 +171,7 @@ const {
   resetTaskChainFocusForTests,
 } = module.exports
 
+const GROUP_ORDER = ['needs-human', 'claimed', 'ready', 'waiting', 'failed', 'unknown', 'canceled', 'completed']
 const jsonResponse = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data })
 const boardRow = (id, task, message = {}) => ({
   message: {
@@ -209,66 +211,183 @@ const sampleBoard = () => ({
   cursor: null,
 })
 
-test('claimedTaskChains keeps only claimed roots in the right-panel claimed order', () => {
-  const chains = claimedTaskChains(sampleBoard().tasks)
-  assert.deepEqual(Array.from(chains, chain => chain.rootId), ['101', '103', '100'])
-  assert.equal(chains[0].descendants, 1)
-  assert.equal(chains[1].descendants, 0)
+const tabOf = (tree, key) => byClass(tree, 'bt-tcd-tab').find(tab => tab.props['data-tab'] === key)
+const bodyOf = tree => byClass(tree, 'bt-tcd-body')[0]
+const rowIds = tree => byClass(tree, 'bt-tcd-row').map(row => row.props['data-task-id'])
+
+test('groupedTaskChains buckets roots in the right-panel status order and defaultTabOf prefers Claimed then the first non-empty group', () => {
+  const groups = groupedTaskChains(sampleBoard().tasks)
+  assert.deepEqual(Array.from(groups, group => group.key), GROUP_ORDER)
+  const claimed = groups.find(group => group.key === 'claimed')
+  assert.deepEqual(Array.from(claimed.chains, chain => chain.rootId), ['101', '103', '100'])
+  assert.equal(claimed.chains[0].descendants, 1)
+  assert.deepEqual(Array.from(groups.find(group => group.key === 'needs-human').chains, chain => chain.rootId), ['105'])
+  assert.deepEqual(Array.from(groups.find(group => group.key === 'ready').chains, chain => chain.rootId), ['102'])
+  assert.equal(groups.find(group => group.key === 'waiting').chains.length, 0, 'a waiting child stays in its claimed root chain')
+  assert.equal(defaultTabOf(groups), 'claimed')
+
+  const readyOnly = groupedTaskChains([boardRow('102', { state: 'ready' }), boardRow('106', { state: 'completed' })])
+  assert.equal(defaultTabOf(readyOnly), 'ready')
+  const blockedFirst = groupedTaskChains([boardRow('105', { state: 'blocked' }), boardRow('102', { state: 'ready' })])
+  assert.equal(defaultTabOf(blockedFirst), 'needs-human')
+  assert.equal(defaultTabOf(groupedTaskChains([])), 'claimed')
 })
 
-test('TaskChainDock renders claimed root rows with badge, ellipsis title tooltip, assignee and following count', async () => {
+test('TaskChainDock always renders header and status tabs, and each tab filters active group rows', async () => {
   resetHarness()
   fetchImpl = async () => jsonResponse(sampleBoard())
   const view = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
-  assert.equal(view.tree, null, 'hidden before the first load')
   await settle()
 
   const head = byClass(view.tree, 'bt-tcd-head')[0]
-  assert.equal(textOf(head).join(''), 'Task chainClaimed 3')
+  assert.ok(head, 'the dock renders its header')
   assert.equal(head.props['aria-expanded'], true)
-  assert.equal(head.props['aria-controls'], 'tcd-list')
-  const list = byClass(view.tree, 'bt-tcd-list')[0]
-  assert.equal(list.props.hidden, false)
-  assert.equal(list.props.id, 'tcd-list')
-  const rows = byClass(view.tree, 'bt-tcd-row')
-  assert.deepEqual(rows.map(row => row.props['data-task-id']), ['101', '103', '100'])
-  const firstHit = byClass(rows[0], 'bt-tcd-row-hit')[0]
-  assert.equal(textOf(byClass(rows[0], 'bt-tcd-id')[0]).join(''), 'Task #101')
-  assert.equal(textOf(byClass(rows[0], 'bt-tcd-row-title')[0]).join(''), 'Task 101 title')
+  assert.equal(head.props['aria-controls'], 'tcd')
+  assert.ok(textOf(head).join('').includes('Task chain'))
+  assert.ok(textOf(head).join('').includes('Claimed · 3'))
+  const body = bodyOf(view.tree)
+  assert.equal(body.props.id, 'tcd')
+  assert.equal(body.props.hidden, false)
+  assert.equal(body.props['data-group'], 'claimed')
+
+  const tabs = byClass(view.tree, 'bt-tcd-tab')
+  assert.deepEqual(tabs.map(tab => tab.props['data-tab']), GROUP_ORDER)
+  assert.deepEqual(tabs.map(tab => tab.props['aria-selected']), [false, true, false, false, false, false, false, false])
+  assert.equal(tabs.every(tab => tab.props.role === 'tab' && tab.props['aria-controls'] === 'tcd-list'), true)
+  const tabInfo = Object.fromEntries(tabs.map(tab => [tab.props['data-tab'], {
+    label: textOf(byClass(tab, 'bt-tcd-tab-label')[0]).join(''),
+    count: textOf(byClass(tab, 'bt-tcd-tab-count')[0]).join(''),
+  }]))
+  assert.deepEqual(tabInfo, {
+    'needs-human': { label: 'Needs your decision', count: '1' },
+    claimed: { label: 'Claimed', count: '3' },
+    ready: { label: 'Ready', count: '1' },
+    waiting: { label: 'Waiting', count: '0' },
+    failed: { label: 'Failed', count: '0' },
+    unknown: { label: 'Other', count: '0' },
+    canceled: { label: 'Canceled', count: '0' },
+    completed: { label: 'Completed', count: '0' },
+  })
+
+  assert.deepEqual(rowIds(view.tree), ['101', '103', '100'])
+  const firstRow = byClass(view.tree, 'bt-tcd-row')[0]
+  const firstHit = byClass(firstRow, 'bt-tcd-row-hit')[0]
+  assert.equal(textOf(byClass(firstRow, 'bt-tcd-id')[0]).join(''), 'Task #101')
+  assert.equal(textOf(byClass(firstRow, 'bt-tcd-row-title')[0]).join(''), 'Task 101 title')
   assert.equal(firstHit.props.title, 'Task 101 title\nFull body for 101')
   assert.match(firstHit.props['aria-label'], /^Task #101: Task 101 title · Claimed$/)
-  assert.equal(textOf(byClass(rows[0], 'bt-tcd-assignee')[0]).join(''), '@Chief')
-  assert.equal(textOf(byClass(rows[0], 'bt-tcd-following')[0]).join(''), '1 following task')
-  assert.equal(byClass(rows[1], 'bt-tcd-assignee').length, 0)
-  assert.equal(byClass(rows[1], 'bt-tcd-following').length, 0)
-  // Only the collapse header and the row buttons exist: no nested interactive elements.
-  assert.equal(byClass(rows[0], 'bt-tcd-row-hit').length, 1)
-  assert.equal(nodes(rows[0], node => node.type === 'button').length, 1)
-  assert.equal(nodes(rows[0], node => node.type === 'button')[0], firstHit)
+  assert.equal(textOf(byClass(firstRow, 'bt-tcd-assignee')[0]).join(''), '@Chief')
+  assert.equal(textOf(byClass(firstRow, 'bt-tcd-following')[0]).join(''), '1 following task')
+  assert.equal(byClass(firstRow, 'bt-tcd-row-meta').length, 1)
+  assert.equal(byClass(byClass(view.tree, 'bt-tcd-row')[1], 'bt-tcd-assignee').length, 0)
+  assert.equal(byClass(firstRow, 'bt-tcd-row-hit').length, 1)
+  assert.equal(nodes(firstRow, node => node.type === 'button').length, 1)
+
+  // Switching tabs filters only the list; polling and collapse state stay untouched.
+  const intervalCount = intervals.length
+  tabOf(view.tree, 'ready').props.onClick()
+  await settle()
+  assert.equal(bodyOf(view.tree).props['data-group'], 'ready')
+  assert.equal(tabOf(view.tree, 'ready').props['aria-selected'], true)
+  assert.equal(tabOf(view.tree, 'claimed').props['aria-selected'], false)
+  assert.ok(textOf(byClass(view.tree, 'bt-tcd-head')[0]).join('').includes('Ready · 1'))
+  assert.deepEqual(rowIds(view.tree), ['102'])
+  assert.equal(byClass(view.tree, 'bt-tcd-head')[0].props['aria-expanded'], true)
+  assert.equal(intervals.length, intervalCount)
+
+  tabOf(view.tree, 'needs-human').props.onClick()
+  await settle()
+  assert.deepEqual(rowIds(view.tree), ['105'])
+  assert.match(byClass(view.tree, 'bt-tcd-row-hit')[0].props['aria-label'], /· Needs your decision$/)
+
+  tabOf(view.tree, 'waiting').props.onClick()
+  await settle()
+  assert.equal(byClass(view.tree, 'bt-tcd-row').length, 0)
+  assert.equal(byClass(view.tree, 'bt-tcd-list').length, 0)
+  assert.equal(textOf(byClass(view.tree, 'bt-tcd-empty')[0]).join(''), 'No matching Board tasks')
+  assert.equal(byClass(view.tree, 'bt-tcd-tab').length, 8, 'tabs stay available on an empty tab')
   view.unmount()
 })
 
-test('TaskChainDock collapses from its header and persists the state in localStorage', async () => {
+test('TaskChainDock selects the first non-empty status group when Claimed has no tasks', async () => {
+  resetHarness()
+  fetchImpl = async () => jsonResponse({
+    tasks: [
+      boardRow('102', { state: 'ready' }, { createdAt: '2026-12-24T00:00:05.000Z' }),
+      boardRow('107', { state: 'completed' }, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    ],
+    cursor: null,
+  })
+  const view = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
+  await settle()
+  assert.equal(bodyOf(view.tree).props['data-group'], 'ready')
+  assert.equal(tabOf(view.tree, 'ready').props['aria-selected'], true)
+  assert.equal(tabOf(view.tree, 'claimed').props['aria-selected'], false)
+  assert.deepEqual(rowIds(view.tree), ['102'])
+  assert.ok(textOf(byClass(view.tree, 'bt-tcd-head')[0]).join('').includes('Ready · 1'))
+  tabOf(view.tree, 'claimed').props.onClick()
+  await settle()
+  assert.equal(bodyOf(view.tree).props['data-group'], 'claimed')
+  assert.equal(textOf(byClass(view.tree, 'bt-tcd-empty')[0]).join(''), 'No matching Board tasks')
+  view.unmount()
+})
+
+test('TaskChainDock stays visible while loading, when the board is empty, and after the first load fails', async () => {
+  resetHarness()
+  const pending = Promise.withResolvers()
+  fetchImpl = () => pending.promise
+  const loading = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
+  assert.ok(loading.tree, 'loading does not hide the dock')
+  assert.ok(byClass(loading.tree, 'bt-tcd-head').length === 1)
+  assert.equal(byClass(loading.tree, 'bt-tcd-tab').length, 8)
+  assert.equal(bodyOf(loading.tree).props['data-group'], 'claimed')
+  assert.equal(textOf(byClass(loading.tree, 'bt-tcd-empty')[0]).join(''), 'Loading Board tasks…')
+  pending.resolve(jsonResponse({ tasks: [], cursor: null }))
+  await settle()
+  assert.ok(byClass(loading.tree, 'bt-tcd-head').length === 1)
+  assert.equal(textOf(byClass(loading.tree, 'bt-tcd-empty')[0]).join(''), 'No Board tasks yet')
+  assert.deepEqual(byClass(loading.tree, 'bt-tcd-tab-count').map(node => textOf(node).join('')), ['0', '0', '0', '0', '0', '0', '0', '0'])
+  loading.unmount()
+
+  resetHarness()
+  fetchImpl = async () => { throw new Error('network down') }
+  const failed = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
+  await settle()
+  assert.ok(failed.tree, 'a failed first load keeps the dock visible')
+  assert.equal(byClass(failed.tree, 'bt-tcd-head').length, 1)
+  assert.equal(byClass(failed.tree, 'bt-tcd-tab').length, 8)
+  assert.equal(textOf(byClass(failed.tree, 'bt-tcd-empty')[0]).join(''), 'No Board tasks yet')
+  assert.equal(nodes(failed.tree, node => node.props?.role === 'alert').length, 0, 'failures stay silent')
+  failed.unmount()
+})
+
+test('TaskChainDock collapses from its header, keeps the active tab in the compact header, and persists the state', async () => {
   resetHarness()
   fetchImpl = async () => jsonResponse(sampleBoard())
   const view = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
   await settle()
   const head = () => byClass(view.tree, 'bt-tcd-head')[0]
-  const list = () => byClass(view.tree, 'bt-tcd-list')[0]
   assert.equal(head().props['aria-expanded'], true)
-  assert.equal(list().props.hidden, false)
+  assert.equal(bodyOf(view.tree).props.hidden, false)
+
+  tabOf(view.tree, 'ready').props.onClick()
+  await settle()
+  assert.equal(bodyOf(view.tree).props['data-group'], 'ready')
 
   head().props.onClick()
   await settle()
   assert.equal(head().props['aria-expanded'], false)
-  assert.equal(list().props.hidden, true)
+  assert.equal(bodyOf(view.tree).props.hidden, true)
   assert.equal(storage.get(TASK_CHAIN_DOCK_COLLAPSED_KEY), '1')
-  assert.equal(byClass(view.tree, 'bt-tcd-row').length, 3, 'collapsed list keeps its rows for expansion')
+  assert.ok(textOf(head()).join('').includes('Task chain'), 'the compact header keeps the title')
+  assert.ok(textOf(head()).join('').includes('Ready · 1'), 'the compact header keeps the active tab and count')
 
   head().props.onClick()
   await settle()
   assert.equal(head().props['aria-expanded'], true)
-  assert.equal(list().props.hidden, false)
+  assert.equal(bodyOf(view.tree).props.hidden, false)
+  assert.equal(bodyOf(view.tree).props['data-group'], 'ready', 'expanding keeps the chosen tab')
+  assert.deepEqual(rowIds(view.tree), ['102'])
   assert.equal(storage.get(TASK_CHAIN_DOCK_COLLAPSED_KEY), '0')
   view.unmount()
 
@@ -276,11 +395,12 @@ test('TaskChainDock collapses from its header and persists the state in localSto
   const remembered = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
   await settle()
   assert.equal(byClass(remembered.tree, 'bt-tcd-head')[0].props['aria-expanded'], false)
-  assert.equal(byClass(remembered.tree, 'bt-tcd-list')[0].props.hidden, true)
+  assert.equal(bodyOf(remembered.tree).props.hidden, true)
+  assert.ok(byClass(remembered.tree, 'bt-tcd-head').length === 1)
   remembered.unmount()
 })
 
-test('clicking a claimed row opens the Task chain panel action and sends a fresh focus request', async () => {
+test('clicking rows in different status tabs opens the panel action and sends fresh focus requests', async () => {
   resetHarness()
   fetchImpl = async () => jsonResponse(sampleBoard())
   const actionCalls = []
@@ -296,35 +416,26 @@ test('clicking a claimed row opens the Task chain panel action and sends a fresh
     hit('101').props.onClick()
     assert.deepEqual(actionCalls, [{ taskId: '101', sessionId: 'sess-1' }])
     assert.equal(focusEvents.length, 1)
-    assert.equal(focusEvents[0].taskId, '101')
-    assert.equal(focusEvents[0].seq, 1)
+    assert.deepEqual(JSON.parse(JSON.stringify(focusEvents[0])), { taskId: '101', seq: 1 })
     assert.deepEqual(JSON.parse(JSON.stringify(peekTaskChainFocus())), { taskId: '101', seq: 1 })
 
     hit('101').props.onClick()
-    assert.deepEqual(actionCalls.map(call => call.taskId), ['101', '101'], 'the same task click still fires')
+    assert.deepEqual(actionCalls.map(call => call.taskId), ['101', '101'], 'same-task click still fires')
     assert.deepEqual(focusEvents.map(event => event.seq), [1, 2], 'same-task focus gets a new sequence')
-    hit('103').props.onClick()
-    assert.deepEqual(focusEvents.map(event => [event.taskId, event.seq]), [['101', 1], ['101', 2], ['103', 3]])
+
+    tabOf(view.tree, 'ready').props.onClick()
+    await settle()
+    hit('102').props.onClick()
+    tabOf(view.tree, 'needs-human').props.onClick()
+    await settle()
+    hit('105').props.onClick()
+    assert.deepEqual(actionCalls.map(call => call.taskId), ['101', '101', '102', '105'])
+    assert.deepEqual(focusEvents.map(event => [event.taskId, event.seq]), [['101', 1], ['101', 2], ['102', 3], ['105', 4]])
+    assert.deepEqual(JSON.parse(JSON.stringify(peekTaskChainFocus())), { taskId: '105', seq: 4 })
     view.unmount()
   } finally {
     off()
   }
-})
-
-test('TaskChainDock hides when no claimed root chains exist or the first load fails', async () => {
-  resetHarness()
-  fetchImpl = async () => jsonResponse({ tasks: [boardRow('102', { state: 'ready' })], cursor: null })
-  const readyOnly = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
-  await settle()
-  assert.equal(readyOnly.tree, null)
-  readyOnly.unmount()
-
-  resetHarness()
-  fetchImpl = async () => { throw new Error('network down') }
-  const failed = mount(TaskChainDock, { sessionId: 's1', actions: { openTaskChain() {} } })
-  await settle()
-  assert.equal(failed.tree, null)
-  failed.unmount()
 })
 
 test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, keeps data on failure, and cleans up', async () => {
@@ -345,15 +456,17 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
 
   current.resolve(jsonResponse({ tasks: [boardRow('100', { state: 'claimed' })], cursor: null }))
   await settle()
-  assert.deepEqual(byClass(view.tree, 'bt-tcd-row').map(row => row.props['data-task-id']), ['100'])
+  assert.deepEqual(rowIds(view.tree), ['100'])
+  assert.equal(bodyOf(view.tree).props['data-group'], 'claimed')
 
-  // Poll refresh picks up newly claimed roots.
+  // Poll refresh picks up newly grouped tasks and follows the default tab while none was chosen.
   current = pendingFetch()
   intervals[0].fn()
   assert.equal(fetchCalls.length, 2)
-  current.resolve(jsonResponse({ tasks: [boardRow('101', { state: 'claimed' }, { createdAt: '2026-12-24T00:00:02.000Z' })], cursor: null }))
+  current.resolve(jsonResponse({ tasks: [boardRow('101', { state: 'ready' }, { createdAt: '2026-12-24T00:00:02.000Z' })], cursor: null }))
   await settle()
-  assert.deepEqual(byClass(view.tree, 'bt-tcd-row').map(row => row.props['data-task-id']), ['101'])
+  assert.equal(bodyOf(view.tree).props['data-group'], 'ready')
+  assert.deepEqual(rowIds(view.tree), ['101'])
 
   // A failed poll keeps the last result silently.
   current = pendingFetch()
@@ -361,7 +474,9 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
   assert.equal(fetchCalls.length, 3)
   current.reject(new Error('network down'))
   await settle()
-  assert.deepEqual(byClass(view.tree, 'bt-tcd-row').map(row => row.props['data-task-id']), ['101'])
+  assert.equal(bodyOf(view.tree).props['data-group'], 'ready')
+  assert.deepEqual(rowIds(view.tree), ['101'])
+  assert.equal(nodes(view.tree, node => node.props?.role === 'alert').length, 0)
 
   // Hidden page aborts the in-flight request and skips interval polls.
   current = pendingFetch()
@@ -381,7 +496,7 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
   assert.equal(fetchCalls.length, 5)
   current.resolve(jsonResponse({ tasks: [boardRow('102', { state: 'claimed' })], cursor: null }))
   await settle()
-  assert.deepEqual(byClass(view.tree, 'bt-tcd-row').map(row => row.props['data-task-id']), ['102'])
+  assert.deepEqual(rowIds(view.tree), ['102'])
 
   // Unmount aborts an in-flight read, clears the interval, and stops listening.
   current = pendingFetch()
@@ -393,15 +508,26 @@ test('TaskChainDock polls every 5s, pauses and aborts while hidden, resumes, kee
   assert.equal(documentListeners.get('visibilitychange')?.size ?? 0, 0)
 })
 
-test('the desktop composer mounts the Task chain dock in team chats and Quest view but not Classic', () => {
+test('the desktop composer mounts the Task chain dock in team chats and Quest view with scrollable tabs and narrow-safe CSS', () => {
   const queueDock = readFileSync(new URL('../ui/src/queue-dock.js', import.meta.url), 'utf8')
   assert.match(queueDock, /import \{ TaskChainDock \} from '\.\/task-chain-dock\.js'/)
   assert.match(queueDock, /!classic \? h\(TaskChainDock, \{ sessionId, actions \}\) : null/)
   const lazy = readFileSync(new URL('../ui/src/lazy-client/queue-dock-lazy.js', import.meta.url), 'utf8')
   assert.match(lazy, /const canTaskChain = !classic && typeof actions\?\.openTaskChain === 'function'/)
+  const dock = readFileSync(new URL('../ui/src/task-chain-dock.js', import.meta.url), 'utf8')
+  assert.match(dock, /if \(!canOpen\) return null/)
+  assert.doesNotMatch(dock, /chains\.length === 0\) return null/, 'the dock stays visible without tasks')
+  assert.match(dock, /Loading Board tasks…/)
+  assert.match(dock, /No Board tasks yet/)
+  assert.match(dock, /No matching Board tasks/)
   const css = readFileSync(new URL('../ui/src/app.css', import.meta.url), 'utf8')
   assert.match(css, /\.bt-tcd\{[^}]*max-width:min\(992px,100%\)[^}]*margin:0 auto/)
+  assert.match(css, /\.bt-tcd-body\[hidden\]\{display:none\}/)
+  assert.match(css, /\.bt-tcd-tabs\{[^}]*max-width:100%[^}]*overflow-x:auto/)
+  assert.match(css, /\.bt-tcd-tab\{[^}]*flex:none[^}]*white-space:nowrap/)
+  assert.match(css, /\.bt-tcd-tab\[aria-selected=true\]\{[^}]*var\(--bt-accent-soft\)/)
   assert.match(css, /\.bt-tcd-list\{[^}]*max-height:168px[^}]*overflow-y:auto/)
+  assert.match(css, /\.bt-tcd-empty\{[^}]*min-height:44px/)
   assert.match(css, /\.bt-tcd-row-title\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
   assert.match(css, /\.bt-tcd-id\{[^}]*background:var\(--bt-accent-soft\);color:var\(--bt-accent\)/)
 })
