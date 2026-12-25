@@ -888,6 +888,25 @@ test('task timeline stays in the lazy BotPanel side app and keeps the eager bund
   }
   const boardApp = readFileSync(join(REPO, 'ds-bot/src/client/board-tasks-app.js'), 'utf8')
   assert.match(boardApp, /openTaskTimeline/)
+  const sharedCss = readFileSync(join(REPO, 'ds-bot/src/client/side-app-styles.js'), 'utf8')
+  const sharedSpin = /(?:^|\n)\.bt-live-spin\{([^}]*)\}/.exec(sharedCss)
+  assert.ok(sharedSpin, 'shared live indicator rule exists for both task views')
+  assert.match(sharedSpin[1], /width:10px;height:10px/)
+  assert.match(sharedSpin[1], /border-radius:50%/)
+  assert.match(sharedSpin[1], /animation:bt-live-spin \.9s linear infinite/)
+  assert.match(sharedCss, /@keyframes bt-live-spin\{to\{transform:rotate\(360deg\)\}\}/)
+  assert.match(sharedCss, /@keyframes bt-live-pulse\{/)
+  assert.match(sharedCss, /\.bt-live-spin\[data-live-state=alert\]\{[^}]*var\(--bt-warn\)/)
+  assert.match(sharedCss, /\.bt-live-spin\[data-live-state=waiting\]\{[^}]*var\(--bt-accent\)/)
+  assert.match(sharedCss, /\.bt-timeline-live-state\[data-status=working\] \.bt-shimmer[,{]/, 'timeline working shimmer shares the accent sweep')
+  const workingShimmer = /\.bt-tchain-live\[data-live-state=working\] \.bt-shimmer,[^{]*\{([^}]*)\}/.exec(sharedCss)
+  assert.ok(workingShimmer)
+  assert.match(workingShimmer[1], /--bt-shimmer-base:color-mix\(in srgb,var\(--bt-accent\) 45%,transparent\)/)
+  assert.match(workingShimmer[1], /background-image:linear-gradient\(90deg,var\(--bt-shimmer-base\) 0%,[^}]*var\(--bt-accent\)/)
+  assert.match(sharedCss, /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\.bt-live-spin,\.bt-live-spin\[data-live-state\]\{animation:none\}[\s\S]*?\.bt-timeline-live-state\[data-status=working\] \.bt-shimmer[^{]*\{animation:none;background:none;color:var\(--bt-accent\);will-change:auto\}/, 'reduced motion keeps a static indicator and readable accent phrase')
+  assert.match(sharedCss, /body:is\(\[data-bt-effects=reduced\],\[data-bt-effects=off\]\) \.bt-live-spin,body:is\(\[data-bt-effects=reduced\],\[data-bt-effects=off\]\) \.bt-live-spin\[data-live-state\]\{animation:none\}/, 'effects=reduced/off disables the live indicator animation')
+  assert.match(sharedCss, /body:is\(\[data-bt-effects=reduced\],\[data-bt-effects=off\]\) \.bt-timeline-live-state\[data-status=working\] \.bt-shimmer[^{]*\{animation:none;background:none;color:var\(--bt-accent\);will-change:auto\}/, 'effects=reduced/off restores readable accent phrasing')
+  assert.match(panel, /\.bt-timeline-live-time\{[^}]*color:var\(--bt-ink-3\)/, 'elapsed stays neutral')
   const dock = readFileSync(join(REPO, 'ds-bot/src/client/task-chain-dock.js'), 'utf8')
   assert.match(dock, /openTaskTimeline/)
   assert.match(dock, /bt-tcd-chat/)
@@ -1017,10 +1036,17 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   for (const row of rows()) {
     assert.ok(row.querySelector('.bt-timeline-live-agent'), 'live row names the agent')
     assert.ok(row.querySelector('.bt-timeline-live-task'), 'live row names the task id and title')
-    assert.ok(row.querySelector('.bt-timeline-live-state'), 'live row includes its status line')
+    const stateEl = row.querySelector('.bt-timeline-live-state')
+    assert.ok(stateEl, 'live row includes its status line')
     assert.ok(row.querySelector('.bt-shimmer'), 'live row shimmers while working')
     assert.ok(row.querySelector('.bt-timeline-live-time'), 'live row shows elapsed')
+    const indicator = row.querySelector('.bt-live-spin')
+    assert.ok(indicator, 'live row shows the compact animated indicator')
+    assert.equal(indicator.getAttribute('aria-hidden'), 'true')
+    assert.equal(indicator.getAttribute('data-live-state'), stateEl.getAttribute('data-status'))
+    assert.equal(Array.from(stateEl.children)[0], indicator, 'indicator leads the status before the phrase')
   }
+  assert.equal(document.querySelectorAll('.bt-live-spin').length, 3, 'only the three live rows render indicators')
   const [rootRow, childRow, subRow] = rows()
   const liveAvatar = row => row.querySelector('.bt-timeline-live-agent').querySelector('.bt-name-ava')
   const liveAgentKids = row => Array.from(row.querySelector('.bt-timeline-live-agent').children)
@@ -1065,6 +1091,13 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   await click(rootRow)
   assert.deepEqual(plain(chatCalls), [['bot-coder', 'sess-main'], ['bot-chief', 'sess-main']])
 
+  // Alert activity keeps the warn indicator and readable warn phrase.
+  await React.act(async () => { activityStore.set({ 'bot-chief': 'alert', 'bot-coder': 'working' }) })
+  await settle()
+  assert.equal(rows()[0].querySelector('.bt-timeline-live-state').getAttribute('data-status'), 'alert')
+  assert.equal(rows()[0].querySelector('.bt-live-spin').getAttribute('data-live-state'), 'alert')
+  assert.equal(rows()[0].querySelector('.bt-shimmer'), null, 'alert phrase stays plain readable warn text')
+
   // With no work entry the row falls back to the shimmering Working label.
   await React.act(async () => {
     workStore.set({ bots: {} })
@@ -1073,6 +1106,7 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   await settle()
   assert.ok(text(rows()[0]).includes('Working'))
   assert.ok(rows()[0].querySelector('.bt-shimmer'))
+  assert.equal(rows()[0].querySelector('.bt-live-spin').getAttribute('data-live-state'), 'working')
   assert.equal(rows()[0].querySelector('.bt-timeline-live-time'), null, 'no elapsed without a work timestamp')
 
   // Store updates re-render live rows immediately: changed tool/activity.
@@ -1089,6 +1123,7 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   assert.ok(text(rows()[0]).includes('Writing changes · app.js'))
   assert.ok(text(rows()[1]).includes('Waiting · Running shell commands'))
   assert.equal(rows()[1].getAttribute('data-live-state'), 'waiting')
+  assert.equal(rows()[1].querySelector('.bt-live-spin').getAttribute('data-live-state'), 'waiting', 'waiting live row keeps the shared indicator')
 
   // When polling reports the task completed, its row and its subagent row disappear.
   payload = {
@@ -1100,6 +1135,7 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   await settle(10)
   assert.equal(rows().length, 1, 'completed task and its subagent rows disappear')
   assert.equal(rows()[0].getAttribute('data-task-id'), '700')
+  assert.equal(document.querySelectorAll('.bt-live-spin').length, 1, 'completed/removed live rows render no indicator')
   assert.equal(live().textContent.includes('Claimed child'), false)
 
   // Once no claimed task remains the whole live area is gone.
@@ -1112,6 +1148,7 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   await React.act(async () => { intervals[0].fn() })
   await settle(10)
   assert.equal(live(), null, 'no claimed tasks means no live area')
+  assert.equal(document.querySelectorAll('.bt-live-spin').length, 0, 'no live indicator remains after completion')
   await view.unmount()
 })
 

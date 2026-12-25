@@ -533,6 +533,22 @@ export const SIDE_APP_CSS = `
 .bt-tchain-live[data-live-state=alert] .bt-tchain-live-phrase{color:var(--bt-warn)}
 .bt-tchain-live[data-live-state=waiting] .bt-tchain-live-phrase{color:var(--bt-accent)}
 .bt-tchain-live-time{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Live agent/subagent status: one shared spinner/pulse indicator and accent-tinted
+   working shimmer for the Task chain second line and the Task timeline live rows. */
+.bt-live-spin{flex:none;display:inline-block;box-sizing:border-box;width:10px;height:10px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--bt-accent) 28%,transparent);border-top-color:var(--bt-accent);animation:bt-live-spin .9s linear infinite}
+.bt-live-spin[data-live-state=alert]{border-color:color-mix(in srgb,var(--bt-warn) 30%,transparent);border-top-color:var(--bt-warn);animation:bt-live-pulse 1.2s ease-in-out infinite}
+.bt-live-spin[data-live-state=waiting]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);border-top-color:var(--bt-accent);animation:bt-live-pulse 1.4s ease-in-out infinite}
+@keyframes bt-live-spin{to{transform:rotate(360deg)}}
+@keyframes bt-live-pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.bt-tchain-live[data-live-state=working] .bt-tchain-live-phrase,.bt-timeline-live-state[data-status=working] .bt-timeline-live-phrase{font-weight:500}
+.bt-tchain-live[data-live-state=working] .bt-shimmer,.bt-timeline-live-state[data-status=working] .bt-shimmer{--bt-shimmer-base:color-mix(in srgb,var(--bt-accent) 45%,transparent);background-image:linear-gradient(90deg,var(--bt-shimmer-base) 0%,var(--bt-shimmer-base) 24%,var(--bt-accent) 52%,color-mix(in srgb,var(--bt-accent) 68%,var(--bt-ink)) 64%,var(--bt-shimmer-base) 80%,var(--bt-shimmer-base) 100%);background-size:200% 100%}
+.bt-tchain-live[data-live-state=waiting] .bt-shimmer,.bt-timeline-live-state[data-status=waiting] .bt-shimmer{--bt-shimmer-base:color-mix(in srgb,var(--bt-accent) 50%,transparent);background-image:linear-gradient(90deg,var(--bt-shimmer-base) 0%,var(--bt-shimmer-base) 26%,var(--bt-accent) 58%,var(--bt-shimmer-base) 82%,var(--bt-shimmer-base) 100%);background-size:200% 100%}
+@media (prefers-reduced-motion:reduce){
+  .bt-live-spin,.bt-live-spin[data-live-state]{animation:none}
+  .bt-tchain-live[data-live-state=working] .bt-shimmer,.bt-tchain-live[data-live-state=waiting] .bt-shimmer,.bt-timeline-live-state[data-status=working] .bt-shimmer,.bt-timeline-live-state[data-status=waiting] .bt-shimmer{animation:none;background:none;color:var(--bt-accent);will-change:auto}
+}
+body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-live-spin,body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-live-spin[data-live-state]{animation:none}
+body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-tchain-live[data-live-state=working] .bt-shimmer,body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-tchain-live[data-live-state=waiting] .bt-shimmer,body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-timeline-live-state[data-status=working] .bt-shimmer,body:is([data-bt-effects=reduced],[data-bt-effects=off]) .bt-timeline-live-state[data-status=waiting] .bt-shimmer{animation:none;background:none;color:var(--bt-accent);will-change:auto}
 .bt-tchain-dialog .bt-ui-dialog-head{padding:14px 18px 0}
 .bt-tchain-dialog .bt-ui-dialog-title{min-width:0;font-size:15px;line-height:21px;overflow-wrap:anywhere}
 .bt-tchain-dialog-body{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;padding:12px 18px 18px;box-sizing:border-box;font-size:12.5px;line-height:18px;color:var(--bt-ink)}
