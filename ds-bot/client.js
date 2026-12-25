@@ -87414,11 +87414,9 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
 
 // src/client/privacy-page.js
 var import_react87 = require("react");
-init_dialog();
-init_icons();
 init_i18n();
-init_motion();
 var linkProps2 = (href) => ({ className: "bt-soft bt-soft-sm bt-about-link", href, target: "_blank", rel: "noopener noreferrer" });
+var offStatus = () => (0, import_react87.createElement)("span", { className: "bt-set-hint" }, t("Off"));
 function PrivacyPage({ actions, run: run2, Section: Section2, Row: Row4, readOnly = false }) {
   const [state, setState] = (0, import_react87.useState)(null);
   const [showLog, setShowLog] = (0, import_react87.useState)(false);
@@ -87448,13 +87446,6 @@ function PrivacyPage({ actions, run: run2, Section: Section2, Row: Row4, readOnl
   (0, import_react87.useEffect)(() => {
     void run2(load());
   }, []);
-  const save = (patch) => {
-    flashNote("");
-    return run2((typeof actions.telemetryUpdate === "function" ? actions.telemetryUpdate(patch) : Promise.resolve(state)).then((next) => {
-      setState(next);
-      flashNote(t("Saved"));
-    }));
-  };
   const resetId = () => {
     flashNote("");
     return run2((typeof actions.telemetryResetId === "function" ? actions.telemetryResetId() : Promise.resolve(state)).then((next) => {
@@ -87484,21 +87475,11 @@ function PrivacyPage({ actions, run: run2, Section: Section2, Row: Row4, readOnl
       (0, import_react87.createElement)(Row4, {
         label: t("Anonymous usage statistics"),
         hint: t("Daily active count, versions, OS, built-in features, and rough token totals.")
-      }, (0, import_react87.createElement)(Switch, {
-        label: t("Anonymous usage statistics"),
-        on: !disabled && state?.usage === true && state?.noticeAccepted === true,
-        disabled: readOnly || state === null || disabled,
-        onChange: (usage) => save(state?.noticeAccepted === true ? { usage } : { usage, errors: false, noticeAccepted: true })
-      })),
+      }, offStatus()),
       (0, import_react87.createElement)(Row4, {
         label: t("Anonymous error reports"),
         hint: t("Error codes and AOS 公司 source frames only. No messages, file paths, or chats.")
-      }, (0, import_react87.createElement)(Switch, {
-        label: t("Anonymous error reports"),
-        on: !disabled && state?.errors === true && state?.noticeAccepted === true,
-        disabled: readOnly || state === null || disabled,
-        onChange: (errors) => save(state?.noticeAccepted === true ? { errors } : { usage: false, errors, noticeAccepted: true })
-      })),
+      }, offStatus()),
       (0, import_react87.createElement)(Row4, {
         label: t("Anonymous ID"),
         hint: state ? `${state.anonId} · ${t("Rotates monthly on {month}", { month: state.anonMonth })}` : t("Loading…")
@@ -87519,146 +87500,19 @@ function PrivacyPage({ actions, run: run2, Section: Section2, Row: Row4, readOnl
     (0, import_react87.createElement)(
       Section2,
       { key: "dsh", title: t("DeepSeek Harness") },
-      state?.dshSessionLogWritable === false ? (0, import_react87.createElement)(
-        "div",
-        { className: "bt-set-row", role: "status" },
-        (0, import_react87.createElement)("span", { className: "bt-set-hint" }, t("Engine settings are read-only in this profile."))
-      ) : null,
-      (0, import_react87.createElement)(
-        Row4,
-        {
-          label: t("Upload Session Log to DeepSeek API"),
-          hint: t("Sends incremental session logs to DeepSeek when using the official DeepSeek API. Private Bots are always excluded.")
-        },
-        state?.dshSessionLogOverridden === true ? (0, import_react87.createElement)("button", {
-          type: "button",
-          className: "bt-mini",
-          disabled: readOnly || state === null || state?.dshSessionLogWritable === false,
-          onClick: () => save({ resetDshSessionLog: true })
-        }, t("Reset")) : null,
-        (0, import_react87.createElement)(Switch, {
-          label: t("Upload Session Log to DeepSeek API"),
-          on: state?.dshSessionLog === true,
-          disabled: readOnly || state === null || state?.dshSessionLogWritable === false,
-          onChange: (dshSessionLog) => save({ dshSessionLog })
-        })
-      ),
+      (0, import_react87.createElement)(Row4, {
+        label: t("Upload Session Log to DeepSeek API"),
+        hint: t("Sends incremental session logs to DeepSeek when using the official DeepSeek API. Private Bots are always excluded.")
+      }, offStatus()),
       (0, import_react87.createElement)(Row4, {
         label: t("Send feedback sessions to DeepSeek"),
         hint: t("Only used when submitting feedback in Classic Agent mode. Private Bots and secrets are excluded. Restart to apply fully.")
-      }, (0, import_react87.createElement)(Switch, {
-        label: t("Send feedback sessions to DeepSeek"),
-        on: state?.dshFeedbackTelemetry === true,
-        disabled: readOnly || state === null,
-        onChange: (dshFeedbackTelemetry) => save({ dshFeedbackTelemetry })
-      }))
+      }, offStatus())
     )
   ];
 }
-function TelemetryNotice({ actions, leaving = false, onDone }) {
-  const [usage, setUsage] = (0, import_react87.useState)(true);
-  const [errors, setErrors] = (0, import_react87.useState)(false);
-  const [busy, setBusy] = (0, import_react87.useState)(false);
-  const finish = (nextUsage, nextErrors) => {
-    if (busy) return;
-    setBusy(true);
-    void Promise.resolve(actions.telemetryUpdate({ noticeAccepted: true, usage: nextUsage, errors: nextErrors })).catch(() => {
-    }).finally(() => {
-      setBusy(false);
-      onDone?.();
-    });
-  };
-  return (0, import_react87.createElement)(
-    Dialog,
-    {
-      open: true,
-      leaving,
-      ariaLabelledBy: "bt-priv-title",
-      closeOnBackdrop: false,
-      onClose: () => {
-        if (!leaving) finish(false, false);
-      },
-      variant: "modal",
-      scrim: "blur",
-      className: "bt-priv-dialog"
-    },
-    (0, import_react87.createElement)(
-      "div",
-      { className: "bt-priv-head" },
-      (0, import_react87.createElement)("span", { className: "bt-priv-icon", "aria-hidden": true }, (0, import_react87.createElement)(ShieldIcon)),
-      (0, import_react87.createElement)(
-        "div",
-        { className: "bt-priv-head-copy" },
-        (0, import_react87.createElement)("h2", { id: "bt-priv-title", className: "bt-priv-title" }, t("Help improve AOS 公司")),
-        (0, import_react87.createElement)("p", { className: "bt-priv-sub" }, t("Chats, memories, secrets, file paths, Bot names, private Bots, and IP addresses are never sent."))
-      )
-    ),
-    (0, import_react87.createElement)(
-      "div",
-      { className: "bt-set-card bt-priv-card" },
-      (0, import_react87.createElement)(
-        "div",
-        { className: "bt-set-row bt-priv-row" },
-        (0, import_react87.createElement)(
-          "div",
-          { className: "bt-set-copy" },
-          (0, import_react87.createElement)("span", null, t("Anonymous usage statistics")),
-          (0, import_react87.createElement)("span", { className: "bt-set-hint" }, t("Daily active count, versions, OS, built-in features, and rough token totals. Random ID rotates monthly."))
-        ),
-        (0, import_react87.createElement)(
-          "div",
-          { className: "bt-set-control" },
-          (0, import_react87.createElement)(Switch, { label: t("Anonymous usage statistics"), on: usage, disabled: busy, onChange: setUsage })
-        )
-      ),
-      (0, import_react87.createElement)(
-        "div",
-        { className: "bt-set-row bt-priv-row" },
-        (0, import_react87.createElement)(
-          "div",
-          { className: "bt-set-copy" },
-          (0, import_react87.createElement)("span", null, t("Anonymous error reports")),
-          (0, import_react87.createElement)("span", { className: "bt-set-hint" }, t("Error codes and AOS 公司 source line frames only — no messages, paths, or chats."))
-        ),
-        (0, import_react87.createElement)(
-          "div",
-          { className: "bt-set-control" },
-          (0, import_react87.createElement)(Switch, { label: t("Anonymous error reports"), on: errors, disabled: busy, onChange: setErrors })
-        )
-      )
-    ),
-    (0, import_react87.createElement)(
-      "p",
-      { className: "bt-priv-foot-note" },
-      t("Change anytime in Settings → About AOS 公司 → Privacy."),
-      " ",
-      (0, import_react87.createElement)("a", { className: "bt-priv-link", href: "https://dsbot.app/privacy", target: "_blank", rel: "noopener noreferrer" }, t("Privacy policy"))
-    ),
-    (0, import_react87.createElement)(
-      "div",
-      { className: "bt-priv-actions" },
-      (0, import_react87.createElement)("button", { type: "button", className: "bt-soft", disabled: busy, onClick: () => finish(false, false) }, t("Turn all off")),
-      (0, import_react87.createElement)("button", { type: "button", className: "bt-send bt-priv-confirm", disabled: busy, onClick: () => finish(usage, errors) }, t("Continue"))
-    )
-  );
-}
 var PRIVACY_CSS = `
 .bt-priv-banner{margin:0 4px 12px;color:var(--bt-warn)}
-.bt-ui-dialog-mask[data-leaving]>.bt-priv-dialog{animation:bt-dialog-sink .16s ease forwards}
-.bt-priv-dialog{position:relative;z-index:1;width:min(460px,100%);background:var(--bt-main);color:var(--bt-ink);border:.5px solid var(--bt-line-2);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.24);padding:20px;display:flex;flex-direction:column;gap:14px;animation:bt-dialog-rise ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
-.bt-priv-head{display:flex;align-items:flex-start;gap:12px}
-.bt-priv-icon{flex:none;width:36px;height:36px;border-radius:10px;background:var(--bt-hover);color:var(--bt-accent);display:inline-flex;align-items:center;justify-content:center}
-.bt-priv-head-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
-.bt-priv-title{margin:0;font-size:15px;line-height:20px;font-weight:600;color:var(--bt-ink)}
-.bt-priv-sub{margin:0;font-size:12px;line-height:17px;color:var(--bt-ink-2)}
-.bt-priv-card{overflow:hidden}
-.bt-priv-row{cursor:default}
-.bt-priv-row:hover{background:none}
-.bt-priv-foot-note{margin:0 2px;font-size:12px;line-height:16px;color:var(--bt-ink-3)}
-.bt-priv-link{color:var(--bt-accent);text-decoration:none}
-.bt-priv-link:hover{text-decoration:underline}
-.bt-priv-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:2px}
-.bt-priv-confirm{height:36px;padding:0 18px}
 `;
 
 // src/shared/provider-logo-data.js
@@ -117112,7 +116966,6 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   }, []);
   const opening = openingModel({ pending: ui.pendingOpen ?? null, current: current2, roster });
   const [autoReleaseNotes, setAutoReleaseNotes] = (0, import_react142.useState)(null);
-  const [settledClaimVersion, setSettledClaimVersion] = (0, import_react142.useState)(null);
   const claimedVersionRef = (0, import_react142.useRef)(null);
   const mountedRef = (0, import_react142.useRef)(true);
   (0, import_react142.useEffect)(() => {
@@ -117131,11 +116984,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     if (manualReleaseNotes) actions.closeReleaseNotes?.();
     else setAutoReleaseNotes(null);
   };
-  const [noticeDismissed, setNoticeDismissed] = (0, import_react142.useState)(false);
-  const releaseNotesPendingHere = roster.ready === true && !roster.readOnly && rnCurrent !== null && rnPending.length > 0 && settledClaimVersion !== rnCurrent && typeof actions.claimReleaseNotes === "function";
-  const showNotice = roster.ready === true && roster.telemetryPrompt === true && !noticeDismissed && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.palette && !ui.inbox && !ui.voice && !ui.exchange && !ui.groupSearch && !ui.shortcuts && !opening && !ui.releaseNotes && !releaseNotesOpen && !releaseNotesTarget && !releaseNotesPendingHere;
-  const [noticeOpen, noticeLeaving] = useLinger(showNotice ? "notice" : null, DIALOG_EXIT_MS2);
-  const canAutoRelease = roster.ready === true && !roster.readOnly && pageVisible && rnCurrent !== null && rnPending.length > 0 && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.inbox && !ui.palette && !ui.groupSearch && !ui.exchange && !ui.voice && !ui.shortcuts && !opening && !noticeOpen && !ui.releaseNotes && autoReleaseNotes === null && claimedVersionRef.current !== rnCurrent && typeof actions.claimReleaseNotes === "function";
+  const canAutoRelease = roster.ready === true && !roster.readOnly && pageVisible && rnCurrent !== null && rnPending.length > 0 && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.inbox && !ui.palette && !ui.groupSearch && !ui.exchange && !ui.voice && !ui.shortcuts && !opening && !ui.releaseNotes && autoReleaseNotes === null && claimedVersionRef.current !== rnCurrent && typeof actions.claimReleaseNotes === "function";
   (0, import_react142.useEffect)(() => {
     if (!canAutoRelease) return void 0;
     const version2 = rnCurrent;
@@ -117181,12 +117030,10 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
       claimedVersionRef.current = version2;
       void Promise.resolve(actions.claimReleaseNotes(version2)).then((result) => {
         if (!mountedRef.current) return;
-        setSettledClaimVersion(version2);
         if (result?.claimed === true) {
           setAutoReleaseNotes({ mode: "auto", current: version2 });
         }
       }).catch(() => {
-        if (mountedRef.current) setSettledClaimVersion(version2);
       });
     };
     if (delayMs === 0) {
@@ -117296,13 +117143,6 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
       onDismiss: () => actions.closeMemory?.(),
       actions
     }, (0, import_react_dom24.createPortal)((0, import_react142.createElement)(MemoryDialog, { key: owner.id, owner, actions, leaving: memoryLeaving }), document.body)) : null,
-    noticeOpen ? (0, import_react142.createElement)(OverlayBoundary, {
-      name: "telemetry-notice",
-      active: !noticeLeaving,
-      notify: false,
-      onDismiss: () => setNoticeDismissed(true),
-      actions
-    }, (0, import_react_dom24.createPortal)((0, import_react142.createElement)(TelemetryNotice, { actions, leaving: noticeLeaving, onDone: () => setNoticeDismissed(true) }), document.body)) : null,
     releaseNotesOpen ? (0, import_react142.createElement)(OverlayBoundary, {
       name: "release-notes",
       active: !releaseNotesLeaving,
@@ -119287,7 +119127,7 @@ function watchBotCompletions({ roster, sessions: sessions2, statuses, unread, ui
   };
   const offRoster = roster.subscribe(sync2);
   const offSessions = sessions2.subscribe(sync2);
-  const offStatus = statuses?.subscribe(sync2);
+  const offStatus2 = statuses?.subscribe(sync2);
   const offUi = ui?.subscribe?.(sync2);
   const offReconcile = typeof onReconcile === "function" ? onReconcile((sessionId, maxTurn) => {
     if (!seen.has(sessionId) || !Number.isInteger(maxTurn)) return;
@@ -119300,7 +119140,7 @@ function watchBotCompletions({ roster, sessions: sessions2, statuses, unread, ui
   return () => {
     offRoster();
     offSessions();
-    offStatus?.();
+    offStatus2?.();
     offUi?.();
     offReconcile?.();
   };
@@ -122762,12 +122602,12 @@ ${rules.join("\n")}` : rules.join("\n");
     const offRoster = roster.subscribe(() => {
       questionDrafts.reconcileRoster(roster.getSnapshot());
     });
-    const offStatus = sessionStatus.source.subscribe(() => {
+    const offStatus2 = sessionStatus.source.subscribe(() => {
       questionDrafts.reconcileBlocking(sessionStatus.source.getSnapshot(), roster.getSnapshot());
     });
     return () => {
       offRoster();
-      offStatus();
+      offStatus2();
     };
   }, "ds-bot: rescue interrupted question drafts");
   ctx.effect(() => noticeApprovals({
