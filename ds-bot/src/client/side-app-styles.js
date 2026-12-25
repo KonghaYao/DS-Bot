@@ -463,7 +463,7 @@ export const SIDE_APP_CSS = `
 .bt-tchain-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-group-body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bt-tchain-group-body[hidden]{display:none}
-.bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0}
+.bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0;border-top:.5px solid var(--bt-line);padding-top:10px}
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0}
 .bt-tchain-root-body{position:relative;background:transparent}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}

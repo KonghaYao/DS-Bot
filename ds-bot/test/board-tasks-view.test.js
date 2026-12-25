@@ -2389,6 +2389,13 @@ test('explicit parent hierarchy renders one big-task container with parent-only,
 
 test('big-task chain containers stay flat and transparent without frames or colour bars', () => {
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
+  const chainRule = /\.bt-tchain-chain\{([^}]*)\}/.exec(css)
+  assert.ok(chainRule)
+  assert.match(chainRule[1], /border-top:\.5px solid var\(--bt-line\)/, 'every big task has a neutral hairline divider above it')
+  assert.match(chainRule[1], /padding-top:10px/, 'the divider clears the big-task row')
+  assert.doesNotMatch(chainRule[1], /border-(?!top)|background|border-radius|box-shadow/, 'the divider stays a hairline without card chrome')
+  assert.doesNotMatch(chainRule[1], /var\(--bt-(?:accent|warn|danger|green|star)\)/, 'the divider is neutral, not accent/colored')
+  assert.doesNotMatch(chainRule[1], /margin-left|margin-right|padding-left|padding-right/, 'the divider spans the scroll content width, not the tree indent')
   const rootRule = /\.bt-tchain-root\{([^}]*)\}/.exec(css)
   assert.ok(rootRule)
   assert.equal(rootRule[1], 'display:flex;flex-direction:column;min-width:0')
