@@ -1,0 +1,494 @@
+// Task timeline Side App: root requirement header, chronological subtask deliveries,
+// root-thread comment composer, polling/error states, Agent Chat entry, and lazy placement.
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { runInNewContext } from 'node:vm'
+import { build } from 'esbuild'
+import { installMiniDom } from './mini-dom.mjs'
+
+const APP = dirname(dirname(fileURLToPath(import.meta.url)))
+const REPO = dirname(APP)
+const nodeRequire = createRequire(import.meta.url)
+const React = nodeRequire('react')
+const ReactDOM = nodeRequire('react-dom')
+const ReactDOMClient = nodeRequire('react-dom/client')
+
+const markdownCalls = []
+const { outputFiles } = await build({
+  stdin: {
+    contents: "export { TaskTimelineView, TASK_TIMELINE_POLL_MS, buildTaskTimeline } from '../ds-bot/src/client/task-timeline-app.js'\nexport { fetchBoardTaskTimeline, postBoardTaskComment } from '../ds-bot/src/client/board-tasks-fetch.js'\n",
+    resolveDir: APP,
+  },
+  bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
+  nodePaths: [fileURLToPath(new URL('../node_modules', import.meta.url))],
+  external: ['react', 'react-dom', 'react-dom/client'],
+  plugins: [{
+    name: 'task-timeline-stubs',
+    setup(bundler) {
+      bundler.onResolve({ filter: /dsh-primitives\.js$/ }, () => ({ path: 'dsh-primitives', namespace: 'task-timeline-stub' }))
+      bundler.onLoad({ filter: /.*/, namespace: 'task-timeline-stub' }, () => ({
+        contents: `import { createElement as h } from 'react'\nexport const writeClipboard = async () => true\nexport const MarkdownText = ({ text, labels }) => { globalThis.__markdownCalls?.push({ text, labels }); return h('div', { className: 'md_markdown bt-md', 'data-markdown-text': text }, text) }`,
+        resolveDir: APP,
+        loader: 'js',
+      }))
+    },
+  }],
+})
+
+const dom = installMiniDom()
+const { document, window } = dom
+const storage = new Map()
+const localStorageStub = {
+  getItem: key => (storage.has(key) ? storage.get(key) : null),
+  setItem: (key, value) => { storage.set(key, String(value)) },
+  removeItem: key => { storage.delete(key) },
+}
+window.localStorage = localStorageStub
+window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} })
+window.innerWidth = 1280
+window.innerHeight = 800
+window.requestAnimationFrame = cb => { cb(); return 1 }
+window.cancelAnimationFrame = () => {}
+document.hidden = false
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+globalThis.__markdownCalls = markdownCalls
+
+let fetchImpl = async () => { throw new Error('fetch not configured') }
+let fetchCalls = []
+const intervals = []
+let nextIntervalId = 1
+const sandbox = {
+  module: { exports: {} },
+  exports: {},
+  require: (name) => {
+    if (name === 'react') return React
+    if (name === 'react-dom') return ReactDOM
+    if (name === 'react-dom/client') return ReactDOMClient
+    throw new Error(`unexpected require: ${name}`)
+  },
+  window,
+  document,
+  navigator: { onLine: true },
+  localStorage: localStorageStub,
+  fetch: (...args) => {
+    fetchCalls.push(args)
+    return fetchImpl(...args)
+  },
+  setTimeout, clearTimeout,
+  setInterval: (fn, ms) => {
+    const entry = { id: nextIntervalId++, fn, ms, cleared: false }
+    intervals.push(entry)
+    return entry.id
+  },
+  clearInterval: (id) => {
+    const entry = intervals.find(item => item.id === id)
+    if (entry) entry.cleared = true
+  },
+  AbortController, URL, URLSearchParams, console,
+  Element: window.Element, HTMLElement: window.HTMLElement, Node: window.Node, Event: window.Event,
+}
+runInNewContext(outputFiles[0].text, sandbox)
+const { TaskTimelineView, TASK_TIMELINE_POLL_MS } = sandbox.module.exports
+
+const jsonResponse = (data, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => data })
+const resetHarness = () => {
+  for (const host of Array.from(document.body.children)) host.remove()
+  fetchImpl = async () => { throw new Error('fetch not configured') }
+  fetchCalls = []
+  intervals.length = 0
+  nextIntervalId = 1
+  document.hidden = false
+  storage.clear()
+  markdownCalls.length = 0
+}
+const settle = async (ms = 0) => {
+  await React.act(async () => { await new Promise(resolve => setTimeout(resolve, ms)) })
+}
+const reactProps = (el) => {
+  const key = Object.keys(el).find(name => name.startsWith('__reactProps$'))
+  return key ? el[key] : {}
+}
+const click = async (el) => {
+  assert.ok(el, 'expected element to click')
+  await React.act(async () => {
+    reactProps(el).onClick?.({ preventDefault() {}, stopPropagation() {}, currentTarget: el, target: el })
+  })
+}
+const change = async (el, value) => {
+  await React.act(async () => {
+    reactProps(el).onChange?.({ target: { value } })
+  })
+}
+const keydown = async (el, patch = {}) => {
+  const event = {
+    key: 'Enter', shiftKey: false, altKey: false, ctrlKey: false, metaKey: false,
+    isComposing: false, nativeEvent: {}, prevented: 0,
+    preventDefault() { this.prevented += 1 },
+    ...patch,
+  }
+  await React.act(async () => { reactProps(el).onKeyDown?.(event) })
+  return event
+}
+const mount = async (props) => {
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = ReactDOMClient.createRoot(host)
+  await React.act(async () => { root.render(React.createElement(TaskTimelineView, props)) })
+  await settle()
+  return {
+    host,
+    async rerender(next) {
+      await React.act(async () => { root.render(React.createElement(TaskTimelineView, next)) })
+      await settle()
+    },
+    async unmount() {
+      await React.act(async () => { root.unmount() })
+      host.remove()
+    },
+  }
+}
+const byClass = className => Array.from(document.body.querySelectorAll(`.${className}`))
+const text = el => el?.textContent ?? ''
+const plain = value => JSON.parse(JSON.stringify(value))
+
+const rootMessage = {
+  id: '100',
+  channel: 'dsh/DS-Bot',
+  text: '# Root requirement\n\nFull **root** body',
+  createdAt: '2026-12-24T00:00:01.000Z',
+  author: { name: 'lead', kind: 'person' },
+  labels: { 'board.task': 'claimed' },
+  task: { title: 'Root requirement', state: 'claimed', needs: ['90'], for: 'local:user:konghayao+Chief' },
+}
+const timelinePayload = () => ({
+  rootId: '100',
+  requestedId: '102',
+  message: rootMessage,
+  root: { id: '100', title: 'Root requirement', state: 'claimed', needs: ['90'] },
+  tasks: [
+    { id: '100', title: 'Root requirement', state: 'claimed', needs: ['90'] },
+    { id: '102', title: 'Child delivery task', state: 'completed', needs: ['100'] },
+  ],
+  replies: [
+    { id: 'r2', text: 'Subtask **comment** at 04', createdAt: '2026-12-24T00:00:04.000Z', author: { name: 'Coder', kind: 'agent' }, taskId: '102', taskTitle: 'Child delivery task', taskState: 'completed', isSubtask: true },
+    { id: 'r1', text: 'Root comment at 02', createdAt: '2026-12-24T00:00:02.000Z', author: { name: 'lead', kind: 'person' }, taskId: '100', taskTitle: 'Root requirement', taskState: 'claimed', isSubtask: false },
+  ],
+  events: [
+    { type: 'task.created', cursor: '1', createdAt: '2026-12-24T00:00:01.000Z', message: rootMessage, payload: { task: 'claimed' } },
+    { type: 'task.claimed', cursor: '3', createdAt: '2026-12-24T00:00:03.000Z', payload: { by: {} }, actor: { name: 'Chief', kind: 'agent' }, message: rootMessage, taskId: '100', taskTitle: 'Root requirement', taskState: 'claimed', isSubtask: false },
+    { type: 'task.dispatched', cursor: '2', createdAt: '2026-12-24T00:00:02.500Z', payload: { member: 'Chief' }, actor: { name: 'lead', kind: 'person' }, message: { id: '102' }, taskId: '102', taskTitle: 'Child delivery task', taskState: 'completed', isSubtask: true },
+    { type: 'message.posted', cursor: '5', createdAt: '2026-12-24T00:00:04.000Z', message: { id: 'r2', text: 'Subtask **comment** at 04', createdAt: '2026-12-24T00:00:04.000Z', author: { name: 'Coder', kind: 'agent' } }, taskId: '102', taskTitle: 'Child delivery task', taskState: 'completed', isSubtask: true },
+    { type: 'task.subagent', cursor: '4', createdAt: '2026-12-24T00:00:03.500Z', payload: { sessionId: 'sub-1', label: 'Explorer', state: 'started' }, message: { id: '102' }, taskId: '102', taskTitle: 'Child delivery task', taskState: 'completed', isSubtask: true },
+    { type: 'unknown.event', cursor: '6', createdAt: '2026-12-24T00:00:09.000Z', payload: { hidden: true } },
+  ],
+  subagentSessions: [
+    { sessionId: 'sub-1', label: 'Explorer', state: 'ended', at: '2026-12-24T00:00:05.000Z', taskId: '102', taskTitle: 'Child delivery task', taskState: 'completed', isSubtask: true },
+  ],
+})
+
+const rosterOf = (extra = {}) => ({
+  byId: { 'bot-chief': { id: 'bot-chief', name: 'Chief' } },
+  bots: [{ id: 'bot-chief', name: 'Chief' }],
+  prefs: {},
+  ...extra,
+})
+
+const routeFetch = ({ timeline = () => timelinePayload(), post = null } = {}) => async (url, init = {}) => {
+  const target = String(url)
+  if (target.startsWith('api/rs-board.read')) {
+    assert.match(target, /\?view=task-timeline&id=/)
+    const value = typeof timeline === 'function' ? timeline(target, init) : timeline
+    if (value && value.__pending) return value.promise
+    if (value && value.__error) return jsonResponse({ error: value.__error }, value.status ?? 500)
+    return jsonResponse(value)
+  }
+  if (target === 'api/rs-board.post') {
+    if (typeof post === 'function') return post(JSON.parse(init.body ?? '{}'), init)
+    return jsonResponse({ ok: true, message: { id: 'm-new' } })
+  }
+  throw new Error(`unexpected fetch: ${target}`)
+}
+
+test('TaskTimelineView shows the root requirement header and explicit chronological subtask deliveries', async () => {
+  resetHarness()
+  const pending = Promise.withResolvers()
+  let mode = 'pending'
+  fetchImpl = async (url, init = {}) => {
+    if (String(url).startsWith('api/rs-board.read')) {
+      if (mode === 'pending') return pending.promise
+      return jsonResponse(timelinePayload())
+    }
+    throw new Error(`unexpected fetch: ${String(url)}`)
+  }
+  const chatCalls = []
+  const actions = { openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]) }
+  const view = await mount({ taskId: '102', sessionId: 'sess-main', roster: rosterOf(), actions })
+  await settle()
+  assert.equal(text(document.body.querySelector('.bt-sapp-empty')), 'Loading…')
+  assert.equal(fetchCalls.length, 1)
+  assert.equal(String(fetchCalls[0][0]), 'api/rs-board.read?view=task-timeline&id=102')
+  assert.equal(fetchCalls[0][1].credentials, 'same-origin')
+  assert.equal(fetchCalls[0][1].cache, 'no-store')
+
+  mode = 'payload'
+  pending.resolve(jsonResponse(timelinePayload()))
+  await settle(10)
+
+  const req = document.body.querySelector('.bt-timeline-req')
+  assert.ok(req)
+  assert.equal(req.getAttribute('data-root-id'), '100')
+  assert.equal(req.getAttribute('data-state'), 'claimed')
+  assert.equal(text(req.querySelector('.bt-timeline-req-title')), 'Root requirement')
+  assert.equal(req.querySelector('.md_markdown')?.getAttribute('data-markdown-text'), '# Root requirement\n\nFull **root** body')
+  assert.ok(text(req.querySelector('.bt-timeline-meta')).includes('@Chief'))
+  assert.ok(text(req.querySelector('.bt-timeline-meta')).includes('#90'))
+  assert.equal(text(req.querySelector('.bt-timeline-state')), 'Claimed')
+  assert.equal(req.querySelector('.bt-timeline-state')?.getAttribute('data-state'), 'claimed')
+  const from = req.querySelector('.bt-timeline-from')
+  assert.ok(text(from).includes('From subtask #102'))
+  assert.ok(text(from).includes('Child delivery task'))
+
+  const nodes = byClass('bt-timeline-node')
+  assert.deepEqual(nodes.map(el => el.getAttribute('data-time')), [
+    '2026-12-24T00:00:02.000Z',
+    '2026-12-24T00:00:02.500Z',
+    '2026-12-24T00:00:03.000Z',
+    '2026-12-24T00:00:04.000Z',
+    '2026-12-24T00:00:05.000Z',
+  ])
+  assert.deepEqual(nodes.map(el => el.getAttribute('data-kind')), ['comment', 'event', 'event', 'comment', 'subagent'])
+  assert.deepEqual(nodes.map(el => el.getAttribute('data-delivery')), ['root', 'subtask', 'root', 'subtask', 'subtask'])
+  assert.equal(document.body.textContent.includes('unknown.event'), false, 'unknown events are ignored')
+  assert.equal(nodes.length, 5, 'task.created is the header and duplicate message.posted adds no node')
+
+  const rootComment = nodes[0]
+  assert.ok(text(rootComment).includes('Comment'))
+  assert.ok(text(rootComment).includes('lead'))
+  assert.ok(text(rootComment).includes('Root comment at 02'))
+  assert.ok(rootComment.querySelector('.bt-timeline-time')?.textContent.length > 0)
+
+  const subtaskNodes = nodes.filter(el => el.getAttribute('data-delivery') === 'subtask')
+  for (const node of subtaskNodes) {
+    assert.equal(node.getAttribute('data-task-id'), '102')
+    assert.equal(node.getAttribute('data-task-title'), 'Child delivery task')
+    assert.equal(node.getAttribute('data-is-subtask'), 'true')
+    assert.ok(text(node).includes('Subtask delivery'))
+    assert.ok(text(node).includes('#102 Child delivery task'))
+    assert.ok(node.querySelector('.bt-timeline-time')?.textContent.length > 0, 'subtask delivery time stays visible')
+  }
+  const dispatchNode = subtaskNodes.find(el => el.getAttribute('data-kind') === 'event')
+  assert.ok(text(dispatchNode).includes('Status change'))
+  assert.ok(text(dispatchNode).includes('Dispatched'))
+  assert.ok(text(dispatchNode).includes('@Chief'))
+  const subtaskComment = subtaskNodes.find(el => el.getAttribute('data-kind') === 'comment')
+  assert.ok(text(subtaskComment).includes('Comment'))
+  assert.ok(text(subtaskComment).includes('Coder'))
+  assert.equal(subtaskComment.querySelector('.md_markdown')?.getAttribute('data-markdown-text'), 'Subtask **comment** at 04')
+  const subagentNode = subtaskNodes.find(el => el.getAttribute('data-kind') === 'subagent')
+  assert.ok(text(subagentNode).includes('Subagent session'))
+  assert.ok(text(subagentNode).includes('Explorer'))
+  assert.ok(text(subagentNode).includes('Ended'))
+  assert.ok(text(subagentNode).includes('sub-1'))
+  assert.ok(subagentNode.querySelector('.bt-timeline-node-icon')?.querySelector('svg'), 'subagent session node shows an icon')
+  assert.ok(subagentNode.querySelector('.bt-timeline-time')?.textContent.length > 0)
+
+  const chat = document.body.querySelector('.bt-timeline-chat')
+  assert.ok(chat)
+  assert.equal(text(chat), 'Agent chat')
+  await click(chat)
+  assert.deepEqual(plain(chatCalls), [['bot-chief', 'sess-main']])
+
+  await view.rerender({ taskId: '102', sessionId: 'sess-main', roster: { bots: [] }, actions })
+  assert.equal(document.body.querySelector('.bt-timeline-chat'), null, 'no Agent Chat button when the root assignee matches no Bot')
+  await view.unmount()
+})
+
+test('TaskTimelineView composer posts to the root thread, handles Enter/Shift+Enter/IME, refreshes and keeps failures', async () => {
+  resetHarness()
+  let items = [{ id: 'r1', text: 'Existing comment', createdAt: '2026-12-24T00:00:02.000Z', author: { name: 'lead', kind: 'person' }, taskId: '100', taskTitle: 'Root requirement', taskState: 'claimed', isSubtask: false }]
+  const timelineState = () => ({
+    ...timelinePayload(),
+    requestedId: '102',
+    replies: items,
+    events: [],
+    subagentSessions: [],
+    tasks: [{ id: '100', title: 'Root requirement', state: 'claimed', needs: ['90'] }, { id: '102', title: 'Child delivery task', state: 'completed', needs: ['100'] }],
+  })
+  const posts = []
+  let mode = 'pending'
+  const postPending = Promise.withResolvers()
+  let postRefused = false
+  fetchImpl = routeFetch({
+    timeline: () => timelineState(),
+    post: (body, init) => {
+      posts.push([body, init])
+      if (postRefused) return Promise.resolve(jsonResponse({ ok: false, error: 'Post refused' }, 400))
+      const addComment = () => {
+        items = [...items, { id: 'm-new', text: body.text, createdAt: '2026-12-24T00:00:06.000Z', author: { name: 'KonghaYao', kind: 'person' }, taskId: '100', taskTitle: 'Root requirement', taskState: 'claimed', isSubtask: false }]
+        return jsonResponse({ ok: true, message: { id: 'm-new' } })
+      }
+      if (mode === 'pending') return postPending.promise.then(addComment)
+      return Promise.resolve(addComment())
+    },
+  })
+  const actions = { openAgentChat: () => {} }
+  const view = await mount({ taskId: '102', sessionId: 'sess-main', roster: rosterOf(), actions })
+  await settle(10)
+  const textarea = () => document.body.querySelector('textarea')
+  const send = () => document.body.querySelector('.bt-side-send')
+  assert.equal(send().disabled, true, 'empty composer disables send')
+  await change(textarea(), '  Nice **work**  ')
+  assert.equal(send().disabled, false)
+
+  const shiftEvent = await keydown(textarea(), { shiftKey: true })
+  assert.equal(shiftEvent.prevented, 0, 'Shift+Enter keeps the newline')
+  assert.equal(posts.length, 0)
+  const composingEvent = await keydown(textarea(), { isComposing: true })
+  assert.equal(composingEvent.prevented, 0, 'IME confirmation Enter does not send')
+  assert.equal(posts.length, 0)
+
+  const enterEvent = await keydown(textarea())
+  assert.equal(enterEvent.prevented, 1)
+  assert.equal(posts.length, 1)
+  assert.equal(posts[0][0].text, 'Nice **work**')
+  assert.equal(posts[0][0].replyTo, '100', 'comment posts to the root task thread, not the clicked subtask')
+  assert.deepEqual(plain(posts[0][0]), { text: 'Nice **work**', replyTo: '100' })
+  assert.equal(String(fetchCalls.find(([url]) => String(url) === 'api/rs-board.post')[0]), 'api/rs-board.post')
+  const postInit = fetchCalls.find(([url]) => String(url) === 'api/rs-board.post')[1]
+  assert.equal(postInit.method, 'POST')
+  assert.equal(postInit.credentials, 'same-origin')
+  assert.equal(postInit.cache, 'no-store')
+  assert.equal(postInit.headers['content-type'], 'application/json')
+  assert.equal(send().disabled, true, 'sending disables send')
+  assert.equal(textarea().disabled, true, 'sending disables the textarea')
+  await keydown(textarea())
+  assert.equal(posts.length, 1, 'sending ignores repeated submits')
+
+  const readsBeforeResolve = fetchCalls.filter(([url]) => String(url).startsWith('api/rs-board.read')).length
+  postPending.resolve(jsonResponse({ ok: true, message: { id: 'm-new' } }))
+  await settle(10)
+  assert.equal(fetchCalls.filter(([url]) => String(url).startsWith('api/rs-board.read')).length, readsBeforeResolve + 1, 'success refreshes the timeline')
+  assert.equal(textarea().value, '', 'success clears the draft')
+  assert.equal(textarea().disabled, false)
+  assert.equal(send().disabled, true)
+  assert.ok(document.body.textContent.includes('Nice **work**'), 'refreshed timeline shows the new comment')
+
+  postRefused = true
+  await change(textarea(), 'keep this draft')
+  const readsBeforeFailure = fetchCalls.filter(([url]) => String(url).startsWith('api/rs-board.read')).length
+  await click(send())
+  await settle(10)
+  assert.equal(textarea().value, 'keep this draft', 'failure keeps the draft text')
+  const failure = document.body.querySelector('.bt-side-fail')
+  assert.ok(failure)
+  assert.equal(failure.getAttribute('role'), 'alert')
+  assert.ok(text(failure).includes('Could not post comment'))
+  assert.ok(text(failure).includes('Post refused'))
+  assert.equal(send().disabled, false, 'a failed draft can be retried')
+  assert.equal(fetchCalls.filter(([url]) => String(url).startsWith('api/rs-board.read')).length, readsBeforeFailure, 'failure does not refresh')
+  await view.unmount()
+})
+
+test('TaskTimelineView shows loading, error and empty states, recovers on Retry, and polls only while visible', async () => {
+  resetHarness()
+  let mode = 'error'
+  let reads = 0
+  let payload = { ...timelinePayload(), requestedId: '100', replies: [], events: [], subagentSessions: [], message: { ...rootMessage, task: { ...rootMessage.task, state: 'completed' } }, root: { id: '100', title: 'Root requirement', state: 'completed', needs: ['90'] } }
+  fetchImpl = async (url) => {
+    if (!String(url).startsWith('api/rs-board.read')) throw new Error(`unexpected fetch: ${String(url)}`)
+    reads += 1
+    if (mode === 'error') return jsonResponse({ error: 'offline' }, 500)
+    return jsonResponse(payload)
+  }
+  const view = await mount({ taskId: '100', sessionId: 'sess-main', roster: rosterOf(), actions: {} })
+  await settle()
+  const emptyError = byClass('bt-sapp-empty').find(el => el.getAttribute('role') === 'alert')
+  assert.ok(emptyError)
+  assert.equal(text(emptyError.querySelector('.bt-sapp-empty-title')), 'Could not load timeline')
+  assert.ok(text(emptyError.querySelector('.bt-sapp-empty-note')).includes('HTTP 500'))
+  mode = 'empty'
+  await click(emptyError.querySelector('button'))
+  await settle(10)
+  const req = document.body.querySelector('.bt-timeline-req')
+  assert.ok(req, 'root requirement stays visible even without entries')
+  assert.equal(req.getAttribute('data-root-id'), '100')
+  assert.equal(req.querySelector('.bt-timeline-state')?.getAttribute('data-state'), 'completed')
+  assert.equal(text(req.querySelector('.bt-timeline-state')), 'Completed')
+  assert.equal(text(document.body.querySelector('.bt-timeline-empty')), 'No timeline entries yet')
+  assert.equal(document.body.querySelector('.bt-side-send').disabled, true)
+
+  assert.equal(intervals.length, 1)
+  assert.equal(intervals[0].ms, TASK_TIMELINE_POLL_MS)
+  assert.equal(TASK_TIMELINE_POLL_MS, 5000)
+  payload = {
+    ...payload,
+    replies: [{ id: 'p1', text: 'Polled comment', createdAt: '2026-12-24T00:00:07.000Z', author: { name: 'Chief', kind: 'agent' }, taskId: '100', taskTitle: 'Root requirement', taskState: 'completed', isSubtask: false }],
+  }
+  const beforePoll = reads
+  await React.act(async () => { intervals[0].fn() })
+  await settle(10)
+  assert.equal(reads, beforePoll + 1)
+  assert.ok(document.body.textContent.includes('Polled comment'))
+  document.hidden = true
+  const hiddenReads = reads
+  await React.act(async () => { intervals[0].fn() })
+  await settle()
+  assert.equal(reads, hiddenReads, 'hidden pages skip polling')
+  document.hidden = false
+  await React.act(async () => { document.dispatchEvent(new window.Event('visibilitychange')) })
+  await settle(10)
+  assert.equal(reads, hiddenReads + 1, 'becoming visible polls immediately')
+  await view.unmount()
+  assert.equal(intervals[0].cleared, true)
+
+  resetHarness()
+  fetchImpl = routeFetch()
+  const hidden = await mount({ taskId: '102', sessionId: 'sess-main', roster: rosterOf(), actions: {}, visible: false })
+  assert.equal(intervals.length, 0)
+  await hidden.unmount()
+})
+
+test('task timeline stays in the lazy BotPanel side app and keeps the eager bundle within budget', () => {
+  const panel = readFileSync(join(REPO, 'ds-bot/src/client/browser-pane.js'), 'utf8')
+  assert.match(panel, /import \{ TaskTimelineView \} from '\.\/task-timeline-app\.js'/)
+  assert.match(panel, /id: 'task-timeline'/)
+  assert.match(panel, /menu: false/)
+  assert.match(panel, /render: \(\{ taskTimeline, roster, actions, visible, subject \}\)/)
+  const overlaysLazy = readFileSync(join(APP, 'ui/src/overlays-lazy.js'), 'utf8')
+  assert.match(overlaysLazy, /taskTimeline: ui\.taskTimeline/)
+  assert.match(overlaysLazy, /import\('\.\.\/\.\.\/\.\.\/ds-bot\/src\/client\/browser-pane\.js'\)/)
+  for (const eagerFile of ['ds-bot/src/client/index.js', 'app/ui/src/app.js', 'app/ui/src/main.js', 'app/ui/src/team.js', 'app/ui/src/overlays-lazy.js']) {
+    const source = readFileSync(join(REPO, eagerFile), 'utf8')
+    assert.doesNotMatch(source, /task-timeline-app\.js/, `${eagerFile} must not import the lazy Task timeline view`)
+  }
+  const boardApp = readFileSync(join(REPO, 'ds-bot/src/client/board-tasks-app.js'), 'utf8')
+  assert.match(boardApp, /openTaskTimeline/)
+  const dock = readFileSync(join(REPO, 'ds-bot/src/client/task-chain-dock.js'), 'utf8')
+  assert.match(dock, /openTaskTimeline/)
+  assert.match(dock, /bt-tcd-chat/)
+
+  const distIndex = join(APP, 'ui/dist/index.html')
+  if (existsSync(distIndex)) {
+    const html = readFileSync(distIndex, 'utf8')
+    const eagerJs = [...html.matchAll(/(?:src|href)="\.\/(assets\/[^"]+\.js)"/g)].map(match => match[1])
+    let total = 0
+    for (const file of eagerJs) {
+      const full = join(APP, 'ui/dist', file)
+      total += statSync(full).size
+      const source = readFileSync(full, 'utf8')
+      assert.doesNotMatch(source, /bt-timeline/, `${file} must not hold Task timeline markup/styles`)
+      assert.doesNotMatch(source, /task-timeline-app/, `${file} must not bundle the lazy Task timeline view`)
+    }
+    assert.ok(total < 1_382_400, `eager JS budget regression: ${total} B`)
+    const assets = readdirSync(join(APP, 'ui/dist/assets'))
+    const panelChunk = assets.find(file => file.startsWith('browser-pane-') && file.endsWith('.js'))
+    assert.ok(panelChunk, 'browser-pane lazy chunk must exist')
+    const panelSource = readFileSync(join(APP, 'ui/dist/assets', panelChunk), 'utf8')
+    assert.match(panelSource, /bt-timeline/)
+    assert.match(panelSource, /task-timeline/)
+  }
+})

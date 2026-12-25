@@ -470,8 +470,8 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
 
   const lonelyRoot = byClass(lonelySection, 'bt-tchain-root-body')[0]
   assert.equal(lonelyRoot.props['data-task-id'], '170')
-  assert.equal(hasClass(lonelyRoot, 'has-details'), false)
-  assert.equal(byClass(lonelySection, 'bt-tchain-details').length, 0, 'a root without descendants has no details button')
+  assert.equal(hasClass(lonelyRoot, 'has-details'), true)
+  assert.equal(byClass(lonelySection, 'bt-tchain-details').length, 1, 'every root keeps a details button')
   assert.equal(byClass(lonelySection, 'bt-tchain-toggle').length, 0, 'a root with no descendants has no toggle')
   assert.equal(byClass(lonelySection, 'bt-tchain-items').length, 0)
   assert.equal(byClass(lonelyRoot, 'bt-tchain-chevron').length, 0)
@@ -1699,8 +1699,12 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
     cursor: null,
   }
   fetchImpl = routeFetch({ board: payload })
+  const timelineCalls = []
   const calls = []
-  const actions = { openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]) }
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]),
+  }
   const roster = { bots: [{ id: 'bot-chief', name: 'Chief' }, { id: 'bot-deploy', name: 'Deploy', handle: 'deploy' }] }
   const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'sess-tree' })
   await settle()
@@ -1740,6 +1744,7 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   assert.equal(list('103').props.hidden, false)
   assert.equal(chevron101().props['aria-expanded'], false)
   assert.deepEqual(calls, [])
+  assert.deepEqual(timelineCalls, [])
   assert.equal(rawDialogs(view.tree).length, 0)
 
   // Poll refresh keeps the per-node collapse state.
@@ -1747,10 +1752,11 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   await settle()
   assert.equal(list('101').props.hidden, true)
 
-  // Matched row click still opens Agent chat without touching the chevron state.
+  // Row click opens the root timeline for the clicked task without touching the chevron state.
   byClass(row('101'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  assert.deepEqual(calls, [['bot-chief', 'sess-tree']])
+  assert.deepEqual(timelineCalls, [['101', 'sess-tree']])
+  assert.deepEqual(calls, [])
   assert.equal(list('101').props.hidden, true)
   assert.equal(rawDialogs(view.tree).length, 0)
 
@@ -1777,11 +1783,16 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
 
-  // Child row/details clicks keep Agent chat vs TaskDialog behavior.
+  // Child rows open the root timeline for the clicked task; the separate Agent Chat
+  // button still opens the matched assignee's chat, and Details opens the TaskDialog.
   byClass(row('103'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  assert.deepEqual(calls.at(-1), ['bot-deploy', 'sess-tree'])
+  assert.deepEqual(timelineCalls.at(-1), ['103', 'sess-tree'])
   assert.equal(rawDialogs(view.tree).length, 0)
+  byClass(row('103'), 'bt-tchain-chat')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.deepEqual(calls.at(-1), ['bot-deploy', 'sess-tree'])
+  assert.deepEqual(timelineCalls.at(-1), ['103', 'sess-tree'])
   byClass(row('103'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #103: Join')
@@ -1792,8 +1803,12 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   await settle()
   byClass(row('104'), 'bt-tchain-row-hit')[0].props.onClick()
   await settle()
-  assert.deepEqual(calls.at(-1), ['bot-chief', 'sess-tree'])
+  assert.deepEqual(timelineCalls.at(-1), ['104', 'sess-tree'])
   byClass(row('102'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls.at(-1), ['102', 'sess-tree'])
+  assert.equal(rawDialogs(view.tree).length, 0)
+  byClass(row('102'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #102: Other branch')
   const claimedBadge = byClass(dialogBodyOf(view.tree), 'bt-tchain-badge')[0]
@@ -1801,6 +1816,7 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   assert.equal(textOf(claimedBadge), 'Claimed')
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
+  assert.equal(byClass(row('102'), 'bt-tchain-chat').length, 0, 'unmatched rows have no Agent Chat button')
   view.unmount()
 })
 
@@ -1879,7 +1895,7 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.ok(dialogCss.includes('.bt-tchain-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'))
 })
 
-test('task rows open Agent chat for a matching assignee while chevron, details and unmatched fallback keep task navigation', async () => {
+test('task rows open the root timeline while Agent Chat buttons, chevron, details and dialogs stay available', async () => {
   resetHarness()
   const payload = {
     tasks: [
@@ -1892,8 +1908,12 @@ test('task rows open Agent chat for a matching assignee while chevron, details a
     cursor: null,
   }
   fetchImpl = routeFetch({ board: payload })
+  const timelineCalls = []
   const calls = []
-  const actions = { openAgentChat: (botId, sessionId) => { calls.push([botId, sessionId]) } }
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: (botId, sessionId) => calls.push([botId, sessionId]),
+  }
   const roster = {
     bots: [
       { id: 'bot-chief', name: 'Chief' },
@@ -1916,17 +1936,17 @@ test('task rows open Agent chat for a matching assignee while chevron, details a
   const rowHit = id => byClass(row(id), 'bt-tchain-row-hit')[0]
   const assigneeOf = id => byClass(row(id), 'bt-tchain-assignee')[0]
 
-  // Assignees stay plain text; the whole row is the Agent chat trigger now.
+  // Assignees stay plain text; row clicks open the clicked task's root timeline.
   assert.equal(assigneeOf('101').type, 'span')
   assert.equal(textOf(assigneeOf('101')), '@Chief')
   assert.equal(nodes(row('101'), node => node.type === 'button' && hasClass(node, 'bt-tchain-assignee')).length, 0)
 
-  // Root with children and a matching assignee: row click opens Agent chat, chevron still folds.
   rowHit('101').props.onClick()
   await settle()
-  assert.deepEqual(calls, [['bot-chief', 'subject-1']])
+  assert.deepEqual(timelineCalls, [['101', 'subject-1']])
+  assert.deepEqual(calls, [])
   assert.equal(rawDialogs(view.tree).length, 0)
-  assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, false, 'row click does not toggle a matched root')
+  assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, false, 'row click does not toggle the tree')
   const chevron101 = byClass(row('101'), 'bt-tchain-chevron')[0]
   assert.ok(chevron101)
   assert.equal(chevron101.type, 'button')
@@ -1935,11 +1955,23 @@ test('task rows open Agent chat for a matching assignee while chevron, details a
   chevron101.props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, true)
-  assert.equal(calls.length, 1, 'chevron does not open Agent chat')
+  assert.equal(timelineCalls.length, 1, 'chevron does not open the timeline')
   byClass(row('101'), 'bt-tchain-chevron')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.equal(byClass(section('101'), 'bt-tchain-items')[0].props.hidden, false)
-  // Details remains reachable on the matched root.
+
+  // Matched rows keep a separate Agent Chat button (never nested in the row hit button).
+  const chat101 = byClass(row('101'), 'bt-tchain-chat')[0]
+  assert.ok(chat101, 'matched root keeps an Agent Chat button')
+  assert.equal(chat101.type, 'button')
+  const hit101 = rowHit('101')
+  assert.equal(nodes(hit101, node => node.type === 'button' && node !== hit101).length, 0)
+  chat101.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.deepEqual(calls, [['bot-chief', 'subject-1']])
+  assert.deepEqual(timelineCalls, [['101', 'subject-1']])
+
+  // Details remains reachable on the matched root and assignee stays plain text in the dialog.
   const rootDetails = byClass(row('101'), 'bt-tchain-details')[0]
   rootDetails.props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
@@ -1950,11 +1982,16 @@ test('task rows open Agent chat for a matching assignee while chevron, details a
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
 
-  // Matched leaf rows get a compact details button; row click opens Agent chat.
+  // Matched leaf rows: row click opens the timeline; the chat button opens Agent chat.
   rowHit('103').props.onClick()
   await settle()
-  assert.deepEqual(calls.at(-1), ['bot-chief', 'subject-1'])
+  assert.deepEqual(timelineCalls.at(-1), ['103', 'subject-1'])
   assert.equal(rawDialogs(view.tree).length, 0)
+  const leafChat = byClass(row('103'), 'bt-tchain-chat')[0]
+  assert.ok(leafChat)
+  leafChat.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.deepEqual(calls.at(-1), ['bot-chief', 'subject-1'])
   const leafDetails = byClass(row('103'), 'bt-tchain-details-compact')[0]
   assert.ok(leafDetails)
   leafDetails.props.onClick({ stopPropagation() {}, preventDefault() {} })
@@ -1963,8 +2000,13 @@ test('task rows open Agent chat for a matching assignee while chevron, details a
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
 
-  // Matched completed child opens Agent chat from its row; details stays compact.
+  // Matched completed child: row click opens the root timeline; chat and details stay separate.
   rowHit('102').props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls.at(-1), ['102', 'subject-1'])
+  const childChat = byClass(row('102'), 'bt-tchain-chat')[0]
+  assert.ok(childChat)
+  childChat.props.onClick({ stopPropagation() {}, preventDefault() {} })
   await settle()
   assert.deepEqual(calls.at(-1), ['bot-deploy', 'subject-1'])
   assert.ok(byClass(row('102'), 'bt-tchain-details-compact')[0])
@@ -1974,26 +2016,25 @@ test('task rows open Agent chat for a matching assignee while chevron, details a
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
 
-  // Unmatched root keeps its old row-click fold/unfold fallback.
-  const beforeUnmatched = calls.length
+  // Unmatched root and child still open the root timeline, keep Details, and have no Agent Chat button.
   assert.equal(assigneeOf('104').type, 'span')
   assert.equal(textOf(assigneeOf('104')), '@Ghost')
+  assert.equal(byClass(row('104'), 'bt-tchain-chat').length, 0)
   rowHit('104').props.onClick()
   await settle()
-  assert.equal(byClass(section('104'), 'bt-tchain-items')[0].props.hidden, true)
-  assert.equal(calls.length, beforeUnmatched)
+  assert.deepEqual(timelineCalls.at(-1), ['104', 'subject-1'])
   assert.equal(rawDialogs(view.tree).length, 0)
-  rowHit('104').props.onClick()
-  await settle()
-  assert.equal(byClass(section('104'), 'bt-tchain-items')[0].props.hidden, false)
+  assert.ok(byClass(row('104'), 'bt-tchain-details')[0], 'unmatched root keeps Details')
 
-  // Unmatched child/leaf rows keep their row-click dialog fallback and add no compact detail button.
   const child105 = row('105')
-  assert.equal(byClass(child105, 'bt-tchain-details').length, 0)
+  assert.equal(byClass(child105, 'bt-tchain-chat').length, 0)
+  assert.ok(byClass(child105, 'bt-tchain-details')[0], 'unmatched child keeps a compact Details button')
   rowHit('105').props.onClick()
   await settle()
+  assert.deepEqual(timelineCalls.at(-1), ['105', 'subject-1'])
+  byClass(child105, 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
   assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #105: Unmatched child')
-  assert.equal(calls.length, beforeUnmatched)
   byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
 

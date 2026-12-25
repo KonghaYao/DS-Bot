@@ -268,9 +268,10 @@ function TaskRow({
   expanded = false,
   hasChildren = false,
   togglesList = false,
-  opensAgentChat = false,
+  opensTimeline = false,
   itemsId = null,
   detailsButton = null,
+  chatButton = null,
   followingLabel = '',
   current = false,
   nodeById,
@@ -312,8 +313,9 @@ function TaskRow({
         },
       }, h(ChevronRightIcon))
     : null
-  const actionsNode = detailsButton || (isCompleted && typeof onAcknowledge === 'function')
+  const actionsNode = chatButton || detailsButton || (isCompleted && typeof onAcknowledge === 'function')
     ? h('div', { className: 'bt-tchain-row-actions' },
+        chatButton,
         detailsButton,
         isCompleted && typeof onAcknowledge === 'function'
           ? h('button', {
@@ -354,7 +356,7 @@ function TaskRow({
     'aria-current': current ? 'true' : undefined,
     'aria-expanded': togglesList ? expanded : undefined,
     'aria-controls': togglesList ? itemsId : undefined,
-    'aria-haspopup': (root && hasChildren) || opensAgentChat ? undefined : 'dialog',
+    'aria-haspopup': opensTimeline || (root && hasChildren) ? undefined : 'dialog',
     'aria-label': `${t('Task {id}: {title}', { id: node.id, title })} · ${stateLabel}`,
     title: fullText,
     onClick: () => onActivate(node.id),
@@ -686,6 +688,22 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     },
   }, t('Details'))
 
+  const chatButtonFor = (node, compact = false) => {
+    if (node.assignee === '' || assigneeBotOf(node.assignee, roster) === null) return null
+    if (typeof actions?.openAgentChat !== 'function') return null
+    return h('button', {
+      type: 'button',
+      className: compact ? 'bt-tchain-chat bt-tchain-chat-compact' : 'bt-tchain-chat',
+      'aria-label': t('Agent chat'),
+      title: t('Agent chat'),
+      onClick: (event) => {
+        event?.preventDefault?.()
+        event?.stopPropagation?.()
+        openAssigneeFor(node)
+      },
+    }, t('Agent chat'))
+  }
+
   const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
     const node = treeNode.node
     const nodeDepth = treeNode.depth
@@ -693,31 +711,34 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     const hasChildren = childCount > 0
     const expanded = !collapsedNodes.has(node.id)
     const itemsId = `task-chain-items-${node.id}`
-    const matched = node.assignee !== '' && assigneeBotOf(node.assignee, roster) !== null
-    const opensChat = matched && typeof actions?.openAgentChat === 'function'
-    const detailsButton = root
-      ? (childCount > 0 ? detailsButtonFor(node) : matched ? detailsButtonFor(node, true) : null)
-      : (matched ? detailsButtonFor(node, true) : null)
+    const opensTimeline = typeof actions?.openTaskTimeline === 'function'
+    const compactActions = !root || !hasChildren
+    const detailsButton = detailsButtonFor(node, compactActions)
+    const chatButton = chatButtonFor(node, compactActions)
     const row = h(TaskRow, {
       node,
       root,
       depth: nodeDepth,
       parentId: treeNode.parentId,
       hasChildren,
-      togglesList: root && hasChildren && !opensChat,
-      opensAgentChat: opensChat,
+      togglesList: root && hasChildren && !opensTimeline,
+      opensTimeline,
       expanded,
       itemsId,
       detailsButton,
+      chatButton,
       followingLabel: root ? followingLabel : '',
       current: selectedId === node.id,
       nodeById,
       linkedTodos: todosFor(node.id),
       onActivate: () => {
-        if (!openAssigneeFor(node)) {
-          if (root && hasChildren) toggleNode(node.id)
-          else openDetail(node.id)
+        if (opensTimeline) {
+          if (sessionId) actions.openTaskTimeline(node.id, sessionId)
+          else actions.openTaskTimeline(node.id)
+          return
         }
+        if (root && hasChildren) toggleNode(node.id)
+        else openDetail(node.id)
       },
       onToggle: hasChildren ? () => toggleNode(node.id) : null,
       registerRow,

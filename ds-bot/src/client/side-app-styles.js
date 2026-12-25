@@ -470,6 +470,10 @@ export const SIDE_APP_CSS = `
 .bt-tchain-details:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-details:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-tchain-details-compact{height:20px;padding:0 5px;font-size:10.5px;line-height:14px}
+.bt-tchain-chat{display:inline-flex;align-items:center;justify-content:center;height:22px;max-width:88px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:11px;line-height:16px;white-space:nowrap;cursor:pointer;transition:background-color .12s ease,color .12s ease}
+.bt-tchain-chat:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-tchain-chat:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
+.bt-tchain-chat-compact{height:20px;padding:0 5px;font-size:10.5px;line-height:14px}
 .bt-tchain-row-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0;padding:4px 6px 0 0}
 .bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;height:22px;padding:0 7px;font-size:11px;line-height:16px;flex:none}
 .bt-tchain-ack:disabled{opacity:.5;cursor:default}
@@ -598,4 +602,5 @@ export const SIDE_APP_CSS = `
 .bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
 .bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 @media (prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-chevron svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-tchain-chat{transition:none}}
 `

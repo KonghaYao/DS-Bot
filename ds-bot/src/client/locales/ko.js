@@ -4835,3 +4835,20 @@ Object.assign(KO, {
   'Archived': '보관됨',
   'Could not archive task': '작업을 보관하지 못했습니다',
 })
+
+// Task timeline Side App
+Object.assign(KO, {
+  'Task timeline': '작업 타임라인',
+  'From subtask #{id}': '하위 작업 #{id}에서',
+  'Subtask delivery': '하위 작업 전달',
+  'Comment': '댓글',
+  'Status change': '상태 변경',
+  'Dispatched': '디스패치됨',
+  'Released': '해제됨',
+  'Dependencies changed': '의존성 변경됨',
+  'Started': '시작됨',
+  'No timeline entries yet': '아직 타임라인 항목이 없습니다',
+  'Could not load timeline': '타임라인을 불러오지 못했습니다',
+  'Could not post comment': '댓글을 게시하지 못했습니다',
+  'Add a comment…': '댓글 추가…',
+})
