@@ -280,14 +280,17 @@ function TaskRow({
   registerRow,
   acknowledge = false,
   onAcknowledge = null,
+  liveStatus = null,
 }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
   const title = node.title || `#${node.id}`
   const fullText = node.text || title
-  const replyLabel = replyLabelOf(node)
   const missingLabel = node.missingNeeds.length > 0
     ? t('Missing: {ids}', { ids: node.missingNeeds.map(id => `#${id}`).join(', ') })
+    : ''
+  const needsLabel = Array.isArray(node.needs) && node.needs.length > 0
+    ? t('Needs: {ids}', { ids: node.needs.map(id => `#${id}`).join(', ') })
     : ''
   const needsSummary = needsSummaryOf(node, nodeById)
   const todoLabel = linkedTodos.length === 1
@@ -296,6 +299,9 @@ function TaskRow({
   const judgment = judgmentOf(node, stateKey, root)
   const tone = stateKey === 'completed' || stateKey === 'claimed' ? 'normal' : 'muted'
   const isCompleted = stateKey === 'completed'
+  const assignee = typeof node.assignee === 'string' ? node.assignee.trim() : ''
+  const live = root ? null : liveStatus
+  const showSubLine = !root && (assignee !== '' || live !== null)
   const chevron = hasChildren
     ? h('button', {
         type: 'button',
@@ -328,15 +334,46 @@ function TaskRow({
           },
         }, h(CheckIcon)))
     : null
+  const hintNodes = [
+    todoLabel !== '' ? h('span', { key: 'todo', className: 'bt-cmap-tag bt-tchain-todo-flag' }, todoLabel) : null,
+    needsSummary,
+    missingLabel !== '' ? h('span', { key: 'missing', className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
+    node.cycle ? h('span', { key: 'cycle', className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null,
+  ].filter(Boolean)
   const ariaText = [
     stateLabel,
-    node.assignee !== '' ? `@${node.assignee}` : '',
-    replyLabel,
+    assignee !== '' ? `@${assignee}` : '',
     followingLabel,
+    needsLabel,
     todoLabel,
     missingLabel,
     node.cycle ? t('Cycle') : '',
   ].filter(Boolean).join(' · ')
+  const lineOne = h('span', { className: 'bt-tchain-row-head' },
+    h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`),
+    h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title))
+  const rootMeta = root && (assignee !== '' || followingLabel !== '' || hintNodes.length > 0)
+    ? h('span', { className: 'bt-tchain-meta' },
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`) : null,
+        followingLabel !== '' ? h('span', { className: 'bt-tchain-following' }, followingLabel) : null,
+        ...hintNodes)
+    : null
+  const liveNode = live
+    ? h('span', {
+        className: 'bt-tchain-live',
+        role: 'status',
+        'data-live-for': node.id,
+        'data-live-state': live.status,
+      },
+      h('span', { className: 'bt-tchain-live-phrase', title: live.phrase }, livePhraseNode(live)),
+      liveElapsedNode(live, 'bt-tchain-live-time'))
+    : null
+  const subLine = showSubLine
+    ? h('span', { className: 'bt-tchain-sub' },
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`) : null,
+        liveNode,
+        ...hintNodes)
+    : null
 
   return h('div', {
     className: [
@@ -364,25 +401,11 @@ function TaskRow({
     'aria-controls': togglesList ? itemsId : undefined,
     'aria-haspopup': opensTimeline || (root && hasChildren) ? undefined : 'dialog',
     'aria-label': `${t('Task {id}: {title}', { id: node.id, title })} · ${ariaText}`,
-    title: fullText,
+    title: [fullText, stateLabel, needsLabel, todoLabel, missingLabel, node.cycle ? t('Cycle') : ''].filter(Boolean).join(' · '),
     onClick: () => onActivate(node.id),
   },
-    h('span', { className: 'bt-tchain-row-head' },
-      h('span', { className: 'bt-tchain-id' }, `#${node.id}`),
-      h('span', { className: 'bt-tchain-state' },
-        h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
-        h('span', null, stateLabel)),
-      replyLabel !== '' ? h('span', { className: 'bt-tchain-replies' }, replyLabel) : null),
-    h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
-    node.assignee !== '' || followingLabel !== '' || needsSummary !== null || missingLabel !== '' || node.cycle || todoLabel !== ''
-      ? h('span', { className: 'bt-tchain-meta' },
-          node.assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${node.assignee}`) : null,
-          followingLabel !== '' ? h('span', { className: 'bt-tchain-following' }, followingLabel) : null,
-          todoLabel !== '' ? h('span', { className: 'bt-cmap-tag bt-tchain-todo-flag' }, todoLabel) : null,
-          needsSummary,
-          missingLabel !== '' ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'missing' }, missingLabel) : null,
-          node.cycle ? h('span', { className: 'bt-tchain-flag', 'data-kind': 'cycle' }, t('Cycle')) : null)
-      : null),
+    lineOne,
+    ...(root ? (rootMeta ? [rootMeta] : []) : (subLine ? [subLine] : []))),
   actionsNode,
   judgment)
 }
@@ -677,62 +700,21 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
   const showError = error !== '' && tasks.length === 0
   const showErrorStatus = error !== '' && tasks.length > 0
 
-  const activeAgentsFor = (entry) => {
-    if (!entry || typeof entry !== 'object') return []
-    const rootId = entry.rootId
-    const rootNode = nodeById.get(rootId)
-    const candidates = []
-    if (rootNode) candidates.push(rootNode)
-    if (Array.isArray(entry.items)) candidates.push(...entry.items)
-    if (candidates.length === 0) {
-      for (const node of chain.nodes) {
-        if (chain.rootOf.get(node.id) === rootId) candidates.push(node)
-      }
-    }
-    const seen = new Set()
-    const rows = []
-    for (const task of candidates) {
-      if (!task || seen.has(task.id)) continue
-      seen.add(task.id)
-      if (!isClaimedState(task.state)) continue
-      const assignee = typeof task.assignee === 'string' ? task.assignee.trim() : ''
-      if (assignee === '') continue
-      const status = liveStatusForAssignee({ assignee, roster, workBots, activityMap })
-      if (!status.bot || status.botId === null) continue
-      const workEntry = workBots?.[status.botId]
-      const activityValue = activityMap?.[status.botId]
-      const hasWork = workEntry !== undefined && workEntry !== null
-      const hasActivity = typeof activityValue === 'string' && activityValue !== '' && activityValue !== 'idle'
-      if (!hasWork && !hasActivity) continue
-      rows.push({ task, status })
-    }
-    return rows
+  const liveStatusForNode = (node) => {
+    if (!isClaimedState(node?.state)) return null
+    const assignee = typeof node.assignee === 'string' ? node.assignee.trim() : ''
+    if (assignee === '') return null
+    const status = liveStatusForAssignee({ assignee, roster, workBots, activityMap })
+    if (!status.bot || status.botId === null) return null
+    const workEntry = workBots?.[status.botId]
+    const activityValue = activityMap?.[status.botId]
+    const hasWork = workEntry !== undefined && workEntry !== null
+    const hasActivity = typeof activityValue === 'string' && activityValue !== '' && activityValue !== 'idle'
+    if (!hasWork && !hasActivity) return null
+    return status
   }
 
-  const renderLiveItem = (rootId, { task, status }) => {
-    const taskTitle = task.title || `#${task.id}`
-    const taskLabel = `#${task.id} ${taskTitle}`
-    const full = `${status.agentName} · ${taskLabel} · ${status.phrase}`
-    return h('div', {
-      key: `live:${task.id}`,
-      className: 'bt-tchain-node bt-tchain-live-node',
-      role: 'listitem',
-      'data-live-for': task.id,
-      'data-live-state': status.status,
-      'data-live-bot': status.botId ?? undefined,
-      'data-parent-task': rootId,
-      'aria-label': full,
-      title: full,
-    },
-      h('div', { className: 'bt-tchain-live-item', 'data-live-state': status.status },
-        h('span', { className: 'bt-tchain-live-agent', title: status.agentName }, status.agentName),
-        h('span', { className: 'bt-tchain-live-task', title: taskLabel }, taskLabel),
-        h('span', { className: 'bt-tchain-live-state', 'data-status': status.status },
-          h('span', { className: 'bt-tchain-live-phrase', title: status.phrase }, livePhraseNode(status)),
-          liveElapsedNode(status, 'bt-tchain-live-time'))))
-  }
-
-  const renderTreeBranch = (treeNode, root = false, followingLabel = '', chainEntry = null) => {
+  const renderTreeBranch = (treeNode, root = false, followingLabel = '') => {
     const node = treeNode.node
     const nodeDepth = treeNode.depth
     const childCount = treeNode.children.length
@@ -767,9 +749,9 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
       registerRow,
       acknowledge: archivingIds.has(node.id),
       onAcknowledge: archiveTask,
+      liveStatus: root ? null : liveStatusForNode(node),
     })
-    const liveItems = root && chainEntry ? activeAgentsFor(chainEntry).map(entry => renderLiveItem(node.id, entry)) : []
-    const children = hasChildren || liveItems.length > 0
+    const children = hasChildren
       ? h('div', {
           key: `children:${node.id}`,
           id: itemsId,
@@ -777,7 +759,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
           role: 'list',
           'data-parent-id': node.id,
           hidden: !expanded,
-        }, [...liveItems, ...treeNode.children.map(child => renderTreeBranch(child, false))])
+        }, treeNode.children.map(child => renderTreeBranch(child, false)))
       : null
     return h('div', {
       key: root ? `root:${node.id}` : node.id,
@@ -788,8 +770,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
     }, row, children)
   }
 
-  const renderChain = (chainEntry) => {
-    const { rootId, descendants } = chainEntry
+  const renderChain = ({ rootId, descendants }) => {
     const rootTree = chainTree.trees.get(rootId)
     if (!rootTree) return null
     const followingLabel = descendants === 1 ? t('1 following task') : t('{count} following tasks', { count: descendants })
@@ -804,7 +785,7 @@ export function BoardTasksView({ visible, actions, roster = null, sessionId = nu
         'data-root-task': 'true',
         'data-has-children': rootTree.children.length > 0 ? 'true' : 'false',
         'data-descendants': String(descendants),
-      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : '', chainEntry)))
+      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : '')))
   }
 
   const groupSections = taskGroups.map(({ key, chains }) => {

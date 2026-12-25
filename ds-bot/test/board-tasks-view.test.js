@@ -493,24 +493,30 @@ test('BoardTasksView renders nested dependency trees and opens canonical dialogs
   assert.deepEqual(rows.map(row => row.props['data-task-id']), ['157', '159', '161', '160', '170'])
   const row159 = rows.find(row => row.props['data-task-id'] === '159')
   assert.equal(row159.props['data-state'], 'completed')
+  const row159Hit = byClass(row159, 'bt-tchain-row-hit')[0]
   const row159Text = textOf(row159)
   assert.match(row159Text, /#159/)
-  assert.match(row159Text, /Completed/)
   assert.match(row159Text, /@deploy/)
-  assert.match(row159Text, /2 replies/)
   assert.match(row159Text, /Needs: #157/)
+  assert.doesNotMatch(row159Text, /Completed|2 replies/, 'rows carry no status text or reply badge')
+  assert.equal(byClass(row159, 'bt-tchain-state').length, 0)
+  assert.equal(byClass(row159, 'bt-tchain-dot').length, 0)
+  assert.equal(byClass(row159, 'bt-tchain-replies').length, 0)
+  assert.equal(byClass(row159, 'bt-tchain-sub').length, 1, 'assignee keeps the second line')
   assert.equal(byClass(row159, 'bt-cmap-row-title')[0].children.join(''), 'Task 159 title')
-  const row159Hit = byClass(row159, 'bt-tchain-row-hit')[0]
-  assert.match(row159Hit.props['aria-label'], /^Task 159: Task 159 title/)
+  assert.match(row159Hit.props['aria-label'], /^Task 159: Task 159 title · Completed/)
+  assert.match(row159Hit.props.title, /Completed/)
   assert.equal(row159Hit.props['aria-haspopup'], 'dialog')
 
   const row161 = rows.find(row => row.props['data-task-id'] === '161')
-  const needs = byClass(row161, 'bt-tchain-needs')[0]
-  assert.equal(textOf(needs), 'Needs: #159, #160, #999')
-  const missingNeed = byClass(row161, 'bt-tchain-need').find(span => textOf(span) === '#999')
-  assert.ok(missingNeed)
-  assert.ok(hasClass(missingNeed, 'is-missing'))
-  assert.match(textOf(row161), /Missing: #999/)
+  assert.equal(byClass(row161, 'bt-tchain-sub').length, 0, 'no assignee and no live status means no second line')
+  assert.equal(byClass(row161, 'bt-tchain-needs').length, 0)
+  const row161Hit = byClass(row161, 'bt-tchain-row-hit')[0]
+  assert.match(row161Hit.props['aria-label'], /Waiting/)
+  assert.match(row161Hit.props['aria-label'], /Needs: #159, #160, #999/)
+  assert.match(row161Hit.props['aria-label'], /Missing: #999/)
+  assert.match(row161Hit.props.title, /Needs: #159, #160, #999/)
+  assert.match(row161Hit.props.title, /Missing: #999/)
   assert.equal(byClass(view.tree, 'bt-tchain-detail').length, 0, 'no inline detail before opening a dialog')
 
   // Clicking a child row opens that task's detail dialog.
@@ -842,7 +848,8 @@ test('task rows show the short title and dialogs show the full description witho
   const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
   assert.equal(textOf(byClass(row('157'), 'bt-cmap-row-title')[0]), 'Short heading')
   assert.match(byClass(row('157'), 'bt-tchain-row-hit')[0].props['aria-label'], /^Task 157: Short heading/)
-  assert.equal(byClass(row('157'), 'bt-tchain-row-hit')[0].props.title, 'Full description line\nSecond detail line')
+  assert.match(byClass(row('157'), 'bt-tchain-row-hit')[0].props.title, /^Full description line\nSecond detail line/)
+  assert.match(byClass(row('157'), 'bt-tchain-row-hit')[0].props.title, /Ready/)
 
   // Root with descendants: the row toggles the list, a focus request opens the dialog.
   byClass(row('157'), 'bt-tchain-row-hit')[0].props.onClick()
@@ -1390,7 +1397,10 @@ test('linked Thread Map to-dos appear on task rows and toggle from the task deta
   await settle()
   const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
   assert.equal(textOf(byClass(row('157'), 'bt-tchain-todo-flag')[0]), '2 to-dos')
-  assert.equal(textOf(byClass(row('159'), 'bt-tchain-todo-flag')[0]), '1 to-do')
+  assert.equal(byClass(row('159'), 'bt-tchain-sub').length, 0, 'no second line without assignee or live status')
+  assert.equal(byClass(row('159'), 'bt-tchain-todo-flag').length, 0)
+  assert.match(byClass(row('159'), 'bt-tchain-row-hit')[0].props['aria-label'], /1 to-do/)
+  assert.match(byClass(row('159'), 'bt-tchain-row-hit')[0].props.title, /1 to-do/)
   assert.equal(byClass(row('170'), 'bt-tchain-todo-flag').length, 0)
   assert.equal(textOf(view.tree).includes('Deleted task todo'), false, 'links to missing tasks are not shown')
 
@@ -1740,11 +1750,13 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   assert.equal(byClass(row('102'), 'bt-tchain-chevron').length, 0)
   assert.ok(byClass(row('103'), 'bt-tchain-ack')[0], 'completed nested rows keep acknowledge')
   assert.equal(row('101').props['data-state'], 'claimed')
-  assert.equal(textOf(byClass(row('101'), 'bt-tchain-state')[0]), 'Claimed')
+  assert.match(byClass(row('101'), 'bt-tchain-row-hit')[0].props['aria-label'], /Claimed/)
+  assert.equal(byClass(row('101'), 'bt-tchain-state').length, 0)
   assert.equal(row('104').props['data-state'], 'claimed')
-  assert.equal(textOf(byClass(row('104'), 'bt-tchain-state')[0]), 'Claimed')
+  assert.match(byClass(row('104'), 'bt-tchain-row-hit')[0].props['aria-label'], /Claimed/)
   assert.equal(row('103').props['data-state'], 'completed')
-  assert.equal(textOf(byClass(row('103'), 'bt-tchain-state')[0]), 'Completed')
+  assert.match(byClass(row('103'), 'bt-tchain-row-hit')[0].props['aria-label'], /Completed/)
+  assert.equal(byClass(row('103'), 'bt-tchain-state').length, 0)
 
   let stopped = 0
   let prevented = 0
@@ -1834,20 +1846,19 @@ test('nested dependency trees collapse per node, keep multi-parent joins once, a
   view.unmount()
 })
 
-test('waiting dots use the yellow star token and muted styles stay scoped to row buttons', () => {
+test('task id badges carry claimed/completed state colors and muted styles stay scoped to row buttons', () => {
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
-  assert.ok(css.includes('.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}'))
-  assert.ok(css.includes('.bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}'))
-  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-star)}'), 'claimed dots use yellow')
-  assert.ok(css.includes('.bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}'), 'completed dots stay green')
-  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}'), 'claimed state text uses yellow')
-  assert.ok(css.includes('.bt-tchain-row[data-state=completed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}'), 'completed state text uses green')
+  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}'), 'claimed task ids use the yellow star badge')
+  assert.ok(css.includes('.bt-tchain-row[data-state=completed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-green) 13%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}'), 'completed task ids use the green badge')
+  assert.equal(css.includes('.bt-tchain-state'), false, 'row status dots and text are gone')
+  assert.equal(css.includes('.bt-tchain-replies'), false, 'reply badges are gone')
+  assert.equal(/\.bt-tchain-row\[data-state=[^\]]+\] \.bt-tchain-dot/.test(css), false, 'rows render no status dots')
+  assert.ok(css.includes('.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}'), 'dialog status dots remain')
   assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}'))
-  assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}'))
   assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}'))
   assert.ok(css.includes('.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}'))
   const mutedRules = [...css.matchAll(/\.bt-tchain-row\[data-tone=muted\][^{]*\{/g)].map(match => match[0])
-  assert.ok(mutedRules.length >= 6)
+  assert.ok(mutedRules.length >= 5)
   for (const rule of mutedRules) assert.match(rule, /> \.bt-tchain-row-hit/)
   const judgmentRule = /\.bt-tchain-judgment\{[^}]*\}/.exec(css)
   assert.ok(judgmentRule)
@@ -2132,7 +2143,10 @@ test('completed rows acknowledge through the archive route, disable while pendin
   assert.equal(textOf(byClass(archivedGroup, 'bt-tchain-group-label')[0]), 'Archived (1)')
   const archivedRow = byClass(archivedGroup, 'bt-tchain-row')[0]
   assert.equal(archivedRow.props['data-state'], 'archived')
-  assert.ok(textOf(archivedRow).includes('Archived'))
+  const archivedHit = byClass(archivedRow, 'bt-tchain-row-hit')[0]
+  assert.match(archivedHit.props['aria-label'], /Archived/)
+  assert.match(archivedHit.props.title, /Archived/)
+  assert.equal(byClass(archivedRow, 'bt-tchain-state').length, 0)
   assert.equal(byClass(archivedRow, 'bt-tchain-ack').length, 0)
   view.unmount()
 })
@@ -2227,9 +2241,14 @@ test('explicit parent hierarchy renders one big-task container with parent-only,
     ],
   )
   assert.equal(byClass(row('501'), 'bt-tchain-needs').length, 0, 'parent-only child needs no needs label')
-  assert.equal(textOf(byClass(row('504'), 'bt-tchain-needs')[0]), 'Needs: #500', 'needs label remains visible alongside parent hierarchy')
+  assert.equal(byClass(row('504'), 'bt-tchain-sub').length, 0, 'no assignee/live means no second line')
+  const hit504 = byClass(row('504'), 'bt-tchain-row-hit')[0]
+  assert.match(hit504.props['aria-label'], /Needs: #500/)
+  assert.match(hit504.props.title, /Needs: #500/)
   assert.equal(row('503').props['data-state'], 'canceled')
-  assert.equal(textOf(byClass(row('503'), 'bt-tchain-state')[0]), 'Canceled')
+  assert.match(byClass(row('503'), 'bt-tchain-row-hit')[0].props['aria-label'], /Canceled/)
+  assert.equal(byClass(row('503'), 'bt-tchain-state').length, 0)
+  assert.equal(byClass(row('503'), 'bt-tchain-dot').length, 0)
   assert.equal(row('503').props['data-tone'], 'muted')
   assert.deepEqual(byClass(view.tree, 'bt-tchain-group').map(group => group.props['data-group']), ['claimed', 'ready'], 'groups follow the big-task root state, not the canceled child')
   const claimedGroup = byClass(view.tree, 'bt-tchain-group').find(group => group.props['data-group'] === 'claimed')
@@ -2267,7 +2286,7 @@ test('explicit parent hierarchy renders one big-task container with parent-only,
   await settle()
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
   assert.ok(css.includes('.bt-tchain-root{display:flex;flex-direction:column;min-width:0}'))
-  assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}'))
+  assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}'))
   view.unmount()
 })
 
@@ -2280,14 +2299,13 @@ test('big-task chain containers stay flat and transparent without frames or colo
   assert.doesNotMatch(css, /\.bt-tchain-root\[data-has-children=true\][^{]*\{[^}]*(?:border|background|box-shadow|border-radius)/, 'no tinted frame, colour bar or inner separator on big-task containers')
   assert.ok(css.includes('.bt-tchain-root-body{position:relative;background:transparent}'))
   assert.ok(css.includes('.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}'))
-  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}'))
   assert.ok(css.includes('.bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}'), 'neutral tree line remains')
-  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-dot'), 'status dot colours remain')
-  assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}'), 'canceled styling remains')
-  assert.ok(css.includes('.bt-tchain-live-item{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 8px;font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap;overflow:hidden}'), 'active list-item style remains')
+  assert.ok(css.includes('.bt-tchain-row[data-state=claimed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}'), 'claimed task id colors remain')
+  assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}'), 'canceled styling remains')
+  assert.ok(css.includes('.bt-tchain-sub{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap;overflow:hidden}'), 'subtask second-line style remains')
 })
 
-test('active claimed agents render as single-line list items under each big-task root, without Agent chat or agent view', async () => {
+test('subtasks render two lines with live status only while working, root rows stay multiline and ids carry state color', async () => {
   resetHarness()
   const hookOf = state => selector => selector(state)
   const since = Date.now() - 5000
@@ -2295,7 +2313,6 @@ test('active claimed agents render as single-line list items under each big-task
     bots: [
       { id: 'bot-chief', name: 'Chief', role: 'CEO' },
       { id: 'bot-coder', name: 'Coder UI', role: 'Frontend' },
-      { id: 'bot-idle', name: 'Idle Bot', role: 'Ops' },
     ],
   }
   const rows = [
@@ -2304,9 +2321,8 @@ test('active claimed agents render as single-line list items under each big-task
     boardRow('812', { state: 'ready', title: 'Ready task', parent: '810', for: 'local:user:k+Coder UI' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
     boardRow('813', { state: 'claimed', title: 'Claimed bash', parent: '810', for: 'local:user:k+Coder UI' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
     boardRow('814', { state: 'completed', title: 'Done task', parent: '810', for: 'local:user:k+Chief' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
-    boardRow('820', { state: 'claimed', title: 'Unassigned big' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
-    boardRow('821', { state: 'claimed', title: 'Unmatched big', for: 'local:user:k+Ghost' }, {}, { createdAt: '2026-12-24T00:00:07.000Z' }),
-    boardRow('830', { state: 'claimed', title: 'Idle big', for: 'local:user:k+Idle Bot' }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+    boardRow('815', { state: 'claimed', title: 'Unassigned claimed', parent: '810' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    boardRow('820', { state: 'claimed', title: 'Unassigned big' }, {}, { createdAt: '2026-12-24T00:00:07.000Z' }),
   ]
   let board = { tasks: rows, cursor: null }
   fetchImpl = routeFetch({ board: () => board })
@@ -2317,7 +2333,7 @@ test('active claimed agents render as single-line list items under each big-task
     openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]),
   }
   let work = { bots: { 'bot-chief': { since, tool: 'read', target: 'foo.ts' }, 'bot-coder': { since, tool: 'bash' } } }
-  let activity = { 'bot-chief': 'working', 'bot-coder': 'waiting', 'bot-idle': 'working' }
+  let activity = { 'bot-chief': 'working', 'bot-coder': 'waiting' }
   const view = mount(BoardTasksView, {
     visible: true,
     actions,
@@ -2328,130 +2344,150 @@ test('active claimed agents render as single-line list items under each big-task
   })
   await settle()
 
-  // Status-only view: no toggle, no agent view, no Agent chat buttons.
-  assert.equal(byClass(view.tree, 'bt-tchain-seg').length, 0, 'no By status/By agent switch')
-  assert.equal(byClass(view.tree, 'bt-tchain-agent-group').length, 0)
-  assert.equal(byClass(view.tree, 'bt-tchain-chat').length, 0, 'no Agent chat button on any task row')
-  assert.equal(textOf(view.tree).includes('By agent'), false)
-  assert.equal(byClass(view.tree, 'bt-tchain-group').length > 0, true, 'status groups remain')
+  assert.equal(byClass(view.tree, 'bt-tchain-seg').length, 0, 'status-only view with no By agent switch')
+  assert.equal(byClass(view.tree, 'bt-tchain-chat').length, 0, 'rows have no Agent chat button')
+  assert.equal(byClass(view.tree, 'bt-tchain-live-node').length, 0, 'no independent active-agent list items remain')
+  assert.equal(byClass(view.tree, 'bt-tchain-row-live').length, 0, 'no old second-line live row remains')
+  assert.equal(byClass(view.tree, 'bt-tchain-replies').length, 0, 'no reply count badge remains')
+  assert.equal(byClass(view.tree, 'bt-tchain-state').length, 0, 'no dot + text status remains in rows')
+  assert.equal(byClass(view.tree, 'bt-tchain-dot').length, 0)
 
   const rowOf = id => byClass(view.tree, 'bt-tchain-row').find(row => row.props['data-task-id'] === id)
-  const sectionOf = rootId => byClass(view.tree, 'bt-tchain-chain').find(section => section.props['data-root-id'] === rootId)
-  const itemsOf = rootId => byClass(sectionOf(rootId), 'bt-tchain-items')[0]
-  const liveIn = rootId => byClass(sectionOf(rootId), 'bt-tchain-live-node')
-  const liveFor = taskId => liveIn('810').find(item => item.props['data-live-for'] === taskId)
+  const hitOf = id => byClass(rowOf(id), 'bt-tchain-row-hit')[0]
+  const headOf = id => byClass(rowOf(id), 'bt-tchain-row-head')[0]
+  const subOf = id => byClass(rowOf(id), 'bt-tchain-sub')[0]
+  const liveOf = id => byClass(rowOf(id), 'bt-tchain-live')[0]
 
-  // Every claimed task assigned to a roster Bot gets one active list item inside the big task's list.
-  const bigItems = itemsOf('810')
-  const bigLive = liveIn('810')
-  assert.equal(bigLive.length, 3, 'three claimed tasks each get one active list item')
-  for (const item of bigLive) {
-    assert.equal(item.type, 'div')
-    assert.equal(item.props.role, 'listitem')
-    assert.equal(item.props['data-parent-task'], '810')
-    assert.equal(hasClass(item, 'bt-tchain-node'), true, 'active item shares the subtask tree node class')
-    assert.equal(hasClass(item, 'bt-tchain-live-node'), true)
-    assert.ok(byClass(item, 'bt-tchain-live-item').length === 1)
-    assert.ok(byClass(item, 'bt-shimmer').length === 1, 'active item shimmers')
-    assert.ok(byClass(item, 'bt-tchain-live-time').length === 1, 'active item shows elapsed')
-    assert.ok(bigItems.children.includes(item), 'active item sits in the same .bt-tchain-items list as subtasks')
-  }
-  assert.ok(bigItems.children.some(child => hasClass(child, 'bt-tchain-node') && hasClass(child, 'bt-tchain-live-node')))
-  assert.ok(byClass(bigItems, 'bt-tchain-row').length === 4, 'subtask rows share the list')
+  // Root rows keep the normal multiline layout: title line + meta line, no live status.
   assert.equal(rowOf('810').props['data-root-task'], 'true')
-  const chiefItem = liveFor('810')
-  assert.match(textOf(chiefItem), /Chief/)
-  assert.match(textOf(chiefItem), /#810 Big task/)
-  assert.match(textOf(chiefItem), /Opening a file · foo\.ts/)
-  assert.match(chiefItem.props['aria-label'], /Chief · #810 Big task · Opening a file · foo\.ts/)
-  assert.match(chiefItem.props.title, /Chief · #810 Big task/)
-  const coderItem = liveFor('813')
-  assert.match(textOf(coderItem), /Coder UI/)
-  assert.match(textOf(coderItem), /#813 Claimed bash/)
-  assert.match(textOf(coderItem), /Waiting · Running shell commands/)
-  assert.equal(coderItem.props['data-live-state'], 'waiting')
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-meta').length, 1)
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-sub').length, 0)
+  assert.equal(liveOf('810'), undefined, 'root does not show a live status line')
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-live').length, 0)
+  assert.equal(byClass(headOf('810'), 'bt-tchain-id')[0].props['data-state'], 'claimed')
+  assert.equal(textOf(byClass(headOf('810'), 'bt-tchain-id')[0]), '#810')
+  assert.equal(textOf(byClass(headOf('810'), 'bt-tchain-title')[0]), 'Big task')
+  assert.match(hitOf('810').props['aria-label'], /Claimed/)
+  assert.match(hitOf('810').props.title, /Claimed/)
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-state').length, 0)
+  assert.equal(byClass(rowOf('810'), 'bt-tchain-replies').length, 0)
 
-  // Claimed unassigned/unmatched roots show no invalid "Working" row; claimed idle Bot falls back to Working.
-  assert.equal(liveIn('820').length, 0, 'claimed unassigned root has no active item')
-  assert.equal(liveIn('821').length, 0, 'claimed unmatched assignee has no active item')
-  const idleItems = itemsOf('830')
-  assert.ok(idleItems, 'root with an active item gets a list container')
-  assert.equal(liveIn('830').length, 1)
-  assert.match(textOf(liveIn('830')[0]), /Idle Bot/)
-  assert.match(textOf(liveIn('830')[0]), /#830 Idle big/)
-  assert.equal(textOf(byClass(liveIn('830')[0], 'bt-tchain-live-phrase')[0]), 'Working')
-  assert.equal(byClass(view.tree, 'bt-tchain-live-node').length, 4)
+  // Claimed subtask: line 1 is id + title; line 2 is @assignee + live tool message + elapsed.
+  const hit811 = hitOf('811')
+  assert.equal(hit811.children.length, 2, 'subtask has exactly two lines')
+  assert.equal(hasClass(hit811.children[0], 'bt-tchain-row-head'), true)
+  assert.equal(hasClass(hit811.children[1], 'bt-tchain-sub'), true)
+  assert.equal(byClass(headOf('811'), 'bt-tchain-id')[0].props['data-state'], 'claimed')
+  assert.equal(textOf(byClass(headOf('811'), 'bt-tchain-title')[0]), 'Claimed read')
+  assert.equal(byClass(rowOf('811'), 'bt-tchain-state').length, 0)
+  assert.equal(byClass(rowOf('811'), 'bt-tchain-dot').length, 0)
+  assert.equal(byClass(rowOf('811'), 'bt-tchain-replies').length, 0)
+  assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
+  assert.equal(liveOf('811').props['data-live-state'], 'working')
+  assert.equal(liveOf('811').props.role, 'status')
+  assert.match(textOf(liveOf('811')), /Opening a file · foo\.ts/)
+  assert.equal(byClass(liveOf('811'), 'bt-shimmer').length, 1)
+  assert.equal(byClass(liveOf('811'), 'bt-tchain-live-time').length, 1)
+  assert.match(hit811.props['aria-label'], /Claimed read · Claimed/)
+  assert.match(hit811.props.title, /Claimed/)
 
-  // Only claimed tasks appear; ready/completed tasks never get active rows.
-  assert.equal(liveFor('812'), undefined)
-  assert.equal(liveFor('814'), undefined)
+  // Waiting activity label stays clear on the active second line.
+  assert.equal(textOf(byClass(subOf('813'), 'bt-tchain-assignee')[0]), '@Coder UI')
+  assert.equal(liveOf('813').props['data-live-state'], 'waiting')
+  assert.match(textOf(liveOf('813')), /Waiting · Running shell commands/)
 
-  // No second-line live row remains inside task rows; subtasks are single-line structures
-  // with head/title/meta inline in the hit button.
-  const row811 = rowOf('811')
-  assert.equal(byClass(row811, 'bt-tchain-row-live').length, 0)
-  assert.equal(byClass(row811, 'bt-tchain-live-item').length, 0)
-  const hit811 = byClass(row811, 'bt-tchain-row-hit')[0]
-  assert.equal(byClass(hit811, 'bt-tchain-title').length, 1)
-  assert.equal(byClass(hit811, 'bt-tchain-row-head').length, 1)
-  assert.equal(byClass(hit811, 'bt-tchain-meta').length, 1)
-  assert.equal(textOf(byClass(row811, 'bt-tchain-title')[0]), 'Claimed read')
-  assert.equal(textOf(byClass(row811, 'bt-tchain-assignee')[0]), '@Chief')
+  // Completed/ready subtasks keep only @assignee on line 2 and hide running status.
+  assert.equal(byClass(subOf('814'), 'bt-tchain-assignee')[0] && textOf(byClass(subOf('814'), 'bt-tchain-assignee')[0]), '@Chief')
+  assert.equal(liveOf('814'), undefined, 'completed task hides running status')
+  assert.equal(byClass(subOf('814'), 'bt-tchain-live').length, 0)
+  assert.equal(textOf(byClass(subOf('812'), 'bt-tchain-assignee')[0]), '@Coder UI')
+  assert.equal(byClass(subOf('812'), 'bt-tchain-live').length, 0)
+  assert.equal(hit811.children.length, 2, 'no third meta line appears')
+  assert.equal(hitOf('812').children.length, 2)
+  assert.equal(hitOf('814').children.length, 2)
+  assert.equal(headOf('811').children.length, 2, 'line 1 holds only task id and title')
+
+  // Subtask with neither assignee nor live status renders no second line.
+  assert.equal(byClass(rowOf('815'), 'bt-tchain-sub').length, 0)
+  assert.equal(hitOf('815').children.length, 1)
+  assert.equal(byClass(rowOf('815'), 'bt-tchain-live').length, 0)
+  assert.equal(byClass(rowOf('820'), 'bt-tchain-sub').length, 0)
+  assert.equal(hitOf('820').children.length, 1)
+
+  // Claimed/completed task ids carry state color data while other states stay neutral.
+  assert.equal(byClass(headOf('813'), 'bt-tchain-id')[0].props['data-state'], 'claimed')
+  assert.equal(byClass(headOf('814'), 'bt-tchain-id')[0].props['data-state'], 'completed')
+  assert.equal(byClass(headOf('812'), 'bt-tchain-id')[0].props['data-state'], 'ready')
+  assert.equal(rowOf('811').props['data-state'], 'claimed')
+  assert.equal(rowOf('814').props['data-state'], 'completed')
+  assert.equal(rowOf('812').props['data-state'], 'ready')
+
+  // Acknowledge is still an icon-only button with accessible label/title.
   const ack814 = byClass(rowOf('814'), 'bt-tchain-ack')[0]
-  assert.equal(textOf(ack814), '', 'row acknowledge button has no visible text')
+  assert.equal(textOf(ack814), '')
   assert.equal(ack814.props['aria-label'], 'Acknowledge')
   assert.equal(ack814.props.title, 'Acknowledge')
   assert.equal(nodes(ack814, node => node.type === 'svg').length, 1)
 
-  // Row clicks still open the timeline; Agent chat is never opened.
-  hit811.props.onClick()
+  // Row click still opens the timeline and never opens Agent chat.
+  hitOf('811').props.onClick()
   await settle()
   assert.deepEqual(timelineCalls, [['811', 'sess-live']])
   assert.deepEqual(chatCalls, [])
 
-  // Work updates re-render the active list items immediately.
+  // Work store updates refresh the live phrase on line 2.
   const workSince = Date.now() - 9000
   work = { bots: { 'bot-chief': { since: workSince, tool: 'edit', target: 'app.js' }, 'bot-coder': { since, tool: 'bash' } } }
-  activity = { 'bot-chief': 'working', 'bot-coder': 'waiting', 'bot-idle': 'working' }
-  view.rerender({ visible: true, actions, roster, sessionId: 'sess-live', useWork: hookOf(work), useActivity: hookOf(activity) })
-  await settle()
-  assert.match(textOf(liveFor('810')), /Writing changes · app\.js/)
-  assert.match(textOf(liveFor('811')), /Writing changes · app\.js/)
-  assert.match(textOf(liveFor('813')), /Waiting · Running shell commands/)
-
-  // Collapsing the big task hides its active items and subtasks together.
-  const chevron810 = byClass(rowOf('810'), 'bt-tchain-chevron')[0]
-  chevron810.props.onClick({ stopPropagation() {}, preventDefault() {} })
-  await settle()
-  assert.equal(itemsOf('810').props.hidden, true)
-  chevron810.props.onClick({ stopPropagation() {}, preventDefault() {} })
-  await settle()
-  assert.equal(itemsOf('810').props.hidden, false)
-
-  // When the agent ends (work/activity clears) its list item disappears while the task stays claimed.
   activity = { 'bot-chief': 'working', 'bot-coder': 'waiting' }
   view.rerender({ visible: true, actions, roster, sessionId: 'sess-live', useWork: hookOf(work), useActivity: hookOf(activity) })
   await settle()
-  assert.equal(liveIn('830').length, 0, 'ended agent loses its active list item')
-  assert.equal(byClass(view.tree, 'bt-tchain-live-node').length, 3)
+  assert.match(textOf(liveOf('811')), /Writing changes · app\.js/)
+  assert.match(textOf(liveOf('813')), /Waiting · Running shell commands/)
 
-  // When polling reports the claimed tasks completed, their active items disappear.
+  // Agent end hides only the running status, keeping @assignee on line 2.
+  work = { bots: { 'bot-chief': work.bots['bot-chief'] } }
+  activity = { 'bot-chief': 'working' }
+  view.rerender({ visible: true, actions, roster, sessionId: 'sess-live', useWork: hookOf(work), useActivity: hookOf(activity) })
+  await settle()
+  assert.equal(liveOf('813'), undefined, 'ended agent hides running status')
+  assert.equal(byClass(subOf('813'), 'bt-tchain-assignee').length, 1)
+  assert.equal(textOf(byClass(subOf('813'), 'bt-tchain-assignee')[0]), '@Coder UI')
+  work = { bots: {} }
+  activity = {}
+  view.rerender({ visible: true, actions, roster, sessionId: 'sess-live', useWork: hookOf(work), useActivity: hookOf(activity) })
+  await settle()
+  assert.equal(liveOf('811'), undefined)
+  assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
+  assert.equal(textOf(byClass(subOf('811'), 'bt-tchain-assignee')[0]), '@Chief')
+
+  // Collapsing the root hides subtasks together; row click / aria stay intact.
+  const chevron810 = byClass(rowOf('810'), 'bt-tchain-chevron')[0]
+  chevron810.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(byClass(section810(), 'bt-tchain-items')[0].props.hidden, true)
+  chevron810.props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(byClass(section810(), 'bt-tchain-items')[0].props.hidden, false)
+
+  // When polling reports claimed tasks completed, no running status remains on any subtask.
   board = {
-    tasks: board.tasks.map(row => (['810', '811', '813'].includes(row.message.id)
+    tasks: board.tasks.map(row => (['810', '811', '813', '815'].includes(row.message.id)
       ? { ...row, message: { ...row.message, task: { ...row.message.task, state: 'completed' } } }
       : row)),
     cursor: null,
   }
   intervals[0].fn()
   await settle(20)
-  assert.equal(liveFor('810'), undefined)
-  assert.equal(liveFor('811'), undefined)
-  assert.equal(liveFor('813'), undefined)
-  assert.equal(byClass(view.tree, 'bt-tchain-live-node').length, 0, 'completed tasks and ended agents leave no active items')
+  assert.equal(byClass(view.tree, 'bt-tchain-live').length, 0, 'completed tasks leave only assignee lines')
+  assert.equal(textOf(byClass(subOf('813'), 'bt-tchain-assignee')[0]), '@Coder UI')
   view.unmount()
+
+  function section810() {
+    return byClass(view.tree, 'bt-tchain-chain').find(section => section.props['data-root-id'] === '810')
+  }
 })
 
-test('task chain status-only wiring, compact single-line CSS and active list-item styles are token-driven', () => {
+test('task chain status view keeps two-line subtask CSS, state-colored task ids and no reply/status-dot chrome', () => {
   const panel = readFileSync(new URL('../src/client/browser-pane.js', import.meta.url), 'utf8')
   assert.match(panel, /customSideApp\.render\(\{ subject: pane\.id, roster, actions: panelActions, visible: !leaving, agentChat: pane\.agentChat, taskTimeline: pane\.taskTimeline, useSessions, useSessionStatus, useActivity, useWork \}\)/)
   assert.match(panel, /render: \(\{ visible, actions, roster, subject, useActivity, useWork \}\) => h\(BoardTasksView, \{ key: 'task-chain', visible, actions, roster, sessionId: subject, useActivity, useWork \}\)/)
@@ -2461,57 +2497,61 @@ test('task chain status-only wiring, compact single-line CSS and active list-ite
   assert.doesNotMatch(app, /groupTasksByAgent|Segmented|By status|By agent|Group tasks by/)
   assert.doesNotMatch(app, /chatButtonFor|openAssigneeFor|bt-tchain-chat|chatButton/)
   assert.doesNotMatch(app, /renderAgentRow|agentSections|collapsedAgents|groupMode|bt-tchain-agent/)
-  assert.doesNotMatch(app, /bt-tchain-row-live|liveForNode/)
-  assert.match(app, /import \{ EMPTY_LIVE_ACTIVITY, EMPTY_LIVE_BOTS, isClaimedState, liveElapsedNode, livePhraseNode, liveStatusForAssignee, useNoActivity, useNoWork \} from '\.\/board-live-status\.js'/)
-  assert.match(app, /const useReadActivity = useActivity \?\? useNoActivity/)
-  assert.match(app, /const useReadWork = useWork \?\? useNoWork/)
-  assert.match(app, /const activeAgentsFor = \(entry\) => \{/)
-  assert.match(app, /if \(!isClaimedState\(task\.state\)\) continue/)
-  assert.match(app, /if \(assignee === ''\) continue/)
-  assert.match(app, /if \(!status\.bot \|\| status\.botId === null\) continue/)
+  assert.doesNotMatch(app, /activeAgentsFor|renderLiveItem|bt-tchain-live-node|bt-tchain-row-live/)
+  assert.doesNotMatch(app, /bt-tchain-state|bt-tchain-replies/)
+  assert.equal((app.match(/bt-tchain-dot/g) ?? []).length, 1, 'only the dialog badge keeps its dot')
+  assert.match(app, /const liveStatusForNode = \(node\) => \{/)
+  assert.match(app, /if \(!isClaimedState\(node\?\.state\)\) return null/)
   assert.match(app, /const hasWork = workEntry !== undefined && workEntry !== null/)
-  assert.match(app, /const hasActivity = typeof activityValue === 'string' && activityValue !== '' && activityValue !== 'idle'/)
-  assert.match(app, /if \(!hasWork && !hasActivity\) continue/)
-  assert.match(app, /const renderLiveItem = \(rootId, \{ task, status \}\) => \{/)
-  assert.match(app, /className: 'bt-tchain-node bt-tchain-live-node'/)
-  assert.match(app, /role: 'listitem'/)
-  assert.match(app, /className: 'bt-tchain-live-item'/)
-  assert.match(app, /data-live-for/)
-  assert.match(app, /data-live-state/)
-  assert.match(app, /title: full/)
+  assert.match(app, /if \(!hasWork && !hasActivity\) return null/)
+  assert.match(app, /className: 'bt-tchain-sub'/)
+  assert.match(app, /className: 'bt-tchain-live'/)
+  assert.match(app, /'data-live-for': node\.id/)
+  assert.match(app, /'data-live-state': live\.status/)
+  assert.match(app, /'data-state': stateKey, title: stateLabel/)
+  assert.match(app, /title: \[fullText, stateLabel, needsLabel, todoLabel, missingLabel/)
+  assert.match(app, /root \? \(rootMeta \? \[rootMeta\] : \[\]\) : \(subLine \? \[subLine\] : \[\]\)/)
+  assert.doesNotMatch(app, /replyLabel !== '' \? h\('span'/)
 
   const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
-  assert.doesNotMatch(css, /bt-tchain-chat|bt-tchain-seg|bt-tchain-agent|bt-tchain-bigtask|bt-tchain-parenttask|bt-tchain-row-live/)
-  const hitRule = /\.bt-tchain-row \.bt-cmap-row-hit\{([^}]*)\}/.exec(css)
-  assert.ok(hitRule)
-  assert.match(hitRule[1], /flex-direction:row/)
-  assert.match(hitRule[1], /white-space:nowrap/)
-  assert.match(hitRule[1], /overflow:hidden/)
+  assert.doesNotMatch(css, /bt-tchain-chat|bt-tchain-seg|bt-tchain-agent|bt-tchain-bigtask|bt-tchain-parenttask|bt-tchain-row-live|bt-tchain-live-node|bt-tchain-live-item|bt-tchain-state|bt-tchain-replies/)
+  assert.equal(/\.bt-tchain-row\[data-state=[^\]]+\] \.bt-tchain-dot/.test(css), false)
+  assert.match(css, /\.bt-tchain-row\[data-state=claimed\] \.bt-tchain-id\{background:color-mix\(in srgb,var\(--bt-star\) 15%,transparent\);color:color-mix\(in srgb,var\(--bt-star\) 58%,var\(--bt-ink\)\)\}/)
+  assert.match(css, /\.bt-tchain-row\[data-state=completed\] \.bt-tchain-id\{background:color-mix\(in srgb,var\(--bt-green\) 13%,transparent\);color:color-mix\(in srgb,var\(--bt-green\) 58%,var\(--bt-ink\)\)\}/)
+
+  const rootHitRule = /\.bt-tchain-row\[data-root-task=true\] \.bt-cmap-row-hit\{([^}]*)\}/.exec(css)
+  assert.ok(rootHitRule, 'root row allows multiline')
+  assert.match(rootHitRule[1], /white-space:normal/)
+  assert.match(rootHitRule[1], /overflow:visible/)
+  const rootTitleRule = /\.bt-tchain-row\[data-root-task=true\] \.bt-tchain-title\{([^}]*)\}/.exec(css)
+  assert.ok(rootTitleRule, 'root title wraps and stays bold')
+  assert.match(rootTitleRule[1], /font-weight:600/)
+  assert.match(rootTitleRule[1], /white-space:normal/)
+  assert.match(rootTitleRule[1], /overflow-wrap:anywhere/)
+  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}'))
+
+  const subtaskRule = /\.bt-tchain-row:not\(\[data-root-task=true\]\) \.bt-cmap-row-hit\{([^}]*)\}/.exec(css)
+  assert.ok(subtaskRule)
+  assert.match(subtaskRule[1], /overflow:hidden/)
+  const subtaskHeadRule = /\.bt-tchain-row:not\(\[data-root-task=true\]\) \.bt-tchain-row-head\{([^}]*)\}/.exec(css)
+  assert.ok(subtaskHeadRule)
+  assert.match(subtaskHeadRule[1], /white-space:nowrap/)
+  assert.match(subtaskHeadRule[1], /overflow:hidden/)
   const titleRule = /(?:^|\n)\.bt-tchain-title\{([^}]*)\}/.exec(css)
   assert.ok(titleRule)
   assert.match(titleRule[1], /font-weight:400/)
   assert.match(titleRule[1], /white-space:nowrap/)
   assert.match(titleRule[1], /text-overflow:ellipsis/)
-  assert.match(titleRule[1], /display:block/)
-  assert.match(titleRule[1], /-webkit-line-clamp:unset/)
-  assert.match(css, /\.bt-tchain-row\[data-root-task=true\] \.bt-tchain-title\{font-weight:600\}/)
-  assert.ok(css.includes('.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}'))
-  const metaRule = /\.bt-tchain-meta\{([^}]*)\}/.exec(css)
-  assert.ok(metaRule)
-  assert.match(metaRule[1], /flex-wrap:nowrap/)
-  assert.doesNotMatch(metaRule[1], /flex-wrap:wrap/)
-  const liveRule = /\.bt-tchain-live-item\{([^}]*)\}/.exec(css)
-  assert.ok(liveRule)
-  assert.match(liveRule[1], /white-space:nowrap/)
-  assert.match(liveRule[1], /overflow:hidden/)
-  assert.match(liveRule[1], /display:flex/)
-  assert.doesNotMatch(liveRule[1], /border|background|box-shadow|border-radius/, 'active list item adds no card shell')
+  const subRule = /\.bt-tchain-sub\{([^}]*)\}/.exec(css)
+  assert.ok(subRule)
+  assert.match(subRule[1], /display:flex/)
+  assert.match(subRule[1], /white-space:nowrap/)
+  assert.match(subRule[1], /overflow:hidden/)
   assert.match(css, /\.bt-tchain-live-phrase\{[^}]*overflow:hidden;text-overflow:ellipsis;white-space:nowrap/)
-  assert.match(css, /\.bt-tchain-row-actions \.bt-tchain-ack\{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none\}/)
-  assert.match(app, /className: 'bt-icon-btn bt-tchain-ack'/)
-  assert.match(app, /\}, h\(CheckIcon\)\)/, 'row acknowledge renders only the CheckIcon')
-  const liveCss = css.slice(css.indexOf('.bt-tchain-live-node{'), css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'))
-  assert.doesNotMatch(liveCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'active list-item CSS uses --bt-* tokens only')
+  assert.match(css, /\.bt-tchain-live-time\{[^}]*white-space:nowrap/)
+  assert.doesNotMatch(subRule[1], /border|background|box-shadow|border-radius/, 'subtask second line adds no card shell')
   const rowCss = css.slice(css.indexOf('.bt-tchain-row{'), css.indexOf('.bt-tchain-judgment{'))
-  assert.doesNotMatch(rowCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'compact row CSS uses --bt-* tokens only')
+  assert.doesNotMatch(rowCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'two-line row CSS uses --bt-* tokens only')
+  const liveCss = css.slice(css.indexOf('.bt-tchain-live{'), css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'))
+  assert.doesNotMatch(liveCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'inline live CSS uses --bt-* tokens only')
 })
