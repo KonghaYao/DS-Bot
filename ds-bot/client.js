@@ -115395,7 +115395,7 @@ function TaskRow4({
       else onActivate(node.id);
     }
   }, (0, import_react139.createElement)(ChevronRightIcon)) : null;
-  const actionsNode = isCompleted && typeof onAcknowledge === "function" ? (0, import_react139.createElement)(
+  const actionsNode = root && isCompleted && typeof onAcknowledge === "function" ? (0, import_react139.createElement)(
     "div",
     { className: "bt-tchain-row-actions" },
     (0, import_react139.createElement)("button", {

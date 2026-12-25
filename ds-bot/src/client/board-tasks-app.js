@@ -318,7 +318,7 @@ function TaskRow({
         },
       }, h(ChevronRightIcon))
     : null
-  const actionsNode = isCompleted && typeof onAcknowledge === 'function'
+  const actionsNode = root && isCompleted && typeof onAcknowledge === 'function'
     ? h('div', { className: 'bt-tchain-row-actions' },
         h('button', {
           type: 'button',
