@@ -4781,3 +4781,8 @@ Object.assign(JA, {
   'Some removals failed; the section was kept so you can retry:': '一部の削除に失敗しました。再試行できるようセクションを保持しています：',
   'Dissolve and remove': '解散して削除',
 })
+
+// Task detail copy action
+Object.assign(JA, {
+  'Copy task content': 'タスクの内容をコピー',
+})

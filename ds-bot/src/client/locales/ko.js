@@ -4815,3 +4815,8 @@ Object.assign(KO, {
   'Some removals failed; the section was kept so you can retry:': '일부 항목을 제거하지 못했습니다. 다시 시도할 수 있도록 섹션을 유지했습니다:',
   'Dissolve and remove': '해산 및 제거',
 })
+
+// Task detail copy action
+Object.assign(KO, {
+  'Copy task content': '작업 내용 복사',
+})

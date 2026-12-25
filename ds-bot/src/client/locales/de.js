@@ -4815,3 +4815,8 @@ Object.assign(DE, {
   'Some removals failed; the section was kept so you can retry:': 'Einige Entfernungen sind fehlgeschlagen; die Gruppe wurde zum erneuten Versuch beibehalten:',
   'Dissolve and remove': 'Auflösen und entfernen',
 })
+
+// Task detail copy action
+Object.assign(DE, {
+  'Copy task content': 'Aufgabeninhalt kopieren',
+})

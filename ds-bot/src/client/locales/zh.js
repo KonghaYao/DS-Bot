@@ -4204,3 +4204,8 @@ Object.assign(ZH, {
   'Some removals failed; the section was kept so you can retry:': '以下操作未能完成，分组已保留以便重试：',
   'Dissolve and remove': '解散并移除',
 })
+
+// Task detail copy action
+Object.assign(ZH, {
+  'Copy task content': '复制任务内容',
+})

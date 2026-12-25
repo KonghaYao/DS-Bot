@@ -4781,3 +4781,8 @@ Object.assign(FR, {
   'Some removals failed; the section was kept so you can retry:': 'Certaines suppressions ont échoué ; la section a été conservée pour réessayer :',
   'Dissolve and remove': 'Dissoudre et retirer',
 })
+
+// Task detail copy action
+Object.assign(FR, {
+  'Copy task content': 'Copier le contenu de la tâche',
+})
