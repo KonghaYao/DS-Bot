@@ -4801,3 +4801,8 @@ Object.assign(DE, {
   'Green: Final delivery': 'Grün: finale Lieferung',
   'Lines: Handoffs': 'Linien: Übergaben',
 })
+
+// Task detail copy action
+Object.assign(DE, {
+  'Copy task content': 'Aufgabeninhalt kopieren',
+})

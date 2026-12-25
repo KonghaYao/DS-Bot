@@ -4801,3 +4801,8 @@ Object.assign(KO, {
   'Green: Final delivery': '초록색: 최종 인도',
   'Lines: Handoffs': '선: 협업 인계',
 })
+
+// Task detail copy action
+Object.assign(KO, {
+  'Copy task content': '작업 내용 복사',
+})

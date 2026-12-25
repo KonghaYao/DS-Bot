@@ -506,18 +506,78 @@ export const SIDE_APP_CSS = `
 .bt-tchain-judgment{margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-judgment-label{font-weight:600}
 .bt-tchain-judgment-reason{overflow-wrap:anywhere}
-.bt-tchain-dialog-body{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:auto;padding:12px 16px 16px;box-sizing:border-box;font-size:12.5px;line-height:18px;color:var(--bt-ink)}
-.bt-tchain-detail-state{display:inline-flex;align-items:center;gap:5px;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
-.bt-tchain-text{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink);white-space:pre-wrap;overflow-wrap:anywhere}
-.bt-tchain-fields{display:flex;flex-direction:column;gap:3px;min-width:0}
-.bt-tchain-field{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:11.5px;line-height:16px}
-.bt-tchain-field-key{flex:none;min-width:58px;color:var(--bt-ink-3)}
-.bt-tchain-field-val{min-width:0;color:var(--bt-ink-2);overflow-wrap:anywhere}
-.bt-tchain-section{display:flex;flex-direction:column;gap:4px;min-width:0}
-.bt-tchain-section-key{font-size:11px;line-height:16px;color:var(--bt-ink-3)}
+.bt-tchain-dialog .bt-ui-dialog-head{padding:14px 18px 0}
+.bt-tchain-dialog .bt-ui-dialog-title{min-width:0;font-size:15px;line-height:21px;overflow-wrap:anywhere}
+.bt-tchain-dialog-body{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0;overflow:auto;padding:12px 18px 18px;box-sizing:border-box;font-size:12.5px;line-height:18px;color:var(--bt-ink)}
+.bt-tchain-detail-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.bt-tchain-badge{display:inline-flex;align-items:center;gap:5px;height:22px;max-width:100%;padding:0 9px;border:.5px solid var(--bt-line);border-radius:999px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap;box-sizing:border-box}
+.bt-tchain-badge[data-state=ready],.bt-tchain-badge[data-state=claimed]{border-color:color-mix(in srgb,var(--bt-accent) 28%,transparent);background:color-mix(in srgb,var(--bt-accent) 12%,transparent);color:var(--bt-accent)}
+.bt-tchain-badge[data-state=waiting]{border-color:color-mix(in srgb,var(--bt-star) 34%,transparent);background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 68%,var(--bt-ink))}
+.bt-tchain-badge[data-state=blocked]{border-color:color-mix(in srgb,var(--bt-warn) 32%,transparent);background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink))}
+.bt-tchain-badge[data-state=completed]{border-color:color-mix(in srgb,var(--bt-green) 30%,transparent);background:color-mix(in srgb,var(--bt-green) 13%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-tchain-badge[data-state=failed]{border-color:color-mix(in srgb,var(--bt-danger) 30%,transparent);background:var(--bt-danger-soft);color:var(--bt-danger)}
+.bt-tchain-badge[data-state=canceled]{color:var(--bt-ink-3)}
+.bt-tchain-copy{flex:none}
+.bt-tchain-dialog .bt-soft.bt-tchain-copy[data-copied]{color:var(--bt-green)}
+.bt-tchain-desc{min-width:0;padding:12px 14px;border:.5px solid var(--bt-line);border-radius:10px;background:var(--bt-card);box-sizing:border-box}
+.bt-tchain-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;margin:0;padding:10px 12px;border:.5px solid var(--bt-line);border-radius:10px;background:var(--bt-hover);box-sizing:border-box}
+.bt-tchain-meta-item{display:flex;flex-direction:column;gap:1px;min-width:0}
+.bt-tchain-meta-key{margin:0;font-size:10.5px;line-height:15px;font-weight:500;color:var(--bt-ink-2)}
+.bt-tchain-meta-val{margin:0;min-width:0;font-size:12px;line-height:17px;color:var(--bt-ink);overflow-wrap:anywhere}
+.bt-tchain-section{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bt-tchain-section-key{font-size:11px;line-height:15px;font-weight:600;color:var(--bt-ink-2)}
 .bt-tchain-links{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-tchain-missing{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 12%,transparent);color:var(--bt-warn);font-family:var(--bt-mono);font-size:11px;line-height:16px;text-decoration:line-through}
-.bt-tchain-pre{margin:0;padding:6px 8px;border:.5px solid var(--bt-line);border-radius:6px;background:var(--bt-main);color:var(--bt-ink-2);font-family:var(--bt-mono);font-size:11.5px;line-height:17px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:200px;overflow:auto;box-sizing:border-box}
+.bt-tchain-md-block{min-width:0;padding:8px 10px;border:.5px solid var(--bt-line);border-radius:8px;background:var(--bt-card);box-sizing:border-box}
+.bt-tchain-md-block[data-tone=warn]{border-color:color-mix(in srgb,var(--bt-warn) 28%,transparent);background:color-mix(in srgb,var(--bt-warn) 8%,var(--bt-card))}
+.bt-tchain-md-bounded{max-height:280px;overflow:auto}
+.bt-tchain-md{min-width:0}
+.bt-tchain-md .md_markdown{font-size:12.5px;line-height:19px;color:var(--bt-ink);overflow-wrap:anywhere}
+.bt-tchain-md .md_markdown>:first-child{margin-top:0}
+.bt-tchain-md .md_markdown>:last-child{margin-bottom:0}
+.bt-tchain-md .md_markdown>*+*{margin-top:9px}
+.bt-tchain-md .md_markdown p{margin:0}
+.bt-tchain-md .md_markdown :is(h1,h2,h3,h4,h5,h6){margin:0;font-size:inherit;line-height:1.4;font-weight:600;color:var(--bt-ink)}
+.bt-tchain-md .md_markdown h1{font-size:1.22em;padding-bottom:.25em;border-bottom:1px solid var(--bt-line)}
+.bt-tchain-md .md_markdown h2{font-size:1.12em;padding-bottom:.2em;border-bottom:1px solid var(--bt-line)}
+.bt-tchain-md .md_markdown h3{font-size:1.04em}
+.bt-tchain-md .md_markdown :is(h5,h6){font-size:.94em;color:var(--bt-ink-2)}
+.bt-tchain-md .md_markdown strong{font-weight:600;color:var(--bt-ink)}
+.bt-tchain-md .md_markdown em{font-style:italic}
+.bt-tchain-md .md_markdown del{color:var(--bt-ink-3)}
+.bt-tchain-md .md_markdown a{color:var(--bt-accent);font-weight:500;text-decoration:none;text-underline-offset:2px}
+.bt-tchain-md .md_markdown a:hover{text-decoration:underline}
+.bt-tchain-md .md_markdown :is(ul,ol){margin:0;padding-left:20px}
+.bt-tchain-md .md_markdown li+li{margin-top:3px}
+.bt-tchain-md .md_markdown li>p+p{margin-top:4px}
+.bt-tchain-md .md_markdown li::marker{color:var(--bt-ink-3)}
+.bt-tchain-md .md_markdown ul.contains-task-list{list-style:none;padding-left:2px}
+.bt-tchain-md .md_markdown li.task-list-item>input[type=checkbox]{margin:0 6px 0 0;vertical-align:-1px;accent-color:var(--bt-accent)}
+.bt-tchain-md .md_markdown blockquote{margin:0;padding:6px 10px;border-left:3px solid var(--bt-line-2);border-radius:0 6px 6px 0;background:color-mix(in srgb,var(--bt-ink) 3.5%,transparent);color:var(--bt-ink-2)}
+.bt-tchain-md .md_markdown blockquote>p{margin:0}
+.bt-tchain-md .md_markdown hr{margin:10px 0;border:0;border-top:1px solid var(--bt-line-2)}
+.bt-tchain-md .md_markdown img{max-width:100%;border-radius:6px}
+.bt-tchain-md .md_markdown code{font-family:var(--bt-mono);font-size:.9em}
+.bt-tchain-md .md_markdown :not(pre)>code{padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--bt-ink) 7%,transparent);box-shadow:inset 0 0 0 .5px color-mix(in srgb,var(--bt-ink) 12%,transparent);color:var(--bt-ink)}
+.bt-tchain-md .md_markdown .md-code{position:relative;min-width:0}
+.bt-tchain-md .md_markdown .md-code-bar{position:static;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;min-width:0;font-family:var(--bt-mono);font-size:10.5px;line-height:16px;color:var(--bt-ink-3);pointer-events:auto}
+.bt-tchain-md .md_markdown .md-code-actions{display:inline-flex;align-items:center;gap:4px;margin-left:auto;pointer-events:auto}
+.bt-tchain-md .md_markdown :is(.md-wrap,.md-copy){position:static;padding:2px 6px;border:0;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;opacity:1;cursor:pointer}
+.bt-tchain-md .md_markdown :is(.md-wrap,.md-copy):hover{background:var(--bt-active);color:var(--bt-ink)}
+.bt-tchain-md .md_markdown :is(.md-wrap,.md-copy):focus-visible{outline:2px solid var(--bt-accent);outline-offset:1px}
+.bt-tchain-md .md_markdown .md-wrap[aria-pressed=true]{background:color-mix(in srgb,var(--bt-accent) 16%,transparent);color:var(--bt-accent)}
+.bt-tchain-md .md_markdown .md-code-lang{font-family:var(--bt-mono);font-size:10.5px;line-height:16px;color:var(--bt-ink-3);user-select:none}
+.bt-tchain-md .md_markdown .md-code pre{margin:0;padding:9px 10px;border-radius:8px;background:color-mix(in srgb,var(--bt-ink) 5%,transparent);box-shadow:inset 0 0 0 .5px var(--bt-line);overflow-x:auto;font-size:11.5px;line-height:17px}
+.bt-tchain-md .md_markdown .md-code[data-has-lang] pre{padding-top:9px}
+.bt-tchain-md .md_markdown .md-code[data-wrap] pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.bt-tchain-md .md_markdown pre code{padding:0;background:none;box-shadow:none;font-size:inherit}
+.bt-tchain-md .md_markdown .md-table-wrap{max-width:100%;overflow-x:auto;border:1px solid var(--bt-line);border-radius:8px}
+.bt-tchain-md .md_markdown table{width:100%;border-collapse:collapse;font-size:11.5px;line-height:17px;font-variant-numeric:tabular-nums}
+.bt-tchain-md .md_markdown :is(th,td){padding:6px 10px;border-bottom:1px solid var(--bt-line);border-right:1px solid var(--bt-line);text-align:left;vertical-align:top}
+.bt-tchain-md .md_markdown :is(th,td):last-child{border-right:0}
+.bt-tchain-md .md_markdown tbody tr:last-child td{border-bottom:0}
+.bt-tchain-md .md_markdown thead th{background:color-mix(in srgb,var(--bt-ink) 5%,transparent);color:var(--bt-ink);font-weight:600;white-space:nowrap}
+@media (max-width:600px){.bt-tchain-dialog .bt-ui-dialog-head{padding:12px 14px 0}.bt-tchain-dialog-body{padding:10px 14px 14px}.bt-tchain-meta-grid{grid-template-columns:minmax(0,1fr)}}
 .bt-tchain-todo-flag{flex:none;background:var(--bt-accent-soft);color:var(--bt-accent)}
 .bt-tchain-todo-body{min-width:0;display:flex;flex-direction:column;gap:2px}
 .bt-tchain-todo-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}

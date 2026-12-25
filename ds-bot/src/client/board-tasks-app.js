@@ -4,8 +4,9 @@
 // Thread Map to-dos attached to each task with inline checkboxes.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { call } from './api.js'
-import { dateLocale, t } from './i18n.js'
-import { CheckIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
+import { MarkdownText, writeClipboard } from './dsh-primitives.js'
+import { dateLocale, mdLabels, t } from './i18n.js'
+import { CheckIcon, ChevronRightIcon, CopyIcon, RefreshIcon } from './icons.js'
 import { Dialog } from './ui/dialog.js'
 import { TaskChainIcon } from './side-app-icons.js'
 import { buildTaskChain, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
@@ -73,12 +74,6 @@ function replyLabelOf(node) {
   return node.replies === 1 ? t('1 reply') : t('{count} replies', { count: node.replies })
 }
 
-function Field({ label, value }) {
-  return h('div', { className: 'bt-tchain-field' },
-    h('span', { className: 'bt-tchain-field-key' }, label),
-    h('span', { className: 'bt-tchain-field-val' }, value))
-}
-
 function linkChip(id, keyPrefix, nodeById, onLocate) {
   return nodeById.has(id)
     ? h('button', {
@@ -116,7 +111,7 @@ function LinkedTodoRow({ item, busy, onToggle }) {
     tags.length > 0 ? h('span', { className: 'bt-tchain-todo-meta' }, tags) : null))
 }
 
-function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose }) {
+function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todoBusy = false, onToggleTodo = () => {}, onClose, copied = false, onCopy = () => {} }) {
   const stateKey = stateKeyOf(node.state) || 'unknown'
   const stateLabel = stateLabelOf(node.state)
   const fullText = node.text || node.title || `#${node.id}`
@@ -124,30 +119,49 @@ function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todo
   const replyLabel = replyLabelOf(node)
   const labels = Object.entries(node.labels ?? {})
   const dialogTitle = t('Task {id}: {title}', { id: `#${node.id}`, title: nodeTitle })
+  const copyContent = () => onCopy(fullText)
+  const metaFields = []
+  if (node.assignee !== '') metaFields.push({ key: 'assignee', label: t('Assignee'), value: `@${node.assignee}` })
+  if (node.author !== '') metaFields.push({ key: 'author', label: t('Author'), value: node.author })
+  if (node.channel !== '') metaFields.push({ key: 'channel', label: t('Channel'), value: node.channel })
+  if (node.createdAt > 0) metaFields.push({ key: 'created', label: t('Created'), value: formatWhen(node.createdAt) })
+  if (replyLabel !== '') metaFields.push({ key: 'replies', label: t('Replies'), value: replyLabel })
+  const markdownLabels = mdLabels()
+  const markdown = text => h(MarkdownText, { text, labels: markdownLabels })
   return h(Dialog, {
     open: true,
     title: dialogTitle,
     label: dialogTitle,
     onClose,
     variant: 'modal',
-    size: 'lg',
+    width: 'min(840px, 100%)',
+    maxHeight: 'min(780px, calc(100% - 16px))',
     focusTrap: true,
     portal: true,
     className: 'bt-tchain-dialog',
     dataAttrs: { 'data-task-dialog': node.id },
   },
   h('div', { className: 'bt-tchain-dialog-body bt-tchain-detail', 'data-state': stateKey },
-    h('div', { className: 'bt-tchain-detail-state' },
-      h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
-      h('span', null, stateLabel)),
-    h('p', { className: 'bt-tchain-text' }, fullText),
-    (node.assignee !== '' || node.author !== '' || node.channel !== '' || node.createdAt > 0 || replyLabel !== '')
-      ? h('div', { className: 'bt-tchain-fields' },
-          node.assignee !== '' ? h(Field, { label: t('Assignee'), value: `@${node.assignee}` }) : null,
-          node.author !== '' ? h(Field, { label: t('Author'), value: node.author }) : null,
-          node.channel !== '' ? h(Field, { label: t('Channel'), value: node.channel }) : null,
-          node.createdAt > 0 ? h(Field, { label: t('Created'), value: formatWhen(node.createdAt) }) : null,
-          replyLabel !== '' ? h(Field, { label: t('Replies'), value: replyLabel }) : null)
+    h('div', { className: 'bt-tchain-detail-top' },
+      h('span', { className: 'bt-tchain-badge', 'data-state': stateKey },
+        h('span', { className: 'bt-tchain-dot', 'aria-hidden': true }),
+        h('span', null, stateLabel)),
+      h('button', {
+        type: 'button',
+        className: 'bt-soft bt-soft-sm bt-with-icon bt-tchain-copy',
+        'data-copied': copied || undefined,
+        'aria-label': copied ? t('Copied') : t('Copy task content'),
+        title: copied ? t('Copied') : t('Copy task content'),
+        onClick: copyContent,
+      },
+      copied ? h(CheckIcon) : h(CopyIcon),
+      h('span', { 'aria-live': 'polite' }, copied ? t('Copied') : t('Copy')))),
+    h('div', { className: 'bt-tchain-desc bt-tchain-md' }, markdown(fullText)),
+    metaFields.length > 0
+      ? h('dl', { className: 'bt-tchain-meta-grid' },
+          metaFields.map(field => h('div', { key: field.key, className: 'bt-tchain-meta-item' },
+            h('dt', { className: 'bt-tchain-meta-key' }, field.label),
+            h('dd', { className: 'bt-tchain-meta-val' }, field.value))))
       : null,
     linkedTodos.length > 0
       ? h('div', { className: 'bt-tchain-section bt-tchain-todos' },
@@ -173,17 +187,17 @@ function TaskDialog({ node, nodeById, childIds, onLocate, linkedTodos = [], todo
     node.blockedReason !== ''
       ? h('div', { className: 'bt-tchain-section' },
           h('div', { className: 'bt-tchain-section-key' }, t('Blocked')),
-          h('div', { className: 'bt-tchain-text' }, node.blockedReason))
+          h('div', { className: 'bt-tchain-md-block bt-tchain-md', 'data-tone': 'warn' }, markdown(node.blockedReason)))
       : null,
     node.reason !== ''
       ? h('div', { className: 'bt-tchain-section' },
           h('div', { className: 'bt-tchain-section-key' }, t('Reason')),
-          h('div', { className: 'bt-tchain-text' }, node.reason))
+          h('div', { className: 'bt-tchain-md-block bt-tchain-md' }, markdown(node.reason)))
       : null,
     node.result !== ''
       ? h('div', { className: 'bt-tchain-section' },
           h('div', { className: 'bt-tchain-section-key' }, t('Result')),
-          h('pre', { className: 'bt-tchain-pre' }, node.result))
+          h('div', { className: 'bt-tchain-md-block bt-tchain-md bt-tchain-md-bounded' }, markdown(node.result)))
       : null,
     labels.length > 0
       ? h('div', { className: 'bt-tchain-section' },
@@ -313,6 +327,8 @@ export function BoardTasksView({ visible, actions }) {
   const [todosError, setTodosError] = useState('')
   const [todoPending, setTodoPending] = useState(0)
   const [selectedId, setSelectedId] = useState(null)
+  const [copiedId, setCopiedId] = useState(null)
+  const copyTimerRef = useRef(null)
   const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
   const [expandedGroups, setExpandedGroups] = useState(() => new Set([CLAIMED_GROUP]))
   const [focusRequest, setFocusRequest] = useState(() => peekTaskChainFocus())
@@ -340,7 +356,11 @@ export function BoardTasksView({ visible, actions }) {
 
   useEffect(() => {
     aliveRef.current = true
-    return () => { aliveRef.current = false }
+    return () => {
+      aliveRef.current = false
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = null
+    }
   }, [])
 
   useEffect(() => {
@@ -531,6 +551,17 @@ export function BoardTasksView({ visible, actions }) {
   const todosFor = id => todosByTaskId.get(id) ?? []
   const selectedNode = selectedId !== null ? nodeById.get(selectedId) ?? null : null
   const closeDetail = () => setSelectedId(null)
+  const copyTaskContent = (text, id) => {
+    void Promise.resolve(writeClipboard(text)).then((ok) => {
+      if (!aliveRef.current || ok === false) return
+      setCopiedId(id)
+      clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = setTimeout(() => {
+        copyTimerRef.current = null
+        if (aliveRef.current) setCopiedId(null)
+      }, 1400)
+    })
+  }
 
   const countLabel = tasks.length === 1 ? t('1 task') : t('{count} tasks', { count: tasks.length })
   const showFlow = tasks.length > 0
@@ -671,6 +702,8 @@ export function BoardTasksView({ visible, actions }) {
           todoBusy,
           onToggleTodo: toggleLinkedTodo,
           onClose: closeDetail,
+          copied: copiedId === selectedNode.id,
+          onCopy: () => copyTaskContent(selectedNode.text || selectedNode.title || `#${selectedNode.id}`, selectedNode.id),
         })
       : null)
 }

@@ -4767,3 +4767,8 @@ Object.assign(JA, {
   'Green: Final delivery': '緑：最終納品',
   'Lines: Handoffs': '線：引き継ぎ',
 })
+
+// Task detail copy action
+Object.assign(JA, {
+  'Copy task content': 'タスクの内容をコピー',
+})

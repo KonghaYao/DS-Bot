@@ -4190,3 +4190,8 @@ Object.assign(ZH, {
   'Green: Final delivery': '绿色：最终交付',
   'Lines: Handoffs': '连线：协作交接',
 })
+
+// Task detail copy action
+Object.assign(ZH, {
+  'Copy task content': '复制任务内容',
+})

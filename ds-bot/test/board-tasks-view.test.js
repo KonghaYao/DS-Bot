@@ -135,6 +135,27 @@ const dispatchEscape = () => {
     for (const fn of windowListeners.get('keydown') ?? []) fn(event)
   }
 }
+const markdownCalls = []
+const clipboardCalls = []
+let clipboardSucceeds = true
+const primitives = {
+  MarkdownText: ({ text, labels }) => {
+    markdownCalls.push({ text, labels })
+    return {
+      type: 'div',
+      props: {
+        className: 'md_markdown bt-md',
+        'data-markdown-text': text,
+        'data-copy-label': labels?.code?.copyLabel ?? '',
+      },
+      children: [text],
+    }
+  },
+  writeClipboard: (text) => {
+    clipboardCalls.push(text)
+    return Promise.resolve(clipboardSucceeds)
+  },
+}
 const sandbox = {
   document: documentStub,
   window: windowStub,
@@ -160,12 +181,16 @@ const module = { exports: {} }
 runInNewContext(outputFiles[0].text, {
   ...sandbox,
   module, exports: module.exports,
-  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
+  require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : primitives),
 })
 const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = module.exports
 
 const expandDialog = (node) => {
   const props = node.props ?? {}
+  const style = {}
+  if (props.width !== undefined) style.width = props.width
+  if (props.height !== undefined) style.height = props.height
+  if (props.maxHeight !== undefined) style.maxHeight = props.maxHeight
   const head = props.title !== null && props.title !== undefined
     ? {
         type: 'div',
@@ -192,6 +217,7 @@ const expandDialog = (node) => {
     type: 'div',
     props: {
       className: ['bt-ui-dialog', props.size === 'lg' ? 'bt-ui-dialog-lg' : '', props.className].filter(Boolean).join(' '),
+      style: Object.keys(style).length > 0 ? style : undefined,
       role: 'dialog',
       'aria-modal': true,
       'aria-label': props.label,
@@ -286,6 +312,9 @@ const resetHarness = () => {
   documentListeners.clear()
   windowListeners.clear()
   documentStub.hidden = false
+  markdownCalls.length = 0
+  clipboardCalls.length = 0
+  clipboardSucceeds = true
   resetTaskChainFocusForTests()
 }
 
@@ -448,6 +477,9 @@ test('BoardTasksView renders root tasks with a flat collapsible list and opens c
   assert.ok(rawDialog, 'a canonical Dialog renders for the selected task')
   assert.equal(rawDialog.type.name, 'Dialog')
   assert.equal(rawDialog.props.variant, 'modal')
+  assert.equal(rawDialog.props.width, 'min(840px, 100%)')
+  assert.equal(rawDialog.props.maxHeight, 'min(780px, calc(100% - 16px))')
+  assert.equal(rawDialog.props.className, 'bt-tchain-dialog')
   assert.equal(rawDialog.props.focusTrap, true)
   assert.equal(rawDialog.props.portal, true)
   assert.equal(typeof rawDialog.props.onClose, 'function')
@@ -775,7 +807,8 @@ test('task rows show the short title and dialogs show the full description witho
   assert.ok(dialog157)
   assert.equal(textOf(byClass(dialog157, 'bt-ui-dialog-title')[0]), 'Task #157: Short heading')
   const body157 = dialogBodyOf(view.tree)
-  assert.equal(textOf(byClass(body157, 'bt-tchain-text')[0]), 'Full description line\nSecond detail line')
+  assert.equal(textOf(byClass(body157, 'bt-tchain-desc')[0]), 'Full description line\nSecond detail line')
+  assert.equal(byClass(body157, 'bt-tchain-text').length, 0, 'the description is rendered by MarkdownText, not a plain paragraph')
   assert.equal(textOf(body157).includes('Short heading'), false, 'the dialog body does not repeat the title')
   byClass(dialog157, 'bt-ui-dialog-close')[0].props.onClick()
   await settle()
@@ -787,7 +820,7 @@ test('task rows show the short title and dialogs show the full description witho
   await settle()
   const dialog159 = dialogOf(view.tree)
   assert.equal(textOf(byClass(dialog159, 'bt-ui-dialog-title')[0]), 'Task #159: Old first line')
-  assert.equal(textOf(byClass(dialogBodyOf(view.tree), 'bt-tchain-text')[0]), 'Old first line\nOld detail line')
+  assert.equal(textOf(byClass(dialogBodyOf(view.tree), 'bt-tchain-desc')[0]), 'Old first line\nOld detail line')
   view.unmount()
 })
 
@@ -1451,18 +1484,171 @@ test('the canonical Dialog closes from its button and Escape with the dialog pro
     label: 'Task #159: Task 159 title',
     onClose: () => { closed += 1 },
     variant: 'modal',
-    size: 'lg',
+    width: 'min(840px, 100%)',
+    maxHeight: 'min(780px, calc(100% - 16px))',
     focusTrap: true,
     portal: true,
     className: 'bt-tchain-dialog',
   })
-  assert.equal(byClass(view.tree, 'bt-ui-dialog').length, 1)
+  const dialog = byClass(view.tree, 'bt-ui-dialog')[0]
+  assert.ok(dialog)
+  assert.equal(dialog.props.style.width, 'min(840px, 100%)')
+  assert.equal(dialog.props.style.maxHeight, 'min(780px, calc(100% - 16px))')
+  assert.equal(hasClass(dialog, 'bt-tchain-dialog'), true)
   const close = byClass(view.tree, 'bt-ui-dialog-close')[0]
   assert.ok(close)
   close.props.onClick()
   assert.equal(closed, 1)
   dispatchEscape()
   assert.equal(closed, 2)
+  view.unmount()
+})
+
+test('task dialogs render markdown sections, a status badge, a metadata grid and a copy action', async () => {
+  resetHarness()
+  const markdown = '# Plan\n\n- **bold** item\n- `inline` item\n\n```js\nconst answer = 42\n```\n\n[link](https://example.com)'
+  const blockedReason = '**Blocked** on [review](https://example.com/review)'
+  const reason = '> canceled because\n> upstream changed'
+  const result = '## Checks\n\n| name | status |\n| --- | --- |\n| unit | ok |\n\n```\nall green\n```'
+  const payload = {
+    tasks: [
+      boardRow('159', { state: 'blocked', title: 'Markdown task', for: 'local:user:konghayao+deploy', blocked: { reason: blockedReason }, reason, result }, { replies: 2 }, { text: markdown, createdAt: '2026-12-24T02:00:00.000Z', author: { name: 'lead' }, channel: 'dsh/DS-Bot', labels: { area: 'ui', priority: 'high' } }),
+      boardRow('160', { state: 'ready', needs: ['159'], title: 'Child task' }, {}, { text: 'Child **body**' }),
+    ],
+    cursor: null,
+  }
+  const linked = [{ id: 'td1', boardTaskId: '159', scopeId: 'b1', scopeKind: 'bot', scopeName: 'Chief', text: 'Trim cold CSS', done: false, source: 'heuristic', createdAt: 10 }]
+  fetchImpl = routeFetch({ board: payload, linked })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
+  byClass(section('159'), 'bt-tchain-details')[0].props.onClick()
+  await settle()
+
+  const rawOpenDialog = rawDialogs(view.tree)[0]
+  assert.equal(rawOpenDialog.props.width, 'min(840px, 100%)')
+  assert.equal(rawOpenDialog.props.maxHeight, 'min(780px, calc(100% - 16px))')
+  const dialog = dialogOf(view.tree)
+  assert.equal(dialog.props.style.width, 'min(840px, 100%)')
+  assert.equal(dialog.props.style.maxHeight, 'min(780px, calc(100% - 16px))')
+  assert.equal(textOf(byClass(dialog, 'bt-ui-dialog-title')[0]), 'Task #159: Markdown task')
+  const body = dialogBodyOf(view.tree)
+  assert.equal(body.props['data-state'], 'blocked')
+  const badge = byClass(body, 'bt-tchain-badge')[0]
+  assert.ok(badge)
+  assert.equal(badge.props['data-state'], 'blocked')
+  assert.equal(textOf(badge), 'Blocked')
+  assert.equal(byClass(badge, 'bt-tchain-dot').length, 1)
+  assert.equal(byClass(body, 'bt-tchain-detail-state').length, 0)
+
+  // Description, blocked reason, reason and result all go through MarkdownText with md labels.
+  assert.deepEqual(
+    [...new Set(markdownCalls.map(call => call.text))].sort(),
+    [markdown, blockedReason, reason, result].sort(),
+  )
+  for (const call of markdownCalls) {
+    assert.deepEqual(JSON.parse(JSON.stringify(call.labels)), { code: { copyLabel: 'Copy', copiedLabel: 'Copied' }, footnotes: 'Footnotes' })
+  }
+  const desc = byClass(body, 'bt-tchain-desc')[0]
+  assert.ok(desc)
+  assert.equal(hasClass(desc, 'bt-tchain-md'), true)
+  assert.equal(byClass(desc, 'md_markdown')[0].props['data-markdown-text'], markdown)
+  assert.equal(textOf(desc), markdown)
+  assert.equal(byClass(body, 'bt-tchain-text').length, 0)
+  assert.equal(byClass(body, 'bt-tchain-pre').length, 0)
+
+  const sections = byClass(body, 'bt-tchain-section')
+  const sectionOf = label => sections.find(item => textOf(byClass(item, 'bt-tchain-section-key')[0]) === label)
+  const blockedBlock = byClass(sectionOf('Blocked'), 'bt-tchain-md-block')[0]
+  assert.equal(blockedBlock.props['data-tone'], 'warn')
+  assert.equal(byClass(blockedBlock, 'md_markdown')[0].props['data-markdown-text'], blockedReason)
+  const reasonBlock = byClass(sectionOf('Reason'), 'bt-tchain-md-block')[0]
+  assert.equal(byClass(reasonBlock, 'md_markdown')[0].props['data-markdown-text'], reason)
+  const resultBlock = byClass(sectionOf('Result'), 'bt-tchain-md-block')[0]
+  assert.equal(hasClass(resultBlock, 'bt-tchain-md-bounded'), true)
+  assert.equal(byClass(resultBlock, 'md_markdown')[0].props['data-markdown-text'], result)
+
+  const meta = byClass(body, 'bt-tchain-meta-grid')[0]
+  assert.ok(meta)
+  assert.equal(meta.type, 'dl')
+  const fields = byClass(meta, 'bt-tchain-meta-item')
+  const metaMap = Object.fromEntries(fields.map(item => [
+    textOf(byClass(item, 'bt-tchain-meta-key')[0]),
+    textOf(byClass(item, 'bt-tchain-meta-val')[0]),
+  ]))
+  assert.deepEqual(Object.keys(metaMap), ['Assignee', 'Author', 'Channel', 'Created', 'Replies'])
+  assert.equal(metaMap.Assignee, '@deploy')
+  assert.equal(metaMap.Author, 'lead')
+  assert.equal(metaMap.Channel, 'dsh/DS-Bot')
+  assert.equal(metaMap.Replies, '2 replies')
+  assert.ok(metaMap.Created.length > 0)
+
+  assert.equal(byClass(sectionOf('Linked to-dos'), 'bt-tchain-todo').length, 1)
+  assert.deepEqual(byClass(sectionOf('Children'), 'bt-tchain-link').map(link => textOf(link)), ['#160'])
+  assert.deepEqual(byClass(sectionOf('Labels'), 'bt-cmap-tag').map(tag => textOf(tag)), ['area: ui', 'priority: high'])
+
+  // Copy uses writeClipboard, ignores failures and shows a brief Copied state.
+  const copyBtn = byClass(body, 'bt-tchain-copy')[0]
+  assert.ok(copyBtn)
+  assert.equal(copyBtn.type, 'button')
+  assert.match(copyBtn.props.className, /\bbt-soft\b/u)
+  assert.match(copyBtn.props.className, /\bbt-soft-sm\b/u)
+  assert.equal(copyBtn.props['aria-label'], 'Copy task content')
+  assert.equal(textOf(copyBtn), 'Copy')
+  clipboardSucceeds = false
+  copyBtn.props.onClick()
+  await settle()
+  assert.deepEqual(clipboardCalls, [markdown])
+  assert.equal(textOf(byClass(dialogBodyOf(view.tree), 'bt-tchain-copy')[0]), 'Copy')
+  assert.equal(byClass(dialogBodyOf(view.tree), 'bt-tchain-copy')[0].props['data-copied'], undefined)
+  clipboardSucceeds = true
+  byClass(dialogBodyOf(view.tree), 'bt-tchain-copy')[0].props.onClick()
+  await settle()
+  assert.deepEqual(clipboardCalls, [markdown, markdown])
+  const copiedBtn = byClass(dialogBodyOf(view.tree), 'bt-tchain-copy')[0]
+  assert.equal(copiedBtn.props['data-copied'], true)
+  assert.equal(copiedBtn.props['aria-label'], 'Copied')
+  assert.equal(textOf(copiedBtn), 'Copied')
+
+  // Needs/Children links still switch the same dialog, and copy state does not leak to the next task.
+  byClass(sectionOf('Children'), 'bt-tchain-link')[0].props.onClick({ stopPropagation() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #160: Child task')
+  assert.equal(byClass(dialogBodyOf(view.tree), 'bt-tchain-copy')[0].props['data-copied'], undefined)
+  assert.equal(byClass(dialogBodyOf(view.tree), 'bt-tchain-badge')[0].props['data-state'], 'ready')
+  view.unmount()
+})
+
+test('task dialogs fall back to the title or task id when the description is empty', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('201', { state: 'claimed', title: 'Title only' }, {}, { text: '', labels: {} }),
+      boardRow('202', { state: 'claimed' }, {}, { text: '', title: '', labels: {} }),
+    ],
+    cursor: null,
+  }
+  fetchImpl = routeFetch({ board: payload })
+  const view = mount(BoardTasksView, { visible: true })
+  await settle()
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  byClass(row('201'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  let body = dialogBodyOf(view.tree)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #201: Title only')
+  assert.equal(byClass(body, 'md_markdown')[0].props['data-markdown-text'], 'Title only')
+  assert.equal(byClass(body, 'bt-tchain-section').length, 0)
+  assert.equal(byClass(body, 'bt-tchain-md-block').length, 0)
+
+  byClass(row('202'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  body = dialogBodyOf(view.tree)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #202: #202')
+  assert.equal(byClass(body, 'md_markdown')[0].props['data-markdown-text'], '#202')
+
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  assert.equal(rawDialogs(view.tree).length, 0)
   view.unmount()
 })
 
@@ -1493,4 +1679,38 @@ test('waiting dots use the yellow star token and muted styles stay scoped to row
   assert.match(css, /\.bt-tchain-chains\{[^}]*flex:1 0 auto[^}]*min-height:100%[^}]*box-sizing:border-box\}/)
   assert.ok(css.includes('.bt-tchain-group[data-group=claimed]{flex:1 0 auto}'))
   assert.ok(css.includes('prefers-reduced-motion:reduce){.bt-tchain-row,.bt-tchain-details,.bt-tchain-disclosure svg,.bt-tchain-group-head,.bt-tchain-group-chevron svg{transition:none}'))
+  // Task detail dialog: markdown sections, badge tones, metadata grid and scoped markdown typography.
+  const dialogCss = css.slice(css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head'), css.indexOf('.bt-tchain-todo-flag'))
+  assert.ok(dialogCss.length > 0)
+  for (const selector of [
+    '.bt-tchain-badge{',
+    '.bt-tchain-badge[data-state=ready],.bt-tchain-badge[data-state=claimed]{',
+    '.bt-tchain-badge[data-state=waiting]{',
+    '.bt-tchain-badge[data-state=blocked]{',
+    '.bt-tchain-badge[data-state=completed]{',
+    '.bt-tchain-badge[data-state=failed]{',
+    '.bt-tchain-dialog .bt-soft.bt-tchain-copy[data-copied]{color:var(--bt-green)}',
+    '.bt-tchain-desc{',
+    '.bt-tchain-meta-grid{',
+    '.bt-tchain-md-block{',
+    '.bt-tchain-md-bounded{',
+    '.bt-tchain-dialog .bt-ui-dialog-title{',
+    '.bt-tchain-md .md_markdown{',
+    '.bt-tchain-md .md_markdown h1{',
+    '.bt-tchain-md .md_markdown strong{',
+    '.bt-tchain-md .md_markdown a{',
+    '.bt-tchain-md .md_markdown blockquote{',
+    '.bt-tchain-md .md_markdown .md-code pre{',
+    '.bt-tchain-md .md_markdown .md-code-bar{',
+    '.bt-tchain-md .md_markdown :is(.md-wrap,.md-copy){',
+    '.bt-tchain-md .md_markdown .md-table-wrap{',
+    '.bt-tchain-md .md_markdown table{',
+    '@media (max-width:600px){.bt-tchain-dialog .bt-ui-dialog-head{padding:12px 14px 0}.bt-tchain-dialog-body{padding:10px 14px 14px}.bt-tchain-meta-grid{grid-template-columns:minmax(0,1fr)}}',
+  ]) assert.ok(dialogCss.includes(selector), `dialog CSS missing ${selector}`)
+  const scopedMarkdownCount = dialogCss.split('.bt-tchain-md .md_markdown').length - 1
+  assert.ok(scopedMarkdownCount > 15)
+  assert.equal(dialogCss.replaceAll('.bt-tchain-md .md_markdown', '').includes('.md_markdown'), false, 'every markdown rule is scoped to the task dialog')
+  assert.doesNotMatch(dialogCss, /#[0-9a-f]{3,8}|rgba?\(|!important/iu, 'dialog CSS uses scoped theme tokens only')
+  assert.ok(dialogCss.includes('.bt-tchain-badge[data-state=completed]{border-color:color-mix(in srgb,var(--bt-green) 30%,transparent)'))
+  assert.ok(dialogCss.includes('.bt-tchain-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'))
 })
