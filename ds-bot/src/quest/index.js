@@ -2,8 +2,10 @@
  * Quest mode host half.
  *
  * A quest is a group of turns inside one DSH Session. Quest mode is on by
- * default for every valid Session; this plugin injects the quest protocol into
- * that session's system prompt while the mode is on, and tags each human user
+ * default for the first Main Bot's own chat; when the dsBotRoster service is
+ * absent (the standalone quest plugin) every valid Session keeps the legacy
+ * default-on behavior. This plugin injects the quest protocol into that
+ * session's system prompt while the mode is on, and tags each human user
  * message with its quest id before it enters the model request. A prompt
  * without a quote starts a new quest. A prompt whose Markdown blockquote
  * matches an earlier message continues that message's quest. The browser half
@@ -34,7 +36,7 @@ const isValidSessionId = value => typeof value === 'string'
   && value.length <= MAX_SESSION_ID_LENGTH;
 
 export function apply(ctx) {
-  const modeStore = new QuestModeStore(resolveProfileDir());
+  const modeStore = new QuestModeStore(resolveProfileDir(), sessionId => isQuestSession(ctx, sessionId));
   const quoteIntents = new Map();
   // Read-only service for other host modules (the steer layer reads it to keep
   // Quest prompts queued and deliver them one per step boundary).
@@ -108,24 +110,51 @@ export function apply(ctx) {
 }
 
 /**
- * Durable per-session Quest mode state, stored beside the profile. Every valid
- * Session is on by default; only Sessions explicitly turned off are stored,
- * so older state files with `{ on: true }` entries still load as on (default)
- * and explicit off entries keep working across upgrades.
+ * The roster service may be provided after this plugin mounts, so read it through
+ * the context on every check. Without a roster or its isMainChat lookup, keep the
+ * legacy default-on behavior for a standalone quest plugin.
+ */
+function isQuestSession(ctx, sessionId) {
+  let roster;
+  try {
+    roster = typeof ctx?.get === 'function' ? ctx.get('dsBotRoster') : undefined;
+  } catch {
+    roster = undefined;
+  }
+  if (roster === undefined || roster === null || typeof roster.isMainChat !== 'function') return true;
+  try {
+    return roster.isMainChat(sessionId) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Durable per-session Quest mode state, stored beside the profile. A qualifying
+ * Session is on by default; only Sessions explicitly turned off are stored, so
+ * older state files with `{ on: true }` entries still load as on (default) and
+ * explicit off entries keep working across upgrades. Sessions the roster does
+ * not qualify as the Main Bot's own chat are always off and write no entries.
  */
 class QuestModeStore {
-  constructor(profileDir) {
+  constructor(profileDir, isEligible = () => true) {
     this.dir = join(profileDir, 'quest');
     this.path = join(this.dir, 'state.json');
+    this.isEligible = typeof isEligible === 'function' ? isEligible : () => true;
     this.offSessions = loadOffSessions(this.path);
   }
 
+  isEligibleSession(sessionId) {
+    return isValidSessionId(sessionId) && this.isEligible(sessionId) === true;
+  }
+
   isOn(sessionId) {
-    return isValidSessionId(sessionId) && !this.offSessions.has(sessionId);
+    return this.isEligibleSession(sessionId) && !this.offSessions.has(sessionId);
   }
 
   set(sessionId, on) {
     if (!isValidSessionId(sessionId)) return false;
+    if (!this.isEligibleSession(sessionId)) return false;
     const nextOn = on === true;
     const next = new Set(this.offSessions);
     if (nextOn) next.delete(sessionId);
@@ -500,6 +529,7 @@ function dispatch(modeStore, method, args, canChangeMode, quoteIntents) {
       if (typeof args.on !== 'boolean') {
         throw new QuestError('INVALID_ARGUMENT', 'on must be a boolean');
       }
+      if (!modeStore.isEligibleSession(sessionId)) return state();
       if (args.on !== modeStore.isOn(sessionId) && !canChangeMode(sessionId)) {
         throw new QuestError('TURN_RUNNING', 'Finish the current turn before changing Quest mode.');
       }
