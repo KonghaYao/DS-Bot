@@ -103954,13 +103954,12 @@ var SIDE_APP_CSS = `
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0}
 .bt-tchain-root-body{position:relative;background:transparent}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
-.bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-id{color:var(--bt-ink)}
-.bt-tchain-row-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0;padding:0 6px 0 0}
+.bt-tchain-row-actions{grid-column:3;grid-row:1;display:flex;align-items:center;gap:4px;min-width:0;padding:4px 6px 0 0}
 .bt-tchain-row-actions .bt-tchain-ack{box-sizing:border-box;width:22px;height:22px;padding:0;border-radius:6px;flex:none}
 .bt-tchain-row-actions .bt-tchain-ack svg{width:14px;height:14px}
 .bt-tchain-ack:disabled{opacity:.5;cursor:default}
 .bt-tchain-following{display:inline-flex;align-items:center;height:18px;max-width:100%;padding:0 6px;border-radius:4px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bt-tchain-chevron{grid-column:1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:0 0 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);cursor:pointer}
+.bt-tchain-chevron{grid-column:1;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:3px 0 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--bt-ink-3);cursor:pointer}
 .bt-tchain-chevron:hover{background:var(--bt-hover);color:var(--bt-ink)}
 .bt-tchain-chevron:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
 .bt-tchain-chevron svg{width:12px;height:12px;transition:transform .12s ease}
@@ -103970,38 +103969,39 @@ var SIDE_APP_CSS = `
 .bt-tchain-items[hidden]{display:none}
 .bt-tchain-items>.bt-tchain-node{position:relative}
 .bt-tchain-items>.bt-tchain-node::before{content:"";position:absolute;left:-10px;top:17px;width:8px;height:.5px;background:var(--bt-line);pointer-events:none}
-.bt-tchain-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:2px}
-.bt-tchain-row .bt-cmap-row-hit{padding:5px 8px;gap:6px;grid-column:2;grid-row:1;min-width:0;flex-direction:row;align-items:center;white-space:nowrap;overflow:hidden}
-.bt-tchain-row-head{display:inline-flex;align-items:center;gap:5px;flex:none;min-width:0}
+.bt-tchain-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:2px}
+.bt-tchain-row .bt-cmap-row-hit{padding:5px 8px;gap:2px;grid-column:2;grid-row:1;min-width:0;flex-direction:column;align-items:stretch}
+.bt-tchain-row[data-root-task=true] .bt-cmap-row-hit{padding:7px 8px;gap:4px;white-space:normal;overflow:visible}
+.bt-tchain-row:not([data-root-task=true]) .bt-cmap-row-hit{padding:6px 8px;gap:2px;overflow:hidden}
+.bt-tchain-row-head{display:flex;align-items:flex-start;gap:5px;min-width:0;flex-wrap:nowrap}
+.bt-tchain-row:not([data-root-task=true]) .bt-tchain-row-head{align-items:center;white-space:nowrap;overflow:hidden}
 .bt-tchain-id{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-family:var(--bt-mono);font-size:10.5px;line-height:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-tchain-state{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bt-tchain-row[data-state=claimed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-star) 15%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-tchain-row[data-state=completed] .bt-tchain-id{background:color-mix(in srgb,var(--bt-green) 13%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
 .bt-tchain-dot{flex:none;width:6px;height:6px;border-radius:50%;background:var(--bt-ink-3)}
-.bt-tchain-replies{margin-left:0;flex:none;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.bt-tchain-title{display:block;flex:1 1 80px;min-width:0;width:auto;font-size:13px;line-height:18px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;-webkit-line-clamp:unset;-webkit-box-orient:initial}
-.bt-tchain-row[data-root-task=true] .bt-tchain-title{font-weight:600}
-.bt-tchain-meta{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;min-width:0;flex:0 1 auto;overflow:hidden;white-space:nowrap}
+.bt-tchain-title{display:block;flex:1 1 auto;min-width:0;font-size:13px;line-height:18px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;-webkit-line-clamp:unset;-webkit-box-orient:initial}
+.bt-tchain-row[data-root-task=true] .bt-tchain-title{font-weight:600;font-size:14px;line-height:20px;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.bt-tchain-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
 .bt-tchain-meta>*{flex:0 1 auto;min-width:0}
+.bt-tchain-sub{display:flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap;overflow:hidden}
+.bt-tchain-sub>*{flex:0 1 auto;min-width:0}
 .bt-tchain-assignee{display:inline-flex;align-items:center;font-size:11px;line-height:16px;color:var(--bt-accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-flag[data-kind=cycle]{background:color-mix(in srgb,var(--bt-danger) 13%,transparent);color:var(--bt-danger)}
-.bt-tchain-row[data-state=ready] .bt-tchain-dot,.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}
-.bt-tchain-row[data-state=waiting] .bt-tchain-dot,.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}
-.bt-tchain-row[data-state=claimed] .bt-tchain-dot,.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-star)}
-.bt-tchain-row[data-state=blocked] .bt-tchain-dot,.bt-tchain-detail[data-state=blocked] .bt-tchain-dot{background:var(--bt-warn)}
-.bt-tchain-row[data-state=completed] .bt-tchain-dot,.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
-.bt-tchain-row[data-state=failed] .bt-tchain-dot,.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
-.bt-tchain-row[data-state=canceled] .bt-tchain-dot,.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
-.bt-tchain-row[data-state=archived] .bt-tchain-dot,.bt-tchain-detail[data-state=archived] .bt-tchain-dot{background:var(--bt-ink-3)}
-.bt-tchain-row[data-state=claimed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
-.bt-tchain-row[data-state=completed] .bt-tchain-state{color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
+.bt-tchain-detail[data-state=ready] .bt-tchain-dot{background:var(--bt-accent)}
+.bt-tchain-detail[data-state=waiting] .bt-tchain-dot{background:var(--bt-star)}
+.bt-tchain-detail[data-state=claimed] .bt-tchain-dot{background:var(--bt-star)}
+.bt-tchain-detail[data-state=blocked] .bt-tchain-dot{background:var(--bt-warn)}
+.bt-tchain-detail[data-state=completed] .bt-tchain-dot{background:var(--bt-green)}
+.bt-tchain-detail[data-state=failed] .bt-tchain-dot{background:var(--bt-danger)}
+.bt-tchain-detail[data-state=canceled] .bt-tchain-dot{background:var(--bt-ink-3)}
+.bt-tchain-detail[data-state=archived] .bt-tchain-dot{background:var(--bt-ink-3)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
-.bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-assignee{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-needs{color:var(--bt-ink-3)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need{color:var(--bt-ink-2)}
 .bt-tchain-row[data-tone=muted] > .bt-tchain-row-hit .bt-tchain-need.is-missing{color:var(--bt-warn)}
-.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}
 .bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-title{color:var(--bt-ink-2)}
 .bt-tchain-row[data-state=canceled]>.bt-tchain-row-hit .bt-tchain-id{background:var(--bt-hover);color:var(--bt-ink-3)}
 .bt-tchain-needs{display:inline-block;max-width:100%;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
@@ -104010,14 +104010,10 @@ var SIDE_APP_CSS = `
 .bt-tchain-judgment{grid-column:1/-1;margin:0 8px 8px;padding:6px 8px;border:.5px solid color-mix(in srgb,var(--bt-warn) 32%,transparent);border-radius:6px;background:color-mix(in srgb,var(--bt-warn) 11%,transparent);color:color-mix(in srgb,var(--bt-warn) 82%,var(--bt-ink));font-size:11.5px;line-height:17px;overflow-wrap:anywhere}
 .bt-tchain-judgment-label{font-weight:600}
 .bt-tchain-judgment-reason{overflow-wrap:anywhere}
-.bt-tchain-live-node{min-width:0}
-.bt-tchain-live-item{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 8px;font-size:11px;line-height:16px;color:var(--bt-ink-3);white-space:nowrap;overflow:hidden}
-.bt-tchain-live-agent{flex:none;max-width:34%;min-width:0;font-size:11.5px;line-height:18px;font-weight:500;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-tchain-live-task{flex:0 1 auto;min-width:0;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-tchain-live-state{display:inline-flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;overflow:hidden;color:var(--bt-ink-2)}
+.bt-tchain-live{display:inline-flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;overflow:hidden;color:var(--bt-ink-2)}
 .bt-tchain-live-phrase{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-tchain-live-item[data-live-state=alert] .bt-tchain-live-phrase{color:var(--bt-warn)}
-.bt-tchain-live-item[data-live-state=waiting] .bt-tchain-live-phrase{color:var(--bt-accent)}
+.bt-tchain-live[data-live-state=alert] .bt-tchain-live-phrase{color:var(--bt-warn)}
+.bt-tchain-live[data-live-state=waiting] .bt-tchain-live-phrase{color:var(--bt-accent)}
 .bt-tchain-live-time{flex:none;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap}
 .bt-tchain-dialog .bt-ui-dialog-head{padding:14px 18px 0}
 .bt-tchain-dialog .bt-ui-dialog-title{min-width:0;font-size:15px;line-height:21px;overflow-wrap:anywhere}
@@ -115368,19 +115364,23 @@ function TaskRow4({
   onToggle = null,
   registerRow,
   acknowledge = false,
-  onAcknowledge = null
+  onAcknowledge = null,
+  liveStatus = null
 }) {
   const stateKey = stateKeyOf(node.state) || "unknown";
   const stateLabel = stateLabelOf(node.state);
   const title = node.title || `#${node.id}`;
   const fullText = node.text || title;
-  const replyLabel = replyLabelOf(node);
   const missingLabel = node.missingNeeds.length > 0 ? t("Missing: {ids}", { ids: node.missingNeeds.map((id) => `#${id}`).join(", ") }) : "";
+  const needsLabel = Array.isArray(node.needs) && node.needs.length > 0 ? t("Needs: {ids}", { ids: node.needs.map((id) => `#${id}`).join(", ") }) : "";
   const needsSummary = needsSummaryOf(node, nodeById);
   const todoLabel = linkedTodos.length === 1 ? t("1 to-do") : linkedTodos.length > 0 ? t("{count} to-dos", { count: linkedTodos.length }) : "";
   const judgment = judgmentOf(node, stateKey, root);
   const tone = stateKey === "completed" || stateKey === "claimed" ? "normal" : "muted";
   const isCompleted = stateKey === "completed";
+  const assignee = typeof node.assignee === "string" ? node.assignee.trim() : "";
+  const live = root ? null : liveStatus;
+  const showSubLine = !root && (assignee !== "" || live !== null);
   const chevron = hasChildren ? (0, import_react139.createElement)("button", {
     type: "button",
     className: "bt-tchain-chevron",
@@ -115412,15 +115412,52 @@ function TaskRow4({
       }
     }, (0, import_react139.createElement)(CheckIcon))
   ) : null;
+  const hintNodes = [
+    todoLabel !== "" ? (0, import_react139.createElement)("span", { key: "todo", className: "bt-cmap-tag bt-tchain-todo-flag" }, todoLabel) : null,
+    needsSummary,
+    missingLabel !== "" ? (0, import_react139.createElement)("span", { key: "missing", className: "bt-tchain-flag", "data-kind": "missing" }, missingLabel) : null,
+    node.cycle ? (0, import_react139.createElement)("span", { key: "cycle", className: "bt-tchain-flag", "data-kind": "cycle" }, t("Cycle")) : null
+  ].filter(Boolean);
   const ariaText = [
     stateLabel,
-    node.assignee !== "" ? `@${node.assignee}` : "",
-    replyLabel,
+    assignee !== "" ? `@${assignee}` : "",
     followingLabel,
+    needsLabel,
     todoLabel,
     missingLabel,
     node.cycle ? t("Cycle") : ""
   ].filter(Boolean).join(" · ");
+  const lineOne = (0, import_react139.createElement)(
+    "span",
+    { className: "bt-tchain-row-head" },
+    (0, import_react139.createElement)("span", { className: "bt-tchain-id", "data-state": stateKey, title: stateLabel }, `#${node.id}`),
+    (0, import_react139.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title)
+  );
+  const rootMeta = root && (assignee !== "" || followingLabel !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
+    "span",
+    { className: "bt-tchain-meta" },
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`) : null,
+    followingLabel !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-following" }, followingLabel) : null,
+    ...hintNodes
+  ) : null;
+  const liveNode = live ? (0, import_react139.createElement)(
+    "span",
+    {
+      className: "bt-tchain-live",
+      role: "status",
+      "data-live-for": node.id,
+      "data-live-state": live.status
+    },
+    (0, import_react139.createElement)("span", { className: "bt-tchain-live-phrase", title: live.phrase }, livePhraseNode(live)),
+    liveElapsedNode(live, "bt-tchain-live-time")
+  ) : null;
+  const subLine = showSubLine ? (0, import_react139.createElement)(
+    "span",
+    { className: "bt-tchain-sub" },
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`) : null,
+    liveNode,
+    ...hintNodes
+  ) : null;
   return (0, import_react139.createElement)(
     "div",
     {
@@ -115451,32 +115488,11 @@ function TaskRow4({
         "aria-controls": togglesList ? itemsId : void 0,
         "aria-haspopup": opensTimeline || root && hasChildren ? void 0 : "dialog",
         "aria-label": `${t("Task {id}: {title}", { id: node.id, title })} · ${ariaText}`,
-        title: fullText,
+        title: [fullText, stateLabel, needsLabel, todoLabel, missingLabel, node.cycle ? t("Cycle") : ""].filter(Boolean).join(" · "),
         onClick: () => onActivate(node.id)
       },
-      (0, import_react139.createElement)(
-        "span",
-        { className: "bt-tchain-row-head" },
-        (0, import_react139.createElement)("span", { className: "bt-tchain-id" }, `#${node.id}`),
-        (0, import_react139.createElement)(
-          "span",
-          { className: "bt-tchain-state" },
-          (0, import_react139.createElement)("span", { className: "bt-tchain-dot", "aria-hidden": true }),
-          (0, import_react139.createElement)("span", null, stateLabel)
-        ),
-        replyLabel !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-replies" }, replyLabel) : null
-      ),
-      (0, import_react139.createElement)("span", { className: "bt-cmap-row-title bt-tchain-title" }, title),
-      node.assignee !== "" || followingLabel !== "" || needsSummary !== null || missingLabel !== "" || node.cycle || todoLabel !== "" ? (0, import_react139.createElement)(
-        "span",
-        { className: "bt-tchain-meta" },
-        node.assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${node.assignee}`) : null,
-        followingLabel !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-following" }, followingLabel) : null,
-        todoLabel !== "" ? (0, import_react139.createElement)("span", { className: "bt-cmap-tag bt-tchain-todo-flag" }, todoLabel) : null,
-        needsSummary,
-        missingLabel !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-flag", "data-kind": "missing" }, missingLabel) : null,
-        node.cycle ? (0, import_react139.createElement)("span", { className: "bt-tchain-flag", "data-kind": "cycle" }, t("Cycle")) : null
-      ) : null
+      lineOne,
+      ...root ? rootMeta ? [rootMeta] : [] : subLine ? [subLine] : []
     ),
     actionsNode,
     judgment
@@ -115754,69 +115770,20 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
   const showSkeleton = loading && tasks.length === 0;
   const showError = error !== "" && tasks.length === 0;
   const showErrorStatus = error !== "" && tasks.length > 0;
-  const activeAgentsFor = (entry) => {
-    if (!entry || typeof entry !== "object") return [];
-    const rootId = entry.rootId;
-    const rootNode = nodeById.get(rootId);
-    const candidates = [];
-    if (rootNode) candidates.push(rootNode);
-    if (Array.isArray(entry.items)) candidates.push(...entry.items);
-    if (candidates.length === 0) {
-      for (const node of chain.nodes) {
-        if (chain.rootOf.get(node.id) === rootId) candidates.push(node);
-      }
-    }
-    const seen = /* @__PURE__ */ new Set();
-    const rows2 = [];
-    for (const task of candidates) {
-      if (!task || seen.has(task.id)) continue;
-      seen.add(task.id);
-      if (!isClaimedState(task.state)) continue;
-      const assignee = typeof task.assignee === "string" ? task.assignee.trim() : "";
-      if (assignee === "") continue;
-      const status = liveStatusForAssignee({ assignee, roster, workBots, activityMap });
-      if (!status.bot || status.botId === null) continue;
-      const workEntry = workBots?.[status.botId];
-      const activityValue = activityMap?.[status.botId];
-      const hasWork = workEntry !== void 0 && workEntry !== null;
-      const hasActivity = typeof activityValue === "string" && activityValue !== "" && activityValue !== "idle";
-      if (!hasWork && !hasActivity) continue;
-      rows2.push({ task, status });
-    }
-    return rows2;
+  const liveStatusForNode = (node) => {
+    if (!isClaimedState(node?.state)) return null;
+    const assignee = typeof node.assignee === "string" ? node.assignee.trim() : "";
+    if (assignee === "") return null;
+    const status = liveStatusForAssignee({ assignee, roster, workBots, activityMap });
+    if (!status.bot || status.botId === null) return null;
+    const workEntry = workBots?.[status.botId];
+    const activityValue = activityMap?.[status.botId];
+    const hasWork = workEntry !== void 0 && workEntry !== null;
+    const hasActivity = typeof activityValue === "string" && activityValue !== "" && activityValue !== "idle";
+    if (!hasWork && !hasActivity) return null;
+    return status;
   };
-  const renderLiveItem = (rootId, { task, status }) => {
-    const taskTitle = task.title || `#${task.id}`;
-    const taskLabel = `#${task.id} ${taskTitle}`;
-    const full2 = `${status.agentName} · ${taskLabel} · ${status.phrase}`;
-    return (0, import_react139.createElement)(
-      "div",
-      {
-        key: `live:${task.id}`,
-        className: "bt-tchain-node bt-tchain-live-node",
-        role: "listitem",
-        "data-live-for": task.id,
-        "data-live-state": status.status,
-        "data-live-bot": status.botId ?? void 0,
-        "data-parent-task": rootId,
-        "aria-label": full2,
-        title: full2
-      },
-      (0, import_react139.createElement)(
-        "div",
-        { className: "bt-tchain-live-item", "data-live-state": status.status },
-        (0, import_react139.createElement)("span", { className: "bt-tchain-live-agent", title: status.agentName }, status.agentName),
-        (0, import_react139.createElement)("span", { className: "bt-tchain-live-task", title: taskLabel }, taskLabel),
-        (0, import_react139.createElement)(
-          "span",
-          { className: "bt-tchain-live-state", "data-status": status.status },
-          (0, import_react139.createElement)("span", { className: "bt-tchain-live-phrase", title: status.phrase }, livePhraseNode(status)),
-          liveElapsedNode(status, "bt-tchain-live-time")
-        )
-      )
-    );
-  };
-  const renderTreeBranch = (treeNode, root = false, followingLabel = "", chainEntry = null) => {
+  const renderTreeBranch = (treeNode, root = false, followingLabel = "") => {
     const node = treeNode.node;
     const nodeDepth = treeNode.depth;
     const childCount = treeNode.children.length;
@@ -115850,17 +115817,17 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
       onToggle: hasChildren ? () => toggleNode(node.id) : null,
       registerRow,
       acknowledge: archivingIds.has(node.id),
-      onAcknowledge: archiveTask
+      onAcknowledge: archiveTask,
+      liveStatus: root ? null : liveStatusForNode(node)
     });
-    const liveItems = root && chainEntry ? activeAgentsFor(chainEntry).map((entry) => renderLiveItem(node.id, entry)) : [];
-    const children = hasChildren || liveItems.length > 0 ? (0, import_react139.createElement)("div", {
+    const children = hasChildren ? (0, import_react139.createElement)("div", {
       key: `children:${node.id}`,
       id: itemsId,
       className: "bt-tchain-items",
       role: "list",
       "data-parent-id": node.id,
       hidden: !expanded
-    }, [...liveItems, ...treeNode.children.map((child) => renderTreeBranch(child, false))]) : null;
+    }, treeNode.children.map((child) => renderTreeBranch(child, false))) : null;
     return (0, import_react139.createElement)("div", {
       key: root ? `root:${node.id}` : node.id,
       className: root ? "bt-tchain-node bt-tchain-node-root" : "bt-tchain-node",
@@ -115869,8 +115836,7 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
       ...root ? { "data-root-task": "true", "data-has-children": hasChildren ? "true" : "false" } : { "data-parent-task": node.parent ? node.parent : void 0 }
     }, row, children);
   };
-  const renderChain = (chainEntry) => {
-    const { rootId, descendants } = chainEntry;
+  const renderChain = ({ rootId, descendants }) => {
     const rootTree = chainTree.trees.get(rootId);
     if (!rootTree) return null;
     const followingLabel = descendants === 1 ? t("1 following task") : t("{count} following tasks", { count: descendants });
@@ -115887,7 +115853,7 @@ function BoardTasksView({ visible, actions, roster = null, sessionId = null, use
         "data-root-task": "true",
         "data-has-children": rootTree.children.length > 0 ? "true" : "false",
         "data-descendants": String(descendants)
-      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : "", chainEntry))
+      }, renderTreeBranch(rootTree, true, descendants > 0 ? followingLabel : ""))
     );
   };
   const groupSections = taskGroups.map(({ key, chains }) => {
