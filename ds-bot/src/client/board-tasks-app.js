@@ -362,8 +362,8 @@ function TaskRow({
     node.cycle ? t('Cycle') : '',
   ].filter(Boolean).join(' · ')
   const lineOne = h('span', { className: 'bt-tchain-row-head' },
-    h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`),
-    h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title))
+    h('span', { className: 'bt-cmap-row-title bt-tchain-title' }, title),
+    h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`))
   const rootMeta = root && (assignee !== '' || followingLabel !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
         assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, agentAvatar(assignee, roster), `@${assignee}`) : null,
