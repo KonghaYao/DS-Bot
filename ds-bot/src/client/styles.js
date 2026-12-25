@@ -1741,6 +1741,8 @@ body[data-ds-dark-theme] .bt-rn-sponsor-setup:hover:not(:disabled){background:co
 .bt-team-tpl-badge{padding:1px 6px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500}
 .bt-team-tpl-tagline{font-size:12px;line-height:17px;color:var(--bt-ink)}
 .bt-team-tpl-desc{font-size:12px;line-height:17px;color:var(--bt-ink-2)}
+.bt-team-tpl-collab{font-size:11.5px;line-height:16px;color:var(--bt-ink-2)}
+.bt-team-tpl-flow{display:-webkit-box;max-width:100%;font-size:11.5px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;overflow-wrap:anywhere;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .bt-team-tpl-roles{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
 .bt-team-tpl-role{padding:1px 6px;border-radius:6px;background:var(--bt-hover);color:var(--bt-ink-2);font-size:11px;line-height:16px}
 @media (max-width:600px){.bt-team-tpl-list{grid-template-columns:1fr}}

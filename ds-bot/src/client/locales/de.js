@@ -4780,3 +4780,9 @@ Object.assign(DE, {
   'Basic': 'Basis',
   'No Main Bot yet. Set one in Bots first.': 'Noch kein Main Bot. Lege zuerst einen in „Bots“ fest.',
 })
+
+// Team template workflow labels
+Object.assign(DE, {
+  'Collaboration: {text}': 'Zusammenarbeit: {text}',
+  'Workflow: {text}': 'Ablauf: {text}',
+})
