@@ -14,7 +14,7 @@ import { LocalAgentAdapter } from './adapter.js'
 import { AcpEngine } from './acp.js'
 import { CodexEngine } from './codex.js'
 import { ClaudeEngine } from './claude.js'
-import { HerdrEngine, herdrAddressHash, herdrRouteOf, herdrSpecOf, scanHerdrTerminals } from './herdr.js'
+import { HerdrEngine, herdrAddressHash, herdrRouteOf, herdrSpecOf, scanHerdrSnapshot } from './herdr.js'
 import { syncHerdrBots } from './herdr-sync.js'
 import { ACCOUNT_ADAPTERS, AccountManager, accountIdOf } from './accounts.js'
 import {
@@ -151,15 +151,21 @@ export function install(rt, {
   probeVersion: checkVersion = probeVersion,
   findExecutable: locateExecutable = findExecutable,
   refreshSearchDirs: refreshDirs = refreshSearchDirs,
-  // A test that exercises discovery passes `scanHerdrTerminals` itself: under the
+  // A test that exercises discovery passes a herdr scanner itself: under the
   // Node test runner the real scanner stays off so unit tests never see a live
   // herdr server on the machine. `config.herdrScan` lets a full runtime test inject it.
   herdrScan = rt.config?.herdrScan,
+  herdrPollMs = rt.config?.herdrPollMs,
+  herdrAutoSync = rt.config?.herdrAutoSync,
   now = Date.now,
 } = {}) {
   const herdrScanner = typeof herdrScan === 'function'
     ? herdrScan
-    : (process.env.NODE_TEST_CONTEXT ? undefined : scanHerdrTerminals)
+    : (process.env.NODE_TEST_CONTEXT ? undefined : scanHerdrSnapshot)
+  const herdrPollEvery = herdrPollMs === false || !(Number(herdrPollMs ?? 5_000) > 0)
+    ? 0
+    : Math.round(Number(herdrPollMs ?? 5_000))
+  const herdrAutoUnify = herdrAutoSync !== false
   const { ctx, state } = rt
   const ownOf = (object, key) => (typeof rt.own === 'function'
     ? rt.own(object, key)
@@ -194,7 +200,19 @@ export function install(rt, {
   // The live terminals `hc ls` reported last, and every route this host has ever
   // attached, so a Bot whose terminal is temporarily gone still resolves to a spec
   // that names the address in its error instead of an unknown route.
-  const herdr = { live: new Map(), scanning: null }
+  const herdr = {
+    live: new Map(),
+    scanning: null,
+    machines: [],
+    available: false,
+    lastError: null,
+    pollTimer: undefined,
+    syncSignature: undefined,
+    reconcilePending: false,
+    reconcileScheduled: false,
+    syncing: undefined,
+  }
+  let hostReady = false
   const isHerdrAgentRoute = route => typeof route === 'string' && route.startsWith(HERDR_ROUTE_PREFIX)
   const herdrKnownRoutes = () => {
     const live = store()
@@ -244,23 +262,122 @@ export function install(rt, {
       if (splitProfileRoute(route)?.baseRoute === baseRoute) clearProfileProbe(route)
     }
   }
+  const herdrSyncSignature = (specs, machines) => JSON.stringify({
+    terminals: [...specs].map(spec => ({
+      route: spec.route,
+      address: spec.address,
+      agent: spec.agent,
+      cwd: spec.cwd,
+      where: spec.where ?? '',
+    })).sort((a, b) => String(a.route).localeCompare(String(b.route))),
+    machines: (Array.isArray(machines) ? machines : [])
+      .map(machine => ({ name: String(machine?.name ?? ''), state: String(machine?.state ?? '') }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  })
+  const normalizeHerdrScan = (raw) => {
+    if (Array.isArray(raw)) return { ok: true, error: null, machines: [], terminals: raw }
+    if (raw !== null && typeof raw === 'object' && raw.ok !== false && Array.isArray(raw.terminals)) {
+      const machines = Array.isArray(raw.machines)
+        ? raw.machines
+          .filter(entry => entry !== null && typeof entry === 'object')
+          .map(entry => ({ name: String(entry.name ?? '').trim(), state: String(entry.state ?? '').trim() }))
+          .filter(entry => entry.name !== '')
+        : []
+      return { ok: true, error: null, machines, terminals: raw.terminals }
+    }
+    if (raw !== null && typeof raw === 'object' && raw.ok === false) {
+      return { ok: false, error: String(raw.error ?? 'Herdr scan failed'), machines: [], terminals: [] }
+    }
+    return { ok: false, error: 'Herdr scan failed', machines: [], terminals: [] }
+  }
+  const canHerdrSync = () => typeof rt.createBot === 'function'
+    && typeof rt.updateBot === 'function' && typeof rt.deleteBot === 'function'
+  const herdrWritable = () => rt.readOnly?.() === undefined
+  const startHerdrPolling = () => {
+    if (disposed || herdr.pollTimer !== undefined || herdrScanner === undefined || herdrPollEvery <= 0) return
+    herdr.pollTimer = setInterval(() => {
+      if (disposed) return
+      void scanHerdr().catch(error => rt.warn?.('ds-bot: herdr refresh failed: %s', error?.message ?? error))
+    }, herdrPollEvery)
+    herdr.pollTimer.unref?.()
+  }
+  function runHerdrSync(params) {
+    const previous = herdr.syncing ?? Promise.resolve()
+    const run = previous.catch(() => {}).then(() => {
+      if (disposed) {
+        return {
+          ok: false, error: 'disposed', live: Array.isArray(params?.terminals) ? params.terminals.length : 0,
+          created: [], updated: [], rebound: [], removed: [], unchanged: 0, failed: [],
+        }
+      }
+      return syncHerdrBots({ rt, state, ...params })
+    })
+    const marker = run.then(() => undefined, () => undefined)
+    herdr.syncing = marker
+    void marker.finally(() => { if (herdr.syncing === marker) herdr.syncing = undefined })
+    return run
+  }
+  // Auto reconcile waits for host readiness, runs only after a successful scan and
+  // writable host, coalesces overlapping requests and never schedules another scan.
+  function requestHerdrReconcile() {
+    if (disposed || !herdrWritable() || !canHerdrSync()) return false
+    herdr.reconcilePending = true
+    if (!hostReady || herdr.reconcileScheduled) return true
+    herdr.reconcileScheduled = true
+    void Promise.resolve().then(async () => {
+      herdr.reconcileScheduled = false
+      while (herdr.reconcilePending && !disposed && hostReady && herdrWritable() && canHerdrSync()) {
+        herdr.reconcilePending = false
+        try {
+          await runHerdrSync({
+            terminals: [...herdr.live.values()],
+            machines: herdr.machines,
+            scanOk: herdr.available === true,
+          })
+        } catch (error) {
+          rt.warn?.('ds-bot: automatic herdr sync failed: %s', error?.message ?? error)
+        }
+      }
+    }).catch(error => rt.warn?.('ds-bot: automatic herdr sync failed: %s', error?.message ?? error))
+    return true
+  }
   // `hc ls` is cheap and local: every scan (startup, Settings, the Create Bot
-  // refresh) re-reads the attached terminals so new and gone terminals show up.
-  async function scanHerdr() {
-    if (disposed) return
-    if (herdrScanner === undefined) return
+  // refresh, the 5s live refresh) re-reads the attached terminals so new and gone
+  // terminals show up. A failed scan keeps the last live data and blocks deletions.
+  async function scanHerdr({ fresh = false, auto = true } = {}) {
+    const failed = error => ({
+      ok: false, error, available: false, machines: herdr.machines, terminals: [],
+    })
+    if (disposed) return failed('disposed')
+    if (herdrScanner === undefined) {
+      herdr.available = false
+      return failed('hc is not available')
+    }
     if (herdr.scanning !== null) {
-      await herdr.scanning
-      return
+      if (!fresh) return await herdr.scanning
+      await herdr.scanning.catch(() => {})
+      if (disposed) return failed('disposed')
+      if (herdr.scanning !== null) return await herdr.scanning
     }
     const run = (async () => {
-      let terminals = []
+      let raw
       try {
-        terminals = await herdrScanner({ findExecutable: locateExecutable })
-      } catch {
-        terminals = []
+        raw = await herdrScanner({ findExecutable: locateExecutable })
+      } catch (error) {
+        raw = { ok: false, error: String(error?.message ?? error ?? 'Herdr scan failed') }
       }
-      if (disposed) return
+      if (disposed) return failed('disposed')
+      const snapshot = normalizeHerdrScan(raw)
+      if (!snapshot.ok) {
+        herdr.available = false
+        herdr.lastError = snapshot.error
+        // A failed scan keeps the last live specs and machine states: no status loss,
+        // no deletion, and the next successful scan can recover.
+        return { ok: false, error: snapshot.error, available: false, machines: herdr.machines, terminals: [] }
+      }
+      herdr.available = true
+      herdr.lastError = null
+      herdr.machines = snapshot.machines
       const known = herdrKnownRoutes()
       const byAddress = new Map()
       for (const [route, entry] of Object.entries(known)) {
@@ -269,7 +386,7 @@ export function install(rt, {
       const taken = new Set(Object.keys(known))
       const next = new Map()
       let changed = false
-      for (const terminal of terminals) {
+      for (const terminal of snapshot.terminals) {
         let route = byAddress.get(terminal.address)
         if (route === undefined) {
           const base = herdrRouteOf(terminal.address)
@@ -296,12 +413,25 @@ export function install(rt, {
       for (const [route, spec] of next) herdr.live.set(route, spec)
       if (changed && rt.readOnly?.() === undefined) void rt.save?.().catch(() => {})
       if (changedLive) applyRoutes()
+      startHerdrPolling()
+      return {
+        ok: true, error: null, available: true, machines: herdr.machines,
+        terminals: [...herdr.live.values()], changedLive,
+      }
     })()
     herdr.scanning = run
+    const started = run
     try {
-      await run
+      const result = await run
+      if (result.ok && auto && !disposed && herdrAutoUnify) {
+        const signature = herdrSyncSignature([...herdr.live.values()], herdr.machines)
+        if (signature !== herdr.syncSignature && requestHerdrReconcile()) {
+          herdr.syncSignature = signature
+        }
+      }
+      return result
     } finally {
-      if (herdr.scanning === run) herdr.scanning = null
+      if (herdr.scanning === started) herdr.scanning = null
     }
   }
   async function scan(options) {
@@ -474,9 +604,14 @@ export function install(rt, {
     cwd: spec.cwd === '' ? null : spec.cwd,
     where: spec.where ?? '',
     name: spec.name,
-    status: spec.status === '' ? null : spec.status,
+    status: spec.status ?? '',
     turn: spec.turn,
   }))
+  const herdrLiveView = () => ({
+    available: herdr.available === true,
+    machines: herdr.machines.map(machine => ({ name: machine.name, state: machine.state })),
+    terminals: herdrView(),
+  })
 
   const sameEngineCandidates = (requestedRoute) => {
     const baseRoute = baseRouteOf(requestedRoute)
@@ -748,7 +883,13 @@ export function install(rt, {
   try { applyRoutes() } catch (error) { rt.warn?.('ds-bot: initial local agent registration failed: %s', error) }
   const initialScan = scan().catch(error => rt.warn?.('ds-bot: initial local agent scan failed: %s', error))
   // Custom agents arrive with the state load; their routes register then too.
-  void rt.load?.().then(() => { if (!disposed) applyRoutes() }).catch(() => {})
+  const hostLoad = typeof rt.load === 'function' ? Promise.resolve(rt.load()) : Promise.resolve()
+  void hostLoad.then(() => {
+    if (disposed) return
+    hostReady = true
+    applyRoutes()
+    if (herdr.reconcilePending) requestHerdrReconcile()
+  }).catch(() => {})
   const prevSecretsChanged = rt.secretsChanged
   rt.secretsChanged = () => {
     prevSecretsChanged?.()
@@ -763,6 +904,12 @@ export function install(rt, {
   ctx.effect(() => async () => {
     disposed = true
     offAdopted?.()
+    if (herdr.pollTimer !== undefined) {
+      clearInterval(herdr.pollTimer)
+      herdr.pollTimer = undefined
+    }
+    herdr.reconcilePending = false
+    herdr.reconcileScheduled = false
     for (const entry of found.values()) {
       entry.versionAbort?.abort()
       entry.signInAbort?.abort()
@@ -778,8 +925,10 @@ export function install(rt, {
     // shutdown failure, not a detail. The other teardowns still run to
     // completion first — the failure is reported after everything settleable
     // has settled (Hiro round-3 P1).
-    const [scanResult, managerResult, quotaResult, adapterResult] = await Promise.allSettled([initialScan, manager.dispose(), quotaProbes.dispose(), adapter.dispose()])
-    for (const result of [scanResult, quotaResult, adapterResult]) {
+    const [scanResult, managerResult, quotaResult, adapterResult, herdrScanResult, herdrSyncResult] = await Promise.allSettled([
+      initialScan, manager.dispose(), quotaProbes.dispose(), adapter.dispose(), herdr.scanning, herdr.syncing,
+    ])
+    for (const result of [scanResult, quotaResult, adapterResult, herdrScanResult, herdrSyncResult]) {
       if (result.status === 'rejected') rt.warn?.('ds-bot: local agents teardown failed: %s', result.reason)
     }
     if (managerResult.status === 'rejected') {
@@ -1372,11 +1521,31 @@ export function install(rt, {
         }
         return profilesView()
       }
+      case 'herdr-live': {
+        if (herdrScanner === undefined) {
+          herdr.available = false
+          return herdrLiveView()
+        }
+        await scanHerdr({ fresh: true })
+        return herdrLiveView()
+      }
       case 'herdr-sync': {
         const readOnly = rt.readOnly?.()
         if (readOnly !== undefined) throw Object.assign(new Error(readOnly), { code: 'bot/read-only' })
-        await scan()
-        return await syncHerdrBots({ rt, state, terminals: [...herdr.live.values()] })
+        const scanResult = await scanHerdr({ fresh: true, auto: false })
+        if (!scanResult.ok) {
+          return {
+            ok: false, error: scanResult.error ?? 'Herdr scan failed', live: herdr.live.size,
+            created: [], updated: [], rebound: [], removed: [], unchanged: 0, failed: [],
+          }
+        }
+        const result = await runHerdrSync({
+          terminals: [...herdr.live.values()],
+          machines: herdr.machines,
+          scanOk: true,
+        })
+        if (result.ok) herdr.syncSignature = herdrSyncSignature([...herdr.live.values()], herdr.machines)
+        return result
       }
       case 'local-agent-accounts': {
         await scan()

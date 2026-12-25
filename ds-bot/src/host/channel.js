@@ -767,6 +767,7 @@ export function install(rt) {
   READS.add('chatgpt')
   READS.add('local-agent-quota')
   READS.add('local-agent-quotas')
+  READS.add('herdr-live')
 
   const registry = createChannelRegistry({
     inlineRoutes: INLINE_CHANNEL_ROUTES,
