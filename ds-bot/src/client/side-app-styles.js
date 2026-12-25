@@ -463,7 +463,7 @@ export const SIDE_APP_CSS = `
 .bt-tchain-group-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-group-body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .bt-tchain-group-body[hidden]{display:none}
-.bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0;border-top:.5px solid var(--bt-line);padding-top:10px}
+.bt-tchain-chain{display:flex;flex-direction:column;gap:2px;min-width:0;border-top:.5px solid color-mix(in srgb,var(--bt-ink) 20%,transparent);padding-top:10px}
 .bt-tchain-root{display:flex;flex-direction:column;min-width:0}
 .bt-tchain-root-body{position:relative;background:transparent}
 .bt-tchain-root[data-has-children=true]>.bt-tchain-node-root>.bt-tchain-root-body .bt-tchain-title{font-weight:600}
@@ -477,10 +477,10 @@ export const SIDE_APP_CSS = `
 .bt-tchain-chevron svg{width:12px;height:12px;transition:transform .12s ease}
 .bt-tchain-chevron[aria-expanded=true] svg{transform:rotate(90deg)}
 .bt-tchain-node{display:flex;flex-direction:column;gap:2px;min-width:0}
-.bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid var(--bt-line);min-width:0}
+.bt-tchain-items{display:flex;flex-direction:column;gap:2px;margin-left:14px;padding-left:10px;border-left:.5px solid color-mix(in srgb,var(--bt-ink) 20%,transparent);min-width:0}
 .bt-tchain-items[hidden]{display:none}
 .bt-tchain-items>.bt-tchain-node{position:relative}
-.bt-tchain-items>.bt-tchain-node::before{content:"";position:absolute;left:-10px;top:17px;width:8px;height:.5px;background:var(--bt-line);pointer-events:none}
+.bt-tchain-items>.bt-tchain-node::before{content:"";position:absolute;left:-10px;top:17px;width:8px;height:.5px;background:color-mix(in srgb,var(--bt-ink) 20%,transparent);pointer-events:none}
 .bt-tchain-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:2px}
 .bt-tchain-row .bt-cmap-row-hit{padding:5px 8px;gap:2px;grid-column:2;grid-row:1;min-width:0;flex-direction:column;align-items:stretch}
 .bt-tchain-row[data-root-task=true] .bt-cmap-row-hit{padding:7px 8px;gap:4px;white-space:normal;overflow:visible}
