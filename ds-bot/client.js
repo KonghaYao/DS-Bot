@@ -103986,7 +103986,9 @@ var SIDE_APP_CSS = `
 .bt-tchain-sub>*{flex:0 1 auto;min-width:0}
 .bt-name-ava{display:inline-flex;align-items:center;justify-content:center;flex:none;width:15px;height:15px;border-radius:50%;overflow:hidden;background:var(--bt-hover);box-shadow:inset 0 0 0 .5px var(--bt-line);line-height:0;vertical-align:middle}
 .bt-name-ava>.bt-mark{display:block;flex:none}
-.bt-tchain-assignee{display:inline-flex;align-items:center;gap:4px;font-size:11px;line-height:16px;color:var(--bt-accent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-name-ava.bt-name-check{background:var(--bt-green);box-shadow:none;color:var(--bt-accent-ink)}
+.bt-name-ava.bt-name-check>svg{width:10px;height:10px;stroke-width:2.2}
+.bt-tchain-assignee{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11px;line-height:16px;color:var(--bt-accent);white-space:nowrap}
 
 .bt-tchain-flag{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--bt-warn) 13%,transparent);color:color-mix(in srgb,var(--bt-warn) 78%,var(--bt-ink));font-size:11px;line-height:16px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tchain-flag[data-kind=cycle]{background:color-mix(in srgb,var(--bt-danger) 13%,transparent);color:var(--bt-danger)}
@@ -115082,6 +115084,7 @@ var agentAvatar2 = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster);
   return bot ? (0, import_react139.createElement)("span", { className: "bt-name-ava", title: bot.name || name, "aria-hidden": true }, (0, import_react139.createElement)(BotMark, { bot, size: 15 })) : null;
 };
+var agentCheck = () => (0, import_react139.createElement)("span", { className: "bt-name-ava bt-name-check", title: t("Completed"), "aria-hidden": true }, (0, import_react139.createElement)(CheckIcon));
 var TASK_GROUP_LABEL_KEY = {
   "needs-human": "Needs your decision",
   claimed: "Claimed & completed",
@@ -115440,7 +115443,7 @@ function TaskRow4({
   const rootMeta = root && (assignee !== "" || hintNodes.length > 0) ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-meta" },
-    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? null : agentAvatar2(assignee, roster)) : null,
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar2(assignee, roster)) : null,
     ...hintNodes
   ) : null;
   const liveNode = live ? (0, import_react139.createElement)(
@@ -115457,7 +115460,7 @@ function TaskRow4({
   const subLine = showSubLine ? (0, import_react139.createElement)(
     "span",
     { className: "bt-tchain-sub" },
-    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? null : agentAvatar2(assignee, roster)) : null,
+    assignee !== "" ? (0, import_react139.createElement)("span", { className: "bt-tchain-assignee" }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar2(assignee, roster)) : null,
     liveNode,
     ...hintNodes
   ) : null;
@@ -116930,6 +116933,7 @@ var agentAvatar3 = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster);
   return bot ? (0, import_react141.createElement)("span", { className: "bt-name-ava", title: bot.name || name, "aria-hidden": true }, (0, import_react141.createElement)(BotMark, { bot, size: 15 })) : null;
 };
+var agentCheck2 = () => (0, import_react141.createElement)("span", { className: "bt-name-ava bt-name-check", title: t("Completed"), "aria-hidden": true }, (0, import_react141.createElement)(CheckIcon));
 function errorMessageOf3(error) {
   if (error && typeof error.message === "string" && error.message.trim() !== "") return error.message.trim();
   return String(error ?? "Request failed");
@@ -117306,7 +117310,7 @@ function TaskTimelineView({
         "span",
         { key: "assignee", className: "bt-timeline-meta-item" },
         (0, import_react141.createElement)("span", { className: "bt-timeline-meta-key" }, t("Assignee")),
-        (0, import_react141.createElement)("span", { className: "bt-timeline-meta-val" }, `@${root.assignee}`, rootStateKey === "completed" ? null : agentAvatar3(root.assignee, roster, assigneeBot))
+        (0, import_react141.createElement)("span", { className: "bt-timeline-meta-val" }, `@${root.assignee}`, rootStateKey === "completed" ? agentCheck2() : agentAvatar3(root.assignee, roster, assigneeBot))
       ));
     }
     if (root.needs.length > 0) {
@@ -118908,9 +118912,9 @@ var BROWSER_CSS = `
 button.bt-timeline-live-row{cursor:pointer}
 button.bt-timeline-live-row:hover{background:var(--bt-hover)}
 button.bt-timeline-live-row:focus-visible{outline:2px solid var(--bt-accent);outline-offset:-1px}
-.bt-timeline-live-agent{display:inline-flex;align-items:center;gap:4px;flex:none;max-width:34%;min-width:0;font-size:11.5px;line-height:17px;font-weight:500;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-timeline-live-agent-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bt-timeline-live-task{flex:none;max-width:42%;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-timeline-live-agent{display:inline-flex;align-items:center;gap:4px;flex:none;font-size:11.5px;line-height:17px;font-weight:500;color:var(--bt-ink);white-space:nowrap}
+.bt-timeline-live-agent-name{white-space:nowrap}
+.bt-timeline-live-task{flex:0 1 auto;max-width:42%;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-timeline-live-state{display:inline-flex;align-items:center;gap:5px;flex:1 1 auto;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-2)}
 .bt-timeline-live-phrase{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-timeline-live-state[data-status=alert] .bt-timeline-live-phrase{color:var(--bt-warn)}

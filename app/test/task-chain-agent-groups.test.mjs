@@ -189,8 +189,9 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
   assert.match(boardApp, /title: \[fullText, stateLabel, needsLabel, todoLabel, missingLabel/)
   assert.match(boardApp, /const actionsNode = root && isCompleted && typeof onAcknowledge === 'function'/)
   assert.match(boardApp, /className: 'bt-icon-btn bt-tchain-ack'/)
-  assert.equal((boardApp.match(/isCompleted \? null : agentAvatar\(assignee, roster\)/g) ?? []).length, 2, 'root and subtask assignees hide avatars when completed')
-  assert.match(boardApp, /h\('span', \{ className: 'bt-tchain-assignee' \}, `@\$\{assignee\}`, isCompleted \? null : agentAvatar\(assignee, roster\)\)/, 'assignee name text renders before the avatar')
+  assert.match(boardApp, /const agentCheck = \(\) => h\('span', \{ className: 'bt-name-ava bt-name-check', title: t\('Completed'\), 'aria-hidden': true \}, h\(CheckIcon\)\)/)
+  assert.equal((boardApp.match(/isCompleted \? agentCheck\(\) : agentAvatar\(assignee, roster\)/g) ?? []).length, 2, 'root and subtask assignees show a check badge when completed')
+  assert.match(boardApp, /h\('span', \{ className: 'bt-tchain-assignee' \}, `@\$\{assignee\}`, isCompleted \? agentCheck\(\) : agentAvatar\(assignee, roster\)\)/, 'assignee name text renders before the avatar or check badge')
   assert.doesNotMatch(boardApp, /agentAvatar\(assignee, roster\), `@\$\{assignee\}`/, 'no avatar-before-name render remains')
   assert.doesNotMatch(boardApp, /replyLabel !== '' \? h\('span'/)
 
@@ -220,6 +221,14 @@ test('task chain keeps status-only view, compact two-line CSS, state-colored ids
   assert.equal(/\.bt-tchain-row\[data-state=[^\]]+\] \.bt-tchain-dot/.test(css), false)
   assert.match(css, /\.bt-tchain-row\[data-state=claimed\] \.bt-tchain-id\{background:color-mix\(in srgb,var\(--bt-star\) 15%,transparent\);color:color-mix\(in srgb,var\(--bt-star\) 58%,var\(--bt-ink\)\)\}/)
   assert.match(css, /\.bt-tchain-row\[data-state=completed\] \.bt-tchain-id\{background:color-mix\(in srgb,var\(--bt-green\) 13%,transparent\);color:color-mix\(in srgb,var\(--bt-green\) 58%,var\(--bt-ink\)\)\}/)
+  const assigneeRule = /\.bt-tchain-assignee\{([^}]*)\}/.exec(css)
+  assert.ok(assigneeRule, 'assignee name rule exists')
+  assert.match(assigneeRule[1], /flex:none/, 'assignee names never shrink')
+  assert.match(assigneeRule[1], /white-space:nowrap/)
+  assert.doesNotMatch(assigneeRule[1], /max-width|overflow|text-overflow|ellipsis/, 'assignee names are never clipped or ellipsized')
+  assert.match(css, /\.bt-name-ava\.bt-name-check\{background:var\(--bt-green\);box-shadow:none;color:var\(--bt-accent-ink\)\}/, 'completed check badge is a green 15px circle')
+  assert.match(css, /\.bt-name-ava\.bt-name-check>svg\{width:10px;height:10px;stroke-width:2\.2\}/, 'check icon fits inside the 15px badge')
+  assert.match(css, /\.bt-tchain-live\{[^}]*flex:1 1 auto;min-width:0/, 'following live phrase keeps shrinking with ellipsis')
 
   const rootHitRule = /\.bt-tchain-row\[data-root-task=true\] \.bt-cmap-row-hit\{([^}]*)\}/.exec(css)
   assert.ok(rootHitRule)
@@ -382,7 +391,7 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   const assigneeText = el => Array.from(el.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join('')
   const nodeOrder = el => Array.from(el.childNodes)
     .filter(node => node.nodeType === 3 || node.classList?.contains('bt-name-ava'))
-    .map(node => (node.nodeType === 3 ? `text:${node.textContent}` : 'avatar'))
+    .map(node => (node.nodeType === 3 ? `text:${node.textContent}` : node.classList.contains('bt-name-check') ? 'check' : 'avatar'))
   const assigneeOf = id => subOf(id).querySelector('.bt-tchain-assignee')
 
   // Root rows allow multiline and never show live status or an independent active row.
@@ -454,15 +463,21 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   assert.ok(hitOf('1001').getAttribute('aria-label').includes('Claimed'))
   assert.ok(hitOf('1001').getAttribute('title').includes('Claimed'))
 
-  // Non-claimed/completed subtasks keep @assignee on line 2; completed hides its avatar.
+  // Non-claimed/completed subtasks keep @assignee on line 2; completed shows a check badge.
   assert.equal(linesOf('1002').length, 2)
   assert.equal(assigneeText(assigneeOf('1002')), '@Coder UI')
   assert.deepEqual(nodeOrder(assigneeOf('1002')), ['text:@Coder UI', 'avatar'], 'ready subtask renders the avatar after its name')
   assert.equal(rowOf('1002').querySelectorAll('.bt-tchain-live').length, 0)
   assert.equal(linesOf('1003').length, 2)
   assert.equal(assigneeText(assigneeOf('1003')), '@Writer')
-  assert.deepEqual(nodeOrder(assigneeOf('1003')), ['text:@Writer'], 'completed subtask hides the avatar but keeps @assignee text')
-  assert.equal(assigneeOf('1003').querySelector('.bt-name-ava'), null, 'completed subtask carries no avatar element')
+  assert.deepEqual(nodeOrder(assigneeOf('1003')), ['text:@Writer', 'check'], 'completed subtask replaces its avatar with a check badge after the name')
+  const check1003 = assigneeOf('1003').querySelector('.bt-name-check')
+  assert.ok(check1003, 'completed subtask renders a check badge')
+  assert.equal(check1003.classList.contains('bt-name-ava'), true, 'check badge shares the circular avatar shell')
+  assert.equal(check1003.getAttribute('aria-hidden'), 'true')
+  assert.equal(check1003.getAttribute('title'), 'Completed')
+  assert.ok(check1003.querySelector('svg'), 'check badge renders the CheckIcon')
+  assert.equal(assigneeOf('1003').querySelector('.bt-mark'), null, 'completed subtask renders no avatar mark')
   assert.equal(rowOf('1003').querySelectorAll('.bt-tchain-live').length, 0)
   assert.equal(linesOf('1004').length, 2)
   assert.equal(assigneeText(assigneeOf('1004')), '@Chief')
@@ -553,12 +568,14 @@ test('BoardTasksView renders subtask two-line rows with inline live status, stat
   assert.equal(linesOf('1001').length, 2)
   const doneRootAssignee = rowOf('1000').querySelector('.bt-tchain-meta').querySelector('.bt-tchain-assignee')
   assert.equal(assigneeText(doneRootAssignee), '@Chief', 'completed root keeps @assignee text')
-  assert.deepEqual(nodeOrder(doneRootAssignee), ['text:@Chief'], 'completed root hides its inline avatar')
-  assert.equal(doneRootAssignee.querySelector('.bt-name-ava'), null, 'completed root carries no avatar element')
+  assert.deepEqual(nodeOrder(doneRootAssignee), ['text:@Chief', 'check'], 'completed root shows the check badge after its name')
+  assert.ok(doneRootAssignee.querySelector('.bt-name-check'), 'completed root renders the check badge')
+  assert.equal(doneRootAssignee.querySelector('.bt-mark'), null, 'completed root renders no avatar mark')
   assert.equal(assigneeText(assigneeOf('1001')), '@Coder UI', 'completed subtask keeps @assignee text')
-  assert.deepEqual(nodeOrder(assigneeOf('1001')), ['text:@Coder UI'], 'completed subtask hides its inline avatar')
-  assert.equal(assigneeOf('1001').querySelector('.bt-name-ava'), null, 'completed subtask carries no avatar element')
-  assert.equal(assigneeOf('1003').querySelector('.bt-name-ava'), null, 'completed subtask 1003 keeps no avatar')
+  assert.deepEqual(nodeOrder(assigneeOf('1001')), ['text:@Coder UI', 'check'], 'completed subtask shows the check badge after its name')
+  assert.ok(assigneeOf('1001').querySelector('.bt-name-check'), 'completed subtask renders the check badge')
+  assert.equal(assigneeOf('1001').querySelector('.bt-mark'), null, 'completed subtask renders no avatar mark')
+  assert.ok(assigneeOf('1003').querySelector('.bt-name-check'), 'completed subtask 1003 shows the check badge')
 
   // Only the completed root shows the icon-only acknowledge button; completed subtasks keep none.
   assert.equal(rowOf('1001').querySelector('.bt-tchain-ack'), null, 'completed subtask renders no acknowledge button')
@@ -596,6 +613,7 @@ test('task chain flattens every deeper level into the root list and deep locate 
       boardRow('2002', { state: 'completed', title: 'Level two', parent: '2001', for: 'local:user:k+Writer' }),
       boardRow('2003', { state: 'claimed', title: 'Level three', parent: '2002', for: 'local:user:k+Coder UI' }),
       boardRow('2004', { state: 'waiting', title: 'Sibling', parent: '2000' }),
+      boardRow('2005', { state: 'completed', title: 'Done unmatched', parent: '2000', for: 'local:user:k+Ghost' }),
     ],
     cursor: null,
   }
@@ -615,7 +633,7 @@ test('task chain flattens every deeper level into the root list and deep locate 
 
   // Every depth renders as a flat listitem under the root's single list, in pre-order.
   assert.equal(section('2000').querySelectorAll('.bt-tchain-items').length, 1, 'one flat descendant list per root')
-  assert.deepEqual(childIds(), ['2001', '2002', '2003', '2004'], 'pre-order flattening keeps tree order')
+  assert.deepEqual(childIds(), ['2001', '2002', '2003', '2004', '2005'], 'pre-order flattening keeps tree order')
   for (const el of Array.from(items().children)) {
     assert.equal(el.getAttribute('role'), 'listitem')
     assert.equal(el.querySelectorAll('.bt-tchain-items').length, 0, 'flattened nodes never nest their own list')
@@ -624,7 +642,7 @@ test('task chain flattens every deeper level into the root list and deep locate 
   assert.equal(document.body.querySelectorAll('.bt-tchain-chevron').length, 1, 'only the root keeps a fold chevron')
   assert.ok(rowOf('2000').querySelector('.bt-tchain-chevron'))
   assert.deepEqual(
-    ['2001', '2002', '2003', '2004'].map(id => [
+    ['2001', '2002', '2003', '2004', '2005'].map(id => [
       rowOf(id).getAttribute('data-depth'),
       rowOf(id).getAttribute('data-parent-task'),
       rowOf(id).getAttribute('data-flattened'),
@@ -633,6 +651,7 @@ test('task chain flattens every deeper level into the root list and deep locate 
       ['1', '2000', null],
       ['2', '2001', 'true'],
       ['3', '2002', 'true'],
+      ['1', '2000', null],
       ['1', '2000', null],
     ],
   )
@@ -646,15 +665,25 @@ test('task chain flattens every deeper level into the root list and deep locate 
   const assigneeText = el => Array.from(el.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join('')
   const nodeOrder = el => Array.from(el.childNodes)
     .filter(node => node.nodeType === 3 || node.classList?.contains('bt-name-ava'))
-    .map(node => (node.nodeType === 3 ? `text:${node.textContent}` : 'avatar'))
+    .map(node => (node.nodeType === 3 ? `text:${node.textContent}` : node.classList.contains('bt-name-check') ? 'check' : 'avatar'))
   const flattenedAssignee = hitOf('2003').querySelector('.bt-tchain-sub').querySelector('.bt-tchain-assignee')
   assert.equal(Array.from(flattenedAssignee.childNodes).filter(node => node.nodeType === 3).map(node => node.textContent).join(''), '@Coder UI')
   assert.ok(flattenedAssignee.querySelector('.bt-name-ava'), 'flattened subtask assignee carries the inline avatar')
   assert.deepEqual(nodeOrder(flattenedAssignee), ['text:@Coder UI', 'avatar'], 'flattened subtask renders the avatar after the name')
   const flattenedDoneAssignee = rowOf('2002').querySelector('.bt-tchain-sub').querySelector('.bt-tchain-assignee')
   assert.equal(assigneeText(flattenedDoneAssignee), '@Writer', 'flattened completed subtask keeps @assignee text')
-  assert.equal(flattenedDoneAssignee.querySelector('.bt-name-ava'), null, 'flattened completed subtask hides its avatar')
-  assert.deepEqual(nodeOrder(flattenedDoneAssignee), ['text:@Writer'], 'flattened completed subtask renders no avatar')
+  assert.ok(flattenedDoneAssignee.querySelector('.bt-name-check'), 'flattened completed subtask shows the check badge')
+  assert.equal(flattenedDoneAssignee.querySelector('.bt-mark'), null, 'flattened completed subtask renders no avatar mark')
+  assert.deepEqual(nodeOrder(flattenedDoneAssignee), ['text:@Writer', 'check'], 'flattened completed subtask shows a check badge after its name')
+  const flattenedUnmatchedDone = rowOf('2005').querySelector('.bt-tchain-sub').querySelector('.bt-tchain-assignee')
+  assert.equal(assigneeText(flattenedUnmatchedDone), '@Ghost', 'unmatched completed subtask keeps @assignee text')
+  assert.deepEqual(nodeOrder(flattenedUnmatchedDone), ['text:@Ghost', 'check'], 'completed check badge shows even when roster does not match')
+  const unmatchedCheck = flattenedUnmatchedDone.querySelector('.bt-name-check')
+  assert.ok(unmatchedCheck)
+  assert.equal(unmatchedCheck.getAttribute('aria-hidden'), 'true')
+  assert.equal(unmatchedCheck.getAttribute('title'), 'Completed')
+  assert.ok(unmatchedCheck.querySelector('svg'))
+  assert.equal(flattenedUnmatchedDone.querySelector('.bt-mark'), null, 'unmatched completed subtask renders no avatar mark')
   assert.equal(hitOf('2003').querySelector('.bt-tchain-id').getAttribute('data-state'), 'claimed')
   assert.equal(hitOf('2002').querySelector('.bt-tchain-id').getAttribute('data-state'), 'completed')
   assert.equal(rowOf('2002').querySelector('.bt-tchain-ack'), null, 'flattened completed subtask renders no acknowledge icon')

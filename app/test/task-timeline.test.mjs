@@ -865,6 +865,16 @@ test('TaskTimelineView shows the big-task root header and keeps canceled grandch
 
 test('task timeline stays in the lazy BotPanel side app and keeps the eager bundle within budget', () => {
   const panel = readFileSync(join(REPO, 'ds-bot/src/client/browser-pane.js'), 'utf8')
+  const liveAgentRule = /\.bt-timeline-live-agent\{([^}]*)\}/.exec(panel)
+  assert.ok(liveAgentRule, 'timeline live agent name rule exists')
+  assert.match(liveAgentRule[1], /flex:none/, 'live agent names never shrink')
+  assert.match(liveAgentRule[1], /white-space:nowrap/)
+  assert.doesNotMatch(liveAgentRule[1], /max-width|overflow|text-overflow|ellipsis/, 'live agent names are never clipped or ellipsized')
+  assert.match(panel, /\.bt-timeline-live-agent-name\{white-space:nowrap\}/)
+  const liveTaskRule = /\.bt-timeline-live-task\{([^}]*)\}/.exec(panel)
+  assert.ok(liveTaskRule)
+  assert.match(liveTaskRule[1], /flex:0 1 auto/, 'task label after the agent name can shrink')
+  assert.match(liveTaskRule[1], /text-overflow:ellipsis/)
   assert.match(panel, /import \{ TaskTimelineView \} from '\.\/task-timeline-app\.js'/)
   assert.match(panel, /id: 'task-timeline'/)
   assert.match(panel, /menu: false/)
@@ -1105,7 +1115,7 @@ test('TaskTimelineView renders claimed tasks and active subagents in a live area
   await view.unmount()
 })
 
-test('TaskTimelineView hides the root assignee avatar when the root task is completed', async () => {
+test('TaskTimelineView shows a check badge instead of the root avatar when the root task is completed', async () => {
   resetHarness()
   const completed = timelinePayload()
   completed.message = { ...completed.message, task: { ...completed.message.task, state: 'completed', for: 'local:user:konghayao+Chief' } }
@@ -1122,7 +1132,22 @@ test('TaskTimelineView hides the root assignee avatar when the root task is comp
   assert.equal(req.getAttribute('data-state'), 'completed')
   const metaVal = req.querySelector('.bt-timeline-meta-val')
   assert.ok(text(req.querySelector('.bt-timeline-meta')).includes('@Chief'), 'completed root keeps its @assignee text')
-  assert.equal(metaVal.querySelector('.bt-name-ava'), null, 'completed root hides the inline Bot avatar')
-  assert.equal(Array.from(metaVal.childNodes).filter(node => node.nodeType === 1).length, 0, 'no avatar element follows the completed root name')
+  const check = metaVal.querySelector('.bt-name-check')
+  assert.ok(check, 'completed root shows a check badge')
+  assert.equal(check.classList.contains('bt-name-ava'), true, 'check badge shares the circular avatar shell')
+  assert.equal(check.getAttribute('aria-hidden'), 'true')
+  assert.equal(check.getAttribute('title'), 'Completed')
+  assert.ok(check.querySelector('svg'), 'check badge renders the CheckIcon')
+  assert.equal(metaVal.querySelector('.bt-mark'), null, 'completed root hides its Bot avatar')
+  const kids = Array.from(metaVal.childNodes)
+  assert.equal(kids.findIndex(node => node.nodeType === 3 && node.textContent.includes('@Chief')) < kids.findIndex(node => node.nodeType === 1 && node.classList.contains('bt-name-check')), true, 'check badge follows the root assignee name')
+
+  // The completed check badge still renders when no roster Bot matches the assignee.
+  await view.rerender({ taskId: '102', sessionId: 'sess-main', roster: { bots: [] } })
+  await settle()
+  const unmatchedMeta = document.body.querySelector('.bt-timeline-req').querySelector('.bt-timeline-meta-val')
+  assert.ok(text(unmatchedMeta).includes('@Chief'), 'unmatched completed root keeps its @assignee text')
+  assert.ok(unmatchedMeta.querySelector('.bt-name-check'), 'completed check badge shows even when roster does not match')
+  assert.equal(unmatchedMeta.querySelector('.bt-mark'), null, 'unmatched completed root renders no avatar')
   await view.unmount()
 })

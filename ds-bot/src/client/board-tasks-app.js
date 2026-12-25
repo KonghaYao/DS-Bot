@@ -34,13 +34,17 @@ const TASK_STATE_KEY = {
 const CLAIMED_GROUP = 'claimed'
 
 // Inline Bot avatar after an assignee name; silent to screen readers (the name is
-// already read), omitted for completed tasks, and null when no roster Bot matches.
+// already read) and null when no roster Bot matches, so the plain text stays.
 const agentAvatar = (name, roster, given = null) => {
   const bot = given ?? assigneeBotOf(name, roster)
   return bot
     ? h('span', { className: 'bt-name-ava', title: bot.name || name, 'aria-hidden': true }, h(BotMark, { bot, size: 15 }))
     : null
 }
+
+// Green check badge after a completed assignee name; shown even when no roster Bot
+// matches, and silent to screen readers because the name text is already read.
+const agentCheck = () => h('span', { className: 'bt-name-ava bt-name-check', title: t('Completed'), 'aria-hidden': true }, h(CheckIcon))
 
 const TASK_GROUP_LABEL_KEY = {
   'needs-human': 'Needs your decision',
@@ -364,7 +368,7 @@ function TaskRow({
     h('span', { className: 'bt-tchain-id', 'data-state': stateKey, title: stateLabel }, `#${node.id}`))
   const rootMeta = root && (assignee !== '' || hintNodes.length > 0)
     ? h('span', { className: 'bt-tchain-meta' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? null : agentAvatar(assignee, roster)) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar(assignee, roster)) : null,
         ...hintNodes)
     : null
   const liveNode = live
@@ -379,7 +383,7 @@ function TaskRow({
     : null
   const subLine = showSubLine
     ? h('span', { className: 'bt-tchain-sub' },
-        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? null : agentAvatar(assignee, roster)) : null,
+        assignee !== '' ? h('span', { className: 'bt-tchain-assignee' }, `@${assignee}`, isCompleted ? agentCheck() : agentAvatar(assignee, roster)) : null,
         liveNode,
         ...hintNodes)
     : null
