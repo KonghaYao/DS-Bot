@@ -1,13 +1,13 @@
 /**
  * Quest mode host half.
  *
- * A quest is a group of turns inside one DSH Session. This plugin keeps a
- * per-session mode switch, injects the quest protocol into that session's
- * system prompt while the switch is on, and tags each human user message with
- * its quest id before it enters the model request. A prompt without a quote
- * starts a new quest. A prompt whose Markdown blockquote matches an earlier
- * message continues that message's quest. The browser half owns grouping and
- * the toggle; it reaches this half through a same-origin authenticated RPC.
+ * A quest is a group of turns inside one DSH Session. Quest mode is on by
+ * default for every valid Session; this plugin injects the quest protocol into
+ * that session's system prompt while the mode is on, and tags each human user
+ * message with its quest id before it enters the model request. A prompt
+ * without a quote starts a new quest. A prompt whose Markdown blockquote
+ * matches an earlier message continues that message's quest. The browser half
+ * owns grouping; it reaches this half through a same-origin authenticated RPC.
  */
 
 import { createHash } from 'node:crypto';
@@ -27,6 +27,11 @@ const USER_TAG_RE = new RegExp(`^\\[(${QUEST_ID_PATTERN})\\]`, 'i');
 const REPLY_TAG_RE = new RegExp(`^\\[reply:(${QUEST_ID_PATTERN})\\]`, 'i');
 const ANY_QUEST_TAG_RE = new RegExp(`\\[(?:reply:)?${QUEST_ID_PATTERN}\\]`, 'gi');
 const QUOTE_RE = /^ {0,3}>[^\r\n]*(?:\r?\n {0,3}>[^\r\n]*)*/gmu;
+const MAX_SESSION_ID_LENGTH = 200;
+
+const isValidSessionId = value => typeof value === 'string'
+  && value.length > 0
+  && value.length <= MAX_SESSION_ID_LENGTH;
 
 export function apply(ctx) {
   const modeStore = new QuestModeStore(resolveProfileDir());
@@ -35,7 +40,7 @@ export function apply(ctx) {
   // Quest prompts queued and deliver them one per step boundary).
   if (typeof ctx.provide === 'function') {
     ctx.provide('dsBotQuestMode', Object.freeze({
-      isOn: sessionId => typeof sessionId === 'string' && sessionId !== '' && modeStore.isOn(sessionId),
+      isOn: sessionId => modeStore.isOn(sessionId),
     }));
   }
 
@@ -103,32 +108,39 @@ export function apply(ctx) {
   }), 'quest: rpc route');
 }
 
-/** Durable per-session Quest mode state, stored beside the profile. */
+/**
+ * Durable per-session Quest mode state, stored beside the profile. Every valid
+ * Session is on by default; only Sessions explicitly turned off are stored,
+ * so older state files with `{ on: true }` entries still load as on (default)
+ * and explicit off entries keep working across upgrades.
+ */
 class QuestModeStore {
   constructor(profileDir) {
     this.dir = join(profileDir, 'quest');
     this.path = join(this.dir, 'state.json');
-    this.sessions = loadSessions(this.path);
+    this.offSessions = loadOffSessions(this.path);
   }
 
   isOn(sessionId) {
-    return this.sessions.has(sessionId);
+    return isValidSessionId(sessionId) && !this.offSessions.has(sessionId);
   }
 
   set(sessionId, on) {
-    const next = new Map(this.sessions);
-    if (on) next.set(sessionId, true);
-    else next.delete(sessionId);
+    if (!isValidSessionId(sessionId)) return false;
+    const nextOn = on === true;
+    const next = new Set(this.offSessions);
+    if (nextOn) next.delete(sessionId);
+    else next.add(sessionId);
     this.persist(next);
-    this.sessions = next;
-    return on;
+    this.offSessions = next;
+    return nextOn;
   }
 
-  persist(sessions) {
+  persist(offSessions) {
     mkdirSync(this.dir, { recursive: true, mode: 0o700 });
     const payload = JSON.stringify({
       version: 1,
-      sessions: Object.fromEntries([...sessions.keys()].map(id => [id, { on: true }])),
+      sessions: Object.fromEntries([...offSessions].map(id => [id, { on: false }])),
     }, null, 2);
     const target = this.path;
     const temporary = `${target}.${process.pid}.tmp`;
@@ -143,21 +155,22 @@ class QuestModeStore {
   }
 }
 
-function loadSessions(path) {
-  const sessions = new Map();
-  if (!existsSync(path)) return sessions;
+function loadOffSessions(path) {
+  const off = new Set();
+  if (!existsSync(path)) return off;
   try {
     const parsed = JSON.parse(readFileSync(path, 'utf8'));
     const entries = parsed?.sessions;
     if (entries !== null && typeof entries === 'object' && !Array.isArray(entries)) {
       for (const [sessionId, entry] of Object.entries(entries)) {
-        if (entry?.on === true) sessions.set(sessionId, true);
+        if (!isValidSessionId(sessionId)) continue;
+        if (entry?.on === false) off.add(sessionId);
       }
     }
   } catch (error) {
     console.warn(`[quest] could not read ${path}: ${error?.message ?? error}`);
   }
-  return sessions;
+  return off;
 }
 
 function resolveProfileDir() {
@@ -515,7 +528,7 @@ function dispatch(modeStore, method, args, canChangeMode, quoteIntents) {
 
 function requireSessionId(args) {
   const value = args?.sessionId;
-  if (typeof value !== 'string' || value.length === 0 || value.length > 200) {
+  if (!isValidSessionId(value)) {
     throw new QuestError('INVALID_ARGUMENT', 'sessionId must be a non-empty string');
   }
   return value;
