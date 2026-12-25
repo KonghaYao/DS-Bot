@@ -166,6 +166,8 @@ body[data-bt-effects=off] .dsb-pending :is(.bt-umsg,.dsb-dsh-user,.dsb-pending-m
 .bt-tcd-id{flex:none;display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:999px;background:var(--bt-accent-soft);color:var(--bt-accent);font-size:11px;line-height:16px;font-weight:500;white-space:nowrap}
 .bt-tcd-row-title{min-width:0;flex:1 1 auto;font-size:12.5px;line-height:18px;color:var(--bt-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tcd-state{flex:none;display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;background:var(--bt-tag-bg);color:var(--bt-tag-ink);font-size:10px;line-height:14px;white-space:nowrap}
+.bt-tcd-state[data-state=claimed]{background:color-mix(in srgb,var(--bt-star) 16%,transparent);color:color-mix(in srgb,var(--bt-star) 58%,var(--bt-ink))}
+.bt-tcd-state[data-state=completed]{background:color-mix(in srgb,var(--bt-green) 15%,transparent);color:color-mix(in srgb,var(--bt-green) 58%,var(--bt-ink))}
 .bt-tcd-row-meta{flex:none;display:flex;align-items:center;gap:6px;min-width:0;max-width:46%}
 .bt-tcd-assignee{min-width:0;font-size:11px;line-height:16px;color:var(--bt-accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-tcd-details{box-sizing:border-box;flex:none;height:22px;padding:0 6px;border:.5px solid var(--bt-line-2);border-radius:6px;background:none;color:var(--bt-ink-2);font:inherit;font-size:10.5px;line-height:16px;white-space:nowrap;cursor:pointer}
