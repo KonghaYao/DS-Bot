@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { readFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { runInNewContext } from 'node:vm'
 import { build } from 'esbuild'
-import { mapOpenTasksByBot, normalizeOpenTasks, renderSectionTasks } from '../src/client/sidebar-tasks.js'
+import { MAIN_BOT_LOGO, mapOpenTasksByBot, normalizeOpenTasks, renderSectionTasks } from '../src/client/sidebar-tasks.js'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const tick = () => new Promise(resolve => setImmediate(resolve))
@@ -92,6 +93,7 @@ function renderBotRow({
   bot = { id: 'writer', sessionId: 'writer', name: 'Writer', createdAt: 1 },
   rosterExtra = {},
   botTasks = {},
+  mainBotLogo,
   wide = true,
   statusMap = new Map(),
   inbox = { count: 0, items: [] },
@@ -124,7 +126,7 @@ function renderBotRow({
     useActivity: pick => pick(activity),
     useWork: pick => pick(work),
     wide,
-    botTasks,
+    botTasks: mainBotLogo === undefined ? botTasks : { ...botTasks, __logo: mainBotLogo },
     marked: false,
     canDrag: true,
     dragging: false,
@@ -190,6 +192,66 @@ test('Main Bot block hides a duplicate role chip and keeps a distinct one', () =
   const [chip] = walk(different, node => hasClass(node, 'bt-chip'))
   assert.ok(chip)
   assert.equal(textOf(chip), 'Lead')
+})
+
+test('Main Bot block shows the lazy brand logo beside its name and role when available', () => {
+  const rosterExtra = { mainBotId: 'writer', mainBotIds: ['writer'] }
+  const bot = { id: 'writer', sessionId: 'writer', name: '首席执行官', role: '首席幕僚长', createdAt: 1 }
+  const plain = renderBotRow({ bot, rosterExtra })
+  const plainTile = walk(plain, node => hasClass(node, 'bt-tile'))[0]
+  assert.ok(plainTile)
+  assert.equal(walk(plainTile, node => hasClass(node, 'bt-tile-logo')).length, 0, 'no img is rendered without logo data')
+  assert.equal(walk(plainTile, node => hasClass(node, 'bt-mark')).length, 0, 'the Main block still has no BotAvatar')
+
+  const withLogo = renderBotRow({ bot, rosterExtra, mainBotLogo: MAIN_BOT_LOGO })
+  const tile = walk(withLogo, node => hasClass(node, 'bt-tile'))[0]
+  assert.ok(tile)
+  assert.equal(walk(tile, node => hasClass(node, 'bt-mark')).length, 0)
+  const logo = walk(tile, node => hasClass(node, 'bt-tile-logo'))[0]
+  assert.ok(logo, 'logo image is rendered when data is available')
+  assert.equal(logo.type, 'img')
+  assert.equal(logo.props.src, MAIN_BOT_LOGO)
+  assert.equal(logo.props.alt, '')
+  assert.equal(logo.props['aria-hidden'], true)
+  const body = walk(tile, node => hasClass(node, 'bt-tile-body'))[0]
+  assert.ok(body, 'the name and role live in a right-hand text column')
+  const kids = tile.props.children.filter(Boolean)
+  assert.equal(kids.indexOf(logo) < kids.indexOf(body), true, 'the logo precedes the text column')
+  const name = walk(body, node => hasClass(node, 'bt-tile-name'))[0]
+  assert.equal(textOf(name), '首席执行官')
+  assert.equal(walk(name, node => hasClass(node, 'bt-row-status')).length, 1)
+  const chip = walk(body, node => hasClass(node, 'bt-chip'))[0]
+  assert.ok(chip)
+  assert.equal(textOf(chip), '首席幕僚长')
+  assert.equal(tile.props['aria-label'].includes('首席执行官'), true)
+  assert.equal(tile.props['data-bot-id'], 'writer')
+
+  // Logo data is only used by the wide Main tile, never by rail/Herdr/worker rows.
+  const rail = renderBotRow({ bot, rosterExtra, mainBotLogo: MAIN_BOT_LOGO, wide: false })
+  assert.equal(walk(rail, node => hasClass(node, 'bt-tile-logo')).length, 0)
+  assert.ok(walk(rail, node => hasClass(node, 'bt-mark')).length > 0, 'rail keeps its avatar')
+  const worker = renderBotRow({ mainBotLogo: MAIN_BOT_LOGO })
+  assert.equal(walk(worker, node => hasClass(node, 'bt-tile-logo')).length, 0)
+  const herdr = renderBotRow({ bot: { id: 'peri', name: 'Peri', createdAt: 1, model: 'local-herdr-t4/default' }, mainBotLogo: MAIN_BOT_LOGO })
+  assert.equal(walk(herdr, node => hasClass(node, 'bt-tile-logo')).length, 0)
+})
+
+test('the lazy Main Bot logo data URL is a valid WebP and rides the sidebar task snapshot', () => {
+  assert.match(MAIN_BOT_LOGO, /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/u)
+  const raw = Buffer.from(MAIN_BOT_LOGO.slice('data:image/webp;base64,'.length), 'base64')
+  assert.equal(raw.subarray(0, 4).toString(), 'RIFF')
+  assert.equal(raw.subarray(8, 12).toString(), 'WEBP')
+  const asset = readFileSync(new URL('../src/client/assets/main-bot-logo.webp', import.meta.url))
+  assert.equal(raw.equals(asset), true)
+  const src = readFileSync(new URL('../src/client/sidebar.js', import.meta.url), 'utf8')
+  assert.match(src, /import\('\.\/sidebar-tasks\.js'\)/u)
+  assert.match(src, /botTasks\?\.__logo \? h\('img', \{ className: 'bt-tile-logo', src: botTasks\.__logo, alt: '', 'aria-hidden': true \}\)/u)
+  assert.doesNotMatch(src, /mainBotLogo/u, 'no separate eager logo store is needed')
+  const lazy = readFileSync(new URL('../src/client/sidebar-tasks.js', import.meta.url), 'utf8')
+  assert.match(lazy, /import \{ MAIN_BOT_LOGO \} from '\.\/main-bot-logo\.js'/u)
+  assert.match(lazy, /export \{ MAIN_BOT_LOGO \}/u)
+  assert.match(lazy, /const notify = tasks => listener\(\{ \.\.\.tasks, __logo: MAIN_BOT_LOGO \}\)/u)
+  assert.match(lazy, /notify\(current\)\n  void refresh\(\)/u)
 })
 
 test('wide worker rows without a second line render a compact single-line lite item', () => {

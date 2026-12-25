@@ -81,9 +81,11 @@ body[data-bt-motion=lively] :is(.bt-row,.bt-tile)>.bt-mark:hover .bt-badge-alert
 .bt-side:not(.bt-rail)>.bt-list::-webkit-scrollbar-thumb:hover,.bt-side:not(.bt-rail)>.bt-list::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--bt-ink) 32%,transparent) padding-box}
 @media (prefers-reduced-motion:reduce){.bt-side:not(.bt-rail)>.bt-list{transition:none}}
 .bt-tile-wrap{display:flex;padding:8px 0 12px}
-.bt-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:0;background:var(--bt-hover);color:var(--bt-ink);cursor:pointer;font-family:inherit;text-align:left;transition:background-color .12s ease}
+.bt-tile{position:relative;display:flex;flex-direction:row;align-items:center;gap:10px;width:100%;min-height:64px;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:0;background:var(--bt-hover);color:var(--bt-ink);cursor:pointer;font-family:inherit;text-align:left;transition:background-color .12s ease}
 .bt-tile:is(:hover,:active,[aria-current=page]){background:var(--bt-active)}
 .bt-tile-name{display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;font-size:14px;line-height:20px;font-weight:600}
+.bt-tile-logo{display:block;flex:none;height:36px;width:auto;max-width:100%;object-fit:contain;pointer-events:none;user-select:none}
+.bt-tile-body{display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:1 1 auto;min-width:0}
 .bt-tile-title{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-chip{display:inline-block;box-sizing:border-box;font-size:11px;line-height:16px;padding:1px 7px;border-radius:999px;background:var(--bt-tag-bg);border:.5px solid var(--bt-line);color:var(--bt-ink-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .bt-tile .bt-chip{margin-top:3px;padding:1px 8px;border:0;font-size:11px;line-height:16px;font-weight:500;color:var(--bt-ink-2);background:var(--bt-tag-bg)}

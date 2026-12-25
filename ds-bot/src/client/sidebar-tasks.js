@@ -1,6 +1,8 @@
 // Open Board tasks mapped onto the sidebar's worker Bots, plus the silent 5s poller.
 // Loaded only when the sidebar first subscribes so the mapping and fetching stay out of
 // the eager bundle; every export is pure/testable without React or the DOM.
+import { MAIN_BOT_LOGO } from './main-bot-logo.js'
+export { MAIN_BOT_LOGO }
 
 export const TASK_ROUTE = 'api/rs-board.read'
 export const TASK_POLL_MS = 5000
@@ -208,6 +210,7 @@ export function watchSidebarTasks(listener, options = {}) {
   let timer = null
   let generation = 0
   let current = {}
+  const notify = tasks => listener({ ...tasks, __logo: MAIN_BOT_LOGO })
   const refresh = async () => {
     if (stopped || loading || doc?.hidden === true) return
     loading = true
@@ -220,7 +223,7 @@ export function watchSidebarTasks(listener, options = {}) {
       const next = mapOpenTasksByBot(rows)
       if (JSON.stringify(next) !== JSON.stringify(current)) {
         current = next
-        listener(current)
+        notify(current)
       }
     } catch {
       // The Board plugin may be absent or briefly unavailable: keep the last snapshot.
@@ -244,6 +247,7 @@ export function watchSidebarTasks(listener, options = {}) {
   }
   if (typeof doc?.addEventListener === 'function') doc.addEventListener('visibilitychange', onVisibility)
   if (setTimer) timer = setTimer(() => { if (doc?.hidden !== true) void refresh() }, intervalMs)
+  notify(current)
   void refresh()
   return () => {
     if (stopped) return
