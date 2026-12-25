@@ -75,14 +75,14 @@ export const SessionEventRow = memo(function SessionEventRow({ row, selfId, rost
         note: t('Note from'),
         ask_back: t('Question from'),
         answer: t('Answer from'),
-        reply: t('Reply from'),
+        reply: '',
       }[row.eventKind] ?? t('Message from')
       const raw = typeof row.text === 'string' ? row.text : ''
       const summary = relaySummary(raw)
       const preview = relayPreview(raw)
       return h('div', { className: 'bt-event' },
         h('button', { type: 'button', className: 'bt-event-whole', title: summary || sender.name, onClick: () => { if (selfId && sender.id) actions.openExchange(selfId, sender.id) } },
-          h('span', null, prefix), h(BotMark, { bot: sender, size: 16 }), h('span', { className: 'bt-event-name' }, sender.name)),
+          prefix ? h('span', null, prefix) : null, h(BotMark, { bot: sender, size: 16 }), h('span', { className: 'bt-event-name' }, sender.name)),
         preview ? h('span', { className: 'bt-event-preview', title: summary || preview }, preview) : null)
     }
     default: return null

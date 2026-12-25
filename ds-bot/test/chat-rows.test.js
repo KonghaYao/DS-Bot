@@ -413,8 +413,16 @@ test('earlier event rows show a relay summary, keep the full tooltip, and still 
   assert.equal(drawn[0].children[0].props.title, 'Which branch? Use dev.')
   assert.equal(previews[2], undefined)
   assert.equal(drawn[2].children[0].props.title, 'Chief')
+  const buttonKids = drawn.map(node => node.children[0].children.filter(Boolean))
+  assert.equal(buttonKids[0].length, 3, 'ask_back keeps its prefix, mark, and name')
+  assert.equal(buttonKids[0][0].type, 'span')
+  assert.equal(buttonKids[1].length, 2, 'reply omits the prefix and keeps mark and name')
+  assert.notEqual(buttonKids[1][0].type, 'span')
+  assert.equal(buttonKids[3].length, 2, 'previewed reply omits the prefix')
+  assert.notEqual(buttonKids[3][0].type, 'span')
   drawn[0].children[0].props.onClick()
-  assert.deepEqual(calls, [['b', 'a']])
+  drawn[1].children[0].props.onClick()
+  assert.deepEqual(calls, [['b', 'a'], ['b', 'a']])
 })
 
 test('a Bot relay trigger shows the current message summary, folded runs included', () => {
@@ -425,9 +433,9 @@ test('a Bot relay trigger shows the current message summary, folded runs include
     roomsById: {},
     exchangeTurns,
   })
-  const draw = ({ content, exchangeTurns, turnClock = {} }) => {
+  const draw = ({ content, exchangeTurns, turnClock = {}, role = 'request' }) => {
     const out = TriggerCell({
-      node: { data: { source: { kind: 'bot', role: 'request', senderSessionId: 'a', senderName: 'Chief' }, turn: 3, time: 5, content: [{ type: 'text', text: content }] }, location: { turn: { turn: 3 } } },
+      node: { data: { source: { kind: 'bot', role, senderSessionId: 'a', senderName: 'Chief' }, turn: 3, time: 5, content: [{ type: 'text', text: content }] }, location: { turn: { turn: 3 } } },
       sessionId: 'b',
       useRoster: pick => pick(team(exchangeTurns)),
       useSessions: pick => pick({ projectionsBySession: { b: { values: { turnOutline: [{ turn: 1 }, { turn: 2 }, { turn: 3 }] } } } }),
@@ -454,4 +462,15 @@ test('a Bot relay trigger shows the current message summary, folded runs include
   const foldedFull = 'Follow up on the failing test'
   assert.deepEqual(foldedPreview.children, [relayPreview(`[Message from Chief]\n${foldedFull}`)])
   assert.equal(foldedPreview.props.title, foldedFull)
+  const reply = draw({ role: 'reply', content: '[Reply from Chief]\nReply body' })
+  const replyButton = reply.children.find(child => child?.props?.className === 'bt-event-whole')
+  assert.ok(replyButton, 'reply row still renders its sender button')
+  const replyKids = replyButton.children.filter(Boolean)
+  assert.equal(replyKids.length, 2, 'reply row omits its prefix span')
+  assert.notEqual(replyKids[0].type, 'span')
+  const replyPreview = reply.children.find(child => child?.props?.className === 'bt-event-preview')
+  assert.deepEqual(replyPreview.children, ['Reply body'])
+  assert.equal(replyPreview.props.title, 'Reply body')
+  replyButton.props.onClick()
+  assert.deepEqual(opened, [['b', 'a'], ['b', 'a']])
 })

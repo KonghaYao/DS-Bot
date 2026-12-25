@@ -48091,7 +48091,7 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event .bt-soft{margin-left:6px}
 .bt-event button.bt-event-whole{min-width:0;max-width:100%;padding:4px 6px 4px 8px}
 .bt-event-whole>*{flex:none}
-.bt-event-whole>span:first-child{margin-right:2px}
+.bt-event-whole>span:first-child:not(.bt-mark){margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-event:not(.dsb-tool):has(>.bt-event-preview){flex-wrap:nowrap;min-width:0;max-width:100%}
@@ -69244,7 +69244,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
       const raw = typeof relay.text === "string" ? relay.text : typeof relay.content === "string" ? relay.content : contentText(relay.content);
       return (0, import_react57.createElement)(EventLine, {
         key: relay.seq,
-        prefix: source.role === "stopped" ? t("Stopped by") : source.role === "cancelled" ? t("Cancelled by") : source.role === "note" ? t("Note from") : source.role === "ask_back" ? t("Question from") : source.role === "answer" ? t("Answer from") : source.role === "reply" ? t("Reply from") : t("Message from"),
+        prefix: source.role === "stopped" ? t("Stopped by") : source.role === "cancelled" ? t("Cancelled by") : source.role === "note" ? t("Note from") : source.role === "ask_back" ? t("Question from") : source.role === "answer" ? t("Answer from") : source.role === "reply" ? "" : t("Message from"),
         bots: [sender],
         onOpen: () => {
           if (sender.id) actions.openExchange(selfId, sender.id);
@@ -69302,6 +69302,7 @@ function AssistantCell({ node, groupPart, sessionId, openFile, fileMentions, use
 var activityParts = (line) => line.split("`").map((part, index) => index % 2 === 1 ? (0, import_react57.createElement)("code", { key: index }, part) : part);
 function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = false, preview, full: full2 }) {
   const summary = preview ? (0, import_react57.createElement)("span", { className: "bt-event-preview", title: full2 || preview }, preview) : null;
+  const lead = prefix ? (0, import_react57.createElement)("span", null, prefix) : null;
   if (whole2 && bots.length === 1) {
     return (0, import_react57.createElement)(
       "div",
@@ -69309,7 +69310,7 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = fa
       (0, import_react57.createElement)(
         "button",
         { type: "button", className: "bt-event-whole", title: full2 || bots[0].name, onClick: () => onOpen?.(bots[0]) },
-        (0, import_react57.createElement)("span", null, prefix),
+        lead,
         (0, import_react57.createElement)(BotMark, { bot: bots[0], size: 16 }),
         (0, import_react57.createElement)("span", { className: "bt-event-name" }, bots[0].name)
       ),
@@ -69317,7 +69318,7 @@ function EventLine({ prefix, bots, joiner = t("and"), onOpen, whole: whole2 = fa
     );
   }
   const parts = [];
-  parts.push((0, import_react57.createElement)("span", { key: "p" }, prefix));
+  if (prefix) parts.push((0, import_react57.createElement)("span", { key: "p" }, prefix));
   bots.forEach((bot, index) => {
     if (index > 0) parts.push((0, import_react57.createElement)("span", { key: `j${index}` }, joiner));
     parts.push((0, import_react57.createElement)(
@@ -70110,7 +70111,7 @@ function chatRow(row, key, { sessionId, selfId, roster, actions, useUi, hasUi, c
         note: t("Note from"),
         ask_back: t("Question from"),
         answer: t("Answer from"),
-        reply: t("Reply from")
+        reply: ""
       }[row.role] ?? t("Message from");
       const raw = typeof row.text === "string" ? row.text : "";
       const full2 = relaySummary(raw);
@@ -70361,7 +70362,7 @@ function TriggerCell({ node, sessionId, openFile, useRoster, useSessions, useTur
       }
       const raw = contentText(data.content);
       return (0, import_react57.createElement)(EventLine, {
-        prefix: source.role === "stopped" ? t("Stopped by") : source.role === "ask_back" ? t("Question from") : source.role === "answer" ? t("Answer from") : count > 1 ? t("{count} messages with", { count }) : t("Message from"),
+        prefix: source.role === "stopped" ? t("Stopped by") : source.role === "ask_back" ? t("Question from") : source.role === "answer" ? t("Answer from") : source.role === "reply" ? "" : count > 1 ? t("{count} messages with", { count }) : t("Message from"),
         bots,
         onOpen: (bot) => actions.openExchange(selfId, bot.id),
         whole: true,
@@ -71082,9 +71083,8 @@ function renderCall(call2, { sessionId, roster, actions, useRoster, useUi, useWo
     case "delegate_work": {
       const target = findBot(arg("to")) ?? { name: arg("to") ?? "…", color: "gray" };
       if (done && call2.isError) return (0, import_react57.createElement)("div", { className: "bt-event" }, t("Couldn't delegate to {name}", { name: target.name }));
-      const result = done ? contentText(call2.content) : "";
-      const paused = /^Paused work\b/.test(result);
-      return (0, import_react57.createElement)(EventLine, { prefix: paused ? t("Paused delegation to") : t("Delegated to"), bots: [target], onOpen: (bot) => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true });
+      const summary = relaySummary((arg("title") ?? "").trim() || (arg("goal") ?? "").trim());
+      return (0, import_react57.createElement)(EventLine, { bots: [target], onOpen: (bot) => bot.id && actions.openExchange(self?.id ?? sessionId, bot.id), whole: true, preview: relayPreview(summary), full: summary });
     }
     case "note_bot": {
       const target = findBot(arg("to")) ?? { name: arg("to") ?? "…", color: "gray" };
