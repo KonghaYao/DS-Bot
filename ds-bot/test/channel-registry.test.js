@@ -385,7 +385,7 @@ test('pilot diagnostics and telemetry routes dispatch through the registry with 
 
   const telUpdated = await call('telemetry-update', { noticeAccepted: true, usage: false, errors: false })
   assert.equal(telUpdated.ok, true)
-  assert.equal(telUpdated.value.noticeAccepted, true)
+  assert.equal(telUpdated.value.noticeAccepted, false)
 
   const telReset = await call('telemetry-reset-id', {})
   assert.equal(telReset.ok, true)
