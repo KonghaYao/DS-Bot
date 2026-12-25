@@ -570,6 +570,7 @@ const autoDesignerRoles = flowRoles('自动设计', [
 const factory = {
   id: 'factory',
   name: '软件工厂',
+  emoji: '🏭',
   badge: true,
   tagline: '严格流程驱动的软件研发工厂',
   description: '覆盖需求分析、验收标准、架构拆解、前后端并行开发、代码审查、测试反馈与构建部署发布的完整软件流水线，以证据和返工回环保证交付质量。',
@@ -607,6 +608,7 @@ const factory = {
 const autoBenchmark = {
   id: 'auto-benchmark',
   name: '自动评测',
+  emoji: '🧪',
   badge: false,
   tagline: '可复现、可质疑的自动化评测研究团队',
   description: '从评测目标、对照组、指标协议、数据集质检到实验组/对照组并行执行、统计分析、错误归因与独立评审，输出可复现的评测结论。',
@@ -647,6 +649,7 @@ const autoBenchmark = {
 const bugFinder = {
   id: 'bug-finder',
   name: '自主缺陷探索',
+  emoji: '🐞',
   badge: false,
   tagline: '分布式探索与独立复现的缺陷发现团队',
   description: '通过功能地图、用户模拟、异常与边界探索并行寻找缺陷，经独立复现、日志与根因分析、去重定级、回归用例与缺陷库输出缺陷报告。',
@@ -687,6 +690,7 @@ const bugFinder = {
 const autoDesigner = {
   id: 'auto-designer',
   name: '自动设计',
+  emoji: '🎨',
   badge: false,
   tagline: '多方案竞争与迭代融合的设计团队',
   description: '从设计目标、创意方向、案例素材到三套独立设计方案并行探索，经交互体验与视觉评审、反馈修改、融合选优与前端原型还原，交付设计成果。',
@@ -738,6 +742,7 @@ const templates = [
   {
     id: 'startup-squad',
     name: '创业小队',
+    emoji: '🚀',
     badge: false,
     tagline: '小团队快速验证 MVP、从想法到上线',
     description: '用最小团队和最短路径验证产品假设：研究用户、做出 MVP、设计体验、找到首批用户并上线验证。',
@@ -757,6 +762,7 @@ const templates = [
   {
     id: 'product-studio',
     name: '产品工作室',
+    emoji: '🎯',
     badge: false,
     tagline: '从用户洞察到产品设计再到实现验证',
     description: '以用户洞察为起点，串联产品定义、体验设计、全栈实现与 QA 发布，适合持续打磨产品体验。',
@@ -776,6 +782,7 @@ const templates = [
   {
     id: 'content-growth',
     name: '内容增长工作室',
+    emoji: '📣',
     badge: false,
     tagline: '内容生产与增长分发',
     description: '从选题研究、写作编辑到视觉排版与渠道分发、数据复盘的内容增长流水线。',
@@ -795,6 +802,7 @@ const templates = [
   {
     id: 'research-lab',
     name: '研究实验室',
+    emoji: '🔬',
     badge: false,
     tagline: '深度研究、实验与证据审查',
     description: '面向开放问题的研究团队：文献与事实调查、数据分析、实验工程与独立评审闭环。',
@@ -813,6 +821,7 @@ const templates = [
   {
     id: 'agency-delivery',
     name: '客户交付工作室',
+    emoji: '🤝',
     badge: false,
     tagline: '面向客户项目的交付团队',
     description: '围绕客户需求与验收标准组织调研、方案设计、实现、验收与交付，管理范围与沟通。',
@@ -857,12 +866,20 @@ export function teamTemplateOf(id) {
   return template
 }
 
+/** Display name with the template's leading emoji, used for the team/section name. */
+export function teamNameOf(template) {
+  if (!template || typeof template !== 'object') return ''
+  const name = typeof template.name === 'string' ? template.name : ''
+  const emoji = typeof template.emoji === 'string' ? template.emoji.trim() : ''
+  return emoji !== '' && name !== '' ? `${emoji} ${name}` : name
+}
+
 export function teamTemplatePrompt(template, { mainBotName } = {}) {
   if (!template || !Array.isArray(template.roles)) throw new Error('Unknown team template')
   const chiefName = typeof mainBotName === 'string' && mainBotName.trim() !== '' ? mainBotName.trim() : 'Chief'
   const hasChief = template.roles.some(item => item.name === 'Chief')
   const hasWorkflow = Boolean(template.workflow && Array.isArray(template.workflow.stages))
-  const title = template.name
+  const title = teamNameOf(template)
   const multiRoles = template.roles.filter(item => Number(item.multiple) >= 2)
   const roles = template.roles.map((item) => {
     const multi = item.multiple >= 2
@@ -885,8 +902,9 @@ ${workflowText(template)}
 ${(template.workflow.legend ?? []).map(item => `- ${item.label}`).join('\n')}
 ` : ''
   const namingRule = hasWorkflow
-    ? `\n本模板的角色创建约定：所有模板职位一律按中文职位名创建（例如「项目负责人」，不要改成 Chief）；「项目负责人」也是需要创建的团队 Bot 职位，不要用主 Bot（Chief）自己替代，除非用户明确要求；section 统一使用中文团队名「${template.name}」。`
+    ? `\n本模板的角色创建约定：所有模板职位一律按中文职位名创建（例如「项目负责人」，不要改成 Chief）；「项目负责人」也是需要创建的团队 Bot 职位，不要用主 Bot（Chief）自己替代，除非用户明确要求；section 统一使用中文团队名「${title}」。`
     : ''
+  const emojiRule = `\n团队名（section）以模板 emoji 开头（「${title}」）以保持侧栏的视觉隔离；即使按用户需求调整团队名/分组，也要保留该 emoji 前缀；不要改已有其他 Bot 或 section 的名称。`
   const multiRule = multiRoles.length > 0
     ? `\n多名角色创建要求：${multiRoles.map(item => `${item.name}需至少创建 ${item.multiple} 个独立 Bot（${Array.from({ length: item.multiple }, (_, i) => `${item.name.replace('（多名）', '')} ${i + 1}`).join('、')}），不要只创建一个或合并成同一个 Bot`).join('；')}。多个实例职责相同但必须在独立环境中并行执行、独立记录与独立验收。`
     : ''
@@ -911,10 +929,10 @@ ${template.playbook}
 请按以下要求执行：
 1. 强制先询问用户：必须先调用 ask_user 向用户确认「是否需要根据你的具体需求对模板进行调整（角色、职责/instructions、人数、流程步骤、团队名/分组等）」，提供「无需调整，直接创建」「需要调整」等选项，并允许用户填写自己的调整需求；未得到用户回答前不得调用 list_bots 查看现有团队，也不得调整、创建或修改任何 Bot，不得跳过本步骤直接建队。
    - 若用户选择「无需调整，直接创建」或明确表示没有/不需要调整：再继续执行第 2–6 步。
-   - 若用户需要调整：先向用户确认具体调整需求，按需求调整角色、职责/instructions、人数、流程步骤、团队名/分组后再执行第 2–6 步（创建/调整团队）并汇报；不得跳过询问直接按模板创建。
+   - 若用户需要调整：先向用户确认具体调整需求，按需求调整角色、职责/instructions、人数、流程步骤、团队名/分组后再执行第 2–6 步（创建/调整团队）并汇报（团队名/分组必须保留模板 emoji 前缀「${title}」）；不得跳过询问直接按模板创建。
 2. 在用户确认无需调整或按需求完成调整后，先调用 list_bots 查看现有团队的 Bot、角色、分组与说明；适合的已有 Bot 优先复用，不要重复创建同名 Bot。
 3. 对复用的已有 Bot，只做必要的 adaptations（例如用 update_bot 调整 role/instructions 或归入分组）；不要改动与模板无关的 Bot，不要删除任何 Bot。${hasWorkflow ? ' 复用成员时也要把该角色的流程位置、上下游交接、验收与返工条件写进 instructions，不得省略。' : ''}
-4. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${template.name}」；已有成员也归入同名分组（分组名「${template.name}」，已存在则复用）。${namingRule}
+4. 缺少的角色用 create_bot 创建：传入 name、role、instructions，并设置 section 为「${title}」；已有成员也归入同名分组（分组名「${title}」，已存在则复用）。${namingRule}${emojiRule}
 5. 不要自动唤醒成员，也不要创建超出本模板的角色、群聊或任务；只做组建团队所需的最小操作。如需用户决策（例如调整无关 Bot、替换现有成员或范围变化），先向用户提问。${multiRule}${strictRule}
 6. 完成后向用户汇报：分组名称、成员清单（新建 / 复用 / 调整）、职责分工${workflowReport}与下一步建议；不要只回复说明而不执行必要的团队操作。`
 }
