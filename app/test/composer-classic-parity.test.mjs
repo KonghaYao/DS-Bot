@@ -297,6 +297,7 @@ function makeTeam({ roster = {}, queues = {}, userQuestions = [], running = fals
     ready: true,
     readOnly: null,
     prefs: { enterToSend: true },
+    mainBotId: 'b1',
     byId: {
       b1: { id: 'b1', name: 'Chief', sessionId: 'b1' },
       b2: { id: 'b2', name: 'Writer', sessionId: 'b2' },
