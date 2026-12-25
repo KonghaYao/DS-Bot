@@ -4128,6 +4128,16 @@ Object.assign(ZH, {
   '{count} replies': '{count} 条回复',
 })
 
+// Task chain agent grouping
+Object.assign(ZH, {
+  'Group tasks by': '分组方式',
+  'By status': '按状态',
+  'By agent': '按智能体',
+  'Unassigned': '未分配',
+  'Big task #{id}': '大任务 #{id}',
+  'Parent #{id}': '父任务 #{id}',
+})
+
 // Task chain collapsible list
 Object.assign(ZH, {
   'Collapse task list': '折叠后续任务',

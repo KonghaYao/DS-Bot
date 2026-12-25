@@ -11,7 +11,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\nexport { assigneeKey, assigneeBotOf } from './src/client/board-assignee.js'\nexport { requestTaskChainFocus, peekTaskChainFocus, consumeTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from './src/client/task-chain-focus.js'\n",
+    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, groupTasksByAgent } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\nexport { assigneeKey, assigneeBotOf } from './src/client/board-assignee.js'\nexport { requestTaskChainFocus, peekTaskChainFocus, consumeTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from './src/client/task-chain-focus.js'\n",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -183,7 +183,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : primitives),
 })
-const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog, assigneeKey, assigneeBotOf, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = module.exports
+const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, groupTasksByAgent, Dialog, assigneeKey, assigneeBotOf, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = module.exports
 
 const expandDialog = (node) => {
   const props = node.props ?? {}
@@ -226,7 +226,24 @@ const expandDialog = (node) => {
     children: [head, ...(node.children ?? [])].filter(Boolean),
   }
 }
-const expandComponent = (node) => (node.type.name === 'Dialog' ? expandDialog(node) : node.type(node.props))
+const expandSegmented = (node) => {
+  const props = node.props ?? {}
+  return {
+    type: 'div',
+    props: {
+      className: ['bt-seg', props.className].filter(Boolean).join(' '),
+      role: 'group',
+      'aria-label': props.label,
+      'data-value': props.value,
+    },
+    children: Array.isArray(node.children) ? node.children : [],
+  }
+}
+const expandComponent = (node) => {
+  if (node.type.name === 'Dialog') return expandDialog(node)
+  if (node.type.name === 'Segmented') return expandSegmented(node)
+  return node.type(node.props)
+}
 const flatten = (node, out = []) => {
   if (node === null || node === undefined || node === false || node === true) return out
   if (Array.isArray(node)) { node.forEach(child => flatten(child, out)); return out }
@@ -252,7 +269,7 @@ const rawDialogs = (tree, out = []) => {
       out.push(tree)
       return out
     }
-    return rawDialogs(tree.type(tree.props), out)
+    return rawDialogs(expandComponent(tree), out)
   }
   for (const child of tree.children ?? []) rawDialogs(child, out)
   return out
@@ -2270,4 +2287,317 @@ test('explicit parent hierarchy renders one big-task container with parent-only,
   assert.ok(css.includes('.bt-tchain-root[data-has-children=true]{'))
   assert.ok(css.includes('.bt-tchain-row[data-state=canceled] > .bt-tchain-row-hit .bt-tchain-state{color:var(--bt-ink-3)}'))
   view.unmount()
+})
+
+test('groupTasksByAgent buckets roster Bots, unmatched assignees and unassigned tasks with derived progress', () => {
+  const roster = {
+    bots: [
+      { id: 'bot-chief', name: 'Chief', role: 'CEO', handle: 'chief' },
+      { id: 'bot-coder', name: 'Coder UI', role: 'Frontend', handle: 'coder' },
+      { id: 'bot-idle', name: 'Idle Bot', role: '' },
+      { id: 'bot-blocked', name: 'Blocked Bot', role: 'Ops', blocked: { reason: 'Model' } },
+      { id: 'bot-waiting', name: 'Waiting Bot', role: 'QA', waiting: true },
+      { id: 'bot-done', name: 'Done Bot', role: 'Review', handle: 'done' },
+    ],
+  }
+  const make = (id, state, assignee = '', createdAt = 0) => ({ id, title: `Task ${id}`, state, assignee, createdAt })
+  const groups = groupTasksByAgent([
+    make('1', 'completed', 'Chief', 100),
+    make('2', 'blocked', 'chief', 200),
+    make('3', 'claimed', 'Chief', 300),
+    make('4', 'waiting', '  @CODER UI  ', 100),
+    make('5', 'ready', 'coder', 200),
+    make('6', 'failed', 'chief', 400),
+    make('7', 'canceled', 'Ghost', 100),
+    make('8', 'archived', 'ghost', 200),
+    make('9', 'waiting', '', 100),
+    make('10', 'completed', '', 300),
+    make('11', 'claimed', 'Chief', 500),
+    make('12', 'completed', 'done', 100),
+    { id: '', state: 'claimed', assignee: 'Chief' },
+    null,
+  ], roster)
+  assert.deepEqual(Array.from(groups, group => group.key), [
+    'bot:bot-chief',
+    'bot:bot-coder',
+    'bot:bot-idle',
+    'bot:bot-blocked',
+    'bot:bot-waiting',
+    'bot:bot-done',
+    'assignee:ghost',
+    'unassigned',
+  ])
+  const byKey = key => groups.find(group => group.key === key)
+  assert.deepEqual([byKey('bot:bot-chief').name, byKey('bot:bot-chief').role, byKey('bot:bot-chief').kind], ['Chief', 'CEO', 'bot'])
+  assert.deepEqual(Array.from(byKey('bot:bot-chief').tasks, task => task.id), ['11', '3', '2', '6', '1'])
+  assert.deepEqual({ ...byKey('bot:bot-chief').progress }, { key: 'working', labelKey: 'Working' })
+  assert.equal(byKey('bot:bot-chief').currentTask.id, '11')
+  assert.deepEqual(Array.from(byKey('bot:bot-coder').tasks, task => task.id), ['4', '5'])
+  assert.equal(byKey('bot:bot-coder').progress.key, 'waiting')
+  assert.equal(byKey('bot:bot-coder').currentTask, null)
+  assert.equal(byKey('bot:bot-idle').tasks.length, 0)
+  assert.equal(byKey('bot:bot-idle').progress.key, 'idle')
+  assert.equal(byKey('bot:bot-blocked').progress.key, 'blocked')
+  assert.equal(byKey('bot:bot-waiting').progress.key, 'waiting')
+  assert.equal(byKey('bot:bot-done').progress.key, 'completed')
+  assert.equal(byKey('assignee:ghost').kind, 'assignee')
+  assert.equal(byKey('assignee:ghost').name, 'Ghost')
+  assert.deepEqual(Array.from(byKey('assignee:ghost').tasks, task => task.id), ['7', '8'])
+  assert.equal(byKey('assignee:ghost').progress.key, 'idle')
+  assert.equal(byKey('unassigned').kind, 'unassigned')
+  assert.deepEqual(Array.from(byKey('unassigned').tasks, task => task.id), ['9', '10'])
+  assert.equal(byKey('unassigned').progress.key, 'waiting')
+  assert.equal(byKey('unassigned').assignee, '')
+
+  // An active claimed task on a roster-blocked Bot reports working; a byId-only roster still matches.
+  const active = groupTasksByAgent([make('20', 'claimed', 'Blocked Bot', 1)], roster).find(group => group.key === 'bot:bot-blocked')
+  assert.equal(active.progress.key, 'working')
+  const byIdRoster = { byId: { b1: { id: 'b1', name: 'Chief', role: 'CEO' } } }
+  const byIdGroups = groupTasksByAgent([make('30', 'claimed', 'Chief', 1)], byIdRoster)
+  assert.deepEqual(Array.from(byIdGroups, group => group.key), ['bot:b1'])
+  assert.equal(byIdGroups[0].currentTask.id, '30')
+  assert.deepEqual(Array.from(groupTasksByAgent([], null)), [])
+  const unmatchedOnly = groupTasksByAgent([make('31', 'failed', 'Ghost', 1)], {})
+  assert.deepEqual(Array.from(unmatchedOnly, group => [group.key, group.kind, group.progress.key]), [['assignee:ghost', 'assignee', 'failed']])
+})
+
+test('agent grouping mode groups tasks by assignee with progress, folding, hierarchy and row actions', async () => {
+  resetHarness()
+  const rows = [
+    boardRow('700', { state: 'claimed', title: 'Big task', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+    boardRow('701', { state: 'canceled', title: 'Canceled child', parent: '700', for: 'local:user:konghayao+Chief' }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+    boardRow('702', { state: 'waiting', title: 'Deploy child', parent: '700', for: 'local:user:konghayao+Deploy' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+    boardRow('703', { state: 'claimed', title: 'Frontend child', parent: '702', for: 'local:user:konghayao+Coder UI' }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    boardRow('704', { state: 'ready', title: 'Frontend leaf', parent: '703', needs: ['700'], for: 'local:user:konghayao+Coder UI' }, {}, { createdAt: '2026-12-24T00:00:05.000Z' }),
+    boardRow('705', { state: 'failed', title: 'Ghost task', for: 'local:user:konghayao+Ghost' }, {}, { createdAt: '2026-12-24T00:00:06.000Z' }),
+    boardRow('706', { state: 'completed', title: 'Helper done', for: 'local:user:konghayao+Helper' }, {}, { createdAt: '2026-12-24T00:00:07.000Z' }),
+    boardRow('707', { state: 'ready', title: 'Unassigned ready' }, {}, { createdAt: '2026-12-24T00:00:08.000Z' }),
+    boardRow('708', { state: 'completed', title: 'Unassigned done' }, {}, { createdAt: '2026-12-24T00:00:09.000Z' }),
+  ]
+  let board = { tasks: rows, cursor: null }
+  const archiveBodies = []
+  const setState = (id, state) => {
+    board = {
+      ...board,
+      tasks: board.tasks.map(row => (row.message.id === id ? { ...row, message: { ...row.message, task: { ...row.message.task, state } } } : row)),
+    }
+  }
+  fetchImpl = async (url, init = {}) => {
+    if (isBoardCall(url)) return jsonResponse(board)
+    if (String(url) === 'api/rs-board.archive') {
+      const body = JSON.parse(init.body ?? '{}')
+      archiveBodies.push(body)
+      setState(body.id, 'archived')
+      return jsonResponse({ ok: true })
+    }
+    return routeFetch({ board })(url, init)
+  }
+  const timelineCalls = []
+  const chatCalls = []
+  const actions = {
+    openTaskTimeline: (taskId, sessionId) => timelineCalls.push([taskId, sessionId]),
+    openAgentChat: (botId, sessionId) => chatCalls.push([botId, sessionId]),
+  }
+  const roster = {
+    bots: [
+      { id: 'bot-chief', name: 'Chief', role: 'CEO' },
+      { id: 'bot-coder', name: 'Coder UI', role: 'Frontend' },
+      { id: 'bot-deploy', name: 'Deploy', role: 'Release', handle: 'deploy' },
+      { id: 'bot-helper', name: 'Helper', role: 'QA' },
+      { id: 'bot-idle', name: 'Idle Bot', role: 'Ops' },
+    ],
+  }
+  const view = mount(BoardTasksView, { visible: true, actions, roster, sessionId: 'sess-a' })
+  await settle()
+
+  const root = () => byClass(view.tree, 'bt-tchain')[0]
+  const seg = () => byClass(view.tree, 'bt-tchain-seg')[0]
+  const modeButtons = () => nodes(seg(), node => node.type === 'button')
+  assert.ok(seg(), 'mode switch uses the canonical Segmented carrier')
+  assert.equal(seg().props.role, 'group')
+  assert.equal(seg().props['aria-label'], 'Group tasks by')
+  assert.deepEqual(modeButtons().map(button => textOf(button)), ['By status', 'By agent'])
+  assert.deepEqual(modeButtons().map(button => button.props['aria-pressed']), [true, false])
+  assert.equal(root().props['data-mode'], 'status')
+  assert.ok(byClass(view.tree, 'bt-tchain-group').length > 0, 'status groups stay the default view')
+  assert.equal(byClass(view.tree, 'bt-tchain-agent-group').length, 0)
+
+  modeButtons()[1].props.onClick()
+  await settle()
+  assert.equal(root().props['data-mode'], 'agent')
+  assert.deepEqual(modeButtons().map(button => button.props['aria-pressed']), [false, true])
+  assert.equal(byClass(view.tree, 'bt-tchain-group').length, 0)
+  const agentGroups = () => byClass(view.tree, 'bt-tchain-agent-group')
+  assert.deepEqual(agentGroups().map(group => group.props['data-agent-group']), [
+    'bot:bot-chief',
+    'bot:bot-coder',
+    'bot:bot-deploy',
+    'bot:bot-helper',
+    'bot:bot-idle',
+    'assignee:ghost',
+    'unassigned',
+  ])
+  assert.deepEqual(agentGroups().map(group => group.props['data-agent-kind']), ['bot', 'bot', 'bot', 'bot', 'bot', 'assignee', 'unassigned'])
+  assert.deepEqual(agentGroups().map(group => group.props['data-progress']), ['working', 'working', 'waiting', 'completed', 'idle', 'failed', 'waiting'])
+  assert.equal(agentGroups()[0].props['data-bot-id'], 'bot-chief')
+  assert.equal(agentGroups()[5].props['data-assignee'], 'Ghost')
+
+  const agentGroup = key => agentGroups().find(group => group.props['data-agent-group'] === key)
+  const agentHead = key => byClass(agentGroup(key), 'bt-tchain-agent-head')[0]
+  const agentBody = key => byClass(agentGroup(key), 'bt-tchain-agent-body')[0]
+  const headPart = (key, className) => textOf(byClass(agentHead(key), className)[0])
+  for (const group of agentGroups()) {
+    const head = byClass(group, 'bt-tchain-agent-head')[0]
+    const body = byClass(group, 'bt-tchain-agent-body')[0]
+    assert.equal(head.type, 'button')
+    assert.equal(head.props['aria-expanded'], true)
+    assert.equal(head.props['aria-controls'], body.props.id)
+    assert.equal(body.props.hidden, false)
+    assert.equal(body.props.role, 'list')
+    assert.equal(nodes(head, node => node.type === 'button' && node !== head).length, 0, 'agent group header has no nested interactive controls')
+  }
+  assert.equal(headPart('bot:bot-chief', 'bt-tchain-agent-name'), 'Chief')
+  assert.equal(headPart('bot:bot-chief', 'bt-tchain-agent-role'), 'CEO')
+  assert.equal(headPart('bot:bot-chief', 'bt-tchain-agent-progress'), 'Working')
+  assert.equal(headPart('bot:bot-chief', 'bt-tchain-agent-count'), '2 tasks')
+  assert.equal(headPart('bot:bot-chief', 'bt-tchain-agent-current'), 'Task #700: Big task')
+  assert.equal(headPart('bot:bot-coder', 'bt-tchain-agent-progress'), 'Working')
+  assert.equal(headPart('bot:bot-coder', 'bt-tchain-agent-current'), 'Task #703: Frontend child')
+  assert.equal(headPart('bot:bot-deploy', 'bt-tchain-agent-progress'), 'Waiting')
+  assert.equal(byClass(agentHead('bot:bot-deploy'), 'bt-tchain-agent-current').length, 0)
+  assert.equal(headPart('bot:bot-helper', 'bt-tchain-agent-progress'), 'Completed')
+  assert.equal(headPart('bot:bot-idle', 'bt-tchain-agent-progress'), 'Idle')
+  assert.equal(headPart('bot:bot-idle', 'bt-tchain-agent-count'), '0 tasks')
+  assert.equal(byClass(agentHead('bot:bot-idle'), 'bt-tchain-agent-current').length, 0)
+  assert.equal(headPart('assignee:ghost', 'bt-tchain-agent-name'), 'Ghost')
+  assert.equal(headPart('assignee:ghost', 'bt-tchain-agent-progress'), 'Failed')
+  assert.equal(byClass(agentHead('assignee:ghost'), 'bt-tchain-agent-role').length, 0)
+  assert.equal(headPart('unassigned', 'bt-tchain-agent-name'), 'Unassigned')
+  assert.equal(headPart('unassigned', 'bt-tchain-agent-progress'), 'Waiting')
+
+  // Every task is bucketed once, keeping hierarchy, parent/big-task info, needs and canceled visible.
+  const allRowIds = agentGroups().flatMap(group => byClass(group, 'bt-tchain-row').map(row => row.props['data-task-id']))
+  assert.deepEqual(allRowIds.sort(), ['700', '701', '702', '703', '704', '705', '706', '707', '708'])
+  const rowIn = (groupKey, id) => byClass(agentBody(groupKey), 'bt-tchain-row').find(row => row.props['data-task-id'] === id)
+  assert.deepEqual(byClass(agentBody('bot:bot-chief'), 'bt-tchain-row').map(row => row.props['data-task-id']), ['700', '701'])
+  assert.equal(rowIn('bot:bot-chief', '700').props['data-state'], 'claimed')
+  assert.equal(rowIn('bot:bot-chief', '700').props['data-root-task'], 'true')
+  assert.equal(rowIn('bot:bot-chief', '700').props['data-root-id'], '700')
+  assert.match(textOf(byClass(rowIn('bot:bot-chief', '700'), 'bt-tchain-following')[0]), /4 following tasks/)
+  assert.equal(byClass(rowIn('bot:bot-chief', '701'), 'bt-tchain-bigtask')[0].props['data-big-task'], '700')
+  assert.equal(textOf(byClass(rowIn('bot:bot-chief', '701'), 'bt-tchain-bigtask')[0]), 'Big task #700')
+  assert.equal(byClass(rowIn('bot:bot-chief', '701'), 'bt-tchain-parenttask').length, 0, 'direct root child shows only the big task')
+  assert.equal(rowIn('bot:bot-chief', '701').props['data-state'], 'canceled')
+  assert.equal(rowIn('bot:bot-chief', '701').props['data-tone'], 'muted')
+  assert.equal(textOf(byClass(rowIn('bot:bot-chief', '701'), 'bt-tchain-state')[0]), 'Canceled')
+
+  assert.deepEqual(byClass(agentBody('bot:bot-coder'), 'bt-tchain-row').map(row => row.props['data-task-id']), ['703', '704'])
+  assert.equal(rowIn('bot:bot-coder', '703').props['data-root-id'], '700')
+  assert.equal(rowIn('bot:bot-coder', '703').props['data-root-task'], undefined)
+  assert.equal(rowIn('bot:bot-coder', '703').props['data-parent-id'], '702')
+  assert.equal(rowIn('bot:bot-coder', '703').props['data-depth'], 2)
+  assert.equal(textOf(byClass(rowIn('bot:bot-coder', '703'), 'bt-tchain-bigtask')[0]), 'Big task #700')
+  assert.equal(textOf(byClass(rowIn('bot:bot-coder', '703'), 'bt-tchain-parenttask')[0]), 'Parent #702')
+  assert.equal(textOf(byClass(rowIn('bot:bot-coder', '704'), 'bt-tchain-bigtask')[0]), 'Big task #700')
+  assert.equal(textOf(byClass(rowIn('bot:bot-coder', '704'), 'bt-tchain-parenttask')[0]), 'Parent #703')
+  assert.equal(textOf(byClass(rowIn('bot:bot-coder', '704'), 'bt-tchain-needs')[0]), 'Needs: #700')
+  assert.equal(byClass(rowIn('bot:bot-helper', '706'), 'bt-tchain-bigtask').length, 0, 'standalone completed task has no big-task chip')
+  assert.equal(rowIn('bot:bot-helper', '706').props['data-root-task'], 'true')
+  assert.equal(byClass(rowIn('assignee:ghost', '705'), 'bt-tchain-bigtask').length, 0, 'standalone task has no big-task chip')
+  assert.equal(rowIn('assignee:ghost', '705').props['data-root-task'], 'true')
+  assert.equal(byClass(agentBody('bot:bot-helper'), 'bt-tchain-ack').length, 1)
+  assert.equal(byClass(rowIn('bot:bot-helper', '706'), 'bt-tchain-chat').length, 1)
+  assert.equal(byClass(rowIn('unassigned', '707'), 'bt-tchain-chat').length, 0)
+  assert.match(textOf(agentBody('unassigned')), /Unassigned ready/)
+
+  // Each agent folds independently and keeps its state across polling; progress updates live.
+  agentHead('bot:bot-coder').props.onClick()
+  await settle()
+  assert.equal(agentHead('bot:bot-coder').props['aria-expanded'], false)
+  assert.equal(agentBody('bot:bot-coder').props.hidden, true)
+  assert.equal(agentBody('bot:bot-chief').props.hidden, false)
+  setState('702', 'claimed')
+  intervals[0].fn()
+  await settle()
+  assert.equal(agentGroup('bot:bot-deploy').props['data-progress'], 'working')
+  assert.equal(headPart('bot:bot-deploy', 'bt-tchain-agent-current'), 'Task #702: Deploy child')
+  assert.equal(agentHead('bot:bot-coder').props['aria-expanded'], false)
+  assert.equal(agentBody('bot:bot-coder').props.hidden, true, 'agent fold survives polling')
+  agentHead('bot:bot-coder').props.onClick()
+  await settle()
+  assert.equal(agentBody('bot:bot-coder').props.hidden, false)
+
+  // Row clicks open the big-task timeline for the clicked task; Details, Agent Chat and Acknowledge stay separate.
+  byClass(rowIn('bot:bot-coder', '703'), 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.deepEqual(timelineCalls, [['703', 'sess-a']])
+  assert.equal(rawDialogs(view.tree).length, 0)
+  byClass(rowIn('bot:bot-coder', '703'), 'bt-tchain-details')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #703: Frontend child')
+  assert.deepEqual(byClass(dialogBodyOf(view.tree), 'bt-tchain-link').map(link => textOf(link)), ['#704'])
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+  byClass(rowIn('bot:bot-chief', '700'), 'bt-tchain-chat')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle()
+  assert.deepEqual(chatCalls, [['bot-chief', 'sess-a']])
+  assert.equal(byClass(rowIn('assignee:ghost', '705'), 'bt-tchain-chat').length, 0)
+  byClass(rowIn('bot:bot-helper', '706'), 'bt-tchain-ack')[0].props.onClick({ stopPropagation() {}, preventDefault() {} })
+  await settle(20)
+  assert.deepEqual(archiveBodies, [{ id: '706' }])
+  const helperGroup = agentGroup('bot:bot-helper')
+  const archivedRow = byClass(helperGroup, 'bt-tchain-row')[0]
+  assert.equal(archivedRow.props['data-state'], 'archived')
+  assert.equal(byClass(archivedRow, 'bt-tchain-ack').length, 0)
+  assert.equal(helperGroup.props['data-progress'], 'idle')
+
+  // A focus request expands the containing agent group and opens that task.
+  agentHead('bot:bot-chief').props.onClick()
+  await settle()
+  assert.equal(agentBody('bot:bot-chief').props.hidden, true)
+  requestTaskChainFocus('701')
+  await settle()
+  assert.equal(agentHead('bot:bot-chief').props['aria-expanded'], true)
+  assert.equal(agentBody('bot:bot-chief').props.hidden, false)
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #701: Canceled child')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Switching back restores the status-grouped view.
+  modeButtons()[0].props.onClick()
+  await settle()
+  assert.equal(root().props['data-mode'], 'status')
+  assert.ok(byClass(view.tree, 'bt-tchain-group').length > 0)
+  assert.equal(byClass(view.tree, 'bt-tchain-agent-group').length, 0)
+  view.unmount()
+})
+
+test('agent grouping styles use flat carriers and theme tokens for progress and hierarchy chips', () => {
+  const css = readFileSync(new URL('../src/client/side-app-styles.js', import.meta.url), 'utf8')
+  const start = css.indexOf('.bt-tchain-seg{')
+  const end = css.indexOf('.bt-tchain-dialog .bt-ui-dialog-head', start)
+  assert.ok(start > 0 && end > start)
+  const agentCss = css.slice(start, end)
+  assert.ok(agentCss.includes('.bt-tchain-seg{flex:none}'))
+  assert.ok(agentCss.includes('.bt-tchain-agent-head{'))
+  assert.ok(agentCss.includes('.bt-tchain-agent-head[aria-expanded=true] .bt-tchain-group-chevron svg{transform:rotate(90deg)}'))
+  assert.ok(agentCss.includes('.bt-tchain-agent-body[hidden]{display:none}'))
+  assert.ok(agentCss.includes('.bt-tchain-bigtask,.bt-tchain-parenttask{'))
+  const groupRule = /\.bt-tchain-agent-group\{([^}]*)\}/.exec(agentCss)
+  assert.ok(groupRule)
+  assert.doesNotMatch(groupRule[1], /border|background|box-shadow|border-radius/, 'agent groups add no card shell')
+  const tokenRules = [
+    ['.bt-tchain-agent-progress[data-progress=working]', '--bt-star'],
+    ['.bt-tchain-agent-progress[data-progress=waiting]', '--bt-accent'],
+    ['.bt-tchain-agent-progress[data-progress=blocked]', '--bt-warn'],
+    ['.bt-tchain-agent-progress[data-progress=failed]', '--bt-danger'],
+    ['.bt-tchain-agent-progress[data-progress=completed]', '--bt-green'],
+    ['.bt-tchain-agent-progress[data-progress=idle]', '--bt-ink-3'],
+  ]
+  for (const [selector, token] of tokenRules) {
+    const rule = new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\{([^}]*)\\}`).exec(agentCss)
+    assert.ok(rule, `missing ${selector}`)
+    assert.ok(rule[1].includes(token), `${selector} uses ${token}`)
+  }
+  assert.doesNotMatch(agentCss, /#[0-9a-f]{3,8}\b|rgba?\(|!important/iu, 'agent grouping CSS uses --bt-* tokens only')
 })

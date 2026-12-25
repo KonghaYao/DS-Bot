@@ -4739,6 +4739,16 @@ Object.assign(KO, {
   '{count} replies': '답글 {count}개',
 })
 
+// Task chain agent grouping
+Object.assign(KO, {
+  'Group tasks by': '작업 그룹화',
+  'By status': '상태별',
+  'By agent': '에이전트별',
+  'Unassigned': '미할당',
+  'Big task #{id}': '큰 작업 #{id}',
+  'Parent #{id}': '상위 작업 #{id}',
+})
+
 // Task chain collapsible list
 Object.assign(KO, {
   'Collapse task list': '후속 작업 접기',

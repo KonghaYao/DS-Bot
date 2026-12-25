@@ -4705,6 +4705,16 @@ Object.assign(JA, {
   '{count} replies': '返信 {count} 件',
 })
 
+// Task chain agent grouping
+Object.assign(JA, {
+  'Group tasks by': 'タスクのグループ化',
+  'By status': 'ステータス別',
+  'By agent': 'エージェント別',
+  'Unassigned': '未割り当て',
+  'Big task #{id}': '大タスク #{id}',
+  'Parent #{id}': '親タスク #{id}',
+})
+
 // Task chain collapsible list
 Object.assign(JA, {
   'Collapse task list': '後続タスクを折りたたむ',
