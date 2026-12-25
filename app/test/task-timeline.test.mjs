@@ -270,6 +270,18 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   assert.ok(text(rootComment).includes('lead'))
   assert.ok(text(rootComment).includes('Root comment at 02'))
   assert.ok(rootComment.querySelector('.bt-timeline-time')?.textContent.length > 0)
+  assert.equal(rootComment.getAttribute('data-author-kind'), 'person')
+  assert.equal(rootComment.getAttribute('data-marker'), 'comment-human')
+  assert.equal(rootComment.getAttribute('data-delivery-type'), 'comment')
+  assert.equal(rootComment.getAttribute('data-event-type'), null)
+
+  const claimedNode = nodes.find(el => el.getAttribute('data-event-type') === 'task.claimed')
+  assert.ok(claimedNode)
+  assert.equal(claimedNode.getAttribute('data-kind'), 'event')
+  assert.equal(claimedNode.getAttribute('data-delivery'), 'root')
+  assert.equal(claimedNode.getAttribute('data-marker'), 'event-claimed')
+  assert.equal(claimedNode.getAttribute('data-task-state'), 'claimed')
+  assert.ok(text(claimedNode).includes('Claimed'))
 
   const subtaskNodes = nodes.filter(el => el.getAttribute('data-delivery') === 'subtask')
   for (const node of subtaskNodes) {
@@ -284,10 +296,16 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   assert.ok(text(dispatchNode).includes('Status change'))
   assert.ok(text(dispatchNode).includes('Dispatched'))
   assert.ok(text(dispatchNode).includes('@Chief'))
+  assert.equal(dispatchNode.getAttribute('data-event-type'), 'task.dispatched')
+  assert.equal(dispatchNode.getAttribute('data-marker'), 'event-dispatched')
+  assert.equal(dispatchNode.getAttribute('data-delivery-type'), 'event')
   const subtaskComment = subtaskNodes.find(el => el.getAttribute('data-kind') === 'comment')
   assert.ok(text(subtaskComment).includes('Comment'))
   assert.ok(text(subtaskComment).includes('Coder'))
   assert.equal(subtaskComment.querySelector('.md_markdown')?.getAttribute('data-markdown-text'), 'Subtask **comment** at 04')
+  assert.equal(subtaskComment.getAttribute('data-author-kind'), 'agent')
+  assert.equal(subtaskComment.getAttribute('data-marker'), 'comment-bot')
+  assert.equal(subtaskComment.getAttribute('data-delivery-type'), 'comment')
   const subagentNode = subtaskNodes.find(el => el.getAttribute('data-kind') === 'subagent')
   assert.ok(text(subagentNode).includes('Subagent session'))
   assert.ok(text(subagentNode).includes('Explorer'))
@@ -295,6 +313,17 @@ test('TaskTimelineView shows the root requirement header and explicit chronologi
   assert.ok(text(subagentNode).includes('sub-1'))
   assert.ok(subagentNode.querySelector('.bt-timeline-node-icon')?.querySelector('svg'), 'subagent session node shows an icon')
   assert.ok(subagentNode.querySelector('.bt-timeline-time')?.textContent.length > 0)
+  assert.equal(subagentNode.getAttribute('data-marker'), 'subagent')
+  assert.equal(subagentNode.getAttribute('data-substate'), 'ended')
+  assert.equal(subagentNode.getAttribute('data-event-type'), null)
+  const markers = [...new Set(nodes.map(el => el.getAttribute('data-marker')))]
+  assert.ok(markers.includes('comment-human'))
+  assert.ok(markers.includes('comment-bot'))
+  assert.ok(markers.includes('event-claimed'))
+  assert.ok(markers.includes('event-dispatched'))
+  assert.ok(markers.includes('subagent'))
+  assert.equal(markers.length, 5, 'each marker kind/type is exposed on the node')
+  assert.ok(subtaskComment.getAttribute('data-marker') !== rootComment.getAttribute('data-marker'), 'human and Bot comments differ by marker')
 
   const chat = document.body.querySelector('.bt-timeline-chat')
   assert.ok(chat)
@@ -450,6 +479,108 @@ test('TaskTimelineView shows loading, error and empty states, recovers on Retry,
   const hidden = await mount({ taskId: '102', sessionId: 'sess-main', roster: rosterOf(), actions: {}, visible: false })
   assert.equal(intervals.length, 0)
   await hidden.unmount()
+})
+
+test('TaskTimelineView collapses long root requirements, expands from text/button, ignores links, and resets per task', async () => {
+  resetHarness()
+  const longText = '# Root requirement\n\n' + 'Long paragraph line.\n\n'.repeat(24)
+  const payloadFor = (rootId, text) => ({
+    rootId,
+    requestedId: rootId,
+    message: { ...rootMessage, id: rootId, text, task: { ...rootMessage.task, title: 'Root requirement' } },
+    root: { id: rootId, title: 'Root requirement', state: 'claimed', needs: ['90'] },
+    tasks: [{ id: rootId, title: 'Root requirement', state: 'claimed', needs: ['90'] }],
+    replies: [],
+    events: [],
+    subagentSessions: [],
+  })
+  let rootId = '100'
+  let rootText = longText
+  fetchImpl = routeFetch({ timeline: () => payloadFor(rootId, rootText) })
+  const view = await mount({ taskId: '100', sessionId: 'sess-main', roster: rosterOf(), actions: {} })
+  await settle()
+  const reqBody = () => document.body.querySelector('.bt-timeline-req-body')
+  const reqMd = () => document.body.querySelector('.bt-timeline-req-md')
+  const toggle = () => document.body.querySelector('.bt-timeline-req-toggle')
+  assert.equal(toggle(), null, 'no control before overflow is measured')
+  assert.equal(reqBody().getAttribute('data-overflow'), 'false')
+  assert.equal(reqBody().getAttribute('data-expanded'), 'false')
+  assert.equal(reqMd().getAttribute('data-collapsed'), null)
+
+  reqMd().scrollHeight = 420
+  await React.act(async () => { window.dispatchEvent(new window.Event('resize')) })
+  await settle()
+  assert.equal(reqBody().getAttribute('data-overflow'), 'true')
+  assert.equal(reqBody().getAttribute('data-expanded'), 'false')
+  assert.equal(reqMd().getAttribute('data-collapsed'), 'true')
+  assert.ok(toggle(), 'overflowing root requirement shows the toggle')
+  assert.equal(text(toggle()), 'Show more')
+  assert.equal(toggle().getAttribute('aria-expanded'), 'false')
+  assert.equal(toggle().getAttribute('aria-controls'), reqMd().id)
+  assert.equal(reqMd().id, 'bt-timeline-req-100')
+  assert.equal(text(document.body.querySelector('.bt-timeline-req-title')), 'Root requirement')
+  assert.ok(text(document.body.querySelector('.bt-timeline-meta')).includes('@Chief'))
+
+  // Clicking the collapsed requirement text expands it.
+  await click(reqMd())
+  await settle()
+  assert.equal(reqBody().getAttribute('data-expanded'), 'true')
+  assert.equal(reqMd().getAttribute('data-collapsed'), null)
+  assert.equal(text(toggle()), 'Show less')
+  assert.equal(toggle().getAttribute('aria-expanded'), 'true')
+
+  // The button collapses it again.
+  await click(toggle())
+  await settle()
+  assert.equal(reqBody().getAttribute('data-expanded'), 'false')
+  assert.equal(reqMd().getAttribute('data-collapsed'), 'true')
+  assert.equal(text(toggle()), 'Show more')
+  assert.equal(toggle().getAttribute('aria-expanded'), 'false')
+
+  // Clicking a link inside the collapsed body must not be hijacked into expanding.
+  let linkPrevented = 0
+  const linkTarget = { closest: selector => (selector.includes('a') ? { tagName: 'A' } : null) }
+  reactProps(reqMd()).onClick({ target: linkTarget, preventDefault() { linkPrevented += 1 }, stopPropagation() {} })
+  await settle()
+  assert.equal(reqBody().getAttribute('data-expanded'), 'false')
+  assert.equal(linkPrevented, 0)
+
+  await click(reqMd())
+  await settle()
+  assert.equal(reqBody().getAttribute('data-expanded'), 'true')
+
+  // Switching tasks resets expansion; the next long task starts collapsed.
+  rootId = '103'
+  rootText = longText
+  await view.rerender({ taskId: '103', sessionId: 'sess-main', roster: rosterOf(), actions: {} })
+  await settle(10)
+  assert.equal(reqBody().getAttribute('data-expanded'), 'false', 'switching tasks resets expansion')
+  assert.equal(toggle(), null, 'the new task has not measured overflow yet')
+  reqMd().scrollHeight = 420
+  await React.act(async () => { window.dispatchEvent(new window.Event('resize')) })
+  await settle()
+  assert.equal(text(toggle()), 'Show more')
+  assert.equal(toggle().getAttribute('aria-expanded'), 'false')
+  await view.unmount()
+
+  // Short root text never gets a control or collapsed styling.
+  resetHarness()
+  fetchImpl = routeFetch({ timeline: () => payloadFor('104', 'Short requirement') })
+  const shortView = await mount({ taskId: '104', sessionId: 'sess-main', roster: rosterOf(), actions: {} })
+  await settle()
+  const shortMd = () => document.body.querySelector('.bt-timeline-req-md')
+  const shortBody = () => document.body.querySelector('.bt-timeline-req-body')
+  shortMd().scrollHeight = 60
+  await React.act(async () => { window.dispatchEvent(new window.Event('resize')) })
+  await settle()
+  assert.equal(document.body.querySelector('.bt-timeline-req-toggle'), null)
+  assert.equal(shortBody().getAttribute('data-overflow'), 'false')
+  assert.equal(shortMd().getAttribute('data-collapsed'), null)
+  await click(shortMd())
+  await settle()
+  assert.equal(shortBody().getAttribute('data-expanded'), 'false')
+  assert.equal(document.body.querySelector('.bt-timeline-req-toggle'), null)
+  await shortView.unmount()
 })
 
 test('task timeline stays in the lazy BotPanel side app and keeps the eager bundle within budget', () => {

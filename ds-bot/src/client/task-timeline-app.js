@@ -11,6 +11,7 @@ import { fetchBoardTaskTimeline, postBoardTaskComment } from './board-tasks-fetc
 import { isImeComposing } from './enter-key.js'
 
 export const TASK_TIMELINE_POLL_MS = 5000
+export const REQUIREMENT_COLLAPSED_MAX_HEIGHT = 150
 const INPUT_MAX_HEIGHT = 160
 
 const TASK_STATE_KEY = {
@@ -413,6 +414,11 @@ function postErrorText(failure) {
 function TimelineNode({ node, markdownLabels }) {
   const taskLabel = node.taskTitle ? `#${node.taskId} ${node.taskTitle}` : `#${node.taskId}`
   const deliveryType = DELIVERY_TYPE_KEY[node.kind] || ''
+  const marker = node.kind === 'comment'
+    ? (node.authorKind === 'agent' ? 'comment-bot' : node.authorKind === 'person' ? 'comment-human' : 'comment-unknown')
+    : node.kind === 'event'
+      ? `event-${String(node.eventType ?? '').replace(/^task\./, '') || 'unknown'}`
+      : 'subagent'
   const timeNode = h('time', {
     className: 'bt-timeline-time',
     dateTime: node.iso || undefined,
@@ -441,6 +447,10 @@ function TimelineNode({ node, markdownLabels }) {
     'data-delivery-type': node.kind,
     'data-is-subtask': node.isSubtask ? 'true' : 'false',
     'data-time': node.iso || undefined,
+    'data-event-type': node.kind === 'event' ? node.eventType : undefined,
+    'data-author-kind': node.kind === 'comment' ? (node.authorKind || 'unknown') : undefined,
+    'data-marker': marker,
+    'data-substate': node.kind === 'subagent' ? (node.subState || undefined) : undefined,
   },
     h('div', { className: 'bt-timeline-node-head' },
       node.isSubtask ? h('span', { key: 'delivery', className: 'bt-timeline-tag', 'data-kind': 'delivery' }, t('Subtask delivery')) : null,
@@ -472,6 +482,8 @@ export function TaskTimelineView({
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState('')
+  const [reqExpanded, setReqExpanded] = useState(false)
+  const [reqOverflow, setReqOverflow] = useState(false)
 
   const aliveRef = useRef(true)
   const taskRef = useRef(taskId)
@@ -484,6 +496,7 @@ export function TaskTimelineView({
   const sendingRef = useRef(false)
   const rootIdRef = useRef('')
   const inputRef = useRef(null)
+  const reqBodyRef = useRef(null)
 
   useEffect(() => {
     aliveRef.current = true
@@ -538,6 +551,8 @@ export function TaskTimelineView({
     setSending(false)
     sendingRef.current = false
     setSendError('')
+    setReqExpanded(false)
+    setReqOverflow(false)
     if (!taskId) return undefined
     void loadLatestRef.current?.({ quiet: false, force: true })
     return undefined
@@ -582,6 +597,42 @@ export function TaskTimelineView({
 
   const timeline = useMemo(() => (payload ? buildTaskTimeline(payload, taskId) : EMPTY_TIMELINE), [payload, taskId])
   rootIdRef.current = timeline.rootId
+  const root = timeline.root
+  const requirementId = `bt-timeline-req-${timeline.rootId || 'root'}`
+
+  const measureRequirement = useCallback(() => {
+    const node = reqBodyRef.current
+    if (!node) {
+      setReqOverflow(false)
+      return
+    }
+    const height = Number(node.scrollHeight) || 0
+    setReqOverflow(height > REQUIREMENT_COLLAPSED_MAX_HEIGHT)
+  }, [])
+
+  useLayoutEffect(() => {
+    measureRequirement()
+  }, [measureRequirement, taskId, root?.id, root?.text])
+
+  useEffect(() => {
+    if (!taskId) {
+      setReqOverflow(false)
+      return undefined
+    }
+    const measure = () => measureRequirement()
+    measure()
+    const win = typeof window !== 'undefined' ? window : null
+    win?.addEventListener?.('resize', measure)
+    let observer = null
+    if (typeof ResizeObserver === 'function' && reqBodyRef.current) {
+      observer = new ResizeObserver(measure)
+      observer.observe(reqBodyRef.current)
+    }
+    return () => {
+      win?.removeEventListener?.('resize', measure)
+      observer?.disconnect?.()
+    }
+  }, [measureRequirement, taskId, root?.id, root?.text])
 
   useLayoutEffect(() => {
     const node = inputRef.current
@@ -620,13 +671,18 @@ export function TaskTimelineView({
       })
   }, [])
 
-  const root = timeline.root
   const rootStateKey = root ? stateKeyOf(root.state) || 'unknown' : 'unknown'
   const assigneeBot = root && root.assignee !== '' ? assigneeBotOf(root.assignee, roster) : null
   const canChat = Boolean(assigneeBot && typeof actions?.openAgentChat === 'function' && timeline.rootId !== '')
   const labels = mdLabels()
   const sendDisabled = sending || draft.trim() === '' || timeline.rootId === ''
   const placeholder = t('Add a comment…')
+  const onRequirementClick = (event) => {
+    if (!reqOverflow || reqExpanded) return
+    const target = event?.target
+    if (target && typeof target.closest === 'function' && target.closest('a,button,input,textarea,select,[role=link],[role=button]')) return
+    setReqExpanded(true)
+  }
 
   const metaItems = []
   if (root) {
@@ -664,8 +720,32 @@ export function TaskTimelineView({
                 `${t('From subtask #{id}', { id: timeline.requestedId })}${timeline.requestedTitle !== '' ? ` · ${timeline.requestedTitle}` : ''}`)
             : null),
         h('h2', { className: 'bt-timeline-req-title' }, root.title),
-        h('div', { className: 'bt-timeline-md' },
-          h(MarkdownText, { text: root.text || root.title, labels })),
+        h('div', {
+          className: 'bt-timeline-req-body',
+          'data-expanded': reqExpanded ? 'true' : 'false',
+          'data-overflow': reqOverflow ? 'true' : 'false',
+        },
+          h('div', {
+            id: requirementId,
+            ref: reqBodyRef,
+            className: 'bt-timeline-md bt-timeline-req-md',
+            'data-collapsed': reqOverflow && !reqExpanded ? 'true' : undefined,
+            onClick: onRequirementClick,
+          }, h(MarkdownText, { text: root.text || root.title, labels })),
+          reqOverflow
+            ? h('div', { className: 'bt-timeline-req-toggle-row' },
+                h('button', {
+                  type: 'button',
+                  className: 'bt-timeline-req-toggle',
+                  'aria-expanded': reqExpanded,
+                  'aria-controls': requirementId,
+                  onClick: (event) => {
+                    event?.preventDefault?.()
+                    event?.stopPropagation?.()
+                    setReqExpanded(value => !value)
+                  },
+                }, reqExpanded ? t('Show less') : t('Show more')))
+            : null),
         metaItems.length > 0 ? h('div', { className: 'bt-timeline-meta' }, metaItems) : null)
     : null
 

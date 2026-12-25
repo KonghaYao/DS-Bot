@@ -275,6 +275,21 @@ test('dissolve section dialog copy is translated in every supported locale', asy
   assert.equal(DICTIONARY['zh-TW']['Dissolve and remove'], '解散並移除')
 })
 
+test('task timeline expand controls reuse translated Show more and Show less keys in every locale', async () => {
+  await loadAllLocales()
+  const timeline = readFileSync(new URL('../src/client/task-timeline-app.js', import.meta.url), 'utf8')
+  assert.match(timeline, /t\('Show more'\)/)
+  assert.match(timeline, /t\('Show less'\)/)
+  for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    for (const key of ['Show more', 'Show less']) {
+      const value = DICTIONARY[loc]?.[key]
+      assert.ok(typeof value === 'string' && value !== '' && value !== key, `${loc}: ${key}`)
+    }
+  }
+  assert.equal(DICTIONARY.zh['Show more'], '展开')
+  assert.equal(DICTIONARY.zh['Show less'], '收起')
+})
+
 test('the group task board heading has its own key, apart from the drawer Tasks tab', async () => {
   await loadAllLocales()
   const client = new URL('../src/client/', import.meta.url)

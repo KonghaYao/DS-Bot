@@ -13,7 +13,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
 
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { buildTaskTimeline, TASK_TIMELINE_POLL_MS } from './src/client/task-timeline-app.js'\nexport { fetchBoardTaskTimeline, postBoardTaskComment, BOARD_TASK_TIMELINE_VIEW, BOARD_TASK_POST_ROUTE } from './src/client/board-tasks-fetch.js'\n",
+    contents: "export { buildTaskTimeline, TASK_TIMELINE_POLL_MS, REQUIREMENT_COLLAPSED_MAX_HEIGHT } from './src/client/task-timeline-app.js'\nexport { fetchBoardTaskTimeline, postBoardTaskComment, BOARD_TASK_TIMELINE_VIEW, BOARD_TASK_POST_ROUTE } from './src/client/board-tasks-fetch.js'\n",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -47,6 +47,7 @@ runInNewContext(outputFiles[0].text, {
 const {
   buildTaskTimeline,
   TASK_TIMELINE_POLL_MS,
+  REQUIREMENT_COLLAPSED_MAX_HEIGHT,
   fetchBoardTaskTimeline,
   postBoardTaskComment,
   BOARD_TASK_TIMELINE_VIEW,
@@ -302,7 +303,109 @@ test('Task timeline is registered as a lazy menu:false Side App and wired throug
   assert.match(cssSource, /\.bt-timeline-state\[data-state=claimed\][^{]*\{[^}]*var\(--bt-star\)/)
   assert.match(cssSource, /\.bt-timeline-state\[data-state=completed\][^{]*\{[^}]*var\(--bt-green\)/)
   assert.match(cssSource, /\.bt-timeline-node\[data-delivery=subtask\]\{/)
+  assert.match(cssSource, /@media \(max-width:520px\)\{\.bt-timeline-scroll\{padding:12px 10px 16px\}/)
+  assert.match(cssSource, /@media \(prefers-reduced-motion:reduce\)\{\.bt-timeline-state,\.bt-timeline-tag\{transition:none\}\}/)
   const timelineCss = cssSource.slice(cssSource.indexOf('.bt-timeline{'), cssSource.indexOf('@media (max-width:520px){.bt-timeline-scroll'))
   assert.doesNotMatch(timelineCss, /!important/, 'timeline CSS adds no !important')
   assert.doesNotMatch(timelineCss, /#[0-9a-f]{3,8}\b/i, 'timeline CSS uses --bt-* tokens instead of raw colors')
+  assert.doesNotMatch(timelineCss, /rgba?\(/, 'timeline CSS uses no raw rgb/rgba colors')
+  assert.match(timelineCss, /\.bt-timeline-md \.md_markdown\{font-size:13px;line-height:19px/)
+
+  const ruleFor = (selector) => {
+    const at = timelineCss.indexOf(selector)
+    assert.ok(at >= 0, `missing timeline CSS rule for ${selector}`)
+    const open = timelineCss.indexOf('{', at)
+    const close = timelineCss.indexOf('}', open)
+    return timelineCss.slice(at, close + 1)
+  }
+  const assertFlat = (selector, allowed = '') => {
+    const rule = ruleFor(selector)
+    const body = rule.slice(rule.indexOf('{') + 1)
+    assert.doesNotMatch(body, /(?:^|;)border:(?!bottom)/, `${selector} has no card border`)
+    assert.doesNotMatch(body, /background/, `${selector} has no card background`)
+    assert.doesNotMatch(body, /border-radius/, `${selector} has no card radius`)
+    assert.doesNotMatch(body, /box-shadow/, `${selector} has no card shadow`)
+    if (allowed !== '') assert.match(body, new RegExp(allowed))
+  }
+
+  // Fully flattened cards: the root requirement keeps only a bottom hairline and
+  // nodes/empty state have no card shell at all.
+  const reqRule = ruleFor('.bt-timeline-req{')
+  assert.doesNotMatch(reqRule, /(?:^|;)border:/)
+  assert.doesNotMatch(reqRule, /background|border-radius|box-shadow/)
+  assert.match(reqRule, /border-bottom:\.5px solid var\(--bt-line\)/)
+  assertFlat('.bt-timeline-node{')
+  assertFlat('.bt-timeline-node[data-kind=event]{')
+  assertFlat('.bt-timeline-node[data-kind=subagent]{')
+  assertFlat('.bt-timeline-node[data-delivery=subtask]{', '--bt-tl-mark-ring:')
+  assertFlat('.bt-timeline-empty{')
+
+  // Continuous rail plus per-node marker/connector pseudoelements.
+  assert.match(timelineCss, /\.bt-timeline-list\{[^}]*position:relative[^}]*padding:0 0 0 30px/)
+  const railRule = ruleFor('.bt-timeline-list::before{')
+  assert.match(railRule, /left:9\.5px;top:9px;bottom:9px;width:1px/)
+  assert.match(railRule, /background:linear-gradient\(to bottom,transparent,var\(--bt-line-2\) 12px,var\(--bt-line-2\) calc\(100% - 12px\),transparent\)/)
+  const markerRule = ruleFor('.bt-timeline-node::before{')
+  assert.match(markerRule, /border:var\(--bt-tl-mark-line,0\)/)
+  assert.match(markerRule, /border-radius:var\(--bt-tl-mark-shape,50%\)/)
+  assert.match(markerRule, /background:var\(--bt-tl-mark-fill,var\(--bt-ink-3\)\)/)
+  assert.match(markerRule, /box-shadow:var\(--bt-tl-mark-ring,none\)/)
+  assert.match(markerRule, /transform:var\(--bt-tl-mark-turn,none\)/)
+  assert.match(ruleFor('.bt-timeline-node::after{'), /left:calc\(-20px \+ var\(--bt-tl-mark-size,10px\) \/ 2\)/)
+
+  // Markers differ by content type on both color and shape/outline.
+  const marker = selector => ruleFor(`.bt-timeline-node${selector}`)
+  const commentHuman = marker('[data-kind=comment][data-author-kind=person]')
+  const commentBot = marker('[data-kind=comment][data-author-kind=agent]')
+  assert.match(commentHuman, /--bt-tl-mark-fill:var\(--bt-ink-3\)/)
+  assert.match(commentBot, /--bt-tl-mark-fill:var\(--bt-accent\)/)
+  assert.match(commentBot, /--bt-tl-mark-ring:/)
+  assert.notEqual(commentHuman, commentBot, 'human and Bot comments use different markers')
+
+  const claimed = marker('[data-kind=event][data-event-type="task.claimed"]')
+  const completed = marker('[data-kind=event][data-event-type="task.completed"]')
+  const dispatched = marker('[data-kind=event][data-event-type="task.dispatched"]')
+  const ready = marker('[data-kind=event][data-event-type="task.ready"]')
+  const blocked = marker('[data-kind=event][data-event-type="task.blocked"]')
+  const failed = marker('[data-kind=event][data-event-type="task.failed"]')
+  const canceled = marker('[data-kind=event][data-event-type="task.canceled"]')
+  const archived = marker('[data-kind=event][data-event-type="task.archived"]')
+  const released = marker('[data-kind=event][data-event-type="task.released"]')
+  const needsChanged = marker('[data-kind=event][data-event-type="task.needs_changed"]')
+  const expired = marker('[data-kind=event][data-event-type="task.expired"]')
+  assert.match(claimed, /--bt-tl-mark-fill:var\(--bt-star\)/)
+  assert.match(completed, /--bt-tl-mark-fill:var\(--bt-green\)/)
+  assert.match(dispatched, /--bt-tl-mark-fill:var\(--bt-accent\)/)
+  assert.match(ready, /--bt-tl-mark-fill:var\(--bt-main\);--bt-tl-mark-line:1\.5px solid var\(--bt-accent\)/)
+  assert.match(blocked, /--bt-tl-mark-fill:var\(--bt-warn\)/)
+  assert.match(failed, /--bt-tl-mark-fill:var\(--bt-danger\);--bt-tl-mark-shape:0;--bt-tl-mark-turn:rotate\(45deg\)/)
+  assert.match(canceled, /--bt-tl-mark-line:1\.5px solid var\(--bt-ink-3\)/)
+  assert.match(archived, /--bt-tl-mark-line:1\.5px solid var\(--bt-ink-3\);--bt-tl-mark-shape:0/)
+  assert.match(released, /--bt-tl-mark-line:1\.5px solid var\(--bt-ink-2\)/)
+  assert.match(needsChanged, /task\.needs_changed/)
+  assert.match(expired, /--bt-tl-mark-line:1\.5px solid var\(--bt-ink-3\)/)
+  assert.equal(new Set([claimed, completed, dispatched, ready, blocked, failed, canceled, archived, released, expired]).size, 10, 'every event type has its own marker rule')
+  assert.notEqual(claimed, completed)
+  assert.match(marker('[data-kind=subagent]'), /--bt-tl-mark-fill:var\(--bt-accent-soft\);--bt-tl-mark-line:1\.5px solid var\(--bt-accent\);--bt-tl-mark-shape:0;--bt-tl-mark-turn:rotate\(45deg\)/)
+  assert.match(marker('[data-delivery=subtask]'), /--bt-tl-mark-ring:0 0 0 2px var\(--bt-main\),0 0 0 3\.5px var\(--bt-accent\)/)
+  assert.match(marker('[data-delivery=subtask][data-kind]'), /--bt-tl-mark-size:12px/)
+
+  // Root requirement long text collapses by default with real overflow detection and
+  // an accessible toggle reusing the translated Show more / Show less copy.
+  assert.equal(REQUIREMENT_COLLAPSED_MAX_HEIGHT, 150)
+  const appSource = source('../src/client/task-timeline-app.js')
+  assert.match(appSource, /REQUIREMENT_COLLAPSED_MAX_HEIGHT/)
+  assert.match(appSource, /node\.scrollHeight/)
+  assert.match(appSource, /t\('Show more'\)/)
+  assert.match(appSource, /t\('Show less'\)/)
+  assert.match(appSource, /'aria-expanded': reqExpanded/)
+  assert.match(appSource, /'aria-controls': requirementId/)
+  assert.match(appSource, /'data-collapsed':/)
+  assert.match(appSource, /'data-expanded':/)
+  assert.match(appSource, /'data-overflow':/)
+  assert.match(appSource, /target\.closest\('a,button,input,textarea,select,\[role=link\],\[role=button\]'\)/)
+  assert.match(timelineCss, /\.bt-timeline-req-md\{position:relative;max-height:150px;overflow:hidden\}/)
+  assert.match(timelineCss, /\.bt-timeline-req-body\[data-expanded=true\] \.bt-timeline-req-md\{max-height:none;overflow:visible\}/)
+  assert.match(timelineCss, /\.bt-timeline-req-md\[data-collapsed=true\]::after\{[^}]*linear-gradient\(to bottom,transparent,var\(--bt-main\) 88%\)/)
+  assert.match(timelineCss, /\.bt-timeline-req-toggle\{[^}]*border:0;border-radius:4px;background:none;color:var\(--bt-accent\)/)
 })
