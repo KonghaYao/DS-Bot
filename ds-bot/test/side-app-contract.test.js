@@ -194,7 +194,7 @@ test('the registered canvas route answers GET and HEAD, rejects writes and expir
   })
   const descriptor = await openWithTool(rt, root, 'site/index.html')
   const preview = await rt.sideAppEndpoint('side-app-preview', fileBody(descriptor))
-  const url = new URL(preview.frameUrl)
+  const url = new URL(preview.frameUrl, 'http://unit.test')
   const ticketId = url.pathname.split('/')[3]
   const get = await answer('GET', url.pathname)
   assert.equal(get.status, 200)

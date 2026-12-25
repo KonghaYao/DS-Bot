@@ -98,12 +98,11 @@ export function apply(ctx) {
     return changed ? { ...decision, messages } : decision;
   });
 
-  const origin = ctx.webServer.getOrigin();
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',
     path: RPC_PATH,
     handler: (request, response) => {
-      void respond(request, response, origin, modeStore, canChangeMode, quoteIntents);
+      void respond(request, response, requestOriginOf(request) ?? deployedOriginOf(ctx), modeStore, canChangeMode, quoteIntents);
     },
   }), 'quest: rpc route');
 }
@@ -544,7 +543,41 @@ function trusted(request, origin) {
   if (typeof cookie !== 'string' || !/(?:^|;\s*)dsh-auth-[^=;]+=/.test(cookie)) return false;
   const requested = request.headers.origin;
   if (typeof requested !== 'string' || requested === '') return true;
-  return requested === 'dsh-app://app' || requested === origin;
+  return requested === 'dsh-app://app' || (origin !== undefined && requested === origin);
+}
+
+function firstHeader(value) {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return typeof raw === 'string' ? raw.split(',')[0].trim() : '';
+}
+
+/** The origin the browser used, including a public host forwarded by a proxy. */
+function requestOriginOf(request) {
+  const host = firstHeader(request?.headers?.['x-forwarded-host']) || firstHeader(request?.headers?.host);
+  if (host === '' || !/^[a-z0-9.:\-[\]]+$/i.test(host)) return undefined;
+  const forwardedProto = firstHeader(request?.headers?.['x-forwarded-proto']).toLowerCase();
+  const proto = forwardedProto === 'https' || forwardedProto === 'http'
+    ? `${forwardedProto}:`
+    : (request?.socket?.encrypted === true ? 'https:' : 'http:');
+  try {
+    return new URL(`${proto}//${host}`).origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The DSH host origin when the request does not carry a usable Host header. */
+function deployedOriginOf(ctx) {
+  try {
+    const webApp = typeof ctx.get === 'function' ? ctx.get('webApp') : undefined;
+    const advertised = typeof webApp?.getAdvertisedUrl === 'function' ? webApp.getAdvertisedUrl() : '';
+    if (typeof advertised === 'string' && advertised !== '') return new URL(advertised).origin;
+  } catch { /* fall through */ }
+  try {
+    const origin = ctx.webServer.getOrigin();
+    if (typeof origin === 'string' && origin !== '') return new URL(origin).origin;
+  } catch { /* no listener origin available */ }
+  return undefined;
 }
 
 async function readBody(request) {

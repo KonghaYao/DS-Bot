@@ -195,7 +195,7 @@ test('two-layer live preview proxy isolates cookies per ticket, rewrites root-re
   assert.equal(opened.appearance, 'dark')
   assert.equal(opened.viewport, 'tablet')
   assert.equal(opened.zoom, 200)
-  assert.ok(opened.frameUrl.startsWith(`http://127.0.0.1:14880${LIVE_PREVIEW_ROUTE}/${opened.ticketId}/`))
+  assert.equal(opened.frameUrl, `${LIVE_PREVIEW_ROUTE}/${opened.ticketId}/`)
 
   // 1. Outer wrapper has script-src 'none' and frames the inner /doc/<ticket>/ route without allow-same-origin.
   const wrapperRes = await invokeRoute(liveHandler, { url: `${LIVE_PREVIEW_ROUTE}/${opened.ticketId}/` })
@@ -205,6 +205,15 @@ test('two-layer live preview proxy isolates cookies per ticket, rewrites root-re
   assert.ok(wrapperHtml.includes(`${LIVE_PREVIEW_ROUTE}/doc/${opened.ticketId}/`))
   assert.ok(wrapperHtml.includes('sandbox="allow-scripts allow-forms"'))
   assert.equal(wrapperHtml.includes('allow-same-origin'), false)
+
+  // The wrapper and its CSP follow the Host a proxy forwards, not the bind address.
+  const proxiedRes = await invokeRoute(liveHandler, {
+    url: `${LIVE_PREVIEW_ROUTE}/${opened.ticketId}/`,
+    headers: { host: 'e5169d13-4d72-4fd5-83a0-9c395d741616.mothership.ai:3001', 'x-forwarded-proto': 'http' },
+  })
+  const proxiedHtml = proxiedRes.body.toString('utf8')
+  assert.ok(proxiedHtml.includes(`http://e5169d13-4d72-4fd5-83a0-9c395d741616.mothership.ai:3001${LIVE_PREVIEW_ROUTE}/doc/${opened.ticketId}/`))
+  assert.match(proxiedRes.headers['content-security-policy'], /frame-src http:\/\/e5169d13-4d72-4fd5-83a0-9c395d741616\.mothership\.ai:3001/)
 
   // 2. Inner document proxies upstream HTML, rewrites root-relative href/src, injects bridge script,
   // pins connect-src to own ticket prefix, and never leaks Set-Cookie to browser or forwards browser Cookie upstream.

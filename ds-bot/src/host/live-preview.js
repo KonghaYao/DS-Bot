@@ -602,16 +602,18 @@ export function createLivePreview(rt, { pendingOpens, sweepOpens }) {
   }
 
   const requestOrigin = (req) => {
-    const host = typeof req?.headers?.host === 'string' ? req.headers.host.trim() : ''
-    if (host) {
+    const forwardedHost = typeof req?.headers?.['x-forwarded-host'] === 'string' ? req.headers['x-forwarded-host'] : ''
+    const host = (forwardedHost !== '' ? forwardedHost : (typeof req?.headers?.host === 'string' ? req.headers.host : '')).split(',')[0].trim()
+    if (host !== '' && /^[a-z0-9.:\-[\]]+$/i.test(host)) {
+      const forwardedProto = String(req?.headers?.['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase()
+      const proto = req?.socket?.encrypted === true || forwardedProto === 'https' ? 'https' : 'http'
       try {
-        const parsed = new URL(`http://${host}`)
-        if (isLoopbackHostname(parsed.hostname)) return parsed.origin
+        return new URL(`${proto}://${host}`).origin
       } catch { /* fall through */ }
     }
     const origin = hostOriginOf()
     if (origin) return origin
-    return host ? `http://${host}` : ''
+    return host !== '' ? `http://${host}` : ''
   }
 
   const sweepTickets = (now = Date.now()) => {
@@ -625,7 +627,7 @@ export function createLivePreview(rt, { pendingOpens, sweepOpens }) {
     }
   }
 
-  const frameUrlOf = (ticket, origin = hostOriginOf()) => {
+  const frameUrlOf = (ticket, origin = '') => {
     const path = ticket.initialPath.replace(/^\/+/, '')
     const suffix = path === '' ? '' : path
     return `${origin}${LIVE_PREVIEW_ROUTE}/${ticket.id}/${suffix}${ticket.initialSearch || ''}`

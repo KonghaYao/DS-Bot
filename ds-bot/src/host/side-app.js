@@ -709,11 +709,11 @@ export function install(rt) {
   }
 
   const requestOrigin = (req) => {
-    const rawHost = typeof req?.headers?.host === 'string' ? req.headers.host.trim() : ''
+    const forwardedHost = typeof req?.headers?.['x-forwarded-host'] === 'string' ? req.headers['x-forwarded-host'] : ''
+    const rawHost = (forwardedHost !== '' ? forwardedHost : (typeof req?.headers?.host === 'string' ? req.headers.host : '')).split(',')[0].trim()
     if (rawHost !== '' && /^[a-z0-9.:\-[\]]+$/i.test(rawHost)) {
-      const proto = req?.socket?.encrypted === true || String(req?.headers?.['x-forwarded-proto'] ?? '').toLowerCase() === 'https'
-        ? 'https'
-        : 'http'
+      const forwardedProto = String(req?.headers?.['x-forwarded-proto'] ?? '').split(',')[0].trim().toLowerCase()
+      const proto = req?.socket?.encrypted === true || forwardedProto === 'https' ? 'https' : 'http'
       try {
         return new URL(`${proto}://${rawHost}`).origin
       } catch { /* fall through */ }
@@ -851,16 +851,7 @@ export function install(rt) {
     attach({ webServer: ctx.get('webServer'), effect: (execute, label) => ctx.effect(execute, label) })
   }
 
-  const frameUrl = (ticket) => {
-    const server = ctx.get?.('webServer')
-    let origin = ''
-    try {
-      origin = typeof server?.getOrigin === 'function' ? server.getOrigin() : ''
-    } catch {
-      origin = ''
-    }
-    return `${origin}${CANVAS_ROUTE}/${ticket.id}/${encodeURIComponent(ticket.entryName)}`
-  }
+  const frameUrl = (ticket) => `${CANVAS_ROUTE}/${ticket.id}/${encodeURIComponent(ticket.entryName)}`
 
   // ---- shared authorization ---------------------------------------------------
   // Every endpoint re-proves the session is a team Bot conversation and resolves its

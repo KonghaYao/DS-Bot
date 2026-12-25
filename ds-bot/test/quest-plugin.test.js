@@ -12,10 +12,10 @@ import { createQuestPlugin } from '../src/client/quest.js'
 
 const PLUGIN = fileURLToPath(new URL('..', import.meta.url))
 
-function request(body, origin = 'http://localhost:1234') {
+function request(body, origin = 'http://localhost:1234', headers = {}) {
   return {
     method: 'POST',
-    headers: { cookie: 'dsh-auth-local=1', origin },
+    headers: { cookie: 'dsh-auth-local=1', origin, ...headers },
     async *[Symbol.asyncIterator]() {
       yield Buffer.from(body)
     },
@@ -31,7 +31,7 @@ function response() {
   }
 }
 
-function mountHost(profileDir) {
+function mountHost(profileDir, { origin = 'http://localhost:1234', omitGetOrigin = false } = {}) {
   const routes = new Map()
   const sections = []
   const handlers = new Map()
@@ -43,7 +43,7 @@ function mountHost(profileDir) {
     provide(name, service) { provided.set(name, service) },
     get(name) { return provided.get(name) },
     webServer: {
-      getOrigin: () => 'http://localhost:1234',
+      ...(omitGetOrigin ? {} : { getOrigin: () => origin }),
       register(route) { routes.set(route.path, route); return () => {} },
     },
   }
@@ -130,6 +130,38 @@ test('the ds-bot/quest host entry mounts its prompt section, hook and RPC route 
     assert.equal(invalid.body.error.code, 'INVALID_ARGUMENT')
   } finally {
     rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('quest RPC trusts the public Host behind a proxy and mounts without a listener origin', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
+  try {
+    // A proxy forwards the public address in Host/Origin while the listener binds 127.0.0.1.
+    const { routes } = mountHost(dir, { origin: 'http://127.0.0.1:3001' })
+    const route = routes.get('/quest/rpc')
+    const body = JSON.stringify({ method: 'state', args: { sessionId: 'sess-1' } })
+    const publicOrigin = 'http://e5169d13-4d72-4fd5-83a0-9c395d741616.mothership.ai:3001'
+    const publicHost = 'e5169d13-4d72-4fd5-83a0-9c395d741616.mothership.ai:3001'
+    const okRes = response()
+    route.handler(request(body, publicOrigin, { host: publicHost }), okRes)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    assert.equal(okRes.status, 200)
+    assert.deepEqual(JSON.parse(okRes.body), { ok: true, value: { on: true } })
+
+    const evilRes = response()
+    route.handler(request(body, 'http://evil.example', { host: publicHost }), evilRes)
+    await new Promise(resolve => setTimeout(resolve, 20))
+    assert.equal(evilRes.status, 401)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+
+  const bare = mkdtempSync(join(tmpdir(), 'ds-bot-quest-'))
+  try {
+    const { routes } = mountHost(bare, { omitGetOrigin: true })
+    assert.equal(typeof routes.get('/quest/rpc').handler, 'function')
+  } finally {
+    rmSync(bare, { recursive: true, force: true })
   }
 })
 
