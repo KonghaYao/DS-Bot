@@ -9,7 +9,7 @@ import { detectSecrets, projectSecretsToSlice } from '../shared/secret-mask.js'
 import { ChangesCard } from './changes-card.js'
 import { SideAppCard } from './side-app-card.js'
 import { goalEventText } from './goal-model.js'
-import { colorOf, toolState, BotMark, RoomAvatar } from './mark.js'
+import { colorOf, toolState, BotMark } from './mark.js'
 import { CellEmpty } from './cell-empty.js'
 import { syncHostAncestors } from './chat-room.js'
 import { AskUserCell, SettledQuestion } from './questions.js'
@@ -630,15 +630,14 @@ function EventLine({ prefix, bots, joiner = t('and'), onOpen, whole = false, pre
   if (whole && bots.length === 1) {
     return h('div', { className: 'bt-event' },
       h('button', { type: 'button', className: 'bt-event-whole', title: full || bots[0].name, onClick: () => onOpen?.(bots[0]) },
-        lead, h(BotMark, { bot: bots[0], size: 16 }), h('span', { className: 'bt-event-name' }, bots[0].name)),
+        lead, h('span', { className: 'bt-event-name' }, bots[0].name)),
       summary)
   }
   const parts = []
   if (prefix) parts.push(h('span', { key: 'p' }, prefix))
   bots.forEach((bot, index) => {
     if (index > 0) parts.push(h('span', { key: `j${index}` }, joiner))
-    parts.push(h('button', { key: bot.id ?? index, type: 'button', onClick: () => onOpen?.(bot) },
-      h(BotMark, { bot, size: 16 }), bot.name))
+    parts.push(h('button', { key: bot.id ?? index, type: 'button', onClick: () => onOpen?.(bot) }, bot.name))
   })
   return h('div', { className: 'bt-event' }, parts, summary)
 }
@@ -748,10 +747,10 @@ export function GroupMessage({ bot, text, texts = [text], files = [], openFile, 
 }
 
 // A centered event line that names a group chat and opens it.
-function GroupEvent({ prefix, room, name, roster, actions }) {
+function GroupEvent({ prefix, room, name, actions }) {
   return h('div', { className: 'bt-event' },
     h('span', null, prefix),
-    room ? h('button', { type: 'button', onClick: () => actions.openSession(room.id) }, h(RoomAvatar, { room, roster, size: 16 }), room.name)
+    room ? h('button', { type: 'button', onClick: () => actions.openSession(room.id) }, room.name)
       : name ? h('span', null, name) : null)
 }
 
@@ -2230,7 +2229,7 @@ function RelayEvent({ reply, bot, room, sessionId, actions, latestPaused = false
   if (reply.kind === 'approval' || reply.kind === 'working') {
     return h('div', { className: 'bt-event' },
       h('button', { type: 'button', className: 'bt-event-whole', onClick: () => actions.showDetails(sessionId) },
-        h(BotMark, { bot, size: 16 }), h('span', { className: 'bt-event-name' }, t(reply.kind === 'working' ? '{name} started on it' : '{name} paused for your approval', { name: bot.name }))))
+        h('span', { className: 'bt-event-name' }, t(reply.kind === 'working' ? '{name} started on it' : '{name} paused for your approval', { name: bot.name }))))
   }
   if (reply.kind === 'folder') {
     return h('div', { className: 'bt-event' }, reply.text)

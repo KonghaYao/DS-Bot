@@ -1793,9 +1793,8 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 .bt-event:not(.dsb-tool) button:not(.bt-soft):hover{background:var(--bt-hover)}
 .bt-event:not(.dsb-tool) button:not(.bt-soft):active{background:var(--bt-active)}
 .bt-event .bt-soft{margin-left:6px}
-.bt-event button.bt-event-whole{min-width:0;max-width:100%;padding:4px 6px 4px 8px}
+.bt-event button.bt-event-whole{min-width:0;max-width:100%;padding:4px 6px}
 .bt-event-whole>*{flex:none}
-.bt-event-whole>span:first-child:not(.bt-mark){margin-right:2px}
 /* One button cannot wrap like separate parts, so a long name is cut to fit the chat. */
 .bt-event-whole>.bt-event-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-event:not(.dsb-tool):has(>.bt-event-preview){flex-wrap:nowrap;min-width:0;max-width:100%}

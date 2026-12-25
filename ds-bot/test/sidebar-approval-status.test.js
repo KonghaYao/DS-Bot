@@ -501,41 +501,44 @@ test('a collapsed sidebar section surfaces alert status for pending learning and
   assert.equal(walk(hiddenOnly, node => classes(node).includes('bt-sec-status')).length, 0)
 })
 
-test('a collapsed section pile shows Bots that need the user first, then working Bots, and names their state', () => {
+test('a collapsed section keeps status and counts without a Bot avatar pile or +N', () => {
   const bots = ['Ana', 'Ben', 'Cy', 'Dee'].map((name, index) => ({ id: name.toLowerCase(), name, sectionId: 'sec-1', createdAt: 4 - index }))
+  const sections = [{ id: 'sec-1', name: 'Ops', collapsed: true }]
   const tree = renderSidebar({
     bots,
-    sections: [{ id: 'sec-1', name: 'Ops', collapsed: true }],
+    sections,
     rosterExtra: waiting(['approval', 'a1', { botId: 'dee' }]),
     statusMap: new Map([['cy', { running: true }]]),
   })
-  const [pile] = walk(tree, node => classes(node).includes('bt-sec-pile'))
-  const faces = walk(pile, node => classes(node).includes('bt-sec-pile-item'))
-  assert.deepEqual(faces.map(face => face.props.key), ['dee', 'cy', 'ana'])
-  assert.match(faces[0].props.title, /Dee.*Waiting for your approval/)
-  assert.match(faces[1].props.title, /Cy.*Working/)
-  assert.equal(faces[2].props.title, 'Ana')
-  assert.equal(textOf(walk(pile, node => classes(node).includes('bt-sec-pile-more'))), '+1')
-  assert.equal(pile.props['aria-hidden'], true)
-})
+  assert.equal(walk(tree, node => classes(node).includes('bt-sec-pile')).length, 0)
+  assert.equal(walk(tree, node => classes(node).includes('bt-sec-pile-item')).length, 0)
+  assert.equal(walk(tree, node => classes(node).includes('bt-sec-pile-more')).length, 0)
+  const [head] = walk(tree, node => classes(node).includes('bt-sec-head'))
+  assert.ok(head)
+  assert.equal(walk(head, node => classes(node).includes('bt-mark')).length, 0, 'collapsed section head has no Bot avatars')
+  assert.equal(textOf(head).includes('+1'), false, 'collapsed section head has no +N overflow count')
+  assert.equal(textOf(walk(head, node => classes(node).includes('bt-sec-count'))[0]), '4')
+  const [status] = walk(tree, node => classes(node).includes('bt-sec-status'))
+  assert.ok(status)
+  assert.equal(status.props['data-kind'], 'alert')
+  assert.equal(textOf(status), '?')
 
-test('a collapsed section pile puts a Bot stopped on the user before Bots with only deferred cards', () => {
-  const bots = ['Ana', 'Ben', 'Cy', 'Dee'].map((name, index) => ({ id: name.toLowerCase(), name, sectionId: 'sec-1', createdAt: 4 - index }))
-  const tree = renderSidebar({
-    bots,
-    sections: [{ id: 'sec-1', name: 'Ops', collapsed: true }],
-    rosterExtra: waiting(
-      ['learning', 'p1', { botId: 'ana' }],
-      ['learning', 'p2', { botId: 'ben' }],
-      ['learning', 'p3', { botId: 'cy' }],
-      ['question', 'q1', { botId: 'dee', sessionId: 'dee' }],
-    ),
-  })
-  const [pile] = walk(tree, node => classes(node).includes('bt-sec-pile'))
-  const faces = walk(pile, node => classes(node).includes('bt-sec-pile-item'))
-  assert.deepEqual(faces.map(face => face.props.key), ['dee', 'ana', 'ben'])
-  assert.equal(faces[0].props.title, 'Dee · Waiting for your answer')
-  assert.equal(faces[1].props.title, 'Ana · Waiting for your approval')
+  const working = renderSidebar({ bots, sections, statusMap: new Map([['cy', { running: true }]]) })
+  assert.equal(walk(working, node => classes(node).includes('bt-sec-pile')).length, 0)
+  const [workingStatus] = walk(working, node => classes(node).includes('bt-sec-status'))
+  assert.equal(workingStatus?.props?.['data-kind'], 'working')
+  assert.equal(textOf(workingStatus), '')
+
+  const question = renderSidebar({ bots, sections, rosterExtra: waiting(['question', 'q1', { botId: 'dee', sessionId: 'dee' }]) })
+  const [qStatus] = walk(question, node => classes(node).includes('bt-sec-status'))
+  assert.equal(qStatus?.props?.['data-kind'], 'alert')
+  assert.equal(textOf(qStatus), '?')
+  assert.equal(walk(question, node => classes(node).includes('bt-sec-pile')).length, 0)
+
+  const rail = renderSidebar({ bots, sections, wide: false })
+  const [folder] = walk(rail, node => classes(node).includes('bt-rail-folder'))
+  assert.ok(folder, 'the narrow rail keeps its collapsed section folder')
+  assert.equal(walk(rail, node => classes(node).includes('bt-sec-pile')).length, 0)
 })
 
 test('a background task approval does not mask a foreground question, and still shows approval when idle', () => {

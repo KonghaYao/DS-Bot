@@ -244,6 +244,21 @@ test('a round the idle guard paused names the Bots and how they go on', () => {
   assert.deepEqual(events, ['Chief and Writer went back and forth 6 times without progress and paused. Write here to go on'])
 })
 
+test('working and approval round event rows keep their status text without a BotMark', () => {
+  const replies = [
+    { kind: 'working', botId: 'chief', name: 'Chief', time: at(0, 14, 5) },
+    { kind: 'approval', botId: 'chief', name: 'Chief', time: at(0, 14, 6) },
+  ]
+  const out = show(call('group_relay', 'direct', { content: { replies } }), { sessionId: 'room' })
+  const events = findAll(out, node => node.props?.className === 'bt-event')
+  assert.equal(events.length, 2)
+  assert.equal(findAll(out, node => node.props?.className === 'bt-mark').length, 0, 'round status event rows render no BotMark avatar')
+  assert.match(text(events[0]), /Chief started on it/)
+  assert.match(text(events[1]), /Chief paused for your approval/)
+  assert.equal(findAll(events[0], node => node.props?.className === 'bt-event-whole').length, 1)
+  assert.equal(findAll(events[1], node => node.props?.className === 'bt-event-whole').length, 1)
+})
+
 // The admin was alone with the user's message and passed: the round shows the
 // notice, so the user sees why nothing was answered.
 test('a group whose admin passed alone shows the notice', () => {
@@ -384,6 +399,7 @@ test('delegate_work rows show the target and a title/goal summary without a pref
   assert.equal(titlePreview.props.title, normalized)
   const titleButton = find(titleEvent, node => node.props?.className === 'bt-event-whole')
   assert.equal(titleButton.props.title, normalized)
+  assert.equal(findAll(withTitle, node => node.props?.className === 'bt-mark').length, 0, 'delegate_work event rows render no BotMark avatar')
   titleButton.props.onClick()
   assert.deepEqual(opened, [['chief', 'writer']])
 
@@ -393,6 +409,7 @@ test('delegate_work rows show the target and a title/goal summary without a pref
   assert.equal(text(goalPreview), 'Ship the release please')
   assert.equal(goalPreview.props.title, 'Ship the release please')
   assert.doesNotMatch(text(goalEvent), /Delegated to/)
+  assert.equal(findAll(goal, node => node.props?.className === 'bt-mark').length, 0)
 
   const running = show(call('delegate_work', 'd-run', { args: { to: 'Writer', goal: 'Run it now' }, running: true }), { actions })
   const runningEvent = find(running, node => node.props?.className === 'bt-event')

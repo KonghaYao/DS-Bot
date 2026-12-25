@@ -596,20 +596,6 @@ function herdrEntryView({ wide, open, busy, status, entries, rowProps, markedUnr
           : h('div', { className: 'bt-herdr-empty' }, t('No server bots yet')))))
 }
 
-// The folded pile shows who is stopped on the user first, then who has a deferred card, then who
-// is working; ties keep the section order.
-function pileFaces(bots, roster, parsedStatuses) {
-  const running = new Map(parsedStatuses.map(([id, run]) => [id, run === 1]))
-  const face = (bot, rank, line) => ({ bot, rank, title: [bot.name, line].filter(Boolean).join(' · ') })
-  return bots.map((bot) => {
-    const w = waitsOf(roster, { botId: bot.id })
-    if (w.blocking) return face(bot, 0, waitLineOf(w.blocking))
-    if (w.any) return face(bot, 1, waitLineOf(w.deferred))
-    if (running.get(currentPart(bot))) return face(bot, 2, t('Working'))
-    return face(bot, 3)
-  }).sort((a, b) => a.rank - b.rank).slice(0, 3)
-}
-
 const EMPTY_SECTION_ENTRIES = Object.freeze([])
 
 const SectionBlock = memo(function SectionBlock({ section, entries, rowProps, markedUnread, renaming, dropTarget, dragging, canDragSection, rowDrag, onDragStartSec, onDragOverSec, onDropSec, onKeyDownSec }) {
@@ -702,7 +688,6 @@ const SectionBlock = memo(function SectionBlock({ section, entries, rowProps, ma
   const hasUnread = hasBotUnread || parsedStatuses.some(([id, , unread]) => unread === 1 && id !== activeSession)
     || shownEntries.some(entry => markedUnread[entry.item.id] === true && entry !== activeEntry)
   const statusKind = hasAlert ? 'alert' : hasWorking ? 'working' : hasUnread ? 'unread' : null
-  const faces = section.collapsed && botsInSec.length > 0 ? pileFaces(botsInSec, roster, parsedStatuses) : []
   const toggle = () => {
     void Promise.resolve(actions.saveSection({ id: section.id, collapsed: !section.collapsed })).catch(error => actions.reportError(error, 'section'))
   }
@@ -782,11 +767,6 @@ const SectionBlock = memo(function SectionBlock({ section, entries, rowProps, ma
         h('span', { className: 'bt-sec-title' }, section.name),
         h('span', { className: 'bt-sec-count' }, visibleEntries.length),
         h('span', { className: 'bt-sec-tail' },
-          section.collapsed && botsInSec.length > 0
-            ? h('span', { className: 'bt-sec-pile', 'aria-hidden': true },
-                faces.map(({ bot, title }) => h('span', { key: bot.id, className: 'bt-sec-pile-item', title }, h(BotMark, { bot, size: 18 }))),
-                botsInSec.length > 3 ? h('span', { className: 'bt-sec-pile-more' }, `+${botsInSec.length - 3}`) : null)
-            : null,
           section.collapsed && statusKind
             ? h('span', { className: 'bt-sec-status', 'data-kind': statusKind, 'aria-hidden': true }, statusKind === 'alert' ? '?' : null)
             : null)),
@@ -2433,11 +2413,6 @@ export const SIDEBAR_CSS = `
 .bt-sec-count{font-size:11px;line-height:16px;font-weight:500;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;flex:none}
 .bt-sec-tail{margin-left:auto;display:inline-flex;align-items:center;gap:6px;flex:none;transition:padding-right ${SPRING_SLIDE.duration}ms ${SPRING_SLIDE.easing}}
 .bt-sec-head-wrap:is(:hover,:has(:focus-visible)) .bt-sec-tail{padding-right:62px}
-.bt-sec-pile{display:inline-flex;align-items:center;animation:bt-sec-pile-in ${SPRING_POP.duration}ms ${SPRING_POP.easing}}
-@keyframes bt-sec-pile-in{from{opacity:0;transform:translateX(6px) scale(.82)}to{opacity:1;transform:none}}
-.bt-sec-pile-item{display:inline-flex;border-radius:50%;corner-shape:round;background:var(--bt-sidebar);box-shadow:0 0 0 1.5px var(--bt-sidebar)}
-.bt-sec-pile-item+.bt-sec-pile-item{margin-left:-5px}
-.bt-sec-pile-more{font-size:11px;line-height:16px;font-weight:600;color:var(--bt-ink-3);margin-left:3px;font-variant-numeric:tabular-nums}
 .bt-sec-status{width:8px;height:8px;border-radius:50%;corner-shape:round;flex:none}
 .bt-sec-status[data-kind=working]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 22%,transparent)}
 .bt-sec-status[data-kind=alert]{width:12px;height:12px;background:var(--bt-accent);color:var(--bt-accent-ink);font-size:8.5px;line-height:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
@@ -2530,5 +2505,5 @@ export const SIDEBAR_CSS = `
 .bt-rail-herdr-status[data-tone=idle]{color:var(--bt-ink-3)}
 .bt-rail-herdr-status .bt-herdr-status-text,.bt-rail-herdr-status .bt-herdr-status-detail{display:block}
 .bt-rail-herdr-status .bt-herdr-status-detail{white-space:normal;overflow-wrap:anywhere;color:var(--bt-ink-3)}
-@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-sec-pile,.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev,.bt-herdr-group-head::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.bt-sec-body,.bt-sec-body-in,.bt-sec-chev,.bt-sec-tail,.bt-sec-act,.bt-rail-folder{transition:none}.bt-agent-ava.bt-run{animation:none}.bt-herdr-body,.bt-herdr-body-in,.bt-herdr-chev,.bt-herdr-group-head::before{transition:none}}
 `
