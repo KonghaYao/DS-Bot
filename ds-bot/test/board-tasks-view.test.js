@@ -11,7 +11,7 @@ import { build } from 'esbuild'
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
 const { outputFiles } = await build({
   stdin: {
-    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\n",
+    contents: "export { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT } from './src/client/board-tasks-app.js'\nexport { Dialog } from './src/client/ui/dialog.js'\nexport { requestTaskChainFocus, peekTaskChainFocus, consumeTaskChainFocus, subscribeTaskChainFocus, resetTaskChainFocusForTests } from './src/client/task-chain-focus.js'\n",
     resolveDir: PLUGIN,
   },
   bundle: true, format: 'cjs', platform: 'browser', write: false, logLevel: 'silent',
@@ -162,7 +162,7 @@ runInNewContext(outputFiles[0].text, {
   module, exports: module.exports,
   require: name => (name === 'react' ? react : name === 'react-dom' ? { createPortal: node => node } : {}),
 })
-const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog } = module.exports
+const { BoardTasksView, fetchBoardTasks, BOARD_TASKS_POLL_MS, BOARD_TASKS_LIMIT, Dialog, requestTaskChainFocus, peekTaskChainFocus, resetTaskChainFocusForTests } = module.exports
 
 const expandDialog = (node) => {
   const props = node.props ?? {}
@@ -286,6 +286,7 @@ const resetHarness = () => {
   documentListeners.clear()
   windowListeners.clear()
   documentStub.hidden = false
+  resetTaskChainFocusForTests()
 }
 
 test('fetchBoardTasks sends the Board read query, follows cursor pages, and dedupes by message id', async () => {
@@ -984,6 +985,69 @@ test('locating a task in a folded chain and group expands both, switches the dia
   assert.equal(scrollCalls.length, 2)
   assert.equal(scrollCalls[1].block, 'nearest')
   view.unmount()
+})
+
+test('external focus requests wait for data, expand the group and chain, select the task, scroll, and retrigger on the same task', async () => {
+  resetHarness()
+  const payload = {
+    tasks: [
+      boardRow('300', { state: 'claimed' }, {}, { createdAt: '2026-12-24T00:00:01.000Z' }),
+      boardRow('301', { state: 'waiting', needs: ['300'] }, {}, { createdAt: '2026-12-24T00:00:02.000Z' }),
+      boardRow('157', { state: 'ready' }, {}, { createdAt: '2026-12-24T00:00:03.000Z' }),
+      boardRow('159', { state: 'completed', needs: ['157'] }, {}, { createdAt: '2026-12-24T00:00:04.000Z' }),
+    ],
+    cursor: null,
+  }
+  const boardPending = Promise.withResolvers()
+  const linkedPending = Promise.withResolvers()
+  fetchImpl = (url, init) => (isBoardCall(url, init) ? boardPending.promise : linkedPending.promise)
+  const view = mount(BoardTasksView, { visible: true })
+  const request = requestTaskChainFocus('159')
+  assert.equal(peekTaskChainFocus()?.seq, request.seq, 'the focus request stays pending while tasks load')
+  linkedPending.resolve(jsonResponse({ ok: true, value: { todos: [] } }))
+  boardPending.resolve(jsonResponse(payload))
+  await settle()
+  const group = key => byClass(view.tree, 'bt-tchain-group').find(item => item.props['data-group'] === key)
+  const section = rootId => byClass(view.tree, 'bt-tchain-chain').find(item => item.props['data-root-id'] === rootId)
+  const row = id => byClass(view.tree, 'bt-tchain-row').find(item => item.props['data-task-id'] === id)
+  assert.equal(group('ready').props['data-group'], 'ready')
+  assert.equal(byClass(group('ready'), 'bt-tchain-group-body')[0].props.hidden, false, 'focus expands the collapsed group')
+  assert.equal(byClass(section('157'), 'bt-tchain-items')[0].props.hidden, false, 'focus expands the root chain')
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #159: Task 159 title')
+  assert.equal(peekTaskChainFocus(), null, 'an applied focus request is consumed')
+  byClass(dialogOf(view.tree), 'bt-ui-dialog-close')[0].props.onClick()
+  await settle()
+
+  // Collapse the claimed root and the ready chain, register scrollable rows, then focus.
+  const scrollCalls = []
+  byClass(byClass(section('300'), 'bt-tchain-root-body')[0], 'bt-tchain-row-hit')[0].props.onClick()
+  await settle()
+  assert.equal(byClass(section('300'), 'bt-tchain-items')[0].props.hidden, true)
+  row('300').props.ref({ scrollIntoView: options => scrollCalls.push(['300', options]) })
+  row('159').props.ref({ scrollIntoView: options => scrollCalls.push(['159', options]) })
+  requestTaskChainFocus('300')
+  await settle()
+  assert.equal(byClass(section('300'), 'bt-tchain-items')[0].props.hidden, false, 'focusing a collapsed root expands its chain')
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #300: Task 300 title')
+  assert.deepEqual(scrollCalls.map(([id]) => id), ['300'])
+  assert.equal(scrollCalls[0][1].block, 'nearest')
+  assert.equal(peekTaskChainFocus(), null)
+
+  // Clicking the same task again retriggers locate/scroll without toggling the chain or dialog closed.
+  requestTaskChainFocus('300')
+  await settle()
+  assert.equal(byClass(section('300'), 'bt-tchain-items')[0].props.hidden, false, 'same-task focus does not toggle the chain')
+  assert.equal(textOf(byClass(dialogOf(view.tree), 'bt-ui-dialog-title')[0]), 'Task #300: Task 300 title')
+  assert.deepEqual(scrollCalls.map(([id]) => id), ['300', '300'], 'same-task focus scrolls again')
+  assert.equal(byClass(section('300'), 'bt-tchain-items')[0].props.hidden, false)
+  view.unmount()
+
+  // A consumed request is not replayed when the panel mounts again later.
+  fetchImpl = routeFetch({ board: payload })
+  const remounted = mount(BoardTasksView, { visible: true })
+  await settle()
+  assert.equal(rawDialogs(remounted.tree).length, 0)
+  remounted.unmount()
 })
 
 test('BoardTasksView shows the empty state and recovers from errors with Retry', async () => {

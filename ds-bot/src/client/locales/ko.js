@@ -4725,6 +4725,7 @@ Object.assign(KO, {
   '1 task': '작업 1개',
   'Task {id}: {title}': '작업 {id}: {title}',
   'Claimed': '담당됨',
+  'Claimed {count}': '담당됨 {count}',
   'Missing: {ids}': '누락된 선행 작업: {ids}',
   'Cycle': '순환',
   'Needs': '선행 작업',

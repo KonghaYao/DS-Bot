@@ -256,6 +256,25 @@ export function teamActions({ call, after, partFor, roster, ui, live, cards, hel
         return { ...state, inbox: false, details: id, view: 'chat-map', renaming: false, tab: null, panelYield: yieldTo(state, 'chat-map') }
       })
     },
+    // Open the right-hand Task chain (or keep it open) from the chat's claimed-task
+    // dock. The side app locates one task from the shared focus request that the
+    // dock sends alongside this action.
+    openTaskChain: (taskId, sessionId) => {
+      const id = taskId === null || taskId === undefined ? '' : String(taskId).trim()
+      if (id === '') return
+      ui.set((state) => {
+        const details = state.details ?? sessionId ?? null
+        if (!details) return state
+        return {
+          ...state,
+          details,
+          view: 'task-chain',
+          renaming: false,
+          tab: null,
+          panelYield: yieldTo(state, 'task-chain'),
+        }
+      })
+    },
     // The Canvas, Reader and Live Preview tabs of a subject. A descriptor from a card,
     // a tool result or an unconsumed open names the target; the host proves it again on
     // every read. `auto` opens never move the user off the conversation they are in.

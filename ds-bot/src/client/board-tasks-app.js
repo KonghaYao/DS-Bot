@@ -10,6 +10,7 @@ import { Dialog } from './ui/dialog.js'
 import { TaskChainIcon } from './side-app-icons.js'
 import { buildTaskChain, groupTaskChains, groupTodosByTask, normalizeBoardTasks, normalizeLinkedTodos } from '../shared/board-tasks.js'
 import { fetchBoardTasks } from './board-tasks-fetch.js'
+import { consumeTaskChainFocus, peekTaskChainFocus, subscribeTaskChainFocus } from './task-chain-focus.js'
 
 export { BOARD_TASKS_ROUTE, BOARD_TASKS_LIMIT, BOARD_TASKS_MAX_PAGES, BOARD_TASKS_MAX_ROWS, fetchBoardTasks } from './board-tasks-fetch.js'
 export const BOARD_TASKS_POLL_MS = 5000
@@ -314,6 +315,8 @@ export function BoardTasksView({ visible, actions }) {
   const [selectedId, setSelectedId] = useState(null)
   const [collapsedRoots, setCollapsedRoots] = useState(() => new Set())
   const [expandedGroups, setExpandedGroups] = useState(() => new Set([CLAIMED_GROUP]))
+  const [focusRequest, setFocusRequest] = useState(() => peekTaskChainFocus())
+  const appliedFocusRef = useRef(0)
   const loadRef = useRef(null)
   const rowRefs = useRef(new Map())
   const pendingScrollRef = useRef(null)
@@ -338,6 +341,13 @@ export function BoardTasksView({ visible, actions }) {
   useEffect(() => {
     aliveRef.current = true
     return () => { aliveRef.current = false }
+  }, [])
+
+  useEffect(() => {
+    const off = subscribeTaskChainFocus(setFocusRequest)
+    const pending = peekTaskChainFocus()
+    if (pending !== null) setFocusRequest(current => current ?? pending)
+    return off
   }, [])
 
   useEffect(() => {
@@ -461,7 +471,7 @@ export function BoardTasksView({ visible, actions }) {
           return next
         })
       }
-      if (rootId !== id && collapsedRoots.has(rootId)) {
+      if (collapsedRoots.has(rootId)) {
         setCollapsedRoots((previous) => {
           if (!previous.has(rootId)) return previous
           const next = new Set(previous)
@@ -472,6 +482,16 @@ export function BoardTasksView({ visible, actions }) {
     }
     setSelectedId(id)
   }
+  // A focus request from the chat dock waits for the first task load, then expands
+  // its group/chain, scrolls the row into view, and opens the task detail.
+  useEffect(() => {
+    if (focusRequest === null || appliedFocusRef.current === focusRequest.seq) return
+    if (!visible || tasks.length === 0 || !nodeById.has(focusRequest.taskId)) return
+    appliedFocusRef.current = focusRequest.seq
+    consumeTaskChainFocus(focusRequest.seq)
+    locateTask(focusRequest.taskId)
+    setFocusRequest(current => (current !== null && current.seq === focusRequest.seq ? null : current))
+  }, [focusRequest, visible, tasks, nodeById])
   const toggleLinkedTodo = async (todo) => {
     if (todoBusy) return
     setTodoPending(count => count + 1)

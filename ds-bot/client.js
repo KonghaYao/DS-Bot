@@ -4161,6 +4161,7 @@ var init_zh = __esm({
       "1 task": "1 个任务",
       "Task {id}: {title}": "任务 {id}：{title}",
       "Claimed": "已认领",
+      "Claimed {count}": "已认领 {count}",
       "Missing: {ids}": "缺失前置：{ids}",
       "Cycle": "环",
       "Needs": "前置",
@@ -4255,6 +4256,7 @@ var init_zh_tw = __esm({
   "src/client/locales/zh-tw.js"() {
     PHRASES = [
       ["剪贴板", "剪貼簿"],
+      ["认领", "認領"],
       ["文件夹", "資料夾"],
       ["服务商", "供應商"],
       ["联系人", "聯絡人"],
@@ -9055,6 +9057,7 @@ var init_ja = __esm({
       "1 task": "1 件のタスク",
       "Task {id}: {title}": "タスク {id}：{title}",
       "Claimed": "担当中",
+      "Claimed {count}": "担当中 {count}",
       "Missing: {ids}": "不足している前提：{ids}",
       "Cycle": "循環",
       "Needs": "前提",
@@ -13857,6 +13860,7 @@ var init_ko = __esm({
       "1 task": "작업 1개",
       "Task {id}: {title}": "작업 {id}: {title}",
       "Claimed": "담당됨",
+      "Claimed {count}": "담당됨 {count}",
       "Missing: {ids}": "누락된 선행 작업: {ids}",
       "Cycle": "순환",
       "Needs": "선행 작업",
@@ -18659,6 +18663,7 @@ var init_es = __esm({
       "1 task": "1 tarea",
       "Task {id}: {title}": "Tarea {id}: {title}",
       "Claimed": "Reclamada",
+      "Claimed {count}": "Reclamadas {count}",
       "Missing: {ids}": "Faltan: {ids}",
       "Cycle": "Ciclo",
       "Needs": "Requiere",
@@ -23416,6 +23421,7 @@ var init_fr = __esm({
       "1 task": "1 tâche",
       "Task {id}: {title}": "Tâche {id} : {title}",
       "Claimed": "Prise en charge",
+      "Claimed {count}": "Prises en charge {count}",
       "Missing: {ids}": "Manquant : {ids}",
       "Cycle": "Cycle",
       "Needs": "Prérequis",
@@ -28218,6 +28224,7 @@ var init_de = __esm({
       "1 task": "1 Aufgabe",
       "Task {id}: {title}": "Aufgabe {id}: {title}",
       "Claimed": "Übernommen",
+      "Claimed {count}": "Übernommen {count}",
       "Missing: {ids}": "Fehlt: {ids}",
       "Cycle": "Zyklus",
       "Needs": "Voraussetzungen",
@@ -33440,20 +33447,20 @@ function characterStandaloneSvg(shape, color, { dark = false, size = 32 } = {}) 
 // src/client/sources.js
 function createSource(initial) {
   let value = initial;
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   let notifyScheduled = false;
   let notifyGen = 0;
   const flushNotify = (gen) => {
     if (gen !== notifyGen) return;
     notifyScheduled = false;
-    for (const listener of Array.from(listeners5)) listener();
+    for (const listener of Array.from(listeners6)) listener();
   };
   return {
     getSnapshot: () => value,
     subscribe: (listener) => {
-      listeners5.add(listener);
+      listeners6.add(listener);
       return () => {
-        listeners5.delete(listener);
+        listeners6.delete(listener);
       };
     },
     set(next) {
@@ -33462,7 +33469,7 @@ function createSource(initial) {
       value = resolved;
       notifyScheduled = false;
       notifyGen += 1;
-      for (const listener of Array.from(listeners5)) listener();
+      for (const listener of Array.from(listeners6)) listener();
     },
     // Synchronously updates the snapshot while coalescing listener broadcasts within the
     // same microtask (eliminates O(N^2)/O(N^3) selector storms when hundreds of mounted
@@ -33471,7 +33478,7 @@ function createSource(initial) {
       const resolved = typeof next === "function" ? next(value) : next;
       if (resolved === value) return;
       value = resolved;
-      if (listeners5.size === 0 || notifyScheduled) return;
+      if (listeners6.size === 0 || notifyScheduled) return;
       notifyScheduled = true;
       const gen = notifyGen;
       queueMicrotask(() => flushNotify(gen));
@@ -35568,15 +35575,15 @@ function maxUserSeqOf(chat) {
     for (let i = chat.order.length - 1; i >= 0; i -= 1) {
       const node = chat.nodes.get(chat.order[i]);
       if (node?.kind !== "user" && node?.kind !== "steering") continue;
-      const seq = nodeSeq(node);
-      if (seq > 0) return seq;
+      const seq2 = nodeSeq(node);
+      if (seq2 > 0) return seq2;
     }
     return 0;
   }
   let max = 0;
   for (const node of chatUserNodes(chat)) {
-    const seq = nodeSeq(node);
-    if (seq > max) max = seq;
+    const seq2 = nodeSeq(node);
+    if (seq2 > max) max = seq2;
   }
   return max;
 }
@@ -35758,8 +35765,8 @@ function readRescuedForChat(map, chatId, sessionId) {
   const second = typeof sessionId === "string" && sessionId !== "" && sessionId !== chatId ? map[sessionId] : "";
   return mergeRescuedDraft(first ?? "", second ?? "");
 }
-function blockingQuestionId(pending) {
-  return pending?.key ?? pending?.id ?? pending?.callId ?? "blocking";
+function blockingQuestionId(pending2) {
+  return pending2?.key ?? pending2?.id ?? pending2?.callId ?? "blocking";
 }
 var readSaved = (storage, key, fallback = {}) => {
   if (!storage) return fallback;
@@ -36039,13 +36046,13 @@ function botTimeLegacyKeys({ partSessionId, sessionId, roster, time } = {}) {
   }
   return out;
 }
-function botReactionIdentity({ partSessionId, sessionId, roster, seq, turn, step, time, nodeKey, legacyRun } = {}) {
+function botReactionIdentity({ partSessionId, sessionId, roster, seq: seq2, turn, step, time, nodeKey, legacyRun } = {}) {
   const owner = typeof partSessionId === "string" && partSessionId !== "" ? partSessionId : typeof sessionId === "string" && sessionId !== "" ? sessionId : void 0;
   if (owner === void 0) return null;
-  const hasSeq = Number.isInteger(seq);
+  const hasSeq = Number.isInteger(seq2);
   const hasTurn = Number.isInteger(turn);
   const hasTime = Number.isFinite(time);
-  const key = hasSeq ? `${owner}:msg:${seq}` : hasTime ? `${owner}:${time}` : typeof nodeKey === "string" && nodeKey !== "" ? `${owner}:${turn ?? ""}:${nodeKey}` : void 0;
+  const key = hasSeq ? `${owner}:msg:${seq2}` : hasTime ? `${owner}:${time}` : typeof nodeKey === "string" && nodeKey !== "" ? `${owner}:${turn ?? ""}:${nodeKey}` : void 0;
   if (key === void 0) return null;
   const hasSplitRun = Boolean(
     legacyRun && Number.isFinite(legacyRun.time) && Number.isInteger(legacyRun.offset) && legacyRun.offset >= 0 && Number.isInteger(legacyRun.count) && legacyRun.count >= 0 && Array.isArray(legacyRun.segments) && legacyRun.segments.length > 1
@@ -36053,7 +36060,7 @@ function botReactionIdentity({ partSessionId, sessionId, roster, seq, turn, step
   const sharedTimeKeys = hasSplitRun ? botTimeLegacyKeys({ partSessionId: owner, sessionId, roster, time: legacyRun.time }) : [];
   const sharedTimeKeySet = new Set(sharedTimeKeys);
   const candidates = [];
-  if (hasSeq && hasTurn) candidates.push(`${owner}:${turn}:${seq}`);
+  if (hasSeq && hasTurn) candidates.push(`${owner}:${turn}:${seq2}`);
   if (typeof nodeKey === "string" && nodeKey !== "" && turn !== void 0) {
     candidates.push(`${owner}:${turn}:${nodeKey}`);
   }
@@ -36087,26 +36094,26 @@ function botReactionIdentity({ partSessionId, sessionId, roster, seq, turn, step
   const legacy = [...plainLegacy, ...splitLegacy];
   return { key, legacy: legacy.length > 0 ? legacy : void 0 };
 }
-function postReactionIdentity({ partSessionId, sessionId, roster, seq, callId, index, messageId, time, claimedKeys } = {}) {
+function postReactionIdentity({ partSessionId, sessionId, roster, seq: seq2, callId, index, messageId, time, claimedKeys } = {}) {
   const owner = typeof partSessionId === "string" && partSessionId !== "" ? partSessionId : typeof sessionId === "string" && sessionId !== "" ? sessionId : void 0;
   if (owner === void 0) return null;
   const hasMessageId2 = typeof messageId === "string" && messageId !== "";
   const hasCall = typeof callId === "string" && callId !== "" && Number.isInteger(index);
-  const hasSeq = seq !== void 0 && seq !== null && seq !== "";
+  const hasSeq = seq2 !== void 0 && seq2 !== null && seq2 !== "";
   const hasTime = Number.isFinite(time);
-  const key = hasMessageId2 ? `${owner}:post:${messageId}` : hasCall ? `${owner}:post:${callId}:${index}` : hasSeq ? `${owner}:post:${seq}` : hasTime ? `${owner}:post:${time}` : void 0;
+  const key = hasMessageId2 ? `${owner}:post:${messageId}` : hasCall ? `${owner}:post:${callId}:${index}` : hasSeq ? `${owner}:post:${seq2}` : hasTime ? `${owner}:post:${time}` : void 0;
   if (key === void 0) return null;
   const candidates = [];
   if (hasCall) {
     candidates.push(`${owner}:${callId}:${index}`);
     candidates.push(`${owner}:post:${callId}:${index}`);
   }
-  if (hasSeq) candidates.push(`${owner}:post:${seq}`);
+  if (hasSeq) candidates.push(`${owner}:post:${seq2}`);
   if (hasTime) candidates.push(`${owner}:post:${time}`);
   for (const laterId of laterPartIdsOf(roster, owner, sessionId, { room: true })) {
     if (hasCall) candidates.push(`${laterId}:post:${callId}:${index}`);
     if (hasSeq) {
-      const candidate = `${laterId}:post:${seq}`;
+      const candidate = `${laterId}:post:${seq2}`;
       if (!claimedKeys?.has(candidate)) candidates.push(candidate);
     }
     if (hasTime) {
@@ -40342,9 +40349,9 @@ function useBotHandoff(botId, useBrowserHolds, useComputer) {
   const computerHandoff = useReadComputer((comp) => botId !== void 0 && isComputerHandoff(comp?.holds?.[botId]));
   return browserHandoff || computerHandoff;
 }
-function dmMarkState({ running = false, doing, failed = false, background = false, waitingApproval = false, replied = false, fgApproval = false, bgApproval = false, handoff = false, pending = {} }) {
-  const blockingAlert = Boolean(fgApproval || pending.cardApproval || pending.question || handoff);
-  const alert = blockingAlert || Boolean(bgApproval || pending.learning || waitingApproval);
+function dmMarkState({ running = false, doing, failed = false, background = false, waitingApproval = false, replied = false, fgApproval = false, bgApproval = false, handoff = false, pending: pending2 = {} }) {
+  const blockingAlert = Boolean(fgApproval || pending2.cardApproval || pending2.question || handoff);
+  const alert = blockingAlert || Boolean(bgApproval || pending2.learning || waitingApproval);
   const dmDoing = blockingAlert ? "alert" : doing === "alert" ? void 0 : doing;
   return botState(running, dmDoing, alert, { failed, background, replied });
 }
@@ -40539,20 +40546,20 @@ var EMPTY_PENDING = Object.freeze([]);
 var EMPTY_TURN_FACTS = Object.freeze({ turns: void 0, openTurn: void 0 });
 var MAX_CONFIRMED_USERS = 512;
 function createBus() {
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   return {
     on(listener) {
-      listeners5.add(listener);
+      listeners6.add(listener);
       return () => {
-        listeners5.delete(listener);
+        listeners6.delete(listener);
       };
     },
     emit(event, data) {
-      for (const listener of listeners5) listener(event, data);
+      for (const listener of listeners6) listener(event, data);
     }
   };
 }
-function appendTurnOutline(row, { kind, text: text2, turn, seq = null }) {
+function appendTurnOutline(row, { kind, text: text2, turn, seq: seq2 = null }) {
   const prev = Array.isArray(row.projectionValues?.turnOutline) ? row.projectionValues.turnOutline : [];
   const outline2 = prev.map((entry) => ({ ...entry }));
   const field = kind === "bot" ? "response" : "prompt";
@@ -40565,20 +40572,20 @@ ${nextText2}` : nextText2;
     const idx = outline2.findIndex((entry) => entry.turn === turn);
     if (idx >= 0) {
       const current2 = outline2[idx];
-      const sameSeq = Number.isInteger(seq) && current2.seq === seq;
+      const sameSeq = Number.isInteger(seq2) && current2.seq === seq2;
       outline2[idx] = {
         ...current2,
         [field]: joinText(current2[field], text2, sameSeq),
-        ...Number.isInteger(seq) ? { seq } : {},
+        ...Number.isInteger(seq2) ? { seq: seq2 } : {},
         _synthetic: false
       };
     } else {
-      outline2.push({ turn, [field]: text2, ...Number.isInteger(seq) ? { seq } : {} });
+      outline2.push({ turn, [field]: text2, ...Number.isInteger(seq2) ? { seq: seq2 } : {} });
       outline2.sort((a, b2) => (a.turn ?? 0) - (b2.turn ?? 0));
     }
   } else {
     const last = outline2.at(-1);
-    const sameSeqBot = kind === "bot" && last && Number.isInteger(seq) && last.seq === seq;
+    const sameSeqBot = kind === "bot" && last && Number.isInteger(seq2) && last.seq === seq2;
     if (sameSeqBot) {
       effectiveTurn = last.turn;
       outline2[outline2.length - 1] = {
@@ -40590,7 +40597,7 @@ ${nextText2}` : nextText2;
       outline2[outline2.length - 1] = {
         ...last,
         response: text2,
-        ...Number.isInteger(seq) ? { seq } : {}
+        ...Number.isInteger(seq2) ? { seq: seq2 } : {}
       };
     } else {
       const maxTurn = outline2.reduce((max, entry) => Number.isInteger(entry.turn) && entry.turn > max ? entry.turn : max, -1);
@@ -40598,7 +40605,7 @@ ${nextText2}` : nextText2;
       outline2.push({
         turn: effectiveTurn,
         [field]: text2,
-        ...Number.isInteger(seq) ? { seq } : {},
+        ...Number.isInteger(seq2) ? { seq: seq2 } : {},
         _synthetic: true
       });
     }
@@ -40735,7 +40742,7 @@ function createSessionStore({
     return active;
   };
   const MAX_CLOSING_REPLIES_PER_SESSION = 64;
-  const recordClosingReply = (sessionId, turn, text2, seq = null) => {
+  const recordClosingReply = (sessionId, turn, text2, seq2 = null) => {
     if (!sessionId || !Number.isInteger(turn) || turn < 0 || typeof text2 !== "string" || text2 === "") return;
     let map = closingRepliesBySession.get(sessionId);
     if (!map) {
@@ -40743,14 +40750,14 @@ function createSessionStore({
       closingRepliesBySession.set(sessionId, map);
     }
     const prev = map.get(turn);
-    if (prev && seq !== null && prev.seq === seq) {
+    if (prev && seq2 !== null && prev.seq === seq2) {
       map.delete(turn);
       map.set(turn, { text: `${prev.text}
 
-${text2}`, seq });
+${text2}`, seq: seq2 });
     } else {
       if (map.has(turn)) map.delete(turn);
-      map.set(turn, { text: text2, seq });
+      map.set(turn, { text: text2, seq: seq2 });
     }
     while (map.size > MAX_CLOSING_REPLIES_PER_SESSION) {
       const oldest = map.keys().next().value;
@@ -40759,14 +40766,14 @@ ${text2}`, seq });
     }
     notifyTurnWatchers(sessionId);
   };
-  const advanceFeedMessageCursor = (sessionId, seq, block) => {
-    if (!sessionId || !Number.isInteger(seq)) return false;
+  const advanceFeedMessageCursor = (sessionId, seq2, block) => {
+    if (!sessionId || !Number.isInteger(seq2)) return false;
     const ordinal = Number.isInteger(block) && block >= 0 ? block : 0;
     const prev = lastFeedMessageCursor.get(sessionId);
-    if (prev !== void 0 && (seq < prev.seq || seq === prev.seq && ordinal <= prev.block)) {
+    if (prev !== void 0 && (seq2 < prev.seq || seq2 === prev.seq && ordinal <= prev.block)) {
       return true;
     }
-    lastFeedMessageCursor.set(sessionId, { seq, block: ordinal });
+    lastFeedMessageCursor.set(sessionId, { seq: seq2, block: ordinal });
     return false;
   };
   const maxCoveredSeqOf = (sessionId) => {
@@ -42150,7 +42157,7 @@ function clearFailedSends() {
 }
 function createDraftFiles() {
   const store = /* @__PURE__ */ new Map();
-  let seq = 0;
+  let seq2 = 0;
   return {
     draftFiles: (ids) => {
       if (!Array.isArray(ids) || ids.length === 0) return [];
@@ -42171,7 +42178,7 @@ function createDraftFiles() {
         if (typeof file.name !== "string" && typeof file.size !== "number" && typeof file.type !== "string") continue;
         const mime = typeof file.type === "string" ? file.type : "";
         const kind = isWrapper && typeof item.kind === "string" ? item.kind : mime.startsWith("image/") ? "image" : "file";
-        const id = `draft-file-${++seq}`;
+        const id = `draft-file-${++seq2}`;
         store.set(id, { sessionId: sessionId ?? null, kind, file });
         ids.push(id);
       }
@@ -42769,22 +42776,22 @@ var EMPTY = { url: "", title: "", favicon: null, loading: false, canGoBack: fals
 var CLASSIC_BROWSER_OWNER = "classic";
 var normalizeGuestUrl = (url) => !url || url === "about:blank" || String(url).startsWith("about:blank#") ? "" : String(url);
 function createAppViewProxy(bridge3, botId, tabId) {
-  const listeners5 = /* @__PURE__ */ new Map();
+  const listeners6 = /* @__PURE__ */ new Map();
   const state = { url: "", title: "", loading: false, canGoBack: false, canGoForward: false };
   let readyOnce = false;
   const fire = (name, event = {}) => {
-    for (const listener of listeners5.get(name) ?? []) listener({ type: name, ...event });
+    for (const listener of listeners6.get(name) ?? []) listener({ type: name, ...event });
   };
   return {
     isAppViewProxy: true,
     style: {},
     dataset: {},
     addEventListener(name, listener, options = {}) {
-      listeners5.set(name, [...listeners5.get(name) ?? [], listener]);
+      listeners6.set(name, [...listeners6.get(name) ?? [], listener]);
       options.signal?.addEventListener("abort", () => this.removeEventListener(name, listener), { once: true });
     },
     removeEventListener(name, listener) {
-      listeners5.set(name, (listeners5.get(name) ?? []).filter((item) => item !== listener));
+      listeners6.set(name, (listeners6.get(name) ?? []).filter((item) => item !== listener));
     },
     setAttribute() {
     },
@@ -43041,7 +43048,7 @@ function createBotBrowsers({ bridge: bridge3, createSource: createSource2, stora
   async function create(tabId) {
     const botId = owner.get(tabId);
     const guest = await makeGuest({ bridge: bridge3, document: doc, botId, tabId });
-    const pending = pages.getSnapshot()[tabId]?.url || savedTab(botId, tabId)?.url;
+    const pending2 = pages.getSnapshot()[tabId]?.url || savedTab(botId, tabId)?.url;
     const reservation = guest.appView ? void 0 : await bridge3.acquire(`bot:${botId}`);
     if (disposed) {
       if (reservation) await bridge3.release(reservation.lease).catch(() => {
@@ -43050,7 +43057,7 @@ function createBotBrowsers({ bridge: bridge3, createSource: createSource2, stora
       });
       return void 0;
     }
-    if (guest.appView) await bridge3.views.create(botId, tabId, pending ?? "");
+    if (guest.appView) await bridge3.views.create(botId, tabId, pending2 ?? "");
     const element = guest.element;
     element.dataset.sidebarBrowserFrame = "webview";
     Object.assign(element.style, { position: "fixed", display: "flex", border: "0", pointerEvents: "auto", background: "#fff" });
@@ -43061,7 +43068,7 @@ function createBotBrowsers({ bridge: bridge3, createSource: createSource2, stora
       element.setAttribute("allowpopups", "");
       element.setAttribute("src", `about:blank#${reservation.lease}`);
     }
-    const entry = { botId, tabId, element, lease: reservation?.lease, appView: guest.appView, botAttached: false, ready: false, fresh: !guest.appView, pending: guest.appView ? void 0 : pending, usedAt: Date.now() };
+    const entry = { botId, tabId, element, lease: reservation?.lease, appView: guest.appView, botAttached: false, ready: false, fresh: !guest.appView, pending: guest.appView ? void 0 : pending2, usedAt: Date.now() };
     const lifetime = new AbortController();
     entry.stop = () => lifetime.abort();
     const { signal } = lifetime;
@@ -43554,13 +43561,13 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
       });
       return saved;
     };
-    const pending = previous ? previous.then(save, save) : Promise.resolve().then(save);
-    sectionSaves.set(id, pending);
+    const pending2 = previous ? previous.then(save, save) : Promise.resolve().then(save);
+    sectionSaves.set(id, pending2);
     ui.set((state) => ({ ...state, sectionFolds: { ...state.sectionFolds, [id]: collapsed } }));
     try {
-      return await pending;
+      return await pending2;
     } finally {
-      if (sectionSaves.get(id) === pending) {
+      if (sectionSaves.get(id) === pending2) {
         sectionSaves.delete(id);
         ui.set((state) => {
           const sectionFolds = { ...state.sectionFolds };
@@ -43747,6 +43754,25 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
           return { ...state, details: null, view: "details", renaming: false, tab: null, panelYield: false, ...state.rightPanel !== void 0 ? { rightPanel: null } : {} };
         }
         return { ...state, inbox: false, details: id, view: "chat-map", renaming: false, tab: null, panelYield: yieldTo(state, "chat-map") };
+      });
+    },
+    // Open the right-hand Task chain (or keep it open) from the chat's claimed-task
+    // dock. The side app locates one task from the shared focus request that the
+    // dock sends alongside this action.
+    openTaskChain: (taskId, sessionId) => {
+      const id = taskId === null || taskId === void 0 ? "" : String(taskId).trim();
+      if (id === "") return;
+      ui.set((state) => {
+        const details = state.details ?? sessionId ?? null;
+        if (!details) return state;
+        return {
+          ...state,
+          details,
+          view: "task-chain",
+          renaming: false,
+          tab: null,
+          panelYield: yieldTo(state, "task-chain")
+        };
       });
     },
     // The Canvas, Reader and Live Preview tabs of a subject. A descriptor from a card,
@@ -44357,11 +44383,11 @@ function createNavigationActions({
   reportError: reportError2
 }) {
   const { roster, partFor } = store;
-  let seq = 0;
+  let seq2 = 0;
   const recovering = /* @__PURE__ */ new Set();
   const bumpNavSeq = () => {
-    seq += 1;
-    return seq;
+    seq2 += 1;
+    return seq2;
   };
   const currentOfLast = (snap, last) => {
     if (!last) return void 0;
@@ -44373,7 +44399,7 @@ function createNavigationActions({
   return {
     bumpNavSeq,
     actions: {
-      navSeq: () => seq,
+      navSeq: () => seq2,
       retryOpening: (target) => {
         if (!target) return;
         onRetry(target);
@@ -44381,10 +44407,10 @@ function createNavigationActions({
       recoverOpening: async (botId) => {
         if (!botId || recovering.has(botId)) return;
         recovering.add(botId);
-        const mySeq = ++seq;
+        const mySeq = ++seq2;
         try {
           await after(call2("recover-session", { botId }));
-          if (mySeq !== seq) return;
+          if (mySeq !== seq2) return;
           const bot = roster.getSnapshot().byId?.[botId];
           if (bot === void 0) {
             onMissingAfterRecover?.();
@@ -44398,8 +44424,8 @@ function createNavigationActions({
         }
       },
       landOn: async (id, last, expectedSeq) => {
-        if (expectedSeq !== void 0 && expectedSeq !== seq) return;
-        const mySeq = ++seq;
+        if (expectedSeq !== void 0 && expectedSeq !== seq2) return;
+        const mySeq = ++seq2;
         if (!last && !shouldAbortLand) {
           const target2 = partFor(id);
           if (target2 && (!canLandTarget || canLandTarget(target2, last))) onLand(target2);
@@ -44409,10 +44435,10 @@ function createNavigationActions({
         if (last && (moved === void 0 || moved === last.sessionId)) {
           await pull().catch(() => {
           });
-          if (mySeq !== seq) return;
+          if (mySeq !== seq2) return;
           moved = currentOfLast(roster.getSnapshot(), last);
         }
-        if (mySeq !== seq) return;
+        if (mySeq !== seq2) return;
         if (shouldAbortLand?.(last)) return;
         const target = moved !== void 0 && moved !== last?.sessionId ? moved : partFor(id);
         if (!target) return;
@@ -44705,12 +44731,12 @@ function createBrowserController({
         launch: typeof bridge3.importLaunch === "function" ? (source) => bridge3.importLaunch(source) : null,
         openPermission: typeof bridge3.importOpenPermission === "function" ? () => bridge3.importOpenPermission() : null,
         live: (source, close, requestId) => bridge3.importLive(source, close, requestId),
-        apply: (botId, pending, options) => bridge3.importApply(
+        apply: (botId, pending2, options) => bridge3.importApply(
           Array.isArray(botId) ? botId.map((id) => `bot:${id}`) : `bot:${botId}`,
-          pending,
+          pending2,
           options
         ),
-        cancel: (pending) => bridge3.importCancel(pending)
+        cancel: (pending2) => bridge3.importCancel(pending2)
       } : null
     });
   }
@@ -46438,7 +46464,7 @@ var messageAnchor = (sessionId, turn, role2, messageId, messageIds) => sessionId
   "data-bt-message-id": messageId,
   ...Array.isArray(messageIds) && messageIds.length > 1 ? { "data-bt-message-ids": messageIds.join(" ") } : {}
 } : void 0;
-var sessionEventMessageId = (seq) => Number.isInteger(seq) ? `event:${seq}` : void 0;
+var sessionEventMessageId = (seq2) => Number.isInteger(seq2) ? `event:${seq2}` : void 0;
 var normalized = (text2) => String(text2 ?? "").replace(/\s+/g, "").toLowerCase();
 var rowMatchesMessageId = (row, messageId) => row.getAttribute("data-bt-message-id") === messageId || (row.getAttribute("data-bt-message-ids")?.split(" ").includes(messageId) ?? false);
 function findMessageRow(root, { sessionId, sessionIds, turn, snippet, synthetic, role: role2, group, messageId }, allowFallback = true) {
@@ -50404,13 +50430,13 @@ var isTypingTarget = (node) => {
 };
 var keyCards = /* @__PURE__ */ (() => {
   let count = 0;
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   return {
-    subscribe: (fn) => (listeners5.add(fn), () => listeners5.delete(fn)),
+    subscribe: (fn) => (listeners6.add(fn), () => listeners6.delete(fn)),
     getSnapshot: () => count,
     set: (change) => {
       count = change(count);
-      for (const fn of listeners5) fn();
+      for (const fn of listeners6) fn();
     }
   };
 })();
@@ -51365,27 +51391,27 @@ function snapContinuous(ratio, min, max, step) {
 }
 function useRestingValue(value, onCommit, delay) {
   const [shown, setShown] = (0, import_react12.useState)(value);
-  const pending = (0, import_react12.useRef)(void 0);
+  const pending2 = (0, import_react12.useRef)(void 0);
   const timer3 = (0, import_react12.useRef)(0);
   const flush = () => {
     clearTimeout(timer3.current);
-    const next = pending.current;
-    pending.current = void 0;
+    const next = pending2.current;
+    pending2.current = void 0;
     if (next !== void 0) next.commit?.(next.value);
   };
   (0, import_react12.useEffect)(() => {
-    if (pending.current === void 0) setShown(value);
+    if (pending2.current === void 0) setShown(value);
   }, [value]);
   (0, import_react12.useEffect)(() => flush, []);
   const pick2 = (next, immediate = false) => {
     setShown(next);
     if (!delay || immediate) {
       clearTimeout(timer3.current);
-      pending.current = void 0;
+      pending2.current = void 0;
       onCommit?.(next);
       return;
     }
-    pending.current = { value: next, commit: onCommit };
+    pending2.current = { value: next, commit: onCommit };
     clearTimeout(timer3.current);
     timer3.current = setTimeout(flush, delay);
   };
@@ -53600,10 +53626,10 @@ function SettledQuestion({ question, answer, closed }) {
   );
 }
 function QuestionCard({ sessionId, matched, actions }) {
-  const pending = matched;
-  const requestId = blockingQuestionId(pending);
-  const effectiveSessionId = sessionId ?? pending.sessionId;
-  const questions = pending.questions ?? [];
+  const pending2 = matched;
+  const requestId = blockingQuestionId(pending2);
+  const effectiveSessionId = sessionId ?? pending2.sessionId;
+  const questions = pending2.questions ?? [];
   const [index, setIndex] = (0, import_react23.useState)(0);
   const [answers, setAnswers] = (0, import_react23.useState)([]);
   const { busy, run: runAction } = useCardAction(async ({ outcome, task }) => {
@@ -53616,7 +53642,7 @@ function QuestionCard({ sessionId, matched, actions }) {
       throw failure;
     }
   });
-  const isStillOpen = typeof pending.getSnapshot === "function" ? () => pending.getSnapshot()?.closed === false : void 0;
+  const isStillOpen = typeof pending2.getSnapshot === "function" ? () => pending2.getSnapshot()?.closed === false : void 0;
   const question = questions[index];
   if (question === void 0) return null;
   const subId = question.id ?? String(index);
@@ -53636,10 +53662,10 @@ function QuestionCard({ sessionId, matched, actions }) {
       setIndex(index + 1);
       return;
     }
-    void runAction({ outcome: "answered", task: () => pending.answer({ answers: next }) });
+    void runAction({ outcome: "answered", task: () => pending2.answer({ answers: next }) });
   };
   const onDismiss = () => {
-    void runAction({ outcome: "dismissed", task: () => pending.dismiss() });
+    void runAction({ outcome: "dismissed", task: () => pending2.dismiss() });
   };
   return (0, import_react23.createElement)(
     "div",
@@ -54817,13 +54843,13 @@ var keyLetter2 = (index) => String.fromCharCode(65 + index);
 var isTypingTarget2 = (node) => node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement || node instanceof HTMLElement && node.isContentEditable;
 var keyCards2 = /* @__PURE__ */ (() => {
   let count = 0;
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   return {
-    subscribe: (fn) => (listeners5.add(fn), () => listeners5.delete(fn)),
+    subscribe: (fn) => (listeners6.add(fn), () => listeners6.delete(fn)),
     getSnapshot: () => count,
     set: (change) => {
       count = change(count);
-      for (const fn of listeners5) fn();
+      for (const fn of listeners6) fn();
     }
   };
 })();
@@ -59826,7 +59852,7 @@ function InlineModelMenu({ bot, roster, actions, run: run2, wide = false, disabl
   const { isOpen, root, button, menu, open, close } = useInlineMenu();
   const picker = useModelPicker({ bot, roster, actions, run: run2, onPick, onPickEffort, withEfforts, allowEngineSwitch, isOpen });
   const { manage, hasEfforts } = picker;
-  const [pending, setPending] = (0, import_react38.useState)(null);
+  const [pending2, setPending] = (0, import_react38.useState)(null);
   const [confirming, setConfirming] = (0, import_react38.useState)(false);
   const confirmGenRef = (0, import_react38.useRef)(0);
   (0, import_react38.useEffect)(() => {
@@ -59862,17 +59888,17 @@ function InlineModelMenu({ bot, roster, actions, run: run2, wide = false, disabl
     picker.choose(ref);
   };
   const confirmPending = () => {
-    if (!pending || confirming || disabled) return;
+    if (!pending2 || confirming || disabled) return;
     const mine = ++confirmGenRef.current;
     setConfirming(true);
-    void Promise.resolve().then(() => run2(actions.updateBot(bot.id, engineSwitchPatch(bot, pending.target)))).catch(() => false).then((done) => {
+    void Promise.resolve().then(() => run2(actions.updateBot(bot.id, engineSwitchPatch(bot, pending2.target)))).catch(() => false).then((done) => {
       if (confirmGenRef.current === mine && done !== false) setPending(null);
     }).finally(() => {
       if (confirmGenRef.current === mine) setConfirming(false);
     });
   };
   const isLocalTab = allowEngineSwitch && picker.tab === "local";
-  const showConfirm = allowEngineSwitch && !onStageEngineSwitch && pending !== null;
+  const showConfirm = allowEngineSwitch && !onStageEngineSwitch && pending2 !== null;
   return (0, import_react38.createElement)(
     "div",
     { ref: root, className: "bt-model-inline" },
@@ -59898,8 +59924,8 @@ function InlineModelMenu({ bot, roster, actions, run: run2, wide = false, disabl
         (0, import_react38.createElement)(EngineSwitchConfirm, {
           bot,
           roster,
-          target: pending.target,
-          agent: pending.agent,
+          target: pending2.target,
+          agent: pending2.agent,
           busy: confirming,
           onConfirm: confirmPending,
           onCancel: () => setPending(null)
@@ -61505,19 +61531,19 @@ function useSchedulesState(actions) {
       if (stopped || inFlight) return;
       if (typeof document !== "undefined" && document.hidden) return;
       inFlight = true;
-      const seq = publishSeq;
+      const seq2 = publishSeq;
       let latest = shared;
       Promise.resolve(actions.schedules?.()).then((next) => {
         if (stopped) return;
         setError("");
-        if (next !== void 0 && publishSeq === seq) {
+        if (next !== void 0 && publishSeq === seq2) {
           latest = next;
           publish(next);
         } else {
           latest = shared;
         }
       }).catch((failure) => {
-        if (!stopped && publishSeq === seq) setError(hostText(failure?.message ?? String(failure)));
+        if (!stopped && publishSeq === seq2) setError(hostText(failure?.message ?? String(failure)));
         latest = shared;
       }).finally(() => {
         inFlight = false;
@@ -62091,9 +62117,9 @@ function BotSchedules({ bot, roster, actions }) {
   const tasks = hasAnyService ? view.tasks.filter((task) => task.botId === bot.id) : [];
   const readOnly = Boolean(roster?.readOnly);
   const restartRequired = !hasAnyService && view.restartRequired === true;
-  const pending = !hasAnyService && view.pending === true;
-  const canEnable = !hasAnyService && !restartRequired && !pending && view.canEnable === true && typeof actions.scheduleEnable === "function";
-  const lockedDisabled = !hasAnyService && !restartRequired && !pending && !canEnable && view.reason === "disabled";
+  const pending2 = !hasAnyService && view.pending === true;
+  const canEnable = !hasAnyService && !restartRequired && !pending2 && view.canEnable === true && typeof actions.scheduleEnable === "function";
+  const lockedDisabled = !hasAnyService && !restartRequired && !pending2 && !canEnable && view.reason === "disabled";
   const enable = () => {
     if (enabling || !canEnable || readOnly) return;
     setEnabling(true);
@@ -62121,9 +62147,9 @@ function BotSchedules({ bot, roster, actions }) {
           (0, import_react42.createElement)("span", { className: "bt-set-copy" }, (0, import_react42.createElement)(
             "span",
             { className: "bt-set-hint" },
-            pending ? t("Starting scheduled tasks…") : restartRequired ? t("Restart AOS 公司 for scheduled tasks to take effect.") : canEnable || lockedDisabled ? t("Scheduled tasks are off") : view.reason === "error" ? t("Scheduled tasks failed to start") : t("Switch on Automation tasks on the Plugins page in Settings.")
+            pending2 ? t("Starting scheduled tasks…") : restartRequired ? t("Restart AOS 公司 for scheduled tasks to take effect.") : canEnable || lockedDisabled ? t("Scheduled tasks are off") : view.reason === "error" ? t("Scheduled tasks failed to start") : t("Switch on Automation tasks on the Plugins page in Settings.")
           )),
-          pending || restartRequired || lockedDisabled ? null : canEnable ? (0, import_react42.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: enabling || readOnly, onClick: enable }, enabling ? t("Turning on…") : t("Turn on scheduled tasks")) : view.reason === "error" ? (0, import_react42.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("schedules", bot.id) }, t("Scheduled tasks")) : (0, import_react42.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
+          pending2 || restartRequired || lockedDisabled ? null : canEnable ? (0, import_react42.createElement)("button", { type: "button", className: "bt-send bt-soft-sm", disabled: enabling || readOnly, onClick: enable }, enabling ? t("Turning on…") : t("Turn on scheduled tasks")) : view.reason === "error" ? (0, import_react42.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("schedules", bot.id) }, t("Scheduled tasks")) : (0, import_react42.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("dsh", "plugins") }, t("Open Plugins"))
         ),
         enableError ? (0, import_react42.createElement)("div", { key: "err", className: "bt-set-row bt-task-failed", role: "alert" }, (0, import_react42.createElement)("span", { className: "bt-danger bt-set-hint" }, enableError)) : null
       ] : [
@@ -62443,12 +62469,12 @@ function CapabilitiesPage({ roster, actions, run: run2 }) {
   );
 }
 function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card, disabled = false }) {
-  const pending = (0, import_react43.useRef)(/* @__PURE__ */ new Map());
+  const pending2 = (0, import_react43.useRef)(/* @__PURE__ */ new Map());
   const [, redraw] = (0, import_react43.useState)(0);
   const refresh = () => redraw((value) => value + 1);
   const choose = (name, mode, value) => {
     if (disabled) return;
-    let entry = pending.current.get(name);
+    let entry = pending2.current.get(name);
     if ((entry?.desired ?? mode) === value) return;
     if (entry) {
       entry.desired = value;
@@ -62456,7 +62482,7 @@ function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card, disabled =
       return;
     }
     entry = { desired: value, saved: mode };
-    pending.current.set(name, entry);
+    pending2.current.set(name, entry);
     refresh();
     const save = async () => {
       try {
@@ -62466,7 +62492,7 @@ function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card, disabled =
           entry.saved = next;
         }
       } finally {
-        pending.current.delete(name);
+        pending2.current.delete(name);
         refresh();
       }
     };
@@ -62477,7 +62503,7 @@ function BotCapabilitiesCard({ bot, roster, actions, run: run2, Card, disabled =
   const attached = new Set(bot.capabilities ?? []);
   const catalog = new Set(bot.packs ?? []);
   const savedMode = (name) => attached.has(name) ? "always" : catalog.has(name) ? "catalog" : "off";
-  const modeOf2 = (name) => pending.current.get(name)?.desired ?? savedMode(name);
+  const modeOf2 = (name) => pending2.current.get(name)?.desired ?? savedMode(name);
   const statuses = roster.capabilityStatuses?.[bot.id] ?? {};
   if (items.length === 0) return null;
   return (0, import_react43.createElement)(
@@ -63540,12 +63566,12 @@ var dshRowId = (row) => row?.props?.["data-item"];
 var newThemeId = () => `my-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 function useResting(value, save, delay = 350, scope = void 0) {
   const [shown, setShown] = (0, import_react46.useState)(value);
-  const pending = (0, import_react46.useRef)(void 0);
+  const pending2 = (0, import_react46.useRef)(void 0);
   const timer3 = (0, import_react46.useRef)(0);
   const flush = () => {
     clearTimeout(timer3.current);
-    const next = pending.current;
-    pending.current = void 0;
+    const next = pending2.current;
+    pending2.current = void 0;
     if (next !== void 0) next.save(next.value);
   };
   const scoped2 = (0, import_react46.useRef)(scope);
@@ -63554,18 +63580,18 @@ function useResting(value, save, delay = 350, scope = void 0) {
       scoped2.current = scope;
       flush();
     }
-    if (pending.current === void 0) setShown(value);
+    if (pending2.current === void 0) setShown(value);
   }, [value, scope]);
   (0, import_react46.useEffect)(() => flush, []);
   const pick2 = (next) => {
     setShown(next);
-    pending.current = { value: next, save };
+    pending2.current = { value: next, save };
     clearTimeout(timer3.current);
     timer3.current = setTimeout(flush, delay);
   };
   const cancel = () => {
     clearTimeout(timer3.current);
-    pending.current = void 0;
+    pending2.current = void 0;
   };
   return [shown, pick2, cancel];
 }
@@ -65519,11 +65545,11 @@ function TokenPanel({ connector, actions, run: run2, onDone }) {
   );
 }
 var openSignIn = (win, id, view) => {
-  const pending = view?.connectors?.find((entry) => entry.id === id)?.pending;
-  if (pending?.kind === "browser") return void win.go(pending.url);
-  if (pending?.kind === "device") {
-    const target = pending.verificationUriComplete || pending.verificationUri;
-    return void Promise.resolve(copyCode(pending.userCode)).then(() => win.go(target));
+  const pending2 = view?.connectors?.find((entry) => entry.id === id)?.pending;
+  if (pending2?.kind === "browser") return void win.go(pending2.url);
+  if (pending2?.kind === "device") {
+    const target = pending2.verificationUriComplete || pending2.verificationUri;
+    return void Promise.resolve(copyCode(pending2.userCode)).then(() => win.go(target));
   }
   win.close();
 };
@@ -65531,26 +65557,26 @@ function useAutoOpenCliSignIn(connector, enabled = true) {
   const sawInstall = (0, import_react51.useRef)(false);
   const openedCode = (0, import_react51.useRef)("");
   const phase = connector?.cli?.setup?.phase;
-  const pending = connector?.pending;
+  const pending2 = connector?.pending;
   (0, import_react51.useEffect)(() => {
     if (!enabled) return;
     if (phase === "downloading" || phase === "verifying") {
       sawInstall.current = true;
       return;
     }
-    if (sawInstall.current && pending?.kind === "device" && pending.userCode && openedCode.current !== pending.userCode) {
+    if (sawInstall.current && pending2?.kind === "device" && pending2.userCode && openedCode.current !== pending2.userCode) {
       sawInstall.current = false;
-      openedCode.current = pending.userCode;
-      const target = pending.verificationUriComplete || pending.verificationUri;
-      void Promise.resolve(copyCode(pending.userCode)).then(() => {
+      openedCode.current = pending2.userCode;
+      const target = pending2.verificationUriComplete || pending2.verificationUri;
+      void Promise.resolve(copyCode(pending2.userCode)).then(() => {
         if (target) openPage(target);
       });
       return;
     }
-    if (!pending && connector?.state !== "connecting") {
+    if (!pending2 && connector?.state !== "connecting") {
       sawInstall.current = false;
     }
-  }, [enabled, phase, pending?.kind, pending?.userCode, pending?.verificationUri, pending?.verificationUriComplete, connector?.state]);
+  }, [enabled, phase, pending2?.kind, pending2?.userCode, pending2?.verificationUri, pending2?.verificationUriComplete, connector?.state]);
 }
 var X_MODES = [["cli", "Grok CLI"], ["api", "X Platform API"]];
 var X_CONSOLE_URL = "https://console.x.com";
@@ -65833,12 +65859,12 @@ function ConnectorRow({ connector, actions, readOnly = false, initialError = nul
     }).finally(() => setBusy(false));
   };
   const on = connector.state !== "off" && connector.state !== "needs-client";
-  const pending = connector.pending;
-  const installingCli = connector.state === "connecting" && Boolean(connector.cli?.setup) && !pending;
-  const isDualSetup = connector.auth?.kind === "cli" && !readOnly && connector.state !== "ready" && !installingCli && !pending;
+  const pending2 = connector.pending;
+  const installingCli = connector.state === "connecting" && Boolean(connector.cli?.setup) && !pending2;
+  const isDualSetup = connector.auth?.kind === "cli" && !readOnly && connector.state !== "ready" && !installingCli && !pending2;
   const locked = busy || readOnly;
   const row = (0, import_react51.useRef)(null);
-  useMorph(row, `${form}:${error !== null}:${connector.state}:${pending?.kind ?? ""}`);
+  useMorph(row, `${form}:${error !== null}:${connector.state}:${pending2?.kind ?? ""}`);
   const signIn = () => {
     if (readOnly) return;
     const win = reserveWindow();
@@ -65856,7 +65882,7 @@ function ConnectorRow({ connector, actions, readOnly = false, initialError = nul
     if (!readOnly) onClick();
   } }, label);
   let actionsNode = null;
-  if (pending || form || connector.state === "needs-client") actionsNode = null;
+  if (pending2 || form || connector.state === "needs-client") actionsNode = null;
   else if (installingCli) actionsNode = button(t("Cancel"), () => void run2(actions.connectorCancel(connector.id)));
   else if (isDualSetup) actionsNode = on ? button(t("Disconnect"), () => void run2(actions.connectorDisconnect(connector.id))) : null;
   else if (connector.state === "needs-sign-in") actionsNode = [button(t("Sign in again"), signIn), button(t("Disconnect"), () => void run2(actions.connectorDisconnect(connector.id)))];
@@ -65903,7 +65929,7 @@ function ConnectorRow({ connector, actions, readOnly = false, initialError = nul
       setXMode(next);
       setError(null);
     } }) : null,
-    !readOnly && connector.state === "needs-client" && !pending?.kind ? (0, import_react51.createElement)(ClientPanel, { connector, actions, run: run2 }) : null,
+    !readOnly && connector.state === "needs-client" && !pending2?.kind ? (0, import_react51.createElement)(ClientPanel, { connector, actions, run: run2 }) : null,
     !readOnly && form === "token" ? (0, import_react51.createElement)(TokenPanel, { connector, actions, run: run2, onDone: () => {
       setForm(null);
       setError(null);
@@ -65983,7 +66009,7 @@ function MailAccount({ account: account2, actions, run: run2, readOnly = false }
     )
   );
 }
-function MailPending({ pending }) {
+function MailPending({ pending: pending2 }) {
   return (0, import_react51.createElement)(
     "div",
     { className: "bt-connector", "data-state": "connecting" },
@@ -65994,13 +66020,13 @@ function MailPending({ pending }) {
       (0, import_react51.createElement)(
         "span",
         { className: "bt-connector-text" },
-        (0, import_react51.createElement)("span", { className: "bt-connector-name" }, pending.address ?? "Gmail"),
+        (0, import_react51.createElement)("span", { className: "bt-connector-name" }, pending2.address ?? "Gmail"),
         (0, import_react51.createElement)("span", { className: "bt-connector-status" }, t("Finish signing in in your browser."))
       ),
       (0, import_react51.createElement)(
         "span",
         { className: "bt-connector-actions" },
-        (0, import_react51.createElement)("button", { type: "button", className: "bt-connector-link", onClick: () => openPage(pending.url) }, t("Open again"))
+        (0, import_react51.createElement)("button", { type: "button", className: "bt-connector-link", onClick: () => openPage(pending2.url) }, t("Open again"))
       )
     )
   );
@@ -67667,42 +67693,42 @@ function useFold(text2, { limit = FOLD_AT, whole: whole2, live = false, markdown
 // src/client/session-mentions.js
 var import_react54 = require("react");
 var batches = /* @__PURE__ */ new Map();
-function request(sessionId, seq) {
+function request(sessionId, seq2) {
   let batch = batches.get(sessionId);
   if (batch === void 0) {
     batch = /* @__PURE__ */ new Map();
     batches.set(sessionId, batch);
-    const pending = batch;
+    const pending2 = batch;
     queueMicrotask(() => {
       batches.delete(sessionId);
-      const seqs = [...pending.keys()];
+      const seqs = [...pending2.keys()];
       for (let at2 = 0; at2 < seqs.length; at2 += 64) {
         const group = seqs.slice(at2, at2 + 64);
         void call("session-mentions", { sessionId, seqs: group }).catch(() => void 0).then((records) => {
-          for (const key of group) for (const done of pending.get(key)) done(records?.[key]);
+          for (const key of group) for (const done of pending2.get(key)) done(records?.[key]);
         });
       }
     });
   }
   return new Promise((resolve2) => {
-    const listeners5 = batch.get(seq) ?? [];
-    listeners5.push(resolve2);
-    batch.set(seq, listeners5);
+    const listeners6 = batch.get(seq2) ?? [];
+    listeners6.push(resolve2);
+    batch.set(seq2, listeners6);
   });
 }
-function useSessionMentions(sessionId, seq) {
+function useSessionMentions(sessionId, seq2) {
   const [read, setRead] = (0, import_react54.useState)();
   (0, import_react54.useEffect)(() => {
-    if (!sessionId || !Number.isSafeInteger(seq)) return void 0;
+    if (!sessionId || !Number.isSafeInteger(seq2)) return void 0;
     let current2 = true;
-    void request(sessionId, seq).then((refs) => {
-      if (current2) setRead({ sessionId, seq, refs });
+    void request(sessionId, seq2).then((refs) => {
+      if (current2) setRead({ sessionId, seq: seq2, refs });
     });
     return () => {
       current2 = false;
     };
-  }, [sessionId, seq]);
-  return read?.sessionId === sessionId && read?.seq === seq ? read?.refs : void 0;
+  }, [sessionId, seq2]);
+  return read?.sessionId === sessionId && read?.seq === seq2 ? read?.refs : void 0;
 }
 
 // src/client/reading.js
@@ -67789,15 +67815,15 @@ function watchNearViewport(scroller, node, onChange) {
   }
   let entry = nearObservers.get(scroller);
   if (!entry) {
-    const listeners5 = /* @__PURE__ */ new Map();
+    const listeners6 = /* @__PURE__ */ new Map();
     const observer2 = new IntersectionObserver((records) => {
       for (let i = 0; i < records.length; i += 1) {
         const rec = records[i];
-        const cb = listeners5.get(rec.target);
+        const cb = listeners6.get(rec.target);
         if (cb) cb(rec.isIntersecting);
       }
     }, { root: scroller, rootMargin: "250px 0px" });
-    entry = { observer: observer2, listeners: listeners5 };
+    entry = { observer: observer2, listeners: listeners6 };
     nearObservers.set(scroller, entry);
   }
   entry.listeners.set(node, onChange);
@@ -67873,14 +67899,14 @@ function retainObserved(node) {
 function watchSize(node, onSize, ownerScroller) {
   if (typeof ResizeObserver !== "function") return () => {
   };
-  const listeners5 = sized.get(node) ?? /* @__PURE__ */ new Set();
-  sized.set(node, listeners5);
-  listeners5.add(onSize);
+  const listeners6 = sized.get(node) ?? /* @__PURE__ */ new Set();
+  sized.set(node, listeners6);
+  listeners6.add(onSize);
   if (ownerScroller) watchedScrollerOf.set(node, ownerScroller);
   const release = retainObserved(node);
   return () => {
-    listeners5.delete(onSize);
-    if (listeners5.size === 0) {
+    listeners6.delete(onSize);
+    if (listeners6.size === 0) {
       sized.delete(node);
       watchedScrollerOf.delete(node);
     }
@@ -67894,10 +67920,10 @@ function measureScrollers(targets, precomputedBands) {
   const news = document.querySelector(".bt-news[data-direction=up]")?.getBoundingClientRect();
   const commits = [];
   for (const scroller of targets) {
-    const listeners5 = followers2.get(scroller);
-    if (!listeners5 || listeners5.size === 0) continue;
+    const listeners6 = followers2.get(scroller);
+    if (!listeners6 || listeners6.size === 0) continue;
     const band = precomputedBands?.get(scroller) ?? readingBand(scroller);
-    listeners5.forEach((listener) => {
+    listeners6.forEach((listener) => {
       try {
         const commit = listener(band, news);
         if (typeof commit === "function") commits.push(commit);
@@ -67923,17 +67949,17 @@ function scheduleScroll() {
 }
 function followScroll(scroller, onFrame) {
   if (followers2.size === 0) window.addEventListener("resize", scheduleScroll);
-  const listeners5 = followers2.get(scroller) ?? /* @__PURE__ */ new Set();
-  followers2.set(scroller, listeners5);
-  listeners5.add(onFrame);
-  if (listeners5.size === 1) {
+  const listeners6 = followers2.get(scroller) ?? /* @__PURE__ */ new Set();
+  followers2.set(scroller, listeners6);
+  listeners6.add(onFrame);
+  if (listeners6.size === 1) {
     scroller.addEventListener("scroll", scheduleScroll, { passive: true });
     scrollerReleases.set(scroller, retainObserved(scroller));
   }
   scheduleScroll();
   return () => {
-    listeners5.delete(onFrame);
-    if (listeners5.size === 0) {
+    listeners6.delete(onFrame);
+    if (listeners6.size === 0) {
       followers2.delete(scroller);
       scroller.removeEventListener("scroll", scheduleScroll);
       scrollerReleases.get(scroller)?.();
@@ -68168,9 +68194,9 @@ function peekEarlierPage(sessionId) {
 
 // src/client/btw-model.js
 function seqNum(value) {
-  const seq = value !== null && typeof value === "object" ? value.seq : value;
-  if (typeof seq === "bigint") return Number(seq);
-  return typeof seq === "number" && Number.isFinite(seq) ? seq : void 0;
+  const seq2 = value !== null && typeof value === "object" ? value.seq : value;
+  if (typeof seq2 === "bigint") return Number(seq2);
+  return typeof seq2 === "number" && Number.isFinite(seq2) ? seq2 : void 0;
 }
 function turnClosed(turn) {
   return seqNum(turn?.end) !== void 0;
@@ -68179,17 +68205,17 @@ function anchorOf2(card) {
   if (card == null || card.anchorSeq == null) return void 0;
   return seqNum(card.anchorSeq);
 }
-function turnContaining(seq, turns2) {
+function turnContaining(seq2, turns2) {
   let closed;
   let closedStart = -Infinity;
   let open;
   let openStart = -Infinity;
   for (const turn of turns2.values()) {
     const start = seqNum(turn?.start);
-    if (start === void 0 || seq < start) continue;
+    if (start === void 0 || seq2 < start) continue;
     const end = seqNum(turn?.end);
     if (end !== void 0) {
-      if (seq > end || start < closedStart) continue;
+      if (seq2 > end || start < closedStart) continue;
       closed = turn;
       closedStart = start;
       continue;
@@ -68200,12 +68226,12 @@ function turnContaining(seq, turns2) {
   }
   return closed ?? open;
 }
-function turnStartedBy(seq, turns2) {
+function turnStartedBy(seq2, turns2) {
   let best;
   let bestStart = -Infinity;
   for (const turn of turns2.values()) {
     const start = seqNum(turn?.start);
-    if (start === void 0 || start > seq || start < bestStart) continue;
+    if (start === void 0 || start > seq2 || start < bestStart) continue;
     best = turn;
     bestStart = start;
   }
@@ -68274,31 +68300,31 @@ function segmentsOf(items) {
       current2 = { kind: "rows", items: [], turn, startSeq: void 0 };
     }
     current2.items.push(item);
-    const seq = rowSeq(item);
-    if (seq !== void 0 && (current2.startSeq === void 0 || seq < current2.startSeq)) current2.startSeq = seq;
+    const seq2 = rowSeq(item);
+    if (seq2 !== void 0 && (current2.startSeq === void 0 || seq2 < current2.startSeq)) current2.startSeq = seq2;
   }
   close();
   return segments;
 }
-function segmentAt(seq, content) {
+function segmentAt(seq2, content) {
   let best;
   let bestSeq = Infinity;
   for (const segment of content) {
     for (const item of segment.items) {
       const row = rowSeq(item);
-      if (row === void 0 || row < seq || row >= bestSeq) continue;
+      if (row === void 0 || row < seq2 || row >= bestSeq) continue;
       best = segment;
       bestSeq = row;
     }
   }
   return best;
 }
-function segmentStartedBy(seq, content) {
+function segmentStartedBy(seq2, content) {
   let best;
   let bestStart = -Infinity;
   for (const segment of content) {
     const start = segment.startSeq;
-    if (start === void 0 || start > seq || start < bestStart) continue;
+    if (start === void 0 || start > seq2 || start < bestStart) continue;
     best = segment;
     bestStart = start;
   }
@@ -68326,8 +68352,8 @@ function ownerSegment(card, content) {
 var btwRow = (card) => ({ kind: "btw", card });
 function withBtwRows(items, cards) {
   const list = Array.isArray(items) ? items : [];
-  const pending = (Array.isArray(cards) ? cards : []).filter((card) => card && card.id !== void 0 && card.id !== null);
-  if (pending.length === 0) return list;
+  const pending2 = (Array.isArray(cards) ? cards : []).filter((card) => card && card.id !== void 0 && card.id !== null);
+  if (pending2.length === 0) return list;
   const segments = segmentsOf(list);
   const content = segments.filter((segment) => segment.kind === "rows");
   let floor;
@@ -68337,7 +68363,7 @@ function withBtwRows(items, cards) {
   }
   const buckets = /* @__PURE__ */ new Map();
   const aside = [];
-  for (const card of pending) {
+  for (const card of pending2) {
     const owner = ownerSegment(card, content);
     if (owner) {
       const bucket = buckets.get(owner) ?? [];
@@ -69599,11 +69625,11 @@ function useFileMentions({ node, openFile, fileMentions, useTurnData }) {
   const tail = useTurnData?.("turn-tail");
   const location2 = node.location;
   const turn = location2?.kind === "turn" || location2?.kind === "step" ? location2.turn : void 0;
-  const seq = node.data.finalNode?.seq;
+  const seq2 = node.data.finalNode?.seq;
   return (0, import_react58.useMemo)(() => {
-    if (typeof fileMentions !== "function" || turn?.status !== "closed" || seq === void 0) return void 0;
-    return tail?.closing?.finalNode.seq === seq ? fileMentions({ turn, seq, openFile }) : void 0;
-  }, [fileMentions, openFile, seq, tail, turn]);
+    if (typeof fileMentions !== "function" || turn?.status !== "closed" || seq2 === void 0) return void 0;
+    return tail?.closing?.finalNode.seq === seq2 ? fileMentions({ turn, seq: seq2, openFile }) : void 0;
+  }, [fileMentions, openFile, seq2, tail, turn]);
 }
 function liveThinkingAt({ thinking, ms, turnAt }) {
   if (thinking === void 0) return void 0;
@@ -70235,9 +70261,9 @@ function EarlierParts({ sessionId, roster, actions, openFile, useUi, scrollRoot 
     return void 0;
   }, [jumpState, view, sessionId]);
   (0, import_react58.useLayoutEffect)(() => {
-    const pending = restore.current;
+    const pending2 = restore.current;
     restore.current = null;
-    if (pending) pending.scroller.scrollTop = pending.scroller.scrollHeight - pending.fromEnd;
+    if (pending2) pending2.scroller.scrollTop = pending2.scroller.scrollHeight - pending2.fromEnd;
   }, [view.pages]);
   (0, import_react58.useEffect)(() => {
     const node = top.current;
@@ -71349,12 +71375,12 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       broken = parsed.broken;
     }
   }
-  const pending = range !== void 0 ? view?.open ? view.speaking ?? [] : [] : done ? [] : live.speaking;
-  const doing = JSON.parse(useWork?.((work) => JSON.stringify(pending.map((id) => {
+  const pending2 = range !== void 0 ? view?.open ? view.speaking ?? [] : [] : done ? [] : live.speaking;
+  const doing = JSON.parse(useWork?.((work) => JSON.stringify(pending2.map((id) => {
     const entry = work.rooms?.[roster.roomsById[sessionId]?.id]?.find((item) => item.botId === id);
     return entry ? [entry.tool, entry.tool ? workPhrase(entry) : "", entry.since, entry.switching === true] : [];
   }))) ?? "[]");
-  if (replies.length === 0 && pending.length === 0) {
+  if (replies.length === 0 && pending2.length === 0) {
     return broken ? (0, import_react58.createElement)("div", { className: "bt-group-replies" }, (0, import_react58.createElement)("div", { className: "bt-event" }, t("The group replies could not be shown"))) : (0, import_react58.createElement)(CellEmpty);
   }
   const room2 = roster.roomsById[sessionId];
@@ -71396,7 +71422,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
         return (0, import_react58.createElement)(RelayEvent, { key: `${reply.botId ?? reply.kind}-${index}`, reply, bot, room: room2, sessionId, actions, latestPaused: at2 === lastPausedIndex });
       }
       const postMessageId = Number.isInteger(reply.roomSeq) ? `line:${reply.roomSeq}` : void 0;
-      const postMessageIds = roomSeqs.length > 1 ? roomSeqs.map((seq) => `line:${seq}`) : void 0;
+      const postMessageIds = roomSeqs.length > 1 ? roomSeqs.map((seq2) => `line:${seq2}`) : void 0;
       const reactionId = postReactionIdentity({
         partSessionId: sessionId,
         sessionId,
@@ -71408,7 +71434,7 @@ function GroupReplies({ sessionId, callId, done, content, roster, actions, useRo
       });
       return (0, import_react58.createElement)(GroupMessage, { key: `${reply.botId}-${index}`, bot, texts: texts2, files, openFile, room: room2, sessionId, roster, actions, msgKey: reactionId?.key, legacyMsgKeys: reactionId?.legacy, anchorSessionId: sessionId, messageId: postMessageId, messageIds: postMessageIds, useUi, time, duration, claims, changes, mentionRefsByText, mentionTimesByText });
     }),
-    pending.map((id, at2) => {
+    pending2.map((id, at2) => {
       const bot = roster.byId[id];
       if (!bot) return null;
       const [tool, phrase, since, switching] = doing[at2] ?? [];
@@ -75887,9 +75913,9 @@ function PermissionPreference({ preferences }) {
       },
       onConfirm: () => {
         if (!acknowledged || !confirmation) return;
-        const pending = confirmation;
+        const pending2 = confirmation;
         setConfirmation(null);
-        savePreference(form, "defaultPreset", pending.value).then(pending.resolve, pending.reject);
+        savePreference(form, "defaultPreset", pending2.value).then(pending2.resolve, pending2.reject);
       }
     })
   );
@@ -76460,9 +76486,9 @@ function createShortcutStore({ storage, mac = isMacPlatform() } = {}) {
   const resolveStorage = () => storage !== void 0 ? storage : typeof localStorage === "undefined" ? null : localStorage;
   let explicit = loadShortcutOverrides(resolveStorage(), mac);
   let effective = resolveEffectiveOverrides(explicit, mac, "desktop");
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   const notify2 = () => {
-    for (const fn of listeners5) fn();
+    for (const fn of listeners6) fn();
   };
   const commit = (nextExplicit) => {
     explicit = nextExplicit;
@@ -76473,8 +76499,8 @@ function createShortcutStore({ storage, mac = isMacPlatform() } = {}) {
   return {
     getSnapshot: () => effective,
     subscribe(listener) {
-      listeners5.add(listener);
-      return () => listeners5.delete(listener);
+      listeners6.add(listener);
+      return () => listeners6.delete(listener);
     },
     bindingOf: (id) => effectiveBinding(id, effective),
     isCustomized: (id) => Object.prototype.hasOwnProperty.call(explicit, id),
@@ -76704,16 +76730,16 @@ function readSharedQuota(route, { refresh = false } = {}) {
     return Promise.resolve(cached.result);
   }
   if (refresh) routeMinSeq.set(route, nextQuotaSeq++);
-  const seq = nextQuotaSeq++;
+  const seq2 = nextQuotaSeq++;
   const promise = call("local-agent-quota", { route, ...refresh ? { refresh: true } : {} }).then((result) => {
-    if (seq >= minSeqFor(route)) {
+    if (seq2 >= minSeqFor(route)) {
       quotaCache.set(route, { result, updatedAt: Date.now() });
     }
     return result;
   }, () => {
     const prev = quotaCache.get(route)?.result;
     const next = prev?.status === "ok" ? { ...prev, stale: true, staleError: "probe-failed" } : { status: "error", fetchedAt: null, groups: [], unsupportedReason: null, error: "probe-failed" };
-    if (seq >= minSeqFor(route)) {
+    if (seq2 >= minSeqFor(route)) {
       quotaCache.set(route, { result: next, updatedAt: Date.now() });
     }
     return next;
@@ -76721,7 +76747,7 @@ function readSharedQuota(route, { refresh = false } = {}) {
     if (quotaInFlight.get(route)?.promise === promise) quotaInFlight.delete(route);
     notifyQuotaListeners();
   });
-  quotaInFlight.set(route, { promise, refresh, seq });
+  quotaInFlight.set(route, { promise, refresh, seq: seq2 });
   notifyQuotaListeners();
   return promise;
 }
@@ -76751,14 +76777,14 @@ function warmClientQuotas() {
   const now3 = Date.now();
   if (now3 - lastQuotaWarmAt < QUOTA_WARM_DEBOUNCE_MS) return;
   lastQuotaWarmAt = now3;
-  const seq = nextQuotaSeq++;
+  const seq2 = nextQuotaSeq++;
   void call("local-agent-quotas").then((response) => {
     const entries2 = response?.quotas;
     if (!entries2 || typeof entries2 !== "object") return;
     let changed = false;
     for (const [route, value] of Object.entries(entries2)) {
       if (!route || value === null || value === void 0) continue;
-      if (seq < minSeqFor(route)) continue;
+      if (seq2 < minSeqFor(route)) continue;
       if (seedQuotaEntry(route, value)) changed = true;
     }
     if (changed) notifyQuotaListeners();
@@ -79862,9 +79888,9 @@ function CloudAccountPage({ roster, actions, Section: Section2, Row: Row4 }) {
     };
   }, [actions]);
   const signedIn = Boolean(status?.signedIn && status?.user);
-  const pending = status?.pending ?? null;
-  const pendingKey = pending ? `${pending.startedAt ?? ""}:${pending.authorizeUrl ?? ""}` : "";
-  const pendingManual = Boolean(pending?.manualCallback);
+  const pending2 = status?.pending ?? null;
+  const pendingKey = pending2 ? `${pending2.startedAt ?? ""}:${pending2.authorizeUrl ?? ""}` : "";
+  const pendingManual = Boolean(pending2?.manualCallback);
   (0, import_react74.useEffect)(() => {
     setCallbackUrl("");
     setShowManual(pendingManual);
@@ -79981,9 +80007,9 @@ function CloudAccountPage({ roster, actions, Section: Section2, Row: Row4 }) {
   const loadingProviders = !statusReady && !hasServerProviders;
   const providers = hasServerProviders ? status.providers : FALLBACK_PROVIDERS;
   const displayError = error || (status?.error ? hostText(status.error) : "");
-  const isDevicePending = pending?.mode === "device";
+  const isDevicePending = pending2?.mode === "device";
   const canManualCallback = Boolean(
-    pending && !isDevicePending && typeof actions?.cloudAuthComplete === "function"
+    pending2 && !isDevicePending && typeof actions?.cloudAuthComplete === "function"
   );
   return (0, import_react74.createElement)(
     "div",
@@ -80016,21 +80042,21 @@ function CloudAccountPage({ roster, actions, Section: Section2, Row: Row4 }) {
           disabled: busy || readOnly,
           onClick: signOut
         }, t("Sign out"))
-      ) : pending ? [
+      ) : pending2 ? [
         (0, import_react74.createElement)(
           Row4,
           {
             key: "pending-row",
-            label: t("Signing in with {provider}", { provider: providerLabel(pending.provider) }),
-            hint: isDevicePending && pending.userCode ? (0, import_react74.createElement)(
+            label: t("Signing in with {provider}", { provider: providerLabel(pending2.provider) }),
+            hint: isDevicePending && pending2.userCode ? (0, import_react74.createElement)(
               "span",
               { className: "bt-cloud-code-hint" },
               t("Enter this code in your browser"),
-              (0, import_react74.createElement)("code", { className: "bt-cloud-code" }, pending.userCode),
+              (0, import_react74.createElement)("code", { className: "bt-cloud-code" }, pending2.userCode),
               (0, import_react74.createElement)("button", {
                 type: "button",
                 className: "bt-connector-link",
-                onClick: () => copyCode2(pending.userCode)
+                onClick: () => copyCode2(pending2.userCode)
               }, copiedCode ? t("Copied") : t("Copy"))
             ) : t("Complete sign-in in your browser")
           },
@@ -80039,14 +80065,14 @@ function CloudAccountPage({ roster, actions, Section: Section2, Row: Row4 }) {
             { className: "bt-cloud-actions" },
             (0, import_react74.createElement)("a", {
               className: "bt-send bt-soft-sm",
-              href: pending.authorizeUrl,
+              href: pending2.authorizeUrl,
               target: "_blank",
               rel: "noopener noreferrer"
             }, t("Open browser")),
             (0, import_react74.createElement)("button", {
               type: "button",
               className: "bt-soft bt-soft-sm",
-              onClick: () => copyUrl(pending.authorizeUrl)
+              onClick: () => copyUrl(pending2.authorizeUrl)
             }, copied ? t("Copied") : t("Copy link")),
             (0, import_react74.createElement)("button", {
               type: "button",
@@ -80909,12 +80935,12 @@ function orderedPermissionOptions(options = []) {
 }
 function PermissionPicker({ catalog, saved, onPick, repick = false, wide = false, disabled = false }) {
   const { isOpen, shownPlace, leaving, button, menu, open, close } = useAnchoredMenu(wide ? 260 : 240);
-  const [pending, setPending] = (0, import_react77.useState)(null);
+  const [pending2, setPending] = (0, import_react77.useState)(null);
   const flight = (0, import_react77.useRef)({ value: void 0, latest: void 0 });
   (0, import_react77.useEffect)(() => {
     const flying = flight.current.value;
-    if (pending === saved && (flying === void 0 || flying === pending)) setPending(null);
-  }, [pending, saved]);
+    if (pending2 === saved && (flying === void 0 || flying === pending2)) setPending(null);
+  }, [pending2, saved]);
   (0, import_react77.useEffect)(() => {
     if (disabled && isOpen) close();
   }, [disabled, isOpen]);
@@ -80931,7 +80957,7 @@ function PermissionPicker({ catalog, saved, onPick, repick = false, wide = false
       if (!ok) setPending(null);
     });
   };
-  const current2 = pending ?? saved;
+  const current2 = pending2 ?? saved;
   const currentLabel = presetName(current2, catalog);
   const currentDanger = presetDanger(current2);
   const pick2 = (value) => {
@@ -86379,18 +86405,18 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
       setLoading(false);
       return Promise.resolve();
     }
-    const seq = ++seqRef.current;
+    const seq2 = ++seqRef.current;
     if (refresh) setRefreshing(true);
     else if (!hasViewRef.current) setLoading(true);
     if (!keepError) setError("");
     return Promise.resolve(refresh && actions.pluginsCatalogRefresh ? actions.pluginsCatalogRefresh() : actions.pluginsList(refresh)).then((next) => {
-      if (!aliveRef.current || seq !== seqRef.current) return;
+      if (!aliveRef.current || seq2 !== seqRef.current) return;
       if (next) receiveView(next);
     }).catch((failure) => {
-      if (!aliveRef.current || seq !== seqRef.current) return;
+      if (!aliveRef.current || seq2 !== seqRef.current) return;
       setError(hostText(failure?.message ?? String(failure)));
     }).finally(() => {
-      if (!aliveRef.current || seq !== seqRef.current) return;
+      if (!aliveRef.current || seq2 !== seqRef.current) return;
       setLoading(false);
       setRefreshing(false);
     });
@@ -86404,12 +86430,12 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
     if (hasViewRef.current && !busyRef.current) void load(false);
   }, [livePluginsKey, load]);
   const exec = (id, promise, { onError } = {}) => {
-    const seq = ++seqRef.current;
+    const seq2 = ++seqRef.current;
     const busySeq = ++busySeqRef.current;
     setBusyId(id);
     setError("");
     return Promise.resolve(promise).then((res) => {
-      if (!aliveRef.current || seq !== seqRef.current) return res;
+      if (!aliveRef.current || seq2 !== seqRef.current) return res;
       const nextView = res?.view ?? (res?.plugins ? res : null);
       if (nextView) {
         receiveView(nextView);
@@ -86418,7 +86444,7 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
       }
       return res;
     }).catch((failure) => {
-      if (!aliveRef.current || seq !== seqRef.current) throw failure;
+      if (!aliveRef.current || seq2 !== seqRef.current) throw failure;
       const handled = onError?.(failure) === true;
       if (!handled) setError(hostText(failure?.message ?? String(failure)));
       throw failure;
@@ -86428,9 +86454,9 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
   };
   const runInstall = (body, busyKey) => exec(busyKey, actions.pluginsInstall(body), {
     onError(failure) {
-      const pending = failure?.details?.pendingBuilds;
-      if (Array.isArray(pending) && pending.length > 0) {
-        setPendingApproval({ body, busyKey, packages: pending });
+      const pending2 = failure?.details?.pendingBuilds;
+      if (Array.isArray(pending2) && pending2.length > 0) {
+        setPendingApproval({ body, busyKey, packages: pending2 });
         return true;
       }
       return false;
@@ -88764,7 +88790,7 @@ var STATE_TEXT = {
 var EMPTY_MODELS = "No models are available for this ChatGPT account.";
 function ChatGPTSettings({ actions, apply: apply2, provider }) {
   const [status, setStatus] = (0, import_react89.useState)(null);
-  const [pending, setPending] = (0, import_react89.useState)(null);
+  const [pending2, setPending] = (0, import_react89.useState)(null);
   const [error, setError] = (0, import_react89.useState)("");
   const [pollError, setPollError] = (0, import_react89.useState)("");
   const [notice, setNotice] = (0, import_react89.useState)("");
@@ -88861,12 +88887,12 @@ function ChatGPTSettings({ actions, apply: apply2, provider }) {
       }
     }
   };
-  return (0, import_react89.createElement)(ChatGPTControls, { status, pending, error: error || pollError, notice, models: provider?.models ?? [], operate });
+  return (0, import_react89.createElement)(ChatGPTControls, { status, pending: pending2, error: error || pollError, notice, models: provider?.models ?? [], operate });
 }
-function ChatGPTControls({ status, pending = null, error = "", notice = "", models: models2 = [], showEmptyModels = true, operate }) {
+function ChatGPTControls({ status, pending: pending2 = null, error = "", notice = "", models: models2 = [], showEmptyModels = true, operate }) {
   const state = status?.state;
   const account2 = status?.account;
-  const working = pending !== null;
+  const working = pending2 !== null;
   const button = (label, kind, body, disabled = working, extraClass = "") => (0, import_react89.createElement)("button", {
     key: kind,
     type: "button",
@@ -88877,7 +88903,7 @@ function ChatGPTControls({ status, pending = null, error = "", notice = "", mode
   const controls = [];
   if (!status) controls.push(button("Retry", "retry"));
   else if (state === "unsupported") controls.push(button("Sign in with ChatGPT", "sign-in", void 0, true, "bt-send bt-soft-sm"));
-  else if (state === "signing-in") controls.push(button("Cancel", "cancel", void 0, working && pending !== "sign-in"));
+  else if (state === "signing-in") controls.push(button("Cancel", "cancel", void 0, working && pending2 !== "sign-in"));
   else {
     if (state === "signed-out" || state === "needs-sign-in") controls.push(button("Sign in with ChatGPT", "sign-in", void 0, working, "bt-send bt-soft-sm"));
     if (state === "plan-usage-off") controls.push(button("Enable plan usage", "sign-in", { consent: true }, working, "bt-send bt-soft-sm"));
@@ -88951,7 +88977,7 @@ var STATE_TEXT2 = {
 var EMPTY_MODELS2 = "No models are available for this SpaceXSI account.";
 function XaiPlanSettings({ actions, apply: apply2, provider }) {
   const [status, setStatus] = (0, import_react90.useState)(null);
-  const [pending, setPending] = (0, import_react90.useState)(null);
+  const [pending2, setPending] = (0, import_react90.useState)(null);
   const [error, setError] = (0, import_react90.useState)("");
   const [pollError, setPollError] = (0, import_react90.useState)("");
   const [notice, setNotice] = (0, import_react90.useState)("");
@@ -89089,7 +89115,7 @@ function XaiPlanSettings({ actions, apply: apply2, provider }) {
   };
   return (0, import_react90.createElement)(XaiPlanControls, {
     status,
-    pending,
+    pending: pending2,
     error: error || pollError,
     notice,
     models: provider?.models ?? [],
@@ -89097,14 +89123,14 @@ function XaiPlanSettings({ actions, apply: apply2, provider }) {
     operate
   });
 }
-function XaiPlanControls({ status, pending = null, error = "", notice = "", models: models2 = [], showEmptyModels = true, operate }) {
+function XaiPlanControls({ status, pending: pending2 = null, error = "", notice = "", models: models2 = [], showEmptyModels = true, operate }) {
   const [copiedCode, setCopiedCode] = (0, import_react90.useState)("");
   const [pasting, setPasting] = (0, import_react90.useState)(false);
   const [pasteInput, setPasteInput] = (0, import_react90.useState)("");
   const state = status?.state;
   const account2 = status?.account;
   const flow = status?.pending;
-  const working = pending !== null;
+  const working = pending2 !== null;
   const isBrowserSigningIn = state === "signing-in" && flow?.kind === "browser";
   (0, import_react90.useEffect)(() => {
     if (!isBrowserSigningIn) {
@@ -89136,7 +89162,7 @@ function XaiPlanControls({ status, pending = null, error = "", notice = "", mode
     } else if (flow?.kind === "browser" && flow.url) {
       controls.push((0, import_react90.createElement)("button", { key: "open", type: "button", className: "bt-connector-link", onClick: () => openPage(flow.url) }, t("Open again")));
     }
-    controls.push(button("Cancel", "cancel", void 0, working && pending !== "sign-in"));
+    controls.push(button("Cancel", "cancel", void 0, working && pending2 !== "sign-in"));
   } else {
     if (state === "signed-out" || state === "needs-sign-in") {
       controls.push(button("Sign in with SpaceXSI", "sign-in", { method: "browser" }, working, "bt-send bt-soft-sm"));
@@ -95152,11 +95178,11 @@ function NetworkSection() {
   }, [proxyApi]);
   if (!proxyApi) return null;
   const apply2 = (next) => {
-    const seq = ++epochRef.current;
+    const seq2 = ++epochRef.current;
     setBusy(true);
     setError("");
     void Promise.resolve(proxyApi.set(next)).then((result) => {
-      if (seq !== epochRef.current) return;
+      if (seq2 !== epochRef.current) return;
       const clean = {
         mode: result?.mode === "custom" || result?.mode === "direct" ? result.mode : "system",
         url: typeof result?.url === "string" ? result.url : next.url,
@@ -95167,13 +95193,13 @@ function NetworkSection() {
       setUrl(clean.url);
       setBypass(clean.bypass);
     }, (err) => {
-      if (seq !== epochRef.current) return;
+      if (seq2 !== epochRef.current) return;
       if (next.mode !== "custom") setMode(saved?.mode ?? "system");
       const msg = String(err?.message ?? "");
       if (/invalid|required|unsupported|port|host|protocol|character|path/iu.test(msg)) setError(t("Invalid proxy address"));
       else setError(t("Could not save. Try again."));
     }).finally(() => {
-      if (seq === epochRef.current) setBusy(false);
+      if (seq2 === epochRef.current) setBusy(false);
     });
   };
   const pickMode = (nextMode) => {
@@ -97687,7 +97713,7 @@ function selectTrayBots({
     if (bot.hidden === true && !main) continue;
     const ownedIds = botSessionIds(bot);
     const waits = waitsOf(roster, { botId: bot.id });
-    let pending = waits.any || approvalWaiting.has(bot.id);
+    let pending2 = waits.any || approvalWaiting.has(bot.id);
     let working = activeWork.has(bot.id);
     let unread = false;
     let lastAt = activityTime(roster?.botTails?.[bot.id]?.lastAt);
@@ -97702,13 +97728,13 @@ function selectTrayBots({
     }
     for (const sid of ownedIds) {
       const status = statuses?.get?.(sid);
-      if (status?.pendingInteraction !== void 0) pending = true;
+      if (status?.pendingInteraction !== void 0) pending2 = true;
       if (status?.running === true) working = true;
       if (completions?.[sid] === true || status?.completionUnread === true) unread = true;
       const at2 = activityTime(updatedAtBySession?.[sid]);
       if (at2 > lastAt) lastAt = at2;
     }
-    const state = pending ? "waiting" : working ? "working" : unread ? "unread" : "idle";
+    const state = pending2 ? "waiting" : working ? "working" : unread ? "unread" : "idle";
     const rank = recencyRank instanceof Map ? recencyRank.get(bot.id) ?? Number.MAX_SAFE_INTEGER : null;
     ranked.push({
       id: bot.id,
@@ -97801,8 +97827,8 @@ async function ensureTrayBotIcon(look, { dark = false } = {}) {
   const hit = lruGet(iconCache, key);
   if (hit !== void 0) return hit;
   if (typeof document === "undefined" || typeof Image === "undefined") return void 0;
-  const pending = iconInflight.get(key);
-  if (pending) return pending;
+  const pending2 = iconInflight.get(key);
+  if (pending2) return pending2;
   const isPhoto = typeof look?.image === "string" && look.image !== "";
   const src = isPhoto ? look.image : `data:image/svg+xml;charset=utf-8,${encodeURIComponent(botAvatarSvg(look?.shape, look?.color, { dark, size: 36 }))}`;
   const promise = loadImage(src).then((img) => {
@@ -98172,7 +98198,7 @@ function callServiceMethod(ctx, serviceName, methodName, ...args) {
 }
 function createSessionStatusSource(ctx) {
   const uiSession = ctx.uiSession;
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   let disposed = false;
   let active = null;
   let unsubActive = null;
@@ -98180,7 +98206,7 @@ function createSessionStatusSource(ctx) {
   let fallbackSource = null;
   const emit = () => {
     if (disposed) return;
-    for (const listener of Array.from(listeners5)) listener();
+    for (const listener of Array.from(listeners6)) listener();
   };
   const rebind = () => {
     if (disposed) return;
@@ -98220,9 +98246,9 @@ function createSessionStatusSource(ctx) {
       subscribe: (listener) => {
         if (disposed) return () => {
         };
-        listeners5.add(listener);
+        listeners6.add(listener);
         return () => {
-          listeners5.delete(listener);
+          listeners6.delete(listener);
         };
       }
     },
@@ -98234,7 +98260,7 @@ function createSessionStatusSource(ctx) {
       active = null;
       dottedSource = null;
       fallbackSource = null;
-      listeners5.clear();
+      listeners6.clear();
       dottedFiber?.dispose?.();
     }
   };
@@ -98263,16 +98289,16 @@ var DIALOG_EXIT_MS = 160;
 var BUSY_PHASES = /* @__PURE__ */ new Set(["checking", "downloading", "verifying", "installing"]);
 function snapshotStore(initial) {
   let value = initial;
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   return {
     getSnapshot: () => value,
     subscribe: (listener) => {
-      listeners5.add(listener);
-      return () => listeners5.delete(listener);
+      listeners6.add(listener);
+      return () => listeners6.delete(listener);
     },
     set: (next) => {
       value = typeof next === "function" ? next(value) : next;
-      for (const listener of [...listeners5]) listener();
+      for (const listener of [...listeners6]) listener();
     }
   };
 }
@@ -98589,7 +98615,7 @@ function sectionOfRoute(page, id, registered) {
   return void 0;
 }
 function settingsShellMirror({ actions, ui, sections }) {
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   let live = true;
   let staged;
   let mirror2;
@@ -98612,7 +98638,7 @@ function settingsShellMirror({ actions, ui, sections }) {
     const next = derive();
     if (mirror2 !== void 0 && next.open === mirror2.open && next.activeId === mirror2.activeId) return;
     mirror2 = next;
-    for (const listener of Array.from(listeners5)) {
+    for (const listener of Array.from(listeners6)) {
       try {
         listener();
       } catch {
@@ -98660,9 +98686,9 @@ function settingsShellMirror({ actions, ui, sections }) {
   return {
     getSnapshot: () => mirror2,
     subscribe: (listener) => {
-      listeners5.add(listener);
+      listeners6.add(listener);
       return () => {
-        listeners5.delete(listener);
+        listeners6.delete(listener);
       };
     },
     actions: mirrorActions,
@@ -98670,7 +98696,7 @@ function settingsShellMirror({ actions, ui, sections }) {
       live = false;
       offUi();
       offSections();
-      listeners5.clear();
+      listeners6.clear();
     }
   };
 }
@@ -102130,7 +102156,7 @@ function DraftKeeper({
   const restored = (0, import_react112.useRef)("");
   const deferredRestore = (0, import_react112.useRef)(false);
   const skippedLiveDraft = (0, import_react112.useRef)(null);
-  const pending = (0, import_react112.useRef)({ text: false, staleDraft: null, files: false });
+  const pending2 = (0, import_react112.useRef)({ text: false, staleDraft: null, files: false });
   const latestDraft = (0, import_react112.useRef)(draft);
   const preSendBaseline = (0, import_react112.useRef)(null);
   (0, import_react112.useEffect)(() => {
@@ -102138,9 +102164,9 @@ function DraftKeeper({
       keyRef.current = key;
       deferredRestore.current = false;
       skippedLiveDraft.current = null;
-      pending.current = { text: false, staleDraft: null, files: false };
+      pending2.current = { text: false, staleDraft: null, files: false };
       latestDraft.current = draft;
-    } else if (!pending.current.text || draft !== pending.current.staleDraft) {
+    } else if (!pending2.current.text || draft !== pending2.current.staleDraft) {
       latestDraft.current = draft;
     }
   }, [key, draft]);
@@ -102239,7 +102265,7 @@ function DraftKeeper({
       ok = false;
       console.warn("[ds-bot] could not put the draft back", error);
     }
-    pending.current = { text: restoredText, staleDraft: restoredText ? draft : null, files: restoredFiles };
+    pending2.current = { text: restoredText, staleDraft: restoredText ? draft : null, files: restoredFiles };
     restored.current = key;
     if (!restoredText && !clearSent && hasOtherTabPartDraft({ chatId, part: sessionId, text: draft })) {
       skippedLiveDraft.current = { key, draft };
@@ -102264,7 +102290,7 @@ function DraftKeeper({
         const result = appendRescuedPreservingChips(inputActions, base, rescued);
         if (!result.applied) return;
         if (result.changed) {
-          pending.current = { ...pending.current, text: true, staleDraft: draft };
+          pending2.current = { ...pending2.current, text: true, staleDraft: draft };
           latestDraft.current = result.nextText;
           keepDraft({ chatId, part: sessionId, text: result.nextText, files: actions.draftFiles?.(ids) ?? [] });
         }
@@ -102274,7 +102300,7 @@ function DraftKeeper({
       const merged = mergeRescuedDraft(base, rescued);
       if (merged !== base) {
         inputActions.setDraft(merged);
-        pending.current = { ...pending.current, text: true, staleDraft: draft };
+        pending2.current = { ...pending2.current, text: true, staleDraft: draft };
         latestDraft.current = merged;
         keepDraft({ chatId, part: sessionId, text: merged, files: actions.draftFiles?.(ids) ?? [] });
       }
@@ -102317,9 +102343,9 @@ function DraftKeeper({
     }
     if (restored.current !== key) return;
     dropSentDraft({ chatId, sessionId });
-    if (pending.current.text && draft === pending.current.staleDraft) return;
-    if (pending.current.files && ids.length === 0) return;
-    pending.current = { text: false, staleDraft: null, files: false };
+    if (pending2.current.text && draft === pending2.current.staleDraft) return;
+    if (pending2.current.files && ids.length === 0) return;
+    pending2.current = { text: false, staleDraft: null, files: false };
     if (skippedLiveDraft.current?.key === key) {
       if (draft === skippedLiveDraft.current.draft) {
         keepDraftFiles({ chatId, part: sessionId, files: actions.draftFiles?.(ids) ?? [] });
@@ -103748,19 +103774,19 @@ function installHeaderNavigation(slots, face, component, priority, {
   let dispose;
   let disposed = false;
   let refreshing = false;
-  let pending = false;
+  let pending2 = false;
   let tripped = false;
   const timestamps = [];
   const refresh = () => {
     if (disposed || tripped) return;
     if (refreshing) {
-      pending = true;
+      pending2 = true;
       return;
     }
     refreshing = true;
     try {
       for (; ; ) {
-        pending = false;
+        pending2 = false;
         if (disposed || tripped) return;
         const entries2 = slots.entries(name).filter((entry) => entry.component !== component);
         const next = navigationEntry(entries2);
@@ -103780,11 +103806,11 @@ function installHeaderNavigation(slots, face, component, priority, {
         source = next;
         previous?.();
         dispose = slots.register({ name, priority: freePriority(entries2, { priority }), ...headerNavigation(entries2, face) }, component);
-        if (!pending) return;
+        if (!pending2) return;
       }
     } finally {
       refreshing = false;
-      pending = false;
+      pending2 = false;
     }
   };
   const unsubscribe = slots.subscribe(name, refresh);
@@ -103799,7 +103825,7 @@ function installHeaderNavigation(slots, face, component, priority, {
     disposed = true;
     tripped = false;
     refreshing = false;
-    pending = false;
+    pending2 = false;
     source = void 0;
     timestamps.length = 0;
     unsubscribe();
@@ -103816,16 +103842,16 @@ function presentedFileTarget(actionUrl) {
   const sessionId = params.get("sessionId");
   const seqText = params.get("seq");
   const indexText = params.get("index");
-  const seq = seqText === null ? NaN : Number(seqText);
+  const seq2 = seqText === null ? NaN : Number(seqText);
   const index = indexText === null ? NaN : Number(indexText);
-  if (typeof sessionId !== "string" || sessionId === "" || !Number.isInteger(seq) || !Number.isInteger(index)) return null;
-  return { sessionId, seq, index };
+  if (typeof sessionId !== "string" || sessionId === "" || !Number.isInteger(seq2) || !Number.isInteger(index)) return null;
+  return { sessionId, seq: seq2, index };
 }
 
 // src/client/file-save.js
 var import_react116 = require("react");
 init_i18n();
-function SaveFileAction({ actionUrl, available = true, pending = false }) {
+function SaveFileAction({ actionUrl, available = true, pending: pending2 = false }) {
   const [busy, setBusy] = (0, import_react116.useState)(false);
   const [error, setError] = (0, import_react116.useState)(null);
   const target = presentedFileTarget(actionUrl);
@@ -103853,7 +103879,7 @@ function SaveFileAction({ actionUrl, available = true, pending = false }) {
     { className: "bt-file-save" },
     (0, import_react116.createElement)(
       "button",
-      { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || pending || available !== true, onClick: save },
+      { type: "button", className: "bt-soft bt-soft-sm", disabled: busy || pending2 || available !== true, onClick: save },
       busy ? t("Saving…") : t("Save")
     ),
     error === null ? null : (0, import_react116.createElement)("span", { className: "bt-set-hint", role: "alert" }, error)
@@ -104278,7 +104304,7 @@ function GroupSearch({ room: room2, roster, token, actions }) {
       if (mine !== generation.current) return;
       const incoming = Array.isArray(result?.results) ? result.results : [];
       setAnswer((prev) => {
-        const seen = new Set((prev?.results ?? []).map((hit) => hit.seq).filter((seq) => seq !== void 0));
+        const seen = new Set((prev?.results ?? []).map((hit) => hit.seq).filter((seq2) => seq2 !== void 0));
         const next = incoming.filter((hit) => hit.seq === void 0 || !seen.has(hit.seq));
         return { query: prev?.query ?? text2, results: [...prev?.results ?? [], ...next], hasMore: result?.hasMore === true };
       });
@@ -105053,7 +105079,7 @@ function ItemBody({ item, bot, payload, locked, summary, roster, actions, hooks,
     setBusy(true);
     const token = outcome ? /* @__PURE__ */ Symbol("outcome") : null;
     if (outcome) onOutcome?.(item.id, outcome, token);
-    const pending = Promise.resolve().then(make).catch((error) => {
+    const pending2 = Promise.resolve().then(make).catch((error) => {
       if (outcome) onOutcome?.(item.id, null, token);
       if (rethrow) throw error;
       actions.reportError?.(error, "inbox");
@@ -105061,8 +105087,8 @@ function ItemBody({ item, bot, payload, locked, summary, roster, actions, hooks,
       inFlightRef.current = null;
       setBusy(false);
     });
-    inFlightRef.current = pending;
-    return pending;
+    inFlightRef.current = pending2;
+    return pending2;
   };
   const open = () => openItem(item, actions);
   const compact2 = (label, onClick, { disabled = false, primary = true, dotTone = null, secondary = null } = {}) => (0, import_react122.createElement)(DeepView, {
@@ -107756,7 +107782,7 @@ function BrowserCards({ bot, sessionId, roster, actions, useBrowserTabs, useBrow
   );
 }
 function useSaved(value, save) {
-  const [pending, setPending] = (0, import_react129.useState)(null);
+  const [pending2, setPending] = (0, import_react129.useState)(null);
   const commit = (next) => {
     setPending({ next });
     return Promise.resolve(save(next)).then(
@@ -107770,7 +107796,7 @@ function useSaved(value, save) {
       }
     );
   };
-  return [pending ? pending.next : value, commit];
+  return [pending2 ? pending2.next : value, commit];
 }
 function BotLabel({ bot, actions, run: run2 }) {
   const [role2, save] = useSaved(bot.role ?? "", (next) => run2(actions.updateBot(bot.id, { role: next })));
@@ -108151,7 +108177,7 @@ var POLL_MS3 = 2e3;
 var BACKOFF_MAX_MS = 3e4;
 var MERGE_MS = 400;
 function createFileSession(read) {
-  const listeners5 = /* @__PURE__ */ new Set();
+  const listeners6 = /* @__PURE__ */ new Set();
   let state = { status: "loading", text: null, revision: null, base: null, baseRevision: null, reviewed: false, error: null, truncated: false, updatedAt: 0 };
   let order = 0;
   let applied = 0;
@@ -108159,7 +108185,7 @@ function createFileSession(read) {
   let running = null;
   const publish2 = (next) => {
     state = { ...state, ...next };
-    for (const listener of listeners5) listener();
+    for (const listener of listeners6) listener();
   };
   const classify = (error) => {
     const code = String(error?.code ?? "");
@@ -108205,8 +108231,8 @@ function createFileSession(read) {
   return {
     getSnapshot: () => state,
     subscribe: (listener) => {
-      listeners5.add(listener);
-      return () => listeners5.delete(listener);
+      listeners6.add(listener);
+      return () => listeners6.delete(listener);
     },
     poll,
     markReviewed: () => {
@@ -108216,7 +108242,7 @@ function createFileSession(read) {
     // The wait before the next read: the tick, stretched after misses.
     delay: () => Math.min(POLL_MS3 * 2 ** Math.min(failures, 4), BACKOFF_MAX_MS),
     stop: () => {
-      listeners5.clear();
+      listeners6.clear();
     }
   };
 }
@@ -108941,7 +108967,7 @@ function LivePreviewView({ tab, visible, actions, subject }) {
       setError(null);
       return;
     }
-    const seq = ++requestSeq.current;
+    const seq2 = ++requestSeq.current;
     setUrlInput(normalized2);
     setStatus("loading");
     setError(null);
@@ -108957,7 +108983,7 @@ function LivePreviewView({ tab, visible, actions, subject }) {
         zoom: nextZoom,
         sessionId: ownerSessionId
       });
-      if (seq !== requestSeq.current) return;
+      if (seq2 !== requestSeq.current) return;
       if (activeTicketRef.current && activeTicketRef.current !== opened?.ticketId) {
         void call("live-preview-close", { ticketId: activeTicketRef.current }).catch(() => {
         });
@@ -108971,7 +108997,7 @@ function LivePreviewView({ tab, visible, actions, subject }) {
       setStatus("ready");
       setFrameRev((n) => n + 1);
     } catch (err) {
-      if (seq !== requestSeq.current) return;
+      if (seq2 !== requestSeq.current) return;
       setPreview(null);
       setStatus("error");
       setError(err instanceof Error ? err.message : String(err));
@@ -113900,6 +113926,37 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
   );
 }
 
+// src/client/task-chain-focus.js
+var seq = 0;
+var pending = null;
+var listeners5 = /* @__PURE__ */ new Set();
+function requestTaskChainFocus(taskId) {
+  const id = taskId === null || taskId === void 0 ? "" : String(taskId).trim();
+  if (id === "") return null;
+  pending = { taskId: id, seq: ++seq };
+  for (const listener of Array.from(listeners5)) listener(pending);
+  return pending;
+}
+function peekTaskChainFocus() {
+  return pending;
+}
+function consumeTaskChainFocus(seqValue) {
+  if (pending !== null && pending.seq === seqValue) pending = null;
+}
+function subscribeTaskChainFocus(listener) {
+  if (typeof listener !== "function") return () => {
+  };
+  listeners5.add(listener);
+  return () => {
+    listeners5.delete(listener);
+  };
+}
+function resetTaskChainFocusForTests() {
+  seq = 0;
+  pending = null;
+  listeners5.clear();
+}
+
 // src/client/board-tasks-app.js
 var import_react137 = require("react");
 init_i18n();
@@ -114243,6 +114300,8 @@ function BoardTasksView({ visible, actions }) {
   const [selectedId, setSelectedId] = (0, import_react137.useState)(null);
   const [collapsedRoots, setCollapsedRoots] = (0, import_react137.useState)(() => /* @__PURE__ */ new Set());
   const [expandedGroups, setExpandedGroups] = (0, import_react137.useState)(() => /* @__PURE__ */ new Set([CLAIMED_GROUP]));
+  const [focusRequest, setFocusRequest] = (0, import_react137.useState)(() => peekTaskChainFocus());
+  const appliedFocusRef = (0, import_react137.useRef)(0);
   const loadRef = (0, import_react137.useRef)(null);
   const rowRefs = (0, import_react137.useRef)(/* @__PURE__ */ new Map());
   const pendingScrollRef = (0, import_react137.useRef)(null);
@@ -114266,6 +114325,12 @@ function BoardTasksView({ visible, actions }) {
     return () => {
       aliveRef.current = false;
     };
+  }, []);
+  (0, import_react137.useEffect)(() => {
+    const off = subscribeTaskChainFocus(setFocusRequest);
+    const pending2 = peekTaskChainFocus();
+    if (pending2 !== null) setFocusRequest((current2) => current2 ?? pending2);
+    return off;
   }, []);
   (0, import_react137.useEffect)(() => {
     if (!visible) return void 0;
@@ -114343,10 +114408,10 @@ function BoardTasksView({ visible, actions }) {
     };
   }, [visible]);
   (0, import_react137.useEffect)(() => {
-    const pending = pendingScrollRef.current;
-    if (pending === null) return;
+    const pending2 = pendingScrollRef.current;
+    if (pending2 === null) return;
     pendingScrollRef.current = null;
-    rowRefs.current.get(pending)?.scrollIntoView?.({ block: "nearest" });
+    rowRefs.current.get(pending2)?.scrollIntoView?.({ block: "nearest" });
   });
   (0, import_react137.useEffect)(() => {
     if (selectedId !== null && !nodeById.has(selectedId)) setSelectedId(null);
@@ -114385,7 +114450,7 @@ function BoardTasksView({ visible, actions }) {
           return next;
         });
       }
-      if (rootId !== id && collapsedRoots.has(rootId)) {
+      if (collapsedRoots.has(rootId)) {
         setCollapsedRoots((previous) => {
           if (!previous.has(rootId)) return previous;
           const next = new Set(previous);
@@ -114396,6 +114461,14 @@ function BoardTasksView({ visible, actions }) {
     }
     setSelectedId(id);
   };
+  (0, import_react137.useEffect)(() => {
+    if (focusRequest === null || appliedFocusRef.current === focusRequest.seq) return;
+    if (!visible || tasks.length === 0 || !nodeById.has(focusRequest.taskId)) return;
+    appliedFocusRef.current = focusRequest.seq;
+    consumeTaskChainFocus(focusRequest.seq);
+    locateTask(focusRequest.taskId);
+    setFocusRequest((current2) => current2 !== null && current2.seq === focusRequest.seq ? null : current2);
+  }, [focusRequest, visible, tasks, nodeById]);
   const toggleLinkedTodo = async (todo) => {
     if (todoBusy) return;
     setTodoPending((count) => count + 1);
@@ -116063,24 +116136,24 @@ var BROWSER_CSS = `
 `;
 
 // src/client/opening-model.js
-function openingModel({ pending, current: current2, roster }) {
-  if (!pending || pending.target === void 0) return null;
-  if (current2 === pending.target) return null;
-  const bot = roster?.byId?.[pending.id];
-  const room2 = roster?.roomsById?.[pending.id];
-  if (pending.failed !== true && current2 !== null && current2 !== void 0) {
+function openingModel({ pending: pending2, current: current2, roster }) {
+  if (!pending2 || pending2.target === void 0) return null;
+  if (current2 === pending2.target) return null;
+  const bot = roster?.byId?.[pending2.id];
+  const room2 = roster?.roomsById?.[pending2.id];
+  if (pending2.failed !== true && current2 !== null && current2 !== void 0) {
     if (bot !== void 0 && roster?.byId?.[current2]?.id === bot.id) return null;
     if (room2 !== void 0 && roster?.roomsById?.[current2]?.id === room2.id) return null;
   }
   return {
-    id: pending.id,
-    target: pending.target,
-    name: bot?.name ?? room2?.name ?? pending.name ?? "",
+    id: pending2.id,
+    target: pending2.target,
+    name: bot?.name ?? room2?.name ?? pending2.name ?? "",
     bot,
     group: room2 !== void 0,
-    slow: pending.slow === true,
-    failed: pending.failed === true,
-    reason: pending.failed === true ? pending.reason ?? "missing" : void 0
+    slow: pending2.slow === true,
+    failed: pending2.failed === true,
+    reason: pending2.failed === true ? pending2.reason ?? "missing" : void 0
   };
 }
 
@@ -116089,9 +116162,9 @@ var import_react139 = require("react");
 init_icons();
 init_i18n();
 var OPENING_WAIT_MS = 5e3;
-function openingPastWait(pending, target) {
-  if (!pending || pending.target !== target || pending.slow === true) return pending ?? null;
-  return { ...pending, slow: true };
+function openingPastWait(pending2, target) {
+  if (!pending2 || pending2.target !== target || pending2.slow === true) return pending2 ?? null;
+  return { ...pending2, slow: true };
 }
 function bindOpeningWait(ui, { waitMs = OPENING_WAIT_MS, schedule = setTimeout, clear = clearTimeout, onSlow } = {}) {
   let timer3 = null;
@@ -116101,10 +116174,10 @@ function bindOpeningWait(ui, { waitMs = OPENING_WAIT_MS, schedule = setTimeout, 
     timer3 = null;
   };
   return {
-    begin(pending) {
-      ui.set((state) => ({ ...state, pendingOpen: pending }));
+    begin(pending2) {
+      ui.set((state) => ({ ...state, pendingOpen: pending2 }));
       stop();
-      const target = pending?.target;
+      const target = pending2?.target;
       timer3 = schedule(() => {
         timer3 = null;
         let held = false;
@@ -116126,9 +116199,9 @@ function bindOpeningWait(ui, { waitMs = OPENING_WAIT_MS, schedule = setTimeout, 
     fail(target, reason = "missing") {
       stop();
       ui.set((state) => {
-        const pending = state.pendingOpen;
-        if (!pending || pending.target !== target || pending.failed === true && pending.reason === reason) return state;
-        return { ...state, pendingOpen: { ...pending, failed: true, reason } };
+        const pending2 = state.pendingOpen;
+        if (!pending2 || pending2.target !== target || pending2.failed === true && pending2.reason === reason) return state;
+        return { ...state, pendingOpen: { ...pending2, failed: true, reason } };
       });
     }
   };
@@ -116723,7 +116796,7 @@ function createSessionHistory({
   let entries2 = [];
   let index = -1;
   let observed = null;
-  let pending = null;
+  let pending2 = null;
   const cloneEntry = (entry) => entry.kind === "inbox" ? { kind: "inbox", surface: "bot" } : { kind: "session", id: entry.id, surface: entry.surface === "agent" ? "agent" : "bot" };
   const compact2 = (isReachable, pinnedIndex) => {
     const kept = [];
@@ -116749,7 +116822,7 @@ function createSessionHistory({
     if (!raw || typeof raw !== "object") return false;
     const entry = cloneEntry(raw);
     observed = entry;
-    pending = null;
+    pending2 = null;
     if (index >= 0 && sameNavigationTarget(entries2[index], entry)) return false;
     if (index < entries2.length - 1) {
       entries2 = entries2.slice(0, index + 1);
@@ -116768,15 +116841,15 @@ function createSessionHistory({
     const entry = cloneEntry(raw);
     if (observed !== null && sameNavigationTarget(entry, observed)) return false;
     observed = entry;
-    if (pending !== null) {
-      if (sameNavigationTarget(entry, pending.to)) {
-        pending = null;
+    if (pending2 !== null) {
+      if (sameNavigationTarget(entry, pending2.to)) {
+        pending2 = null;
         return false;
       }
-      if (pending.ignored.some((item) => sameNavigationTarget(entry, item))) {
+      if (pending2.ignored.some((item) => sameNavigationTarget(entry, item))) {
         return false;
       }
-      pending = null;
+      pending2 = null;
     }
     return record(entry);
   };
@@ -116804,11 +116877,11 @@ function createSessionHistory({
     const target = cloneEntry(entries2[targetIdx]);
     compact2(isReachable, targetIdx);
     if (observed !== null && sameNavigationTarget(observed, target)) {
-      pending = null;
+      pending2 = null;
     } else {
-      const prevIgnored = pending !== null ? pending.ignored : [];
+      const prevIgnored = pending2 !== null ? pending2.ignored : [];
       const ignored = prevIgnored.some((item) => sameNavigationTarget(item, current2)) ? prevIgnored : [...prevIgnored, current2];
-      pending = { ignored, to: target };
+      pending2 = { ignored, to: target };
     }
     return target;
   };
@@ -116818,13 +116891,13 @@ function createSessionHistory({
     step,
     canGo: (direction, isReachable = () => true) => findTargetIndex(direction, isReachable) >= 0,
     clearPending: () => {
-      pending = null;
+      pending2 = null;
     },
     reset: () => {
       entries2 = [];
       index = -1;
       observed = null;
-      pending = null;
+      pending2 = null;
     },
     snapshot: () => ({ entries: entries2.map(cloneEntry), index })
   };
@@ -118005,8 +118078,8 @@ function installTitle(document2, Observer = globalThis.MutationObserver) {
 }
 
 // src/client/agent-new.js
-function agentSessionToReuse(list, latest, pending) {
-  if (pending !== void 0 && list.byId[pending] === void 0) return pending;
+function agentSessionToReuse(list, latest, pending2) {
+  if (pending2 !== void 0 && list.byId[pending2] === void 0) return pending2;
   return latest !== void 0 && list.byId[latest]?.blank === true ? latest : void 0;
 }
 function singleFlight(map, key, run2) {
@@ -118087,7 +118160,7 @@ function TextSelectionAction({
   const [closing, setClosing] = (0, import_react144.useState)(false);
   const [copied, setCopied] = (0, import_react144.useState)(false);
   const field = (0, import_react144.useRef)(null);
-  const pending = (0, import_react144.useRef)(false);
+  const pending2 = (0, import_react144.useRef)(false);
   const pendingSend = (0, import_react144.useRef)(null);
   const closeTimer = (0, import_react144.useRef)(null);
   const mountedRef = (0, import_react144.useRef)(true);
@@ -118176,8 +118249,8 @@ function TextSelectionAction({
       close();
       return;
     }
-    if (pending.current || closing) return;
-    pending.current = true;
+    if (pending2.current || closing) return;
+    pending2.current = true;
     setSending(true);
     try {
       await sendDraft(actions.send, pendingSend, sessionId, annotatedMessage(text2, annotation));
@@ -118187,7 +118260,7 @@ function TextSelectionAction({
       actions.reportError(error, "text-annotation");
       if (!mountedRef.current) return;
       setSending(false);
-      pending.current = false;
+      pending2.current = false;
       field.current?.focus();
     }
   };
@@ -118338,7 +118411,7 @@ var mutateJournal = (storage, update) => {
     return void 0;
   }
 };
-function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, adopt: adopt2, refresh, report, storage, ready, onPendingChange }) {
+function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending: pending2, adopt: adopt2, refresh, report, storage, ready, onPendingChange }) {
   const localJournal = readJournal(storage);
   let storagePending = localJournal.size > 0;
   const inFlight = /* @__PURE__ */ new Map();
@@ -118347,7 +118420,7 @@ function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, ad
   const remember = (agentId, sessionId) => {
     const entry = { agentId, sessionId };
     localJournal.set(sessionId, entry);
-    pending.set(sessionId, agentId);
+    pending2.set(sessionId, agentId);
     const size = mutateJournal(storage, (map) => {
       map.set(sessionId, entry);
     });
@@ -118364,7 +118437,7 @@ function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, ad
   const persist = (entry) => {
     const running = inFlight.get(entry.sessionId);
     if (running !== void 0) return running;
-    pending.set(entry.sessionId, entry.agentId);
+    pending2.set(entry.sessionId, entry.agentId);
     const task = Promise.resolve().then(() => adopt2(entry.agentId, entry.sessionId)).then(async () => {
       forget(entry.sessionId);
       if (!stopped) {
@@ -118375,7 +118448,7 @@ function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, ad
         }
       }
     }).catch((error) => {
-      if (pending.get(entry.sessionId) === entry.agentId) pending.delete(entry.sessionId);
+      if (pending2.get(entry.sessionId) === entry.agentId) pending2.delete(entry.sessionId);
       if (!stopped) report(error, "agent-fork-adopt");
     }).finally(() => {
       inFlight.delete(entry.sessionId);
@@ -118389,7 +118462,7 @@ function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, ad
   const wrapped = function(options) {
     if (stopped) return Reflect.apply(original, this, [options]);
     const receiver = this;
-    const captured = ownerOf(options.sessionId) ?? pending.get(options.sessionId);
+    const captured = ownerOf(options.sessionId) ?? pending2.get(options.sessionId);
     const task = (async () => {
       if (captured === void 0) {
         try {
@@ -118397,7 +118470,7 @@ function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, ad
         } catch {
         }
       }
-      const agentId = captured ?? ownerOf(options.sessionId) ?? pending.get(options.sessionId);
+      const agentId = captured ?? ownerOf(options.sessionId) ?? pending2.get(options.sessionId);
       if (agentId === void 0) return Reflect.apply(original, receiver, [options]);
       let created;
       let adoption;
@@ -118456,7 +118529,7 @@ function installAgentForks({ sessions: sessions2, ownerOf, hasAgent, pending, ad
   };
   return {
     reconcile,
-    hasPending: () => storagePending || localJournal.size > 0 || pending.size > 0 || inFlight.size > 0 || forks.size > 0,
+    hasPending: () => storagePending || localJournal.size > 0 || pending2.size > 0 || inFlight.size > 0 || forks.size > 0,
     async dispose() {
       stopped = true;
       if (sessions2.fork === wrapped) {
@@ -121157,7 +121230,7 @@ function createQuestPlugin() {
   }
   function renderAgentEntry(entry, qt) {
     const streaming = entry.streaming === true;
-    const pending = entry.pending === true || streaming && entry.text === "";
+    const pending2 = entry.pending === true || streaming && entry.text === "";
     return h132(
       "div",
       {
@@ -121169,13 +121242,13 @@ function createQuestPlugin() {
         "data-host-quest-id": typeof entry.questId === "string" ? entry.questId : void 0,
         "data-streaming": streaming ? "true" : void 0
       },
-      pending ? h132(
+      pending2 ? h132(
         "div",
         { className: "dq-pending", role: "status" },
         h132("span", { className: "dq-mode-dot", "aria-hidden": "true" }),
         qt("view.replying")
       ) : h132("div", { className: "dq-reply-body" }, renderMarkdown(entry.text)),
-      streaming && !pending ? h132(
+      streaming && !pending2 ? h132(
         "div",
         { className: "dq-pending", role: "status" },
         h132("span", { className: "dq-mode-dot", "aria-hidden": "true" }),
@@ -121958,10 +122031,10 @@ ${rules.join("\n")}` : rules.join("\n");
         setPlain(false);
         show2(target);
         const jump = messageJumpTarget(id, message);
-        const seq = nav.actions.navSeq();
+        const seq2 = nav.actions.navSeq();
         cancelMessageJump?.();
         clearEarlierJump();
-        cancelMessageJump = jump && target === id ? jumpToMessageThroughHistory(document, jump, mainView, () => seq === nav.actions.navSeq(), historyPaging(target), {
+        cancelMessageJump = jump && target === id ? jumpToMessageThroughHistory(document, jump, mainView, () => seq2 === nav.actions.navSeq(), historyPaging(target), {
           continuation: jump.group === true ? earlierContinuation(target, jump.messageId) : void 0,
           onFinished: (outcome) => {
             clearEarlierJump();
@@ -122021,9 +122094,9 @@ ${rules.join("\n")}` : rules.join("\n");
           return singleFlight(agentNewInFlight, agentId, async () => {
             const list = ctx.sessions.list.getSnapshot();
             const latest = latestAgentSession(agentId, list);
-            const pending = pendingAgentSession.get(agentId);
-            if (pending !== void 0 && list.byId[pending] !== void 0) pendingAgentSession.delete(agentId);
-            const reuse = agentSessionToReuse(list, latest, pending);
+            const pending2 = pendingAgentSession.get(agentId);
+            if (pending2 !== void 0 && list.byId[pending2] !== void 0) pendingAgentSession.delete(agentId);
+            const reuse = agentSessionToReuse(list, latest, pending2);
             if (reuse !== void 0) {
               actions.openAgentSession(reuse);
               return reuse;

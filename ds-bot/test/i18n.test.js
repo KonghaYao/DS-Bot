@@ -233,6 +233,16 @@ test('new team dialog copy is translated in every supported locale', async () =>
   }
 })
 
+test('task chain dock copy is translated in every supported locale', async () => {
+  await loadAllLocales()
+  for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
+    const value = DICTIONARY[loc]?.['Claimed {count}']
+    assert.ok(typeof value === 'string' && value !== '' && value !== 'Claimed {count}', `${loc}: Claimed {count}`)
+  }
+  assert.equal(DICTIONARY.zh['Claimed {count}'], '已认领 {count}')
+  assert.equal(DICTIONARY['zh-TW']['Claimed {count}'], '已認領 {count}')
+})
+
 test('the group task board heading has its own key, apart from the drawer Tasks tab', async () => {
   await loadAllLocales()
   const client = new URL('../src/client/', import.meta.url)
