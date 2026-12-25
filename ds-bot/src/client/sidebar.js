@@ -280,12 +280,23 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true)
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow
-  const avatar = wide && !main && !dense
-    ? h('span', { className: 'bt-row-status', 'data-kind': indicator, 'data-state': state, 'aria-hidden': true })
-    : h(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main })
+  const lite = wide && !main && !dense && !tile
+  const avatar = lite ? null : h(BotAvatar, { bot, size: dense ? 20 : wide ? 36 : 44, state, main })
+  const secondLine = !wide || dense ? null : task
+    ? h('span', { className: 'bt-row-preview bt-row-task', 'data-task': task.id, title: task.tooltip || task.title },
+      h('span', { className: 'bt-row-task-id' }, `${t('Task')} #${task.id}`),
+      ' ',
+      h('span', { className: 'bt-row-task-title' }, task.title))
+    : waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
+      : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
+        : awayLine ? previewLine('bt-row-preview', h(Shimmer, null, awayLine), awayTime)
+          : deferredWaitLine ? previewLine('bt-row-preview bt-row-preview-wait', deferredWaitLine, askTime)
+            : waitsFor ? previewLine('bt-row-preview', waitsFor, waitsTime)
+              : preview ? h('span', { className: 'bt-row-preview' }, preview) : null
   return h('button', {
     type: 'button', className: 'bt-row', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
-    'data-bot-id': id, title: wide && !dense ? undefined : [bot.name, ...statusLines].join('\n'),
+    'data-bot-id': id, 'data-lite': lite ? (secondLine ? 'two' : 'one') : undefined,
+    title: wide && !dense ? undefined : [bot.name, ...statusLines].join('\n'),
     'data-status': wide && statusLines.length > 0 ? statusLines.join('\n') : undefined,
     'data-dragging': dragging ? 'true' : undefined,
     'data-drop-pos': dropPos || undefined,
@@ -299,18 +310,12 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   avatar,
   pinned && !wide ? h(PinMark) : null,
   wide ? h('span', { className: 'bt-row-body' },
-    h('span', { className: 'bt-row-name' }, h('span', { className: 'bt-row-title' }, bot.name), bot.engine && !dense ? h(AgentBadge, { engine: bot.engine }) : null, pinned ? h(PinMark) : null),
-    dense ? null : task
-      ? h('span', { className: 'bt-row-preview bt-row-task', 'data-task': task.id, title: task.tooltip || task.title },
-        h('span', { className: 'bt-row-task-id' }, `${t('Task')} #${task.id}`),
-        ' ',
-        h('span', { className: 'bt-row-task-title' }, task.title))
-      : waitLine ? previewLine('bt-row-preview bt-row-preview-wait', waitLine, askTime)
-        : runningLine ? h('span', { className: 'bt-row-preview' }, runningLine)
-          : awayLine ? previewLine('bt-row-preview', h(Shimmer, null, awayLine), awayTime)
-            : deferredWaitLine ? previewLine('bt-row-preview bt-row-preview-wait', deferredWaitLine, askTime)
-              : waitsFor ? previewLine('bt-row-preview', waitsFor, waitsTime)
-                : preview ? h('span', { className: 'bt-row-preview' }, preview) : null) : null,
+    h('span', { className: 'bt-row-name' },
+      lite ? h('span', { className: 'bt-row-status', 'data-kind': indicator, 'data-state': state, 'aria-hidden': true }) : null,
+      h('span', { className: 'bt-row-title' }, bot.name),
+      bot.engine && !dense ? h(AgentBadge, { engine: bot.engine }) : null,
+      pinned ? h(PinMark) : null),
+    secondLine) : null,
   wide && alert && !active ? h('span', { className: 'bt-unread bt-unread-wait', 'aria-hidden': true })
     : wide && unread && !active ? h('span', { className: 'bt-unread', 'aria-hidden': true })
       : !wide && !active && (alert || unread) ? h('span', { className: `bt-dot${alert ? ' bt-dot-wait' : ''}`, 'aria-hidden': true }) : null)
@@ -2335,7 +2340,8 @@ export const SIDEBAR_CSS = `
 .bt-rail .bt-row{position:relative}
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
-.bt-row-status{flex:none;width:10px;height:10px;margin:0 13px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
+.bt-row[data-lite]{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
+.bt-row-status{flex:none;width:10px;height:10px;border-radius:50%;corner-shape:round;background:var(--bt-ink-3);box-sizing:border-box}
 .bt-row-status[data-kind=working]{background:var(--bt-green);animation:bt-row-status-blink 1.2s ease-in-out infinite}
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}
