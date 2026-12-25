@@ -273,7 +273,7 @@ test('status dot CSS uses theme tokens, blinks when working, and honors reduced 
   assert.match(SIDEBAR_CSS, /\.bt-row:has\(\.bt-row-status\)\{min-height:34px;padding:6px 8px;gap:6px;border-radius:8px\}/)
   assert.doesNotMatch(SIDEBAR_CSS, /\.bt-row-status\{[^}]*margin:/, 'the status dot is inline on the title line, not a fixed column')
   assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*width:7px;height:7px/)
-  assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*background:color-mix\(in srgb,var\(--bt-ink\) 32%,transparent\)/)
+  assert.match(SIDEBAR_CSS, /\.bt-row-status\{[^}]*background:color-mix\(in srgb,var\(--bt-ink\) 17%,transparent\)/)
   assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=working\]\{[^}]*background:var\(--bt-green\)[^}]*animation:bt-row-status-blink/)
   assert.match(SIDEBAR_CSS, /\.bt-row-status\[data-kind=alert\]\{background:var\(--bt-star\)\}/)
   assert.match(SIDEBAR_CSS, /@keyframes bt-row-status-blink\{/)

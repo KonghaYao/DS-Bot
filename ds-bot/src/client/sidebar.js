@@ -2325,7 +2325,7 @@ export const SIDEBAR_CSS = `
 .bt-rail .bt-pin{position:absolute;top:1px;left:calc(50% + 14px)}
 .bt-side .bt-read-only{margin:4px 8px 6px;padding:8px 10px;border-radius:10px;background:var(--bt-hover);font-size:12px;line-height:1.45;text-align:left}
 .bt-row:has(.bt-row-status){min-height:34px;padding:6px 8px;gap:6px;border-radius:8px}
-.bt-row-status{flex:none;width:7px;height:7px;border-radius:50%;corner-shape:round;background:color-mix(in srgb,var(--bt-ink) 32%,transparent);box-sizing:border-box}
+.bt-row-status{flex:none;width:7px;height:7px;border-radius:50%;corner-shape:round;background:color-mix(in srgb,var(--bt-ink) 17%,transparent);box-sizing:border-box}
 .bt-row-status[data-kind=working]{background:var(--bt-green);animation:bt-row-status-blink 1.2s ease-in-out infinite}
 .bt-row-status[data-kind=alert]{background:var(--bt-star)}
 @keyframes bt-row-status-blink{0%,100%{opacity:1}50%{opacity:.35}}
