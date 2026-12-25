@@ -239,9 +239,14 @@ test('task chain dock copy is translated in every supported locale', async () =>
   for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
     const value = DICTIONARY[loc]?.['Claimed {count}']
     assert.ok(typeof value === 'string' && value !== '' && value !== 'Claimed {count}', `${loc}: Claimed {count}`)
+    const needsYou = DICTIONARY[loc]?.['Needs you']
+    assert.ok(typeof needsYou === 'string' && needsYou !== '' && needsYou !== 'Needs you', `${loc}: Needs you`)
   }
   assert.equal(DICTIONARY.zh['Claimed {count}'], '已认领 {count}')
   assert.equal(DICTIONARY['zh-TW']['Claimed {count}'], '已認領 {count}')
+  assert.equal(DICTIONARY.zh['Needs you'], '需要你')
+  assert.equal(DICTIONARY['zh-TW']['Needs you'], '需要你')
+  assert.equal(DICTIONARY.zh['Needs your decision'], '需要你判断', 'the right-hand Task chain group label stays unchanged')
 })
 
 test('dissolve section dialog copy is translated in every supported locale', async () => {

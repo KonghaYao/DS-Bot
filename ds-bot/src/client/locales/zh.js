@@ -4140,6 +4140,7 @@ Object.assign(ZH, {
 // Task chain decision callout
 Object.assign(ZH, {
   'Needs your decision': '需要你判断',
+  'Needs you': '需要你',
   'Needs your decision: {reason}': '需要你判断：{reason}',
 })
 
