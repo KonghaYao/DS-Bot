@@ -463,22 +463,37 @@ test('full-window modal layers keep a top drag strip in frameless windows while 
   assert.match(css, /:is\(html\[data-windows-titlebar\],html\[data-platform=darwin\]\):not\(\[data-fullscreen\]\) \.bt-ui-dialog-mask\[data-variant="console"\]\[data-leaving\] \.bt-mem::before\{-webkit-app-region:initial;app-region:initial\}/)
 })
 
-test('main-Bot tile grows to fit its name and role chip without overflowing', () => {
+test('main-Bot block is a full-width card with a larger name and visible states', () => {
   const { window, module } = bench([])
+  const css = module.exports.SHELL_CSS
   const style = window.document.createElement('style')
-  style.textContent = module.exports.SHELL_CSS
+  style.textContent = css
   window.document.head.appendChild(style)
   const ruleOf = selector => [...style.sheet.cssRules].find(rule => rule.selectorText === selector)
+  const wrap = ruleOf('.bt-tile-wrap')
   const tile = ruleOf('.bt-tile')
   const name = ruleOf('.bt-tile-name')
+  const title = ruleOf('.bt-tile-title')
   const chip = ruleOf('.bt-chip')
-  assert.ok(tile && name && chip)
-  assert.equal(tile.style.getPropertyValue('width'), '')
-  assert.equal(tile.style.getPropertyValue('min-width'), '95px')
-  assert.equal(tile.style.getPropertyValue('max-width'), '100%')
+  assert.ok(wrap && tile && name && title && chip)
+  assert.equal(wrap.style.getPropertyValue('display'), 'flex')
+  assert.equal(tile.style.getPropertyValue('width'), '100%')
+  assert.equal(tile.style.getPropertyValue('min-height'), '64px')
+  assert.equal(tile.style.getPropertyValue('padding'), '14px 16px')
+  assert.equal(tile.style.getPropertyValue('border-radius'), '16px')
+  assert.equal(tile.style.getPropertyValue('align-items'), 'flex-start')
+  assert.equal(tile.style.getPropertyValue('background'), 'var(--bt-hover)')
   assert.equal(tile.style.getPropertyValue('box-sizing'), 'border-box')
+  assert.match(css, /\.bt-tile:is\(:hover,:active,\[aria-current=page\]\)\{background:var\(--bt-active\)\}/)
+  assert.equal(name.style.getPropertyValue('display'), 'flex')
+  assert.equal(name.style.getPropertyValue('font-size'), '18px')
+  assert.equal(name.style.getPropertyValue('line-height'), '24px')
+  assert.equal(name.style.getPropertyValue('font-weight'), '600')
   assert.equal(name.style.getPropertyValue('max-width'), '100%')
   assert.equal(name.style.getPropertyValue('box-sizing'), 'border-box')
+  assert.equal(title.style.getPropertyValue('overflow'), 'hidden')
+  assert.equal(title.style.getPropertyValue('text-overflow'), 'ellipsis')
+  assert.equal(title.style.getPropertyValue('white-space'), 'nowrap')
   assert.equal(chip.style.getPropertyValue('display'), 'inline-block')
   assert.equal(chip.style.getPropertyValue('max-width'), '100%')
   assert.equal(chip.style.getPropertyValue('box-sizing'), 'border-box')
@@ -629,7 +644,7 @@ test('lively alert question badge stays inside sidebar tile, row, and rail highl
   const tileClearance = Number.parseFloat(std.getComputedStyle(std.document.querySelector('.bt-tile')).paddingTop)
   const railClearance = (Number.parseFloat(std.getComputedStyle(std.document.querySelector('.bt-rail .bt-row')).height) - 44) / 2
   const rowClearance = (Number.parseFloat(std.getComputedStyle(std.document.querySelector('body > .bt-row')).minHeight) - 36) / 2
-  assert.equal(tileClearance, 10)
+  assert.equal(tileClearance, 14)
   assert.equal(railClearance, 6)
   assert.equal(rowClearance, 9)
 

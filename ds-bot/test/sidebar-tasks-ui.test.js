@@ -139,7 +139,7 @@ function renderBotRow({
 
 const alertInbox = botId => ({ count: 1, items: [{ id: 'approval:a1', kind: 'approval', group: 'decide', ref: 'a1', botId }] })
 
-test('wide worker rows use an idle status dot, keep preview and controls, and leave rail/Herdr/main avatars alone', () => {
+test('wide worker rows use an idle status dot, keep preview and controls, and leave rail/Herdr avatars alone', () => {
   const opened = []
   const idle = renderBotRow({ onOpen: id => opened.push(id) })
   assert.equal(hasClass(idle, 'bt-row'), true)
@@ -174,8 +174,22 @@ test('wide worker rows use an idle status dot, keep preview and controls, and le
   const main = renderBotRow({ rosterExtra: { mainBotId: 'writer', mainBotIds: ['writer'] } })
   const mainTile = walk(main, node => hasClass(node, 'bt-tile'))
   assert.equal(mainTile.length, 1)
-  assert.ok(walk(mainTile[0], node => hasClass(node, 'bt-mark')).length > 0, 'Main Bot tile keeps its avatar')
-  assert.equal(walk(main, node => hasClass(node, 'bt-row-status')).length, 0)
+  assert.equal(walk(main, node => hasClass(node, 'bt-mark')).length, 0, 'Main Bot block renders no avatar')
+  assert.equal(walk(mainTile[0], node => hasClass(node, 'bt-row')).length, 0, 'Main Bot block is not a worker row')
+  assert.equal(textOf(walk(mainTile[0], node => hasClass(node, 'bt-tile-name'))[0]), 'Writer')
+  assert.equal(walk(mainTile[0], node => hasClass(node, 'bt-row-status')).length, 1, 'Main Bot block shows its status dot')
+  assert.match(mainTile[0].props['aria-label'], /Main Bot/)
+})
+
+test('Main Bot block hides a duplicate role chip and keeps a distinct one', () => {
+  const rosterExtra = { mainBotId: 'writer', mainBotIds: ['writer'] }
+  const same = renderBotRow({ bot: { id: 'writer', sessionId: 'writer', name: 'Chief', role: 'Chief', createdAt: 1 }, rosterExtra })
+  assert.equal(walk(same, node => hasClass(node, 'bt-mark')).length, 0)
+  assert.equal(walk(same, node => hasClass(node, 'bt-chip')).length, 0, 'role equal to the name is not repeated')
+  const different = renderBotRow({ bot: { id: 'writer', sessionId: 'writer', name: 'Chief', role: 'Lead', createdAt: 1 }, rosterExtra })
+  const [chip] = walk(different, node => hasClass(node, 'bt-chip'))
+  assert.ok(chip)
+  assert.equal(textOf(chip), 'Lead')
 })
 
 test('wide worker rows without a second line render a compact single-line lite item', () => {

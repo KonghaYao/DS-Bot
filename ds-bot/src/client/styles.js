@@ -80,12 +80,11 @@ body[data-bt-motion=lively] :is(.bt-row,.bt-tile)>.bt-mark:hover .bt-badge-alert
 .bt-side:not(.bt-rail)>.bt-list::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:6px;background:color-mix(in srgb,var(--bt-ink) calc(var(--bt-sb-alpha) * 100%),transparent) padding-box}
 .bt-side:not(.bt-rail)>.bt-list::-webkit-scrollbar-thumb:hover,.bt-side:not(.bt-rail)>.bt-list::-webkit-scrollbar-thumb:active{background:color-mix(in srgb,var(--bt-ink) 32%,transparent) padding-box}
 @media (prefers-reduced-motion:reduce){.bt-side:not(.bt-rail)>.bt-list{transition:none}}
-.bt-tile-wrap{display:flex;justify-content:center;padding:8px 0 14px}
-.bt-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:95px;max-width:100%;box-sizing:border-box;padding:10px 10px 4px;border-radius:16px;border:0;background:transparent;color:var(--bt-ink);cursor:pointer;font-family:inherit;transition:background-color .12s ease}
-.bt-tile:hover{background:var(--bt-hover)}
-.bt-tile:active{background:var(--bt-active)}
-.bt-tile[aria-current=page]{background:var(--bt-active)}
-.bt-tile-name{font-size:13px;line-height:18px;font-weight:500;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt-tile-wrap{display:flex;padding:8px 0 12px}
+.bt-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:64px;box-sizing:border-box;padding:14px 16px;border-radius:16px;border:0;background:var(--bt-hover);color:var(--bt-ink);cursor:pointer;font-family:inherit;text-align:left;transition:background-color .12s ease}
+.bt-tile:is(:hover,:active,[aria-current=page]){background:var(--bt-active)}
+.bt-tile-name{display:flex;align-items:center;gap:8px;max-width:100%;box-sizing:border-box;font-size:18px;line-height:24px;font-weight:600}
+.bt-tile-title{min-width:0;max-width:100%;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-chip{display:inline-block;box-sizing:border-box;font-size:11px;line-height:16px;padding:1px 7px;border-radius:999px;background:var(--bt-tag-bg);border:.5px solid var(--bt-line);color:var(--bt-ink-2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .bt-row{display:flex;align-items:center;gap:8px;min-height:54px;padding:8px;border:0;border-radius:12px;background:transparent;color:var(--bt-ink);text-align:left;cursor:pointer;width:100%;box-sizing:border-box;font-family:inherit;transition:background-color .12s ease}
 .bt-row:hover{background:var(--bt-hover)}

@@ -550,6 +550,8 @@ test('Herdr, grouped, and ungrouped Bot rows drag with the agent mention MIME pa
   }
   const tile = walk(view.tree, node => node.type === 'button' && hasClass(node, 'bt-tile'))[0]
   assert.ok(tile)
+  assert.equal(walk(tile, node => hasClass(node, 'bt-mark')).length, 0, 'Main Bot block has no avatar')
+  assert.equal(textOf(walk(tile, node => hasClass(node, 'bt-tile-name'))[0]), 'Chief')
   assert.equal(tile.props.draggable, true)
   const tileEvent = dragEvent()
   tile.props.onDragStart(tileEvent)

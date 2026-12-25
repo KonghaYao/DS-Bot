@@ -168,6 +168,8 @@ test('sorting keeps Room/Agent slots, Main tile and rail/Herdr rows unchanged', 
   const tiles = walk(tree, node => hasClass(node, 'bt-tile'))
   assert.equal(tiles.length, 1)
   assert.equal(tiles[0].props['data-bot-id'], 'chief')
+  assert.equal(walk(tiles[0], node => hasClass(node, 'bt-mark')).length, 0, 'Main Bot block has no avatar')
+  assert.deepEqual(walk(tiles[0], node => hasClass(node, 'bt-tile-title'))[0]?.props.children, ['Chief'])
 
   // Narrow rail rows do not render the wide-lite status dot and stay in their original order.
   const rail = renderSidebar({ bots, sections: [{ id: 'sec-a', name: 'A' }], statusMap, wide: false })

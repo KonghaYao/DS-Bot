@@ -264,16 +264,18 @@ export const BotRow = memo(function BotRow({ bot, roster, actions, useSessions, 
   const pinned = bot.pinned === true && !tile
   const label = [bot.name, main ? t('Main Bot') : '', pinned ? t('Pinned') : '', running || away ? t('Working') : '', waitsFor, waitLine || deferredWaitLine || '', unread ? t('Unread activity') : '', taskText].filter(Boolean).join(', ')
   if (tile && wide) {
+    const kind = state === 'alert' ? 'alert' : running || away || indicator === 'working' ? 'working' : indicator
     return h('div', { className: 'bt-tile-wrap' }, h('button', {
       type: 'button', className: 'bt-tile', 'aria-label': label, 'aria-current': active ? 'page' : undefined,
       'data-bot-id': id, title: [bot.name, ...(statusLines.length > 0 ? statusLines : [preview])].filter(Boolean).join('\n'), onClick: () => actions.openSession(id), onContextMenu,
       draggable: canDrag ? true : undefined,
       onDragStart: canDrag && onDragStart ? event => onDragStart(event, id, bot) : undefined,
     },
-    h(BotAvatar, { bot, size: 60, state, main: true }),
     alert && !active && state !== 'alert' ? h('span', { className: 'bt-dot bt-dot-wait', 'aria-hidden': true }) : null,
-    h('span', { className: 'bt-tile-name' }, bot.name),
-    bot.role ? h('span', { className: 'bt-chip' }, bot.role) : null))
+    h('span', { className: 'bt-tile-name' },
+      h('span', { className: 'bt-row-status', 'data-kind': kind, 'aria-hidden': true }),
+      h('span', { className: 'bt-tile-title' }, bot.name)),
+    bot.role && bot.role !== bot.name ? h('span', { className: 'bt-chip' }, bot.role) : null))
   }
   const draggable = wide && !tile && onDragStart && (canDrag ?? true)
   const canDropPin = wide && !tile && pinned && onDragOverRow && onDropRow
