@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Secret cards: a Bot's request_secret shows a card where the user types a key the
 // Bot never sees, or lets the Bot use a key that is already saved. The settings page
 // lists the saved keys and who may use them. Values only ever travel from these

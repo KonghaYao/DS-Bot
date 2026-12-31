@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Plugin-only CSS overrides and DSH custom-property bridges.
 // Loaded only by the DSH plugin entry (`ds-bot/src/client/index.js`);
 // never imported by the desktop app (`app/ui/src/main.js`).

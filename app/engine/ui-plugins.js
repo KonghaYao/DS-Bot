@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Local desktop UI & theme plugin discovery, consent/kill-list gating, and authenticated static serving.
 // Supports:
 //   1. Drop-in plugins under `<DSH_HOME>/ui-plugins/<folder>/` (manifest.json or package.json)
@@ -51,7 +52,7 @@ const ALLOWED_PLUGIN_MIME = {
   '.ttf': 'font/ttf',
 }
 
-const CORE_PACKAGES = new Set(['ds-bot', '@deepseek-ai/ds-bot', 'dsbot-engine', '@deepseek-ai/dsh-base'])
+const CORE_PACKAGES = new Set(['webots', 'ds-bot', '@deepseek-ai/ds-bot', 'dsbot-engine', '@deepseek-ai/dsh-base'])
 const OFFICIAL_DSH_PACKAGE_RE = /^@deepseek-ai\/(?:dsh-|cordis(?:$|[-/]))/i
 const BARE_PACKAGE_RE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/i
 

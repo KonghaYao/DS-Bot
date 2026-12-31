@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { readFileSync } from 'node:fs'
 
 const asset = name => readFileSync(new URL(`../../assets/pwa/${name}`, import.meta.url))

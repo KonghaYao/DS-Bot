@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The window and the tray share one life: closing the window hides it, the tray is the way
 // back to it, and explicit Quit (from the tray, or macOS's application menu / ⌘Q) ends the app.
 // The app itself decides when a close really ends it: an update, a data move, a failed start

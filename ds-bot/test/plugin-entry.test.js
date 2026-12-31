@@ -26,7 +26,7 @@ test('the package entry is the thin plugin.js', () => {
 test('plugin.js declares the host\'s name and services', async () => {
   const entry = await import('../plugin.js')
   const host = await import('../index.js')
-  assert.equal(entry.name, 'ds-bot')
+  assert.equal(entry.name, 'webots')
   assert.equal(entry.name, host.name)
   assert.deepEqual(entry.inject, host.inject)
 })
@@ -48,8 +48,17 @@ console.log('imported', entry.name)
 await entry.apply({}, {}).then(() => console.log('applied'), error => console.log('apply failed:', error.message))`
     const run = spawnSync(process.execPath, ['--import', pathToFileURL(join(dir, 'register.mjs')).href, '--input-type=module', '-e', script], { encoding: 'utf8' })
     assert.equal(run.status, 0, run.stderr)
-    assert.deepEqual(run.stdout.trim().split('\n'), ['imported ds-bot', 'apply failed: host failed to load'])
+    assert.deepEqual(run.stdout.trim().split('\n'), ['imported webots', 'apply failed: host failed to load'])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('the installed WeBots bundle resolves every DSH entry through its package exports', async () => {
+  const pkg = JSON.parse(read('package.json'))
+  assert.equal(pkg.name, 'webots')
+  const names = [...read('cordis.patch.yml').matchAll(/^ +name: (webots(?:\/[^\s]+)?)$/gm)].map(m => m[1])
+  assert.deepEqual(names, ['webots', 'webots/web-search', 'webots/web-fetch', 'webots/lightflow'])
+  for (const name of names) assert.ok(import.meta.resolve(name).endsWith(pkg.exports[name.replace('webots', '.')].slice(1)))
+  assert.equal((await import('webots')).name, pkg.name)
 })

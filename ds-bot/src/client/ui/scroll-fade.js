@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Edge scroll-fade measurement and React hook (`measureScrollFade`, `useScrollFade`).
 // Kept independent from heavy popover/menu carriers so `select-menu.js` and settings
 // strips can apply scroll-edge masks without pulling menu code into eager bundles.

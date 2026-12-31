@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The start window (docs/plans/2026-10-26-start-window.md §1, §8, §11; windows-onboarding §3): the
 // app's own small window that shows start/start.html while the engine boots. It holds the
 // start's state and sends the page the whole of it on every change; at the end it grows into the

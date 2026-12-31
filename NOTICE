@@ -3,6 +3,11 @@ Copyright 2026 Fei2411 and the DS Bot contributors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
+WeBots is a modified distribution of DS Bot (https://github.com/Fei-Craft/DS-Bot).
+The WeBots fork changes the plugin identity, interface, team templates, runtime
+behavior and offline packaging for Mothership. These changes are maintained
+separately from the upstream project.
+
 ==============================================================================
 Third-party code in this repository
 ==============================================================================
@@ -379,4 +384,6 @@ Original sources and package metadata are available at https://www.npmjs.com/
 under those package names and the versions pinned in ds-bot/package-lock.json.
 The adaptations are made in the staging directory by scripts/pack-mothership.mjs
 and scripts/lib/mothership-offline.mjs. The original license and notice files
-shipped with the npm packages are retained.
+shipped with the npm packages are retained. The offline build also adapts
+package manifests, bundles Board under its own module name and rewrites
+module references to load in the DSH workspace.

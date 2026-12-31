@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The Side Apps' look: the Canvas and Reader views, the shared source and diff, and the
 // chat card. Colors come from the theme tokens; corners and springs from the shared sets.
 import { SPRING_POP, SPRING_SHAPE, SPRING_TAP, spring } from './motion.js'

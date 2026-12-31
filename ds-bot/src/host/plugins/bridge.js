@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Bridges DSH's built-in `plugin_manager` tool through DS Bot's unified plugin runtime
 // for Bot sessions (both Model Bots and Local-Agent Bots over LoopbackMcp).
 // Zero new tools are added to Bot tool catalogs:

@@ -64,3 +64,19 @@ test('Board stays a named native plugin with the shared task code and the host p
   assert.throws(() => boardPackage({ ...board, name: 'other' }, target, '4.1.0'))
   assert.throws(() => boardPackage(board, target, '4.1.0'))
 })
+
+test('WeBots ships the original license and marks its modified distribution files', () => {
+  assert.match(read('LICENSE'), /Apache License\s+Version 2\.0/)
+  assert.match(read('../NOTICE'), /Fei2411 and the DS Bot contributors/)
+  assert.match(read('../NOTICE'), /WeBots/)
+  for (const file of ['client.js', 'src/host/tools.js', 'src/host/entry.js', 'cordis.patch.yml']) {
+    assert.match(read(file).slice(0, 300), /Modified for WeBots/, file)
+  }
+  const hostPeers = new Proxy({}, { get: () => target.dshVersion })
+  const pkg = JSON.parse(read('package.json'))
+  const built = buildManifest(pkg, { ...target, hostPeers }, pkg.version)
+  assert.equal(built.name, 'webots')
+  assert.match(built.modificationNotice, /Modified for WeBots/)
+  const vendor = buildManifest({ name: 'ws', version: '8.18.3' }, target)
+  assert.match(vendor.modificationNotice, /Modified for WeBots/)
+})

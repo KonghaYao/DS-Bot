@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The Bot panel: one right-hand column holding a Bot's details, its browser or a
 // side chat. A tab strip on top flips between them — the Bot page collapses to a
 // tab, each browser tab and side chat is a tab of its own. Browser pages are
@@ -37,7 +38,7 @@ import { ESCAPE_PRIORITY, topEscapePriority, useEscape, useInert } from './overl
 // the lazy panel chunk instead of the eager built-in list.
 registerSideApp({
   id: 'task-chain',
-  pluginId: 'ds-bot',
+  pluginId: 'webots',
   order: 80,
   title: 'Task chain',
   width: { min: 360, initial: 460, max: 720 },
@@ -48,7 +49,7 @@ registerSideApp({
 
 registerSideApp({
   id: 'agent-chat',
-  pluginId: 'ds-bot',
+  pluginId: 'webots',
   order: 81,
   title: 'Agent chat',
   width: { min: 340, initial: 420, max: 640 },
@@ -67,7 +68,7 @@ registerSideApp({
 
 registerSideApp({
   id: 'task-timeline',
-  pluginId: 'ds-bot',
+  pluginId: 'webots',
   order: 82,
   title: 'Task timeline',
   width: { min: 380, initial: 480, max: 760 },

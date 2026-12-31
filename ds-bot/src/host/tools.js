@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Team tools: the roster, bot-to-bot delegations & notes, group chat settings and posts,
 // and question/view cards. Backed by `rt.coordDb` + `rt.kickScheduler()` + D1/D4 adapter.
 import { randomUUID } from 'node:crypto'

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The one-time confirmation before the window hides into the tray. The app goes on running
 // after the window closes, so the user is told once, and only an explicit answer lets the
 // window go; the answer is remembered under the app's own data.

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Tray menu Bot summary & Retina icon rasterizer for the desktop shell.
 // Kept free of Settings / heavy UI imports so cold start stays lean.
 import { activityTime } from '../shared/conversation-order.js'

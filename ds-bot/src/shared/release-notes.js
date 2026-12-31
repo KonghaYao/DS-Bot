@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Pure offline release-notes utilities shared across host, desktop UI, plugin client, and mobile.
 import { RELEASE_NOTES } from './release-notes-generated.js'
 import { cleanSemver, compareSemver, isNewerRelease, parseSemver } from './semver.js'

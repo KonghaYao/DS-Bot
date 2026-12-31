@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Host-side read-only detection, quarantine, and recovery guidance for corrupt DSH v4
 // session logs (#2649, #2666).
 //

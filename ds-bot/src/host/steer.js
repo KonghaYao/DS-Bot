@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // In a Bot's private chat a slow shell call moves to a DSH background job on
 // schedule (Settings > Background work) and a user steer reaches the Bot at
 // once, not at the next DSH step boundary:

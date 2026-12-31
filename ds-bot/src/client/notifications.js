@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The window that is not being looked at says so: a Bot replied, or a card waits on the
 // user (#1504). The headless watcher and prefs store live in `notification-watcher.js`
 // so cold-start overlays never pull `bot-settings.js` just for `Switch`.

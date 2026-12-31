@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Thread Map Side App: an interactive branching conversation timeline & leftover
 // to-do panel inside the unified right-hand sidebar (`BotPanel`).
 // Shows the original starting problem, a continuous cubic-Bézier branch/merge graph

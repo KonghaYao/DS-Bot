@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The mailbox connector: mail accounts (IMAP+SMTP app password, or Gmail with
 // Google sign-in) in state.connectors.mail.accounts, the mail_* Bot tools, the
 // send card, and the mail-* endpoints. Transports come from transport.js;

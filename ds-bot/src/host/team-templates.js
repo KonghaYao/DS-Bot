@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Team templates: one-click starter teams. A template lists the Bots it wants
 // and the sidebar section they belong in; roster.createTeamTemplate skips names
 // that already exist so running it again never duplicates or rewrites the team.

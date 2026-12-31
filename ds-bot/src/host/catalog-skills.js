@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Built-in Catalog skills: original DS Bot practices that a Bot loads with use_pack only after a Bot is given them in catalog mode.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'

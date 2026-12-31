@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Lazy compatibility runtime for standard third-party DSH Web client plugins (`dsh.client`).
 // This module is dynamically imported by `ui-plugin-loader.js` ONLY when `/api/ui-plugins/manifest`
 // contains a `kind: 'dsh-client'` plugin, keeping zero eager bytes in the desktop first-load bundle.

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Shared in-app "What's new" / release-notes dialog used by both the desktop app UI
 // and the DSH plugin client. Reads offline release data generated from release-notes.json
 // and CHANGELOG.md, follows --bt-* theme tokens, and shows only the current version's

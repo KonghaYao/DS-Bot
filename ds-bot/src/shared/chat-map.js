@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Pure Thread Map model: schema normalization, deterministic local timeline &
 // branch/merge heuristics, AI JSON response parsing anchored to real turns,
 // to-do deduplication/merging, and SVG Bézier flow-graph geometry.

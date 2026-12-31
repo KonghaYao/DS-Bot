@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Electron main process: a small start window while the app's own DSH Host boots, then one window
 // for the Bot team. The team window loads the Host's loopback address as DSH Web does: DSH's
 // sign-in sends the page's origin as the address the browser comes back to, and accepts only a

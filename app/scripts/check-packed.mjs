@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Check a packaged app: copy files that end in .asar with its copy of a user's folders, process an image with its sharp, convert a Word document with its LibreOffice engine, then start it on throwaway folders with the ds-bot mock model, choose a model,
 // send a message, wait for the reply, then close the window the way a user does: the window hides
 // and the app goes on. The window comes back when the app is started again, and the app ends the
@@ -75,7 +76,7 @@ if (!existsSync(executable)) {
     join('primary-runtime', 'dependencies', 'node', 'bin', windows ? 'node.exe' : 'node'),
     join('office-skills', 'office', 'SKILL.md'),
     join(unpacked, 'node_modules', '@deepseek-ai', 'libreoffice-kit', 'lib', 'cli.js'),
-    join(unpacked, 'node_modules', 'ds-bot', 'office.js'),
+    join(unpacked, 'node_modules', 'webots', 'office.js'),
   ]
   const missing = required.filter((entry) => !existsSync(join(resources, entry)))
   // macOS carries the signed "DSH Computer Use" helper outside the asar, in a
@@ -283,7 +284,7 @@ function checkOffice(app) {
 // every browser tool failed before it did anything.
 function checkPlaywright(app) {
   runInHost(app, 'Playwright', `
-    const { chromium } = createRequire(appRequire.resolve('ds-bot/package.json'))('playwright-core')
+    const { chromium } = createRequire(appRequire.resolve('webots/package.json'))('playwright-core')
     assert.equal(typeof chromium.connectOverCDP, 'function')
     console.log('check-packed: the browser plugins find Playwright')
   `, 30_000)

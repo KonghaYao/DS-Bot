@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Every string of the app shell that the user sees, in one table: the start page and the system
 // dialogs of the main process (choosing a folder, moving the data, the import, updates). Product
 // names in dialog titles (DS Bot, DSH Desktop, DSH Web) are constants, not copy.

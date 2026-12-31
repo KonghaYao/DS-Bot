@@ -347,6 +347,7 @@ export function generateReleaseNotesModule({
     : ''
   const data = buildReleaseNotesData({ sourceEntries, changelogText })
   return [
+    '// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.',
     '// Generated from src/shared/release-notes.json and ../CHANGELOG.md by `npm run build` (scripts/build-client.mjs). Do not edit by hand.',
     `export const RELEASE_NOTES = ${JSON.stringify(data, null, 2)}`,
     '',

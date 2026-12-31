@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Settings → Privacy page. Telemetry is always off; the page reports the
 // read-only state, exposes the anonymous ID reset, and inspects any sent payload
 // history.

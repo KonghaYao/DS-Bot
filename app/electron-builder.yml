@@ -1,3 +1,4 @@
+# Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 appId: io.github.fei2411.dsbot
 productName: DS Bot
 copyright: Copyright 2026 Fei2411 and the DS Bot contributors
@@ -17,13 +18,13 @@ asarUnpack:
   - node_modules/pnpm/**
   - node_modules/@deepseek-ai/libreoffice-kit/**
   # The payload Node cannot read office.js through the asar.
-  - node_modules/ds-bot/office.js
+  - node_modules/webots/office.js
   # Bots and local agent CLIs read bundled skill files and references from disk on demand.
-  - node_modules/ds-bot/src/host/skills/**
+  - node_modules/webots/src/host/skills/**
   # The use-lightflow workflow skill and its references, read the same way.
-  - node_modules/ds-bot/src/lightflow/skill/**
+  - node_modules/webots/src/lightflow/skill/**
   # The Board plugin's package manifest, client bundle and migration script are read as files.
-  - node_modules/ds-bot/src/board/**
+  - node_modules/webots/src/board/**
   # Automatic unpacking misses versioned Linux libraries such as libvips-cpp.so.8.18.7.
   - node_modules/@img/sharp*/**
   # The signed "DSH Computer Use" helper and the Cua Driver binaries are programs;

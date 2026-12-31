@@ -120,7 +120,7 @@ function loadBuiltClientBundle(domWindow) {
   const run = new Function('window', CLIENT_BUNDLE)
   run(domWindow)
   assert.equal(registrations.length, 1, 'client.js must register exactly one module')
-  assert.equal(registrations[0].id, 'ds-bot')
+  assert.equal(registrations[0].id, 'webots')
   const primitives = makePrimitives()
   return registrations[0].factory((specifier) => {
     if (specifier === 'react') return React
@@ -948,7 +948,7 @@ test('built client.js mounts cleanly on strict split-service DSH host (#2383/#23
     const built = loadBuiltClientBundle(window)
 
     const fiber = await host.root.plugin({
-      name: 'ds-bot',
+      name: 'webots',
       inject: built.inject,
       apply: built.apply,
     })
@@ -1165,7 +1165,7 @@ test('built client.js also activates cleanly on DSH 0.2.2-rc.5 host without dott
       const built = loadBuiltClientBundle(domEnv.window)
 
       const fiber = await host.root.plugin({
-        name: 'ds-bot',
+        name: 'webots',
         inject: built.inject,
         apply: built.apply,
       })
@@ -1207,7 +1207,7 @@ test('built client.js also activates cleanly on DSH 0.2.2-rc.5 host without dott
       const built = loadBuiltClientBundle(domEnv.window)
 
       const fiber = await host.root.plugin({
-        name: 'ds-bot',
+        name: 'webots',
         inject: built.inject,
         apply: built.apply,
       })
@@ -1305,7 +1305,7 @@ test('cold start applies active locale synchronously before first state pull and
   try {
     const built = loadBuiltClientBundle(domEnv.window)
     const fiber = await host.root.plugin({
-      name: 'ds-bot',
+      name: 'webots',
       inject: built.inject,
       apply: built.apply,
     })
@@ -1380,7 +1380,7 @@ test('#2278: wrapped sidebar.workspaces with clobbered actions keeps landOn/open
   try {
     const built = loadBuiltClientBundle(window)
     const fiber = await host.root.plugin({
-      name: 'ds-bot',
+      name: 'webots',
       inject: built.inject,
       apply: built.apply,
     })
@@ -1458,7 +1458,7 @@ test('#2278: SettingsShell, AccountLauncher, and Overlays keep actions.openSetti
   try {
     const built = loadBuiltClientBundle(window)
     const fiber = await host.root.plugin({
-      name: 'ds-bot',
+      name: 'webots',
       inject: built.inject,
       apply: built.apply,
     })
@@ -1572,7 +1572,7 @@ test('#2278 / #559 guard: verifySidebar still remounts shell when sidebar.worksp
   try {
     const built = loadBuiltClientBundle(domEnv.window)
     const fiber = await host.root.plugin({
-      name: 'ds-bot',
+      name: 'webots',
       inject: built.inject,
       apply: built.apply,
     })

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Persists and restores the main window's size, position, and maximized state in Electron's
 // userData directory (never in DSH_HOME). Clamps restored bounds onto available displays so
 // unplugging or resizing a monitor never leaves the window off-screen.

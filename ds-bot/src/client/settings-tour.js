@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Interactive step-by-step spotlight walkthrough for Settings.
 // Highlights actual controls inside `.bt-settings` (`[data-tour="..."]`) and gives one
 // concise action cue telling the user where to click. Runs once automatically on first

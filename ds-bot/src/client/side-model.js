@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Side chats. `/side` is claimed only in a Bot's private chat. A group, an
 // attachment, or an empty question throws, so the draft stays and the line
 // never becomes a normal send. Until the roster is ready, Enter waits (or

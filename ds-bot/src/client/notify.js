@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { t } from './i18n.js'
 import { STORAGE } from './storage.js'
 

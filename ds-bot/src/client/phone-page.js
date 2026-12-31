@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { createElement as h, useEffect, useRef, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import { Segmented, Switch } from './ui/controls.js'

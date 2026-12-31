@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The Agent preset a Bot runs on: the profile's preset directory, and the choice a
 // Bot keeps. Plain helpers, kept free of React so tests can load them.
 import { hostText, presetText, t } from './i18n.js'

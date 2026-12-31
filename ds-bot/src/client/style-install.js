@@ -1,9 +1,10 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Runtime stylesheet installer for DS Bot (separated from styles.js so callers
 // that only install dynamic or lazy styles never pull SHELL_CSS / CONVERSATION_CSS
 // into the desktop cold-start JavaScript bundle).
 import { scaleCss } from './css-scale.js'
 
-const PLUGIN_ID = 'ds-bot'
+const PLUGIN_ID = 'webots'
 
 // The user's own stylesheet (appearance.js) stays after every DS Bot sheet, so a rule of
 // theirs wins over one of ours with the same specificity, as "loaded last" promises.

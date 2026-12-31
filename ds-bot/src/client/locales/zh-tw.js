@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Traditional Chinese (zh-TW) conversion from Simplified Chinese (zh).
 // Applies Taiwan/HK standard UI terminology first, then character-level mapping.
 

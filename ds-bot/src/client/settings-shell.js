@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The settings shell: DS Bot holds `sidebar.settings`, the seat DSH's ui-settings-general
 // fills elsewhere (the bundle patch turns that row off). Holding the seat means declaring
 // its child slots, and only the declaring entry may render them, so DSH's own settings

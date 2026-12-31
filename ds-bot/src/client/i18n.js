@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Interface copy follows the active locale. Keys are the English text so English needs no
 // dictionary; `zh`, `zh-TW`, `ja`, `ko`, `es`, `fr` and `de` load dynamically on demand.
 // Single-file consumers (such as the DSH plugin bundle) import `./locales/all.js` to

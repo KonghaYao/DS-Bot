@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Electron main-process bridge for `ds-bot/web-fetch`'s isolated browser fallback.
 //
 // Each request borrows an exclusive slot from a bounded pool of non-persistent (in-memory)
@@ -8,7 +9,7 @@
 // or solves CAPTCHAs).
 import { lookup as dnsLookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
-import { classifyContentType, createOriginPolicy, normalizeHost, validateFetchUrl } from 'ds-bot/web-fetch'
+import { classifyContentType, createOriginPolicy, normalizeHost, validateFetchUrl } from 'webots/web-fetch'
 
 const DEFAULT_MAX_CONCURRENT = 3
 const MIN_TIMEOUT_MS = 1_000

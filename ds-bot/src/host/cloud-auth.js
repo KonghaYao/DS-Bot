@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // DS Bot cloud account sign-in on the computer host.
 // Supports both local loopback OAuth 2.0 + PKCE (with optional manual callback URL paste)
 // and remote/NAS/Docker device authorization flow (cloud-hosted callback + PKCE polling).

@@ -1,4 +1,5 @@
 #!/bin/sh
+# Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 # Mock test bench: the scripted mock model (dev/mock-llm.mjs) plus a dsh web whose profile
 # links the plugin to this checkout, so edits need no reinstall (host code needs a restart;
 # src/client needs `npm run build` and a page reload).
@@ -67,8 +68,8 @@ ensure_profile() {
 {
   "name": "dsh-profile-web",
   "private": true,
-  "dependencies": { "ds-bot": "link:$PLUGIN" },
-  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "ds-bot"] } }
+  "dependencies": { "webots": "link:$PLUGIN" },
+  "dsh": { "profile": { "bundles": ["@deepseek-ai/dsh-base", "@deepseek-ai/dsh-web-app", "webots"] } }
 }
 EOF
   printf 'packages:\n  - .\n\nnodeLinker: hoisted\nautoInstallPeers: false\n' > "$profile/pnpm-workspace.yaml"

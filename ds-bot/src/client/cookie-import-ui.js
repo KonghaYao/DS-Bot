@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Shared cookie import flow (hook + UI views) used by both the Bot browser panel
 // (`browser-pane.js`) and Settings → Browser (`browser-settings.js`).
 import { createElement as h, useEffect, useRef, useState } from 'react'

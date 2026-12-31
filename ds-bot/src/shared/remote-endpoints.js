@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The remote boundary of the api/bot channel. A paired phone or browser acts on the
 // team; endpoints that open OS dialogs, expose or operate the computer's own windows,
 // files, terminals or computer-only settings stay in the computer's window.

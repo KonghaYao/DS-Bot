@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Unified Bot plugin runtime: manages built-in plugins, DSH bundles (via ctx.pluginManager),
 // native DS Bot plugins (via ctx.dsBotPlugins / ctx.dsBotBrowser), and MCP plugins.
 // Supports exclusive slots (e.g. `browser` hot-swappable team backend), per-Bot toggles for
@@ -33,6 +34,7 @@ const SLOT_RE = /^[a-z][a-z0-9-]{0,31}$/
 // DSH core/management bundles that belong to the host shell itself and are never
 // shown or toggled as user-installable Bot plugins.
 const SYSTEM_BUNDLES = new Set([
+  'webots',
   'ds-bot',
   '@deepseek-ai/ds-bot',
   '@deepseek-ai/dsh-base',

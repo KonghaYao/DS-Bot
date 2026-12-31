@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Default plugin registry URL and offline fallback snapshot for DS Bot's plugin panel.
 // The URL can be overridden via DS_BOT_PLUGIN_REGISTRY for self-hosted registries or testing.
 

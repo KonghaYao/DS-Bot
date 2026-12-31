@@ -1,6 +1,7 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Generated from src/client by `npm run build` (scripts/build-client.mjs). Do not edit by hand.
 window.__ModuleLoader__.load({
-  id: 'ds-bot',
+  id: "webots",
   factory: (require) => {
 const module = { exports: {} }
 var __create = Object.create;
@@ -30810,7 +30811,7 @@ var PLUGIN_ID, lastSheet, FRAGMENT_SELECTOR, CLASS_TOKEN, compiledEntries, sheet
 var init_style_install = __esm({
   "src/client/style-install.js"() {
     init_css_scale();
-    PLUGIN_ID = "ds-bot";
+    PLUGIN_ID = "webots";
     lastSheet = null;
     FRAGMENT_SELECTOR = /\[class\*="(_[\w-]+)"\]/g;
     CLASS_TOKEN = /\.((?:\\.|[\w-])+)/g;
@@ -117349,7 +117350,7 @@ init_i18n();
 init_overlay_hooks();
 registerSideApp({
   id: "task-chain",
-  pluginId: "ds-bot",
+  pluginId: "webots",
   order: 80,
   title: "Task chain",
   width: { min: 360, initial: 460, max: 720 },
@@ -117359,7 +117360,7 @@ registerSideApp({
 });
 registerSideApp({
   id: "agent-chat",
-  pluginId: "ds-bot",
+  pluginId: "webots",
   order: 81,
   title: "Agent chat",
   width: { min: 340, initial: 420, max: 640 },
@@ -117377,7 +117378,7 @@ registerSideApp({
 });
 registerSideApp({
   id: "task-timeline",
-  pluginId: "ds-bot",
+  pluginId: "webots",
   order: 82,
   title: "Task timeline",
   width: { min: 380, initial: 480, max: 760 },
@@ -121765,7 +121766,7 @@ ${rules.join("\n")}` : rules.join("\n");
       activeTheme = themes[id];
       skin.apply();
       const release = releaseTokens;
-      releaseTokens = ctx.theme.overrideTokens("ds-bot", shellTokens(themes[id], through ? surfaceColors(themes[id]) : void 0));
+      releaseTokens = ctx.theme.overrideTokens("webots", shellTokens(themes[id], through ? surfaceColors(themes[id]) : void 0));
       if (typeof release === "function") release();
     };
     render();

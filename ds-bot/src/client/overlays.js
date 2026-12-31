@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { createElement as h, Fragment, useEffect, useRef, useState } from 'react'
 import { NotificationWatcher } from './notifications.js'
 import { createPortal } from 'react-dom'

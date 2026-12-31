@@ -20,17 +20,17 @@ function profile(user = [], { auto = true, autoFetch = false, baseConfig = { sea
     name: 'ds-bot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
     layers: [
       { packageName: '@deepseek-ai/dsh-base', packageDir: '', patchPaths: [], patches: [{ insert: [{ id: 'web', name: DSH_WEB, ...(baseConfig === null ? {} : { config: baseConfig }) }] }] },
-      { packageName: 'ds-bot', packageDir: '', patchPaths: [], patches: [
-        ...(auto ? [{ insert: [{ id: 'web-search-auto', name: 'ds-bot/web-search' }] }] : []),
-        ...(autoFetch ? [{ insert: [{ id: 'web-fetch-auto', name: 'ds-bot/web-fetch' }] }] : []),
+      { packageName: 'webots', packageDir: '', patchPaths: [], patches: [
+        ...(auto ? [{ insert: [{ id: 'web-search-auto', name: 'webots/web-search' }] }] : []),
+        ...(autoFetch ? [{ insert: [{ id: 'web-fetch-auto', name: 'webots/web-fetch' }] }] : []),
         { id: 'web', config: { searchProvider: 'auto', fetchProvider: dsBotFetch } },
       ] },
     ],
     patches: user,
   }
 }
-const disabledAuto = { id: 'web-search-auto', name: 'ds-bot/web-search', disabled: true }
-const disabledAutoFetch = { id: 'web-fetch-auto', name: 'ds-bot/web-fetch', disabled: true }
+const disabledAuto = { id: 'web-search-auto', name: 'webots/web-search', disabled: true }
+const disabledAutoFetch = { id: 'web-fetch-auto', name: 'webots/web-fetch', disabled: true }
 
 describe('searchSelectorPatch', () => {
   const made = []
@@ -59,7 +59,7 @@ describe('searchSelectorPatch', () => {
       name: 'ds-bot', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
       layers: [
         { packageName: '@deepseek-ai/dsh-base', packageDir: '', patchPaths: [], patches: readPatch('@deepseek-ai/dsh-base') },
-        { packageName: 'ds-bot', packageDir: '', patchPaths: [], patches: readPatch('ds-bot') },
+        { packageName: 'webots', packageDir: '', patchPaths: [], patches: readPatch('webots') },
       ],
       patches: [disabledAuto],
     }

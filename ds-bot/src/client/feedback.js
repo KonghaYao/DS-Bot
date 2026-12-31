@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Settings → Feedback: report a problem as a GitHub issue with the diagnostics filled
 // in, see the latest errors, and download the log. Also the toast for actions that
 // fail away from any form (menus, the palette).

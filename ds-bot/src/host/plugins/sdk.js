@@ -1,6 +1,7 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Public SDK helpers for authoring DS Bot plugins and replaceable browser providers.
-// Third-party DSH plugins can import these helpers from `ds-bot/plugin-sdk` or
-// `ds-bot/browser-provider` and register via `ctx.dsBotPlugins` / `ctx.dsBotBrowser`.
+// Third-party DSH plugins can import these helpers from `webots/plugin-sdk` or
+// `webots/browser-provider` and register via `ctx.dsBotPlugins` / `ctx.dsBotBrowser`.
 import { normalizeExecution } from './tiers.js'
 
 export { EXECUTION_TIERS, EXECUTION_CAPABILITIES, normalizeExecution, validateExecutionCapabilities } from './tiers.js'

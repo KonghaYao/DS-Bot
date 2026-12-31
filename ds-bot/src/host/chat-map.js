@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Thread Map host module: builds and caches per-conversation branching timelines
 // (origin goal, progression nodes, side branches + merges, and unresolved to-dos)
 // for Bot private chats and group chats.

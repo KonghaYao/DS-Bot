@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Settings → API: local HTTP/SSE/MCP/OpenAI gateway switch, token management, and audit log.
 import { createElement as h, useCallback, useEffect, useState } from 'react'
 import { Switch } from './bot-settings.js'

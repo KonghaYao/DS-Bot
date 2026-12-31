@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { createElement as h, useLayoutEffect } from 'react'
 import { call } from './api.js'
 import { isHex, inkText, paintCss } from './inks.js'
@@ -453,7 +454,7 @@ export function apply(ctx) {
       activeTheme = themes[id]
       skin.apply()
       const release = releaseTokens
-      releaseTokens = ctx.theme.overrideTokens('ds-bot', shellTokens(themes[id], through ? surfaceColors(themes[id]) : undefined))
+      releaseTokens = ctx.theme.overrideTokens('webots', shellTokens(themes[id], through ? surfaceColors(themes[id]) : undefined))
       if (typeof release === 'function') release()
     }
     render()

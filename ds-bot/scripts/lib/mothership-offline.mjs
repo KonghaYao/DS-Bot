@@ -24,6 +24,7 @@ const reviewed = {
 
 export function buildManifest(input, target, version) {
   const pkg = structuredClone(input)
+  pkg.modificationNotice = 'Modified for WeBots offline distribution. Original licenses and attributions retained.'
   if (Object.hasOwn(reviewed, pkg.name) && !reviewed[pkg.name].includes(pkg.version)) {
     throw new Error('Review offline adaptations for ' + pkg.name + '@' + pkg.version)
   }

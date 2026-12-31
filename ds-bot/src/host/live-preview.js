@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Live Preview Side App: safe localhost/127.0.0.1 preview proxy and visual verification
 // tools beside a Bot's own chat. Strictly separate from `open_canvas` (/api/bot-canvas),
 // whose static HTML sandbox (`connect-src 'none'`) stays completely untouched.

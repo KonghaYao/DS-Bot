@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // OAuth sign-in for connectors, on the official MCP SDK auth helpers. Discovery:
 // an unauthenticated request → 401 WWW-Authenticate → protected-resource
 // metadata (well-known fallback; AS metadata on the MCP origin for older

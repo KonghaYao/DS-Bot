@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The Herdr engine: attach one DS Bot session to an agent that already runs in a
 // herdr terminal, over the `hc` CLI. DS Bot never starts, restarts or kills the
 // terminal — it reads the screen, sends the prompt and waits for the turn to end.

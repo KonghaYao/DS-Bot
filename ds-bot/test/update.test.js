@@ -1359,11 +1359,12 @@ import { join } from 'node:path'
 appendFileSync(${JSON.stringify(lockLog)}, 'lock-held:' + existsSync(join(process.cwd(), 'package.json.lock')) + '\\n')
 if (process.argv[2] !== 'add') process.exit(1)
 const spec = process.argv[3] ?? ''
-const match = /ds-bot@([\\d.]+)/.exec(spec)
-if (!match) process.exit(1)
-const dir = join(process.cwd(), 'node_modules', 'ds-bot')
+const name = ${JSON.stringify(PKG.name)}
+const match = /^([\\d.]+)$/.exec(spec.slice(name.length + 1))
+if (!spec.startsWith(name + '@') || !match) process.exit(1)
+const dir = join(process.cwd(), 'node_modules', name)
 mkdirSync(dir, { recursive: true })
-writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'ds-bot', version: match[1], main: 'index.js', dsh: { bundle: { patch: './cordis.patch.yml' } } }))
+writeFileSync(join(dir, 'package.json'), JSON.stringify({ name, version: match[1], main: 'index.js', dsh: { bundle: { patch: './cordis.patch.yml' } } }))
 writeFileSync(join(dir, 'cordis.patch.yml'), '[]\\n')
 writeFileSync(join(dir, 'index.js'), 'export default {}\\n')
 process.exit(0)

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Endpoints that an authenticated browser device (`kind === 'browser'`) may call
 // over the remote link. Everything not listed here — including all native-unlock
 // GATED endpoints, phone pairing, connector/IM/mail/local-agent/computer-use

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Shared `/new-part` command model for Bot DM and group chats (both Desktop App and DSH plugin).
 // Handles parsing (`/new-part`, Chinese aliases, and group `/new-part @Bot...`), validation
 // (refusing unknown members, invalid arguments, and attachments without losing the draft),

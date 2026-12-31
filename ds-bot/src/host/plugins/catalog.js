@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Plugin registry catalog fetching, schema validation, offline caching,
 // and MCP argument/security validation for DS Bot's plugin system.
 import { isIP } from 'node:net'

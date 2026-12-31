@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Reconcile #128: turning off `web-search-auto` does not undo the `web` row's
 // `searchProvider: auto`, which DS Bot's own patch selects for the profile — every
 // search then fails with WEB_PROVIDER_CONFIGURED_MISSING. When the app's own bundles
@@ -33,7 +34,7 @@ export function searchSelectorPatch(profile) {
   // DSH 0.2.2-rc.5 omits `searchProvider` on `@deepseek-ai/dsh-base` so `dsh-web` selects by
   // model route, and defaults `fetchProvider` to `http`; restoring either clears the stale
   // `auto` selection via whole-config replacement while keeping the other provider intact.
-  const base = layers.filter(({ packageName }) => packageName !== 'ds-bot')
+  const base = layers.filter(({ packageName }) => packageName !== 'webots')
   const original = composeEntries(base.map(layer => layer.patches)).find(entry => entry.id === 'web')
   if (original === undefined) return undefined
   const fixSearch = searchStale && original.config?.searchProvider !== 'auto'

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { t } from '../../../../ds-bot/src/client/i18n.js'
 import { SelectMenu } from '../../../../ds-bot/src/client/select-menu.js'
 import { SettingRow as EngineRow, SettingSection as EngineSection, Switch } from '../../../../ds-bot/src/client/ui/controls.js'

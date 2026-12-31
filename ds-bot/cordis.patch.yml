@@ -1,26 +1,27 @@
+# Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 # Mounts the Bot team host plugin; the browser half is discovered through the
 # package's dsh.client manifest and ./client export.
 - insert:
     - id: bot
-      name: ds-bot
+      name: webots
       config:
         codeMode:
           enabled: false
     # Web search with the current conversation route's own key, else a keyless
     # results-page fallback (see README "Web search").
     - id: web-search-auto
-      name: ds-bot/web-search
+      name: webots/web-search
     # Web fetch with browser-compatible headers, safe cross-origin redirects,
     # and an isolated browser fallback for WAF-protected or JS-rendered pages.
     - id: web-fetch-auto
-      name: ds-bot/web-fetch
+      name: webots/web-fetch
     # Lightflow's workflow tools: nine lightflow_* tools, the use-lightflow skill and the
     # /lightflow/summary and /lightflow/graph routes, all driving the local `lightflow`
     # CLI. Copied from lightflow/integrations/dsh-lightflow so the profile mounts one
     # bundle (see MERGE_PLAN.md). `binary` and `dataDir` stay empty: the CLI is found
     # through LIGHTFLOW_BIN, common install paths and PATH, data through ~/.lightflow.
     - id: lightflow
-      name: ds-bot/lightflow
+      name: webots/lightflow
       config:
         binary: ''
         dataDir: ''

@@ -8,11 +8,15 @@ import { dirname, join, resolve } from 'node:path'
 import { bundleClient } from './build-client.mjs'
 import { boardPackage, buildManifest, hostFiles, releaseVersion, specialize, vendor } from './lib/mothership-offline.mjs'
 
+const modified = '// Modified for WeBots offline distribution.\n'
+
 const root = resolve(import.meta.dirname, '..')
 const checkout = resolve(process.env.MOTHERSHIP_DIR || join(root, '../../mothership'))
-const version = releaseVersion(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version)
+const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+const version = releaseVersion(pkg.version)
+if (pkg.name !== 'webots') throw new Error('Expected the webots plugin package')
 const output = resolve(process.argv[2] ?? join(root, 'dist'))
-const filename = 'ds-bot-' + version + '.tgz'
+const filename = pkg.name + '-' + version + '.tgz'
 const json = file => JSON.parse(readFileSync(file, 'utf8'))
 const save = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2) + '\n')
 const npm = (cwd, ...args) => execFileSync(process.execPath, [process.env.npm_execpath, ...args, '--ignore-scripts'], {
@@ -66,7 +70,7 @@ async function stage(dir, target) {
     // The index accepts JSON imports but requires a JavaScript package entry.
     if (pkg.name === 'tlds' && pkg.main === 'index.json') {
       pkg.main = 'index.cjs'
-      writeFileSync(join(dirname(file), pkg.main), "module.exports = require('./index.json')\n", { flag: 'wx' })
+      writeFileSync(join(dirname(file), pkg.main), modified + "module.exports = require('./index.json')\n", { flag: 'wx' })
     }
     save(file, buildManifest(pkg, target))
   }
@@ -79,7 +83,8 @@ async function stage(dir, target) {
     json(join(dir, 'node_modules/zod/package.json')).version)
   for (const file of ['cordis.patch.yml', 'src/board/native.js']) {
     const path = join(dir, file)
-    writeFileSync(path, specialize(file, readFileSync(path, 'utf8')))
+    const notice = file.endsWith('.js') ? modified : ''
+    writeFileSync(path, notice + specialize(file, readFileSync(path, 'utf8')))
   }
   renameSync(join(dir, 'src/board'), board)
   copyFileSync(join(dir, 'src/shared/board-tasks.js'), join(board, 'board-tasks.js'))
@@ -91,8 +96,8 @@ async function stage(dir, target) {
   for (const file of [...hostFiles, ...Object.keys(vendor)]) {
     const thirdParty = Object.hasOwn(vendor, file)
     const path = join(dir, thirdParty ? 'node_modules' : '', file)
-    const notice = thirdParty ? '// Modified by DS Bot for the Mothership offline build.\n' : ''
-    writeFileSync(path, notice + specialize(file, readFileSync(path, 'utf8')))
+    const source = specialize(file, readFileSync(path, 'utf8'))
+    writeFileSync(path, source.startsWith('// Modified for WeBots') ? source : modified + source)
   }
   const locale = 'src/client/i18n.js'
   const client = await bundleClient({ plugins: [{
@@ -112,7 +117,7 @@ async function pack() {
   if (existsSync(join(output, filename))) throw new Error('Output already exists: ' + join(output, filename))
   const target = inspect()
   if (target.dshVersion !== '0.2.2-rc.5') throw new Error('Review DSH compatibility for ' + target.dshVersion)
-  const temp = mkdtempSync(join(tmpdir(), 'ds-bot-pack-'))
+  const temp = mkdtempSync(join(tmpdir(), 'webots-pack-'))
   try {
     const dir = join(temp, 'package')
     mkdirSync(dir)
@@ -121,7 +126,7 @@ async function pack() {
     const archive = join(temp, filename)
     const result = inspect(archive)
     const sha = createHash('sha256').update(readFileSync(archive)).digest('hex')
-    if (result.name !== 'ds-bot' || result.version !== version || result.modules !== count || result.sha256 !== sha) {
+    if (result.name !== pkg.name || result.version !== version || result.modules !== count || result.sha256 !== sha) {
       throw new Error('Unexpected archive identity or dependency count: ' + JSON.stringify(result))
     }
     mkdirSync(output, { recursive: true })

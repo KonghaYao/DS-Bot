@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // xAI subscription (SuperGrok / X Premium+) OAuth 2.0 provider for DS Bot.
 // Supports RFC 8628 Device Code flow (default) and PKCE browser loopback flow
 // against `https://auth.x.ai`. Real access/refresh tokens live encrypted in DS

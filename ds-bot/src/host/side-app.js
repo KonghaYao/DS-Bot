@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Side Apps: the host half of the Canvas and Reader workbench (design:
 // docs/plans/2026-11-25-side-app-workbench.md). The `open_canvas` and `open_reader`
 // team tools validate a workspace file and leave a reopenable card; the `/api/bot`

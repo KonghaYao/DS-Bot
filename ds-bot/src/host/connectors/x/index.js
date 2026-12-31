@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Built-in X connector supporting:
 //   1. Headless Grok CLI (`mode: 'cli'`) — auto-installed, SpaceXSI sign-in, 3 public read tools.
 //   2. X Platform API Bearer Token (`mode: 'api'`) — 1-token read-only public API v2, 3 tools.

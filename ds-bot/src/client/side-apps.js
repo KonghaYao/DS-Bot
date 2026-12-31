@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Side Apps: the unified registry for the single right-hand sidebar (`BotPanel`).
 // Built-in views (details, browser, side chat, workspace, Canvas, Reader) and future
 // plugin-provided Side Apps all register through one contract here so the strip,

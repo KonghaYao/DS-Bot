@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Semantic Alpha release version planner, source marker parser, and temporary build stamper.
 // Zero external dependencies (Node 24 ESM).
 //
@@ -259,7 +260,9 @@ export function stampAlphaVersion(rawVersion, rootDir = DEFAULT_ROOT) {
     updateJson(appLock, (lock) => {
       lock.version = version
       if (lock.packages && lock.packages['']) lock.packages[''].version = version
-      if (lock.packages && lock.packages['node_modules/ds-bot']) lock.packages['node_modules/ds-bot'].version = version
+      for (const entry of ['node_modules/webots', 'node_modules/ds-bot']) {
+        if (lock.packages?.[entry]) lock.packages[entry].version = version
+      }
       if (lock.packages && lock.packages['../ds-bot']) lock.packages['../ds-bot'].version = version
     })
   }

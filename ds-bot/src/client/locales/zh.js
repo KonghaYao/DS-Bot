@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Simplified Chinese (zh) localization for DS Bot client and host messages.
 
 export const ZH = {

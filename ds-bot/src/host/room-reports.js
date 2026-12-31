@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Group report-back watchers backed by `coordination.sqlite` (`rt.coordDb`):
 // A `post_to_group(report_back: true)` call opens a tracked `room_work` plus a standard
 // `call + wait(kind='call')` on the caller's work. When the group work it triggered truly

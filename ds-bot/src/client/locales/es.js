@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Spanish (es) localization for DS Bot client and DSH settings namespaces.
 
 export const ES = {

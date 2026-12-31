@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The group task board: what each member is working on in a group, one line apiece.
 // A Bot registers a task when it takes the work and updates it as the work moves; the
 // board is read from the group's own overview and never guessed from the chat. Tasks

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Icons used only by lazy-loaded Side App views and cards (kept out of icons.js so cold start stays lean).
 import { createElement as h } from 'react'
 

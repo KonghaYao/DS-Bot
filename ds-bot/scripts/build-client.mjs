@@ -14,6 +14,7 @@ import { build } from 'esbuild'
 import { generateReleaseNotesModule, RELEASE_NOTES_OUTPUT } from './build-release-notes.mjs'
 
 const PLUGIN = dirname(dirname(fileURLToPath(import.meta.url)))
+const { name: pluginId } = JSON.parse(readFileSync(join(PLUGIN, 'package.json'), 'utf8'))
 const OUTPUT = join(PLUGIN, 'client.js')
 const PLATFORM_MODULES = ['react', 'react-dom', '@deepseek-ai/dsh-client-ui-primitives']
 
@@ -42,9 +43,10 @@ export async function bundleClient({ plugins = [] } = {}) {
   if (result.warnings.length > 0) throw new Error(`esbuild warnings:\n${result.warnings.map(warning => warning.text).join('\n')}`)
   if (result.outputFiles.length !== 1) throw new Error(`bundleClient expected 1 output file, got ${result.outputFiles.length}`)
   return [
+    '// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.',
     '// Generated from src/client by `npm run build` (scripts/build-client.mjs). Do not edit by hand.',
     'window.__ModuleLoader__.load({',
-    '  id: \'ds-bot\',',
+    `  id: ${JSON.stringify(pluginId)},`,
     '  factory: (require) => {',
     'const module = { exports: {} }',
     result.outputFiles[0].text.trimEnd(),

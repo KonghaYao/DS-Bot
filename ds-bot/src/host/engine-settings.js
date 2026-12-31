@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Computer-only engine settings & Classic Agent metadata bridge (`engine-*` endpoints).
 // Keeps the desktop window talking solely to `api/bot`, never calling DSH services directly.
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -17,7 +18,7 @@ const MAX_CREDENTIAL_REFS = 16
 const MAX_CREDENTIAL_VALUE_BYTES = 16 * 1024
 const APP_BOOT_MODULE = '@deepseek-ai/dsh-app-boot'
 const PLUGIN_INVENTORY_MODULE = '@deepseek-ai/dsh-host-plugin-inventory'
-const CORE_DS_BOT_BUNDLES = new Set(['ds-bot', '@deepseek-ai/ds-bot', 'dsbot-engine', '@deepseek-ai/dsh-base'])
+const CORE_DS_BOT_BUNDLES = new Set(['webots', 'ds-bot', '@deepseek-ai/ds-bot', 'dsbot-engine', '@deepseek-ai/dsh-base'])
 const MAX_PKG_JSON_BYTES = 256 * 1024
 const INACTIVITY_DAYS = new Set([7, 30, 90])
 const DAY_MS = 86_400_000
@@ -963,7 +964,7 @@ export function install(rt) {
             || (bareId !== '' && bundleRowIds.has(bareId))
             || (patchId !== '' && bundleRowIds.has(patchId))
             || (id !== '' && bundleRowIds.has(id))
-          const isInternalModule = /^@deepseek-ai\/(?:dsh-|cordis-)|^cordis:|^dsbot-engine(?:\/|$)|^ds-bot(?:\/|$)|^@deepseek-ai\/ds-bot(?:\/|$)/i.test(String(plugin.moduleName ?? '').trim())
+          const isInternalModule = /^@deepseek-ai\/(?:dsh-|cordis-)|^cordis:|^dsbot-engine(?:\/|$)|^(?:webots|ds-bot)(?:\/|$)|^@deepseek-ai\/ds-bot(?:\/|$)/i.test(String(plugin.moduleName ?? '').trim())
           const custom = !fromBundle && (!isInternalModule || Boolean(resolveLocalModulePath(plugin.moduleName, profileDir ?? '')))
           const extras = custom ? inspectCustomPlugin(plugin, profileDir ?? '') : {}
           return cleanPlugin(plugin, { custom, ...extras })

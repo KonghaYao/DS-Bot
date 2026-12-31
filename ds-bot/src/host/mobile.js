@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // The client API for windows that draw the team themselves, a phone app above all
 // (docs/plans/2026-10-24-mobile-api.md). On top of the calls the web client makes:
 // a versioned handshake, group chats as display items, notices that a client which

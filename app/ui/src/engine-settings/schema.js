@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 import { language, t } from '../../../../ds-bot/src/client/i18n.js'
 import { LayersIcon, SlidersIcon, TerminalIcon } from '../../../../ds-bot/src/client/icons.js'
 import { toTraditional } from '../../../../ds-bot/src/client/locales/zh-tw.js'
@@ -35,6 +36,7 @@ export const DEDICATED_NAMESPACES = new Set([
   'agent-preset-registry',
   'permission',
   'session-log-deepseek',
+  'webots',
   'ds-bot',
   'ui-settings',
   'ui-chat',
@@ -122,7 +124,7 @@ export function isExcludedBundle(bundle) {
   return isBlockedEngineBundle(name, { desktop: true, enabled })
 }
 
-const CORE_DS_BOT_IDS = new Set(['ds-bot', '@deepseek-ai/ds-bot'])
+const CORE_DS_BOT_IDS = new Set(['webots', 'ds-bot', '@deepseek-ai/ds-bot'])
 
 export function isCoreDsBotEntry(entry) {
   if (!entry || typeof entry !== 'object') return false

@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Privacy-first anonymous telemetry and DSH upstream telemetry safeguards.
 // Hard guarantees:
 // - Telemetry is permanently off in this build: no collection, no timers, no sends.

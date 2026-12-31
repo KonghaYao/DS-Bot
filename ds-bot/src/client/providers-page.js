@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Settings → Models → Providers: the model providers DSH serves, one page each for its
 // key, endpoint, models and retry policy, and the providers it can add. DSH keeps all of
 // it; a key only ever travels from these inputs to the host, and a stored key comes back

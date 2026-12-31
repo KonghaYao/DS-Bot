@@ -1,3 +1,4 @@
+// Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.
 // Settings → Plugins: unified Bot plugin catalog & manager.
 // Browser control gets its own live viewport stage + hot-swappable engine deck;
 // general plugins use additive switches. Every plugin uses a custom multi-color
