@@ -88,6 +88,9 @@ export function FeedbackPage({ actions, run, Section, Row }) {
       if (!inline && !copied) setPreview(true)
     }))
   }
+  const saveFeedback = () => run(fetchReport().then(next => {
+    download('webots-feedback.txt', [what.trim(), next.markdown].filter(Boolean).join('\n\n'))
+  }))
   const downloadLog = () => run(actions.diagnosticsLog().then((text) => {
     download('ds-bot-diagnostics.log', text || 'No entries.\n')
     setNote(t('Downloaded the log. Keys, tokens, and your home folder are hidden in it.'))
@@ -104,14 +107,17 @@ export function FeedbackPage({ actions, run, Section, Row }) {
       h('div', { className: 'bt-set-row bt-set-paste bt-fb-what' },
         h('label', { className: 'bt-set-copy', htmlFor: 'bt-fb-what' },
           h('span', null, t('What happened?')),
-          h('span', { className: 'bt-set-hint' }, t('What you did, what you expected, and what happened instead. It goes into the issue.'))),
+          h('span', { className: 'bt-set-hint' }, t('Describe what you did, what you expected, and what happened.'))),
         h('textarea', { id: 'bt-fb-what', className: 'bt-input bt-input-area', value: what, maxLength: WHAT_MAX, placeholder: t('For example: I asked Writer in the group chat and it showed an error.'), onChange: event => setWhat(event.target.value) })),
       h(Row, { label: t('Diagnostics'), hint: t('Versions, system, models, and the latest errors. Saved keys, tokens, and your home folder are hidden.') },
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: () => setPreview(!preview), 'aria-expanded': preview }, preview ? t('Hide') : t('Show')),
         h('button', { type: 'button', className: 'bt-soft bt-soft-sm', onClick: copyReport }, t('Copy'))),
       preview ? h('div', { className: 'bt-set-row bt-fb-preview' }, h('pre', { tabIndex: 0, 'aria-label': t('Diagnostics') }, report?.markdown || t('Loading…'))) : null,
-      h(Row, { label: t('GitHub issue'), hint: t('Opens a new issue in the WeBots repository with all of this filled in. Nothing is sent until you submit it there.') },
-        h('button', { type: 'button', className: 'bt-fb-primary', onClick: openIssue }, t('Report on GitHub')))),
+      report?.issuesEnabled === false
+        ? h(Row, { label: t('Feedback file'), hint: t('GitHub Issues is disabled for this repository. Review your description and diagnostics before sharing the file.') },
+          h('button', { type: 'button', className: 'bt-fb-primary', onClick: saveFeedback }, t('Save feedback')))
+        : h(Row, { label: t('GitHub issue'), hint: t('Opens a new issue in the WeBots repository with all of this filled in. Nothing is sent until you submit it there.') },
+          h('button', { type: 'button', className: 'bt-fb-primary', disabled: !report, onClick: openIssue }, t('Report on GitHub')))),
     note ? h('div', { key: 'note', className: 'bt-note bt-fb-note', role: 'status' },
       note,
       issueLink ? [' ', h('a', { key: 'link', href: issueLink, target: '_blank', rel: 'noopener noreferrer' }, t('Open the issue'))] : null) : null,

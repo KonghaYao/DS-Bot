@@ -3,10 +3,12 @@
 // the plugin's same-origin read-only routes (`/lightflow/summary`, `/lightflow/graph`);
 // the panel never contacts the daemon's own port.
 import { createElement as h, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon } from './icons.js'
+import { CheckIcon, PencilIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, RefreshIcon, ThreadMapIcon } from './icons.js'
 import { Collapse, PopoverMenu, useAnchoredMenu } from './ui/popover.js'
 import { ESCAPE_PRIORITY, useEscape } from './overlay-hooks.js'
 import { t } from './i18n.js'
+import { call } from './api.js'
+import { LIGHTFLOW_RELEASE, lightflowAsset } from '../shared/lightflow-release.js'
 
 // Both routes cache their CLI probe for 2 s on the host, so a 5 s panel poll is free.
 export const LIGHTFLOW_POLL_MS = 5000
@@ -102,7 +104,7 @@ export function activeWorkflowNameOf(workflows) {
 }
 
 /**
- * The prompt the Run button puts in the composer: the picked workflow by name, the
+ * The prompt shared by Run and Add to draft: the picked workflow by name, the
  * version and node count the daemon reported, then how to drive the run.
  */
 export function runPromptOf(workflow) {
@@ -164,15 +166,22 @@ export function progressOfNodes(nodes) {
   return total === 0 ? null : { total, ...counts }
 }
 
-/** A run's id as a row has room for it. */
-export const shortIdOf = id => textOf(id).slice(0, 8)
+/** Nearby runs can share the timestamp prefix. Expand just the colliding ids. */
+export function shortIdOf(id, runs = []) {
+  const value = textOf(id)
+  let length = 8
+  while (length < value.length && runs.some(row => row.id !== value && textOf(row.id).startsWith(value.slice(0, length)))) {
+    length += value[length] === '-' ? 5 : 4
+  }
+  return value.slice(0, length)
+}
 
 /** The readable name of a run: its own description, else its workflow's for runs older than the field, else the short id. */
-export function runLabelOf(run, fallback = '') {
+export function runLabelOf(run, fallback = '', runs) {
   const description = oneLine(run?.description)
   if (description !== '') return description
   const inherited = oneLine(fallback)
-  return inherited !== '' ? inherited : shortIdOf(run?.id)
+  return inherited !== '' ? inherited : shortIdOf(run?.id, runs)
 }
 
 /** The local clock time of a timestamp; the date is added for another day. */
@@ -450,6 +459,21 @@ async function readJson(url, signal) {
   return response.json()
 }
 
+// The summary and graph have separate caches. Recheck a stale graph on the next
+// snapshot even when the summary itself has not changed since the previous poll.
+function needsGraphRefresh(summary, selection, graph) {
+  if (!graph || graph.run?.status === 'running') return true
+  if (selection.run !== null) return false
+  const workflow = listOf(summary?.workflows).find(row => row?.name === selection.workflow)
+  if (!workflow) return false
+  if (workflow.latest_version != null && workflow.latest_version !== graph.workflow.latest_version) return true
+  if (countOf(workflow.run_counts?.running) > 0) return true
+  const runs = runListOf(summary, selection.workflow)
+  const latest = runs.find(run => run.status === 'running') ?? runs[0] ?? workflow.last_run
+  if (!latest?.id) return !graph.run && runTotalOf(workflow.run_counts) > 0
+  return latest.id !== graph.run?.id || (latest.status && latest.status !== graph.run?.status)
+}
+
 const graphUrlOf = selection => {
   const params = new URLSearchParams({ workflow: selection.workflow })
   if (typeof selection.run === 'string' && selection.run !== '') params.set('run', selection.run)
@@ -525,10 +549,10 @@ export function WorkflowPicker({ workflows, current, onPick }) {
           }))))
 }
 
-export function RunOption({ run, workflow, selected, onPick }) {
+export function RunOption({ run, runs, workflow, selected, onPick }) {
   const description = oneLine(run?.description)
   const inherited = oneLine(workflow?.description)
-  const label = runLabelOf(run, inherited)
+  const label = runLabelOf(run, inherited, runs)
   const named = description !== '' || inherited !== ''
   return h('button', {
     type: 'button',
@@ -545,7 +569,7 @@ export function RunOption({ run, workflow, selected, onPick }) {
       h('span', { className: 'bt-lf-run-time' }, clockOf(run.created_at)),
       selected ? h('span', { className: 'bt-lf-opt-check', 'aria-hidden': true }, h(CheckIcon)) : null),
     named
-      ? h('span', { className: 'bt-lf-opt-meta bt-lf-mono' }, shortIdOf(run.id))
+      ? h('span', { className: 'bt-lf-opt-meta bt-lf-mono' }, shortIdOf(run.id, runs))
       : null)
 }
 
@@ -557,8 +581,8 @@ export function RunPicker({ runs, run, workflow, onPick }) {
   const description = run === null ? '' : oneLine(run.description)
   const inherited = oneLine(workflow?.description)
   const named = run !== null && (description !== '' || inherited !== '')
-  const label = run === null ? '' : runLabelOf(run, inherited)
-  const hash = run === null ? '' : shortIdOf(run.id)
+  const label = run === null ? '' : runLabelOf(run, inherited, runs)
+  const hash = run === null ? '' : shortIdOf(run.id, runs)
   const pick = (id) => {
     menu.close()
     menu.button.current?.focus?.({ preventScroll: true })
@@ -591,6 +615,7 @@ export function RunPicker({ runs, run, workflow, onPick }) {
           runs.map(item => h(RunOption, {
             key: item.id,
             run: item,
+            runs,
             workflow,
             selected: run !== null && item.id === run.id,
             onPick: pick,
@@ -825,18 +850,131 @@ function Dag({ model, onOpen }) {
           group.nodes.map(node => h(NodeRow, { key: node.id, node, register, onOpen })))))))
 }
 
+// Older hosts reported a missing executable together with the DSH host platform.
+function windowsHost(summary) {
+  return summary?.reason === 'unsupported-windows' || textOf(summary?.host).startsWith('win32-')
+}
+
+// Only include pinned release data in the chat request. Host errors stay in the panel.
+function setupPrompt(summary) {
+  if (summary.reason === 'stopped') return t('Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.')
+  const asset = lightflowAsset(summary.host)
+  const prompt = t('Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.')
+  return [prompt, asset?.url ?? LIGHTFLOW_RELEASE, asset ? 'SHA-256: ' + asset.sha : 'SHA256SUMS'].join('\n')
+}
+
+function setupView(summary, error, onDraft, refresh, install, requestError, ask, delivery) {
+  const missing = summary?.running === false && summary.reason === 'missing'
+  const stopped = summary?.running === false && summary.reason === 'stopped'
+  const ready = summary?.running === true && !error
+  const sending = delivery?.pending === true
+  const sent = delivery?.sent === true
+  const direct = onDraft && (summary?.canInstall || stopped)
+  const job = summary?.setup
+  const failure = requestError || job?.error
+  const busy = job?.busy && !failure
+  const steps = {
+    download: t('Download Lightflow'),
+    verify: t('Verify SHA-256'),
+    install: t('Install Lightflow'),
+    start: t('Start Lightflow'),
+  }
+  const title = failure ? t('Lightflow setup failed') : busy ? stopped ? t('Start Lightflow') : t('Installing…') : missing ? t('Set up Lightflow') : stopped ? t('Start Lightflow')
+    : ready ? t('Create your first workflow') : t('Could not load Lightflow')
+  const note = failure ? t('Check the log below before retrying.')
+    : missing && (busy || direct) ? t('Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.')
+    : missing ? t('DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.')
+    : stopped ? t('The engine is installed. Listing workflows starts it without running any tasks.')
+      : ready ? t('Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.')
+        : t('Check the DSH connection and the Lightflow service, then refresh.')
+  const draft = ready ? t('Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.') : ''
+  return h('div', { className: 'bt-sapp bt-lf' },
+    h('div', { className: 'bt-lf-setup' },
+      h('span', { className: 'bt-lf-symbol', 'aria-hidden': true }, h(ThreadMapIcon)),
+      h('strong', { role: 'status' }, title),
+      missing && !busy && !failure ? h('div', { className: 'bt-lf-intro' }, t('Plan tasks in steps and track each step as it runs.')) : null,
+      h('div', null, note),
+      busy ? h('div', { className: 'bt-lf-progress-info', role: 'status' },
+        h('span', null, steps[job.step] ?? t('Installing…'), job.percent != null ? ` · ${job.percent}%` : ''),
+        h('progress', { max: 100, value: job.percent ?? undefined, 'aria-label': steps[job.step] ?? t('Installing…') })) : null,
+      failure ? h('div', { className: 'bt-lf-log', role: 'alert' },
+        t('Installation log'),
+        h('code', { tabIndex: 0 }, [...(job?.log ?? []).map(step => (step === job.step ? '✗ ' : '✓ ') + steps[step]), failure].join('\n'))) : null,
+      busy ? null : h('div', { className: 'bt-lf-actions' },
+        direct ? h('button', { type: 'button', className: 'bt-soft', disabled: sending, onClick: install },
+          failure ? t('Retry') : stopped ? t('Start Lightflow') : t('One-click install'))
+        : draft && onDraft ? h('button', { type: 'button', className: 'bt-soft', onClick: () => onDraft(draft, { keepPanel: false }) },
+          t('Try an example')) : null,
+        h('button', { type: 'button', className: 'bt-soft', disabled: sending, onClick: refresh }, t('Refresh'))),
+      draft && onDraft ? h('div', { className: 'bt-lf-hint' }, t('Review the draft in chat and send it to continue.')) : null,
+      !busy && (missing || stopped) && ask ? h('div', { className: 'bt-lf-assist' },
+        !sent && missing ? h('div', { className: 'bt-lf-hint bt-lf-install-hint' },
+          direct ? h('span', null, t('If one-click installation fails, try Smart install.')) : null,
+          t('This sends a request to the current chat asking the agent to fix the issue and complete the installation.')) : null,
+        sent ? h('div', { role: 'status' }, t('Request sent to the current chat. Check there for the result.'))
+          : h('button', { type: 'button', className: 'bt-soft', onClick: ask, disabled: sending },
+            sending ? t('Sending…') : missing ? t('Smart install') : t('Ask Bot to start')),
+        !sent && stopped ? h('div', { className: 'bt-lf-hint' }, t('Sends a setup request directly to the current chat.')) : null,
+        delivery?.error ? h('div', { role: 'alert', className: 'bt-lf-log' }, delivery.error) : null) : null,
+      error && !missing && !stopped ? h('details', null, h('summary', null, t('Details')), h('code', null, error)) : null))
+}
+
 /**
  * The tab body. `visible` is the chat map's own: polling stops while the map or the tab
  * leaves, and the whole view unmounts when the user switches to another tab.
  */
-export function LightflowView({ visible = true, onRun }) {
+export function LightflowView({ visible = true, onDraft, onSend }) {
   const [summary, setSummary] = useState(null)
   const [summaryError, setSummaryError] = useState(null)
+  const [requestError, setRequestError] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const installing = Boolean(summary?.setup?.busy)
+  const [delivery, setDelivery] = useState(null)
+  const sending = useRef(false)
+  const ask = async () => {
+    if (sending.current || submitting || installing || !onSend) return
+    sending.current = true
+    setDelivery({ pending: true })
+    try {
+      await onSend(setupPrompt(summary))
+      setDelivery({ sent: true })
+    } catch (error) {
+      setDelivery({ error: messageOf(error) })
+    } finally {
+      sending.current = false
+    }
+  }
+  const install = async () => {
+    if (submitting || installing || sending.current) return
+    setDelivery(null)
+    setRequestError(null)
+    setSubmitting(true)
+    try {
+      const setup = await call('lightflow-install', { setupId: summary?.setupId })
+      setSummary(previous => ({ ...previous, setup }))
+      setReload(value => value + 1)
+    } catch (error) {
+      setRequestError(messageOf(error))
+      if (error.code === 'bot/stale') setReload(value => value + 1)
+    } finally {
+      setSubmitting(false)
+    }
+  }
   const [selection, setSelection] = useState({ workflow: null, run: null })
+  const [runDelivery, setRunDelivery] = useState(null)
+  const runLocked = useRef(false)
+  useEffect(() => {
+    if (!runDelivery?.sent) return undefined
+    const timer = setTimeout(() => {
+      runLocked.current = false
+      setRunDelivery(null)
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [runDelivery])
   const [graph, setGraph] = useState(null)
   const [graphError, setGraphError] = useState(null)
   const [reload, setReload] = useState(0)
-  const [graphTick, setGraphTick] = useState(0)
+  const pollGraph = useRef(null)
   const [detailId, setDetailId] = useState(null)
   const picked = useRef(false)
   // Set once the user picks a workflow or a run: the panel stops following a new run.
@@ -846,28 +984,34 @@ export function LightflowView({ visible = true, onRun }) {
     if (!visible) return undefined
     const controller = new AbortController()
     let live = true
+    let pending = false
     const load = () => {
+      if (pending) return
+      pending = true
       void readJson(SUMMARY_ROUTE, controller.signal).then(
         (body) => {
           if (!live) return
-          const next = body !== null && typeof body === 'object' ? body : null
+          const next = body?.running === false || (body?.running === true && Array.isArray(body.workflows)) ? body : null
+          if (windowsHost(next)) clearInterval(timer)
           setSummary(next)
-          setSummaryError(next !== null && next.running === false ? messageOf(next.error ?? 'offline') : null)
+          if (next?.running) pollGraph.current?.(next)
+          setSummaryError(next?.running === true && !next.error ? null : messageOf(next?.error ?? t('Offline')))
         },
         (error) => {
           if (!live || error?.name === 'AbortError') return
+          setSummary(null)
           setSummaryError(messageOf(error))
         },
-      )
+      ).finally(() => { pending = false })
     }
+    const timer = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS)
     load()
-    const timer = setInterval(load, LIGHTFLOW_POLL_MS)
     return () => {
       live = false
       controller.abort()
       clearInterval(timer)
     }
-  }, [visible, reload])
+  }, [visible, reload, installing])
 
   const workflows = workflowListOf(summary)
   const runs = runListOf(summary, selection.workflow)
@@ -892,41 +1036,59 @@ export function LightflowView({ visible = true, onRun }) {
     if (!visible || selection.workflow === null) return undefined
     const controller = new AbortController()
     let live = true
+    let pending = false
+    let latest = null
     setGraphError(null)
-    const load = () => {
-      void readJson(graphUrlOf(selection), controller.signal).then(
-        (body) => {
-          if (!live) return
-          if (body === null || typeof body !== 'object' || body.workflow === null || body.workflow === undefined) {
-            setGraphError(typeof body?.error === 'string' && body.error !== '' ? body.error : 'no workflow')
-            return
-          }
-          setGraph(body)
-          setGraphError(null)
-        },
-        (error) => {
-          if (!live || error?.name === 'AbortError') return
-          setGraphError(messageOf(error))
-        },
-      )
+    const load = async () => {
+      if (pending) return
+      pending = true
+      try {
+        const body = await readJson(graphUrlOf(selection), controller.signal)
+        if (!live) return
+        if (!body?.workflow) throw new Error(textOf(body?.error) || 'no workflow')
+        latest = body
+        setGraph(body)
+        setGraphError(null)
+      } catch (error) {
+        if (!live || error?.name === 'AbortError') return
+        latest = null
+        setGraphError(messageOf(error))
+      } finally {
+        pending = false
+      }
     }
-    load()
+    // Share the summary timer. A slow request can finish before we check again.
+    pollGraph.current = snapshot => {
+      if (needsGraphRefresh(snapshot, selection, latest)) void load()
+    }
+    void load()
     return () => {
       live = false
+      pollGraph.current = null
       controller.abort()
     }
-  }, [visible, selection.workflow, selection.run, reload, graphTick])
-
-  // A running run's node statuses move on their own; poll only while it is running.
-  const running = textOf(graph?.run?.status) === 'running'
-  useEffect(() => {
-    if (!visible || !running) return undefined
-    const timer = setInterval(() => setGraphTick(tick => tick + 1), LIGHTFLOW_POLL_MS)
-    return () => clearInterval(timer)
-  }, [visible, running])
+  }, [visible, selection.workflow, selection.run, reload])
 
   const model = useMemo(() => (graph === null ? null : dagModelOf(graph)), [graph])
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null
+  if (summary === null && summaryError === null) {
+    return h('div', { className: 'bt-sapp bt-lf' }, h('div', { className: 'bt-lf-state', role: 'status' }, t('Checking…')))
+  }
+  if (windowsHost(summary)) {
+    return h('div', { className: 'bt-sapp bt-lf' },
+      h('div', { className: 'bt-lf-windows', role: 'status' },
+        h('span', { className: 'bt-lf-windows-icon', 'aria-hidden': true }),
+        h('strong', null, t('Lightflow is not yet supported on Windows')),
+        h('p', null, t('Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.'))))
+  }
+  if (workflows.length === 0) {
+    const view = submitting ? { ...summary, setup: { busy: true } } : summary
+    return setupView(view, summaryError, onDraft, () => {
+      setDelivery(null)
+      setRequestError(null)
+      setReload(value => value + 1)
+    }, install, requestError, onSend ? ask : null, delivery)
+  }
   const runningCount = countOf(summary?.counts?.running)
   const totalRuns = countOf(summary?.counts?.runs)
   const offline = summaryError !== null
@@ -935,7 +1097,7 @@ export function LightflowView({ visible = true, onRun }) {
     : runningCount > 0
       ? t('{count} running', { count: runningCount })
       : totalRuns > 0 ? t('{count} runs', { count: totalRuns }) : ''
-  const tone = offline ? 'bad' : summary === null ? 'idle' : 'ok'
+  const tone = offline ? 'bad' : 'ok'
   const pickWorkflow = (name) => {
     picked.current = true
     userPicked.current = true
@@ -955,29 +1117,52 @@ export function LightflowView({ visible = true, onRun }) {
   const briefProgress = progressOf(briefRun?.progress)
     ?? (shownModel === null ? null : progressOfNodes(shownModel.nodes))
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find(node => node.id === detailId) ?? null
-  const runWorkflow = () => {
-    const text = currentWorkflow === null ? '' : runPromptOf(currentWorkflow)
-    if (text !== '' && typeof onRun === 'function') onRun(text)
+  const runPrompt = currentWorkflow === null ? '' : runPromptOf(currentWorkflow)
+  const runBusy = Boolean(runDelivery?.pending || runDelivery?.sent)
+  const runWorkflow = async () => {
+    if (!runPrompt || !onSend || runLocked.current) return
+    runLocked.current = true
+    setRunDelivery({ pending: true })
+    try {
+      await onSend(runPrompt)
+      // Follow the new run even when starting from history. Respect a later picker change.
+      setSelection(current => current === selection && current.run !== null
+        ? { workflow: current.workflow, run: null } : current)
+      setRunDelivery({ sent: true })
+    } catch (error) {
+      runLocked.current = false
+      setRunDelivery({ error: messageOf(error) })
+    }
   }
   return h('div', { className: 'bt-sapp bt-lf' },
     h('div', { className: 'bt-sapp-bar bt-lf-bar' },
-      h('span', { className: 'bt-lf-daemon', title: summaryError ?? undefined },
-        h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
-        status === '' ? null : h('span', null, status)),
-      h('button', {
-        type: 'button',
-        className: 'bt-soft bt-soft-sm bt-lf-run',
-        'aria-label': t('Run'),
-        disabled: currentWorkflow === null || typeof onRun !== 'function',
-        onClick: runWorkflow,
-      }, t('Run')),
-      h('button', {
-        type: 'button',
-        className: 'bt-icon-btn bt-lf-refresh',
-        'aria-label': t('Refresh'),
-        title: t('Refresh'),
-        onClick: () => setReload(value => value + 1),
-      }, h(RefreshIcon))),
+      h('div', { className: 'bt-lf-status' },
+        h('span', { className: 'bt-lf-daemon', title: summaryError ?? undefined },
+          h('span', { className: 'bt-lf-dot', 'data-tone': tone }),
+          status === '' ? null : h('span', null, status)),
+        h('button', {
+          type: 'button',
+          className: 'bt-icon-btn bt-lf-refresh',
+          'aria-label': t('Refresh'),
+          title: t('Refresh'),
+          onClick: () => setReload(value => value + 1),
+        }, h(RefreshIcon))),
+      h('div', { className: 'bt-lf-run-actions' },
+        h('button', {
+          type: 'button',
+          className: 'bt-soft bt-soft-sm bt-lf-draft',
+          disabled: !runPrompt || !onDraft || runBusy,
+          onClick: () => onDraft(runPrompt),
+        }, h(PencilIcon), t('Add to draft')),
+        h('button', {
+          type: 'button',
+          className: 'bt-soft bt-soft-sm bt-lf-run',
+          'aria-label': t('Run'),
+          'aria-live': 'polite',
+          disabled: !runPrompt || !onSend || runBusy,
+          onClick: runWorkflow,
+        }, runDelivery?.pending ? t('Sending…') : runDelivery?.sent ? t('Sent') : t('Run')))),
+    runDelivery?.error ? h('div', { className: 'bt-lf-run-error', role: 'alert' }, runDelivery.error) : null,
     h('div', { className: 'bt-lf-pickers' },
       h(WorkflowPicker, { workflows, current: currentWorkflow, onPick: pickWorkflow }),
       h(RunPicker, {

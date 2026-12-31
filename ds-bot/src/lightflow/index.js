@@ -12,7 +12,7 @@
  */
 import { createClient } from './lib/lightflow.js';
 import { readGraph } from './lib/graph.js';
-import { readSummary } from './lib/summary.js';
+import { bindLightflow, setupSummary } from './lib/installer.js';
 import { registerUseLightflowSkill } from './lib/skill.js';
 export const name = 'lightflow';
 export const inject = ['tools', 'webServer', 'skills'];
@@ -27,6 +27,7 @@ export function apply(ctx, config, options = {}) {
     // The bundle ships the `use-lightflow` dispatch skill; activation registers
     // it for every session in the profile.
     registerUseLightflowSkill(ctx);
+    ctx.effect(() => bindLightflow(client));
     ctx.effect(() => ctx.webServer.register({
         kind: 'exact',
         path: SUMMARY_PATH,
@@ -256,7 +257,7 @@ function respondSummary(req, res, client) {
     }
     let summary;
     try {
-        summary = readSummary(client);
+        summary = setupSummary(client);
     }
     catch (error) {
         summary = {

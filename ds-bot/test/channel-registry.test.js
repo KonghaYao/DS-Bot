@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { apply } from '../index.js'
 import { INLINE_CHANNEL_ROUTES, PREFIX_CHANNEL_ROUTES } from '../src/host/channel.js'
 import { createChannelRegistry } from '../src/host/channel-registry.js'
+import { bindLightflow, setupSummary, startSetup } from '../src/lightflow/lib/installer.js'
 import { fakeContext } from './fake-ctx.js'
 
 const PLUGIN_ROOT = resolve(import.meta.dirname, '..')
@@ -163,6 +164,28 @@ function openRuntime(home) {
   )
   return { ctx, rt, call }
 }
+
+test('the Bot channel accepts the current Lightflow panel through the cloud relay', async t => {
+  const home = mkdtempSync(join(tmpdir(), 'dsb-registry-lightflow-'))
+  writeFileSync(join(home, 'state.json'), JSON.stringify(TEAM))
+  const { ctx } = openRuntime(home)
+  t.after(async () => { await ctx.dispose(); rmSync(home, { recursive: true, force: true, maxRetries: 5 }) })
+
+  const client = { run() { throw new Error('daemon is not running (no runtime file)') } }
+  t.after(bindLightflow(client))
+  const payload = { setupId: setupSummary(client).setupId }
+  // Hold a fake startup open so the HTTP response exercises job reuse without running a CLI.
+  const pending = Promise.withResolvers()
+  t.after(() => pending.resolve())
+  startSetup(client, { start: () => pending.promise })
+  const post = async headers => (await ctx.route.fetch(new Request('http://localhost/api/bot', {
+    method: 'POST', headers, body: JSON.stringify({ endpoint: 'lightflow-install', payload }),
+  }))).json()
+  const relay = { 'content-type': 'application/json' }
+  assert.equal((await post(relay)).value?.busy, true)
+  assert.equal((await post({ ...relay, 'sec-fetch-site': 'cross-site' })).error.code, 'bot/forbidden')
+  assert.equal((await post({ 'content-type': 'text/plain' })).error.code, 'bot/forbidden')
+})
 
 test('createChannelRegistry rejects duplicate registrations, inline/prefix collisions, and invalid entries atomically', () => {
   const registry = createChannelRegistry({

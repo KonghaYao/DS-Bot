@@ -1362,3 +1362,13 @@ test('About opens ad-free release notes and restores focus to Settings on close'
   assert.notEqual(dom.window.document.activeElement, dom.window.document.body, 'focus must not drop to document.body')
   assert.ok(settingsDialog.contains(dom.window.document.activeElement), 'focus moves inside the underlying Settings dialog')
 }))
+
+test('WeBots dev builds have exact manual release notes in Chinese and English', () => {
+  for (const n of [1, 2, 3, 4]) {
+    const version = '0.5.0-dev.' + n
+    const entry = getReleaseEntry(version)
+    assert.equal(entry?.version, version)
+    assert.equal(entry.manualOnly, true)
+    for (const lang of ['zh', 'en']) assert.ok(entry.notes[lang].items.length > 0)
+  }
+})

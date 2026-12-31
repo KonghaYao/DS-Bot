@@ -1,6 +1,6 @@
 {
   "name": "webots",
-  "version": "0.5.0-dev.3",
+  "version": "0.5.0-dev.4",
   "modificationNotice": "Modified for WeBots from DS Bot under Apache-2.0. See NOTICE.",
   "description": "WeBots for DeepSeek Harness, with Main Bots, Bot-to-Bot messages and group chats",
   "keywords": [
@@ -12,13 +12,13 @@
     "multi-agent",
     "agents"
   ],
-  "homepage": "https://github.com/Fei-Craft/DS-Bot#readme",
+  "homepage": "https://github.com/KonghaYao/DS-Bot#readme",
   "bugs": {
-    "url": "https://github.com/Fei-Craft/DS-Bot/issues"
+    "url": "https://github.com/KonghaYao/DS-Bot/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Fei-Craft/DS-Bot.git",
+    "url": "git+https://github.com/KonghaYao/DS-Bot.git",
     "directory": "ds-bot"
   },
   "license": "Apache-2.0",

@@ -18,7 +18,7 @@ const LOG_MAX_BYTES = 1 << 20
 const STACK_LINES = 8
 const TEXT_MAX = 2000
 export const REPORT_ENTRIES = 20
-export const DS_BOT_REPO = 'Fei-Craft/DS-Bot'
+export const DS_BOT_REPO = 'KonghaYao/DS-Bot'
 export const ISSUES_URL = `https://github.com/${DS_BOT_REPO}/issues/new`
 
 // Shapes of credentials that are not saved keys: provider keys, bearer/basic tokens,
@@ -1164,6 +1164,7 @@ export function install(rt) {
       total: list.length,
       markdown: reportMarkdown({ facts: hostFacts, client, entries: list, clientEntries }),
       issuesUrl: ISSUES_URL,
+      issuesEnabled: false,
     }
   }
 

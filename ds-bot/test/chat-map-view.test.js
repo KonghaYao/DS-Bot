@@ -99,6 +99,8 @@ function mount(Component, firstProps) {
 
 let responses = {}
 let apiCalls = []
+const intervals = new Set()
+const graphReads = []
 const documentStub = { querySelector: () => null, addEventListener() {}, removeEventListener() {}, hidden: false, body: {} }
 const windowStub = { matchMedia: () => ({ matches: false }), addEventListener() {}, removeEventListener() {} }
 const sandbox = {
@@ -113,7 +115,8 @@ const sandbox = {
     apiCalls.push({ target, body: requestBody })
     // The Lightflow routes answer their snapshot; the team routes wrap it in a call result.
     if (target.startsWith('/lightflow/')) {
-      const body = responses[target.split('?')[0]] ?? null
+      if (target.startsWith('/lightflow/graph')) graphReads.push(target)
+      const body = structuredClone(responses[target.split('?')[0]] ?? null)
       return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
     }
     if (target.startsWith('api/rs-board.read')) {
@@ -131,7 +134,9 @@ const sandbox = {
     const body = { ok: true, value: value ?? null }
     return { ok: true, status: 200, text: async () => JSON.stringify(body), json: async () => body }
   },
-  setTimeout, clearTimeout, setInterval, clearInterval, AbortController,
+  setTimeout, clearTimeout, AbortController,
+  setInterval(fn) { intervals.add(fn); return fn },
+  clearInterval(fn) { intervals.delete(fn) },
   URL, URLSearchParams, btoa, unescape, encodeURIComponent, console,
 }
 const module = { exports: {} }
@@ -260,7 +265,7 @@ test('the Lightflow view stops polling when the chat map itself is hidden', () =
   view.unmount()
 })
 
-test('the Run prompt Lightflow hands up becomes a composer draft, not a send', () => {
+test('Add to draft inserts a draft and direct Run sends without closing the panel', () => {
   responses = { 'chat-map-read': mapPayload }
   const inserts = []
   const sent = []
@@ -280,17 +285,19 @@ test('the Run prompt Lightflow hands up becomes a composer draft, not a send', (
   const query = documentStub.querySelector
   documentStub.querySelector = selector => (selector === '.bt-panel[data-overlay]' ? {} : null)
   try {
-    lightflow.props.onRun('Run the Lightflow workflow "review-pr" (v3, 4 nodes).')
+    lightflow.props.onDraft('Run the Lightflow workflow "review-pr" (v3, 4 nodes).')
+    assert.equal(sent.length, 0)
+    lightflow.props.onSend('direct request')
   } finally {
     documentStub.querySelector = query
   }
   assert.deepEqual(inserts, [['s1', 'Run the Lightflow workflow "review-pr" (v3, 4 nodes).']])
-  assert.deepEqual(sent, [], 'the prompt is not sent')
+  assert.deepEqual(sent, [['s1', 'direct request']])
   assert.deepEqual(closed, [], 'the panel stays open')
   view.unmount()
 })
 
-test('the Run button drafts the prompt of the workflow picked in the panel', async () => {
+test('Run sends the picked workflow once and guards against double clicks', async t => {
   responses = {
     '/lightflow/summary': {
       running: true,
@@ -312,14 +319,34 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
     },
   }
   const prompts = []
-  const view = mount(LightflowView, { visible: true, onRun: text => prompts.push(text) })
+  const pending = Promise.withResolvers()
+  const drafts = []
+  const view = mount(LightflowView, { visible: true, onDraft: text => drafts.push(text),
+    onSend: text => { prompts.push(text); return pending.promise } })
+  t.after(() => view.unmount())
   await settle()
   await settle()
   const run = buttonByText(view.tree, 'Run')
   assert.ok(run, 'the Lightflow bar shows a Run button')
   assert.equal(run.props['aria-label'], 'Run')
   assert.ok(!run.props.disabled, 'picking a workflow enables Run')
+  assert.equal(classed(view.tree, 'bt-lf-pickers').length, 1)
+  const toolbar = classed(view.tree, 'bt-lf-bar')[0]
+  assert.deepEqual(nodes(toolbar, node => node.type === 'button').map(node => node.props['aria-label'] ?? flatten(node).join('')),
+    ['Refresh', 'Add to draft', 'Run'])
+  const draft = buttonByText(view.tree, 'Add to draft')
+  assert.ok(draft && !draft.props.disabled, 'the draft button is visible beside Run')
+  draft.props.onClick()
+  assert.equal(drafts.length, 1)
+  assert.equal(prompts.length, 0, 'inserting the prompt does not send')
+  const request = run.props.onClick()
   run.props.onClick()
+  assert.equal(buttonByText(view.tree, 'Sending…').props.disabled, true)
+  assert.equal(buttonByText(view.tree, 'Add to draft').props.disabled, true)
+  assert.deepEqual(drafts, prompts, 'both actions use the same prompt, exactly once')
+  pending.resolve(true)
+  await request
+  assert.equal(buttonByText(view.tree, 'Sent').props.disabled, true)
   assert.deepEqual(prompts, ['Run the Lightflow workflow "review-pr" (v3, 4 nodes). Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.'])
   // The run description sits on the run row; the strip keeps times and progress.
   const runRow = nodes(view.tree, node => typeof node.type === 'function' && node.type.name === 'RunPicker')[0]
@@ -330,7 +357,238 @@ test('the Run button drafts the prompt of the workflow picked in the panel', asy
   assert.ok(brief, 'the panel renders the run brief')
   assert.equal(brief.props.run.description, 'Fix the retry loop')
   assert.equal(brief.props.progress.total, 1)
-  view.unmount()
+})
+
+test('Lightflow sends setup to the current chat once, without drafting or running a workflow', async t => {
+  responses = { 'chat-map-read': mapPayload, '/lightflow/summary': {
+    running: false, reason: 'missing', host: 'linux-x64', canInstall: true, error: 'untrusted log',
+  } }
+  const sent = []
+  const pending = Promise.withResolvers()
+  for (const readOnly of [true, false]) {
+    const options = props()
+    options.roster.readOnly = readOnly
+    const chat = mount(ChatMapView, {
+      ...options, actions: {
+        draftInsert: () => assert.fail('leave composer untouched'),
+        send: (...args) => { sent.push(args); return pending.promise },
+      },
+    })
+    t.after(() => chat.unmount())
+    buttonByText(chat.tree, 'Lightflow').props.onClick()
+    const panel = mount(LightflowView, nodes(chat.tree, node => node.type === LightflowView)[0].props)
+    t.after(() => panel.unmount())
+    await settle()
+    const ask = buttonByText(panel.tree, 'Smart install')
+    assert.doesNotMatch(flatten(panel.tree).join(''), /Manual setup|Copy install command|curl -/)
+    assert.equal(sent.length, 0)
+    if (readOnly) {
+      assert.equal(ask, undefined)
+      assert.equal(buttonByText(panel.tree, 'One-click install'), undefined)
+      continue
+    }
+    const first = ask.props.onClick()
+    ask.props.onClick()
+    assert.equal(sent.length, 1)
+    assert.equal(sent[0][0], 's1')
+    assert.match(sent[0][1], /0\.5\.0/)
+    assert.match(sent[0][1], /lightflow_workflow_list/)
+    assert.match(sent[0][1], /SHA-256.*[a-f0-9]{64}/)
+    assert.doesNotMatch(sent[0][1], /untrusted log|lightflow_run_start/)
+    assert.ok(buttonByText(panel.tree, 'Sending…').props.disabled)
+    assert.ok(buttonByText(panel.tree, 'One-click install').props.disabled)
+    pending.resolve(true)
+    await first
+    assert.match(flatten(panel.tree).join(''), /Request sent to the current chat/)
+    assert.doesNotMatch(flatten(panel.tree).join(''), /Smart install|If one-click installation fails|request to the current chat/)
+  }
+})
+
+test('agent setup can retry a failed send and only starts a stopped engine', async t => {
+  responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'unsupported' } }
+  const prompts = []
+  const drafts = []
+  const view = mount(LightflowView, { onDraft: text => drafts.push(text), onSend: async text => {
+    prompts.push(text)
+    if (prompts.length === 1) throw new Error('chat unavailable')
+  } })
+  t.after(() => view.unmount())
+  await settle()
+  assert.equal(buttonByText(view.tree, 'One-click install'), undefined)
+  assert.doesNotMatch(flatten(view.tree).join(''), /If one-click installation fails/)
+  assert.match(flatten(view.tree).join(''), /request to the current chat/)
+  await buttonByText(view.tree, 'Smart install').props.onClick()
+  assert.match(flatten(view.tree).join(''), /chat unavailable/)
+  await buttonByText(view.tree, 'Smart install').props.onClick()
+  assert.equal(prompts.length, 2)
+  responses = { '/lightflow/summary': { running: false, reason: 'stopped' } }
+  buttonByText(view.tree, 'Refresh').props.onClick()
+  await settle()
+  assert.ok(buttonByText(view.tree, 'Start Lightflow'))
+  await buttonByText(view.tree, 'Ask Bot to start').props.onClick()
+  assert.match(prompts[2], /lightflow_workflow_list/)
+  assert.doesNotMatch(prompts[2], /install|download/)
+  assert.deepEqual(drafts, [])
+  responses = { '/lightflow/summary': { running: true, workflows: [], runs: [] } }
+  buttonByText(view.tree, 'Refresh').props.onClick()
+  await settle()
+  buttonByText(view.tree, 'Try an example').props.onClick()
+  assert.match(drafts[0], /lightflow_workflow_define/)
+  assert.equal(prompts.length, 3)
+})
+
+test('a pending install hides agent setup and a failure keeps the log and both recovery options', async t => {
+  const show = async setup => {
+    responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'linux-x64', canInstall: true, setup } }
+    const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
+    t.after(() => view.unmount())
+    await settle()
+    return view.tree
+  }
+  const initial = await show(undefined)
+  assert.ok(buttonByText(initial, 'One-click install'))
+  const checkFallback = tree => {
+    const assist = nodes(tree, n => n.props?.className === 'bt-lf-assist')[0]
+    assert.deepEqual(flatten(assist), [
+      'If one-click installation fails, try Smart install.',
+      'This sends a request to the current chat asking the agent to fix the issue and complete the installation.',
+      'Smart install',
+    ])
+    assert.ok(buttonByText(assist, 'Smart install'))
+  }
+  checkFallback(initial)
+  const busy = await show({ busy: true, step: 'download', percent: 34 })
+  assert.equal(buttonByText(busy, 'One-click install'), undefined)
+  assert.equal(buttonByText(busy, 'Smart install'), undefined)
+  assert.equal(nodes(busy, n => n.type === 'progress')[0].props.value, 34)
+  const failure = await show({ busy: false, step: 'verify', log: ['download', 'verify'], error: 'SHA-256 mismatch' })
+  assert.ok(buttonByText(failure, 'Retry'))
+  assert.match(flatten(failure).join(''), /SHA-256 mismatch/)
+  checkFallback(failure)
+})
+
+test('Lightflow does not offer setup or examples when the engine state is unknown', async t => {
+  for (const summary of [null, { running: false, error: 'permission denied', host: {} }, { running: true, workflows: [], error: 'list failed' }]) {
+    responses = { '/lightflow/summary': summary }
+    const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
+    t.after(() => view.unmount())
+    await settle()
+    assert.ok(buttonByText(view.tree, 'Refresh'))
+    assert.equal(buttonByText(view.tree, 'Try an example'), undefined)
+    assert.equal(buttonByText(view.tree, 'Smart install'), undefined)
+    assert.equal(buttonByText(view.tree, 'Ask Bot to start'), undefined)
+  }
+})
+
+test('switching from a Bot to a group targets the current group session', async t => {
+  responses = { 'chat-map-read': mapPayload }
+  const sent = []
+  const options = { ...props(), actions: { send: (...args) => sent.push(args) } }
+  const chat = mount(ChatMapView, options)
+  t.after(() => chat.unmount())
+  buttonByText(chat.tree, 'Lightflow').props.onClick()
+  options.roster.roomsById.room = { id: 'room', sessionId: 'room-part' }
+  chat.rerender({ ...options, subject: 'room' })
+  const panel = nodes(chat.tree, node => node.type === LightflowView)[0]
+  await panel.props.onSend('setup request')
+  assert.deepEqual(sent, [['room-part', 'setup request']])
+})
+
+test('summary polls refresh the graph from idle through completion and keep a picked run pinned', async t => {
+  const tick = async () => {
+    for (const poll of [...intervals]) poll()
+    await settle()
+  }
+  const workflow = { name: 'spring-title', latest_version: 1 }
+  const summary = { running: true, workflows: [workflow], runs: [] }
+  const graph = { workflow, definition: { nodes: [{ id: 'draft', type: 'agent' }] }, run: null }
+  responses = { '/lightflow/summary': summary, '/lightflow/graph': graph }
+  const picker = () => nodes(view.tree, node => node.type?.name === 'RunPicker')[0].props
+  const status = () => nodes(view.tree, node => node.type?.name === 'Dag')[0].props.model.nodes[0].status
+  const view = mount(LightflowView, { visible: true })
+  t.after(() => view.unmount())
+  await settle()
+  assert.equal(picker().run, null)
+  graphReads.length = 0
+  await tick()
+  assert.equal(graphReads.length, 0, 'idle workflows skip graph reads')
+  const first = { id: 'a', workflow: workflow.name, status: 'running', created_at: '2026-12-16T10:00:00Z' }
+  summary.runs = [first]
+  workflow.run_counts = { running: 1 }
+  await tick() // The graph cache may still return the definition alone.
+  assert.equal(picker().run, null)
+  graph.run = { ...first, nodes: [{ node_id: 'draft', status: 'waiting' }] }
+  await tick()
+  assert.equal(picker().run?.id, 'a')
+  assert.equal(status(), 'waiting')
+  graph.run.nodes[0].status = 'succeeded'
+  await tick()
+  assert.equal(status(), 'succeeded')
+  first.status = graph.run.status = 'succeeded'
+  workflow.run_counts = { succeeded: 1 }
+  await tick()
+  assert.equal(picker().run.status, 'succeeded')
+  const second = { ...first, id: 'b', created_at: '2026-12-16T10:01:00Z' }
+  summary.runs.push(second)
+  workflow.run_counts.succeeded++
+  graph.run = second
+  await tick()
+  assert.equal(picker().run.id, 'b', 'short runs can finish between polls')
+  graph.run = first
+  picker().onPick('a')
+  await settle()
+  assert.match(graphReads.at(-1), /run=a/)
+  graphReads.length = 0
+  summary.runs.push({ ...second, id: 'c', status: 'running' })
+  workflow.run_counts.running = 1
+  await tick()
+  assert.equal(picker().run.id, 'a')
+  assert.equal(graphReads.length, 0, 'a newer run does not disturb a selected historical run')
+  view.rerender({ visible: false })
+  assert.equal(intervals.size, 0)
+})
+
+test('an unsuccessful Run restores the action for retry and shows the send error', async t => {
+  const workflow = { name: 'spring-title' }
+  responses = {
+    '/lightflow/summary': { running: true, workflows: [workflow], runs: [] },
+    '/lightflow/graph': { workflow, definition: { nodes: [] } },
+  }
+  const view = mount(LightflowView, { onSend: async () => { throw new Error('not delivered') } })
+  t.after(() => view.unmount())
+  await settle()
+  await buttonByText(view.tree, 'Run').props.onClick()
+  assert.match(flatten(view.tree).join(''), /not delivered/)
+  assert.equal(buttonByText(view.tree, 'Run').props.disabled, false)
+})
+
+test('native Windows shows only the support notice and stops polling, including older host responses', async t => {
+  for (const summary of [
+    { running: false, reason: 'unsupported-windows', canInstall: false },
+    { running: false, reason: 'missing', host: 'win32-x64' },
+    { running: false, reason: 'missing', host: 'win32-arm64' },
+  ]) {
+    responses = { '/lightflow/summary': summary }
+    const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
+    t.after(() => view.unmount())
+    await settle()
+    assert.match(flatten(view.tree).join(''), /Lightflow is not yet supported on Windows/)
+    assert.doesNotMatch(flatten(view.tree).join(''), /install|setup|download|start Lightflow/i)
+    assert.equal(nodes(view.tree, n => n.type === 'button' || n.type === 'a').length, 0)
+    assert.equal(intervals.size, 0)
+  }
+})
+
+test('a Windows browser can still set up Lightflow on a Linux DSH host', async t => {
+  sandbox.navigator.platform = 'Win32'
+  t.after(() => { delete sandbox.navigator.platform })
+  responses = { '/lightflow/summary': { running: false, reason: 'missing', host: 'linux-x64', canInstall: true } }
+  const view = mount(LightflowView, { onDraft: () => assert.fail(), onSend: () => assert.fail() })
+  t.after(() => view.unmount())
+  await settle()
+  assert.ok(buttonByText(view.tree, 'One-click install'))
+  assert.ok(buttonByText(view.tree, 'Smart install'))
+  assert.equal(intervals.size, 1)
 })
 
 test('Thread map to-dos can link, filter, and unlink a Board task from the inline picker', async () => {

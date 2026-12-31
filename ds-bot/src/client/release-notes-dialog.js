@@ -18,7 +18,7 @@ import {
   selectReleaseNotes,
 } from '../shared/release-notes.js'
 
-const DEFAULT_RELEASES_URL = 'https://github.com/Fei-Craft/DS-Bot/releases'
+const DEFAULT_RELEASES_URL = 'https://github.com/KonghaYao/DS-Bot/releases'
 
 function localizeBlock(entry, loc) {
   const picked = selectReleaseNotes(entry, loc)

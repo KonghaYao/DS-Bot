@@ -81,7 +81,8 @@ test('warnings are kept, cleaned, written to the log, and read back after a rest
   assert.equal(second.code, 'RATE_LIMIT')
 
   const report = await rt.diagnostics.report({ client: { surface: 'Web', language: 'zh-CN', userAgent: 'Test/1' }, clientErrors: [{ time: 1, text: 'state: HTTP 502' }] })
-  assert.equal(report.issuesUrl, 'https://github.com/Fei-Craft/DS-Bot/issues/new')
+  assert.equal(report.issuesEnabled, false)
+  assert.equal(report.issuesUrl, 'https://github.com/KonghaYao/DS-Bot/issues/new')
   assert.match(report.markdown, /\| WeBots \| \d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)? \|/)
   assert.equal(report.markdown.includes('| DS Bot |'), false)
   assert.match(report.markdown, /\| Surface \| Web \|/)
@@ -955,7 +956,7 @@ test('a turn start retries a model that failed to apply before it', () => {
 
 test('issueUrl fills the issue form, keeps the versions when the errors are too long, and falls back to the clipboard', async () => {
   const { issueUrl } = await import('../src/client/feedback-link.js')
-  const base = 'https://github.com/Fei-Craft/DS-Bot/issues/new'
+  const base = 'https://github.com/KonghaYao/DS-Bot/issues/new'
   const short = issueUrl(base, { what: 'Writer failed\nin the group', diagnostics: '| DS Bot | 0.1.0 |' })
   assert.equal(short.inline, true)
   const params = new URL(short.url).searchParams

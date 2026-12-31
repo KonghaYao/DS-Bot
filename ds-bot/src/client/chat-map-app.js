@@ -1079,8 +1079,12 @@ export function ChatMapView({ subject, roster, actions, visible = true, useSessi
     tab === 'lightflow'
       ? h('div', { className: 'bt-cmap-lf' },
           h(LightflowView, {
+            key: activeSessionId,
+            onSend: !readOnly && activeSessionId && typeof actions?.send === 'function'
+              ? text => actions.send(activeSessionId, text) : undefined,
             visible: visible && tab === 'lightflow',
-            onRun: text => insertDraft(text, { keepPanel: true }),
+            onDraft: readOnly || typeof actions?.draftInsert !== 'function' ? undefined
+              : (text, options = { keepPanel: true }) => insertDraft(text, options),
           }))
       : state.loading && !map
       ? h('div', { className: 'bt-cmap-skel', 'aria-busy': true },

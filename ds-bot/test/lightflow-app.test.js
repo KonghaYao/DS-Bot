@@ -534,20 +534,14 @@ test('a definition-only node detail still shows its definition fields', () => {
   assert.doesNotMatch(markup, />task_id</)
 })
 
-test('the panel body is the daemon row, then the workflow and run dropdown rows', () => {
+test('the initial panel waits for host support before showing controls', () => {
   const markup = render(app.LightflowView, { visible: true })
-  assert.match(markup, /class="bt-sapp bt-lf"/)
-  assert.match(markup, /bt-lf-bar/)
-  assert.match(markup, /aria-label="Refresh"/)
-  assert.match(markup, /class="bt-lf-pickers"/)
-  const picks = markup.match(/class="bt-lf-pick"/g) ?? []
-  assert.equal(picks.length, 2)
-  // The two dropdowns and the Run action stay disabled until a workflow is picked.
-  assert.match(markup, /class="bt-soft bt-soft-sm bt-lf-run"/)
-  assert.match(markup, /aria-label="Run"/)
-  assert.match(markup, /bt-lf-run"[^>]*>Run</)
-  assert.equal((markup.match(/disabled=""/g) ?? []).length, 3)
-  // Nothing is picked yet, so there is no workflow or run brief.
-  assert.doesNotMatch(markup, /bt-lf-brief/)
-  assert.doesNotMatch(markup, /bt-lf-list|bt-lf-wf/)
+  assert.match(markup, /Checking…/)
+  assert.doesNotMatch(markup, /<button|bt-lf-pickers|bt-lf-bar/)
+})
+
+test('runs sharing an id prefix have distinct labels in the picker and its menu', () => {
+  const runs = [{ id: '01a27ed9-321a-1234' }, { id: '01a27ed9-425b-5678' }]
+  assert.match(render(app.RunPicker, { runs, run: runs[0] }), />01a27ed9-321a</)
+  assert.match(render(app.RunOption, { runs, run: runs[1] }), />01a27ed9-425b</)
 })

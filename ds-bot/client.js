@@ -50,6 +50,43 @@ var ZH, HOST_ERRORS, HOST_ZH;
 var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
+      "Lightflow is not yet supported on Windows": "Lightflow 暂不支持 Windows",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "你可以在这台电脑上打开云端工作台，或在 macOS、Linux 上使用 Lightflow。",
+      "Plan tasks in steps and track each step as it runs.": "把任务拆成多个步骤，随时查看每一步的进度。",
+      "Download Lightflow": "下载 Lightflow",
+      "Verify SHA-256": "校验 SHA-256",
+      "Install Lightflow": "安装 Lightflow",
+      "Lightflow setup failed": "Lightflow 配置失败",
+      "Check the log below before retrying.": "请查看下方日志后重试。",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "将在运行 DSH 的主机上为当前用户安装并启动 Lightflow 0.5.0，安装目录为 ~/.local/bin。",
+      "Installation log": "安装日志",
+      "Lightflow setup requires a local workspace request.": "请在当前工作台的 Lightflow 面板中操作，无法通过远程配对设备安装。",
+      "Refresh the Lightflow panel and try again.": "Lightflow 面板已失效，请刷新后重试。",
+      "Add to draft": "填入对话框",
+      "One-click install": "一键安装",
+      "Set up Lightflow": "配置 Lightflow",
+      "Start Lightflow": "启动 Lightflow",
+      "Create your first workflow": "创建第一个工作流",
+      "Could not load Lightflow": "无法读取 Lightflow 状态",
+      "DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.": "DSH 未找到工作流引擎。如果你使用云端工作台，请在云端实例内安装 Lightflow。",
+      "The engine is installed. Listing workflows starts it without running any tasks.": "引擎已安装。读取工作流列表即可启动服务，不会执行任何任务。",
+      "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow 已就绪。试试两步示例，先拟一个标题，再审核标题。",
+      "Check the DSH connection and the Lightflow service, then refresh.": "请检查 DSH 连接和 Lightflow 服务，然后刷新。",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "请检查运行 DSH 的环境中是否已有 Lightflow。若未安装，请为当前用户安装 Lightflow 0.5.0 到 ~/.local/bin/lightflow。先核对压缩包的 SHA-256，校验通过后再安装，不要覆盖已有文件。最后调用 lightflow_workflow_list 验证并告诉我结果，不要执行任何工作流。",
+      "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "请调用 lightflow_workflow_list 启动 Lightflow 并检查状态，不要执行工作流。",
+      "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "请用 lightflow_workflow_define 创建一个两步示例工作流，先为春天拟一个标题，再审核标题。只创建，暂不运行。",
+      "Smart install": "智能安装",
+      "If one-click installation fails, try Smart install.": "一键安装失败时，可以试试智能安装。",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "点击后会向当前会话发送请求，让智能体修复问题并完成安装。",
+      "Ask Bot to start": "让助手启动",
+      "Try an example": "试用示例",
+      "Review the draft in chat and send it to continue.": "确认聊天框里的草稿并发送后，助手才会执行。",
+      "Request sent to the current chat. Check there for the result.": "请求已发送到当前会话，请在对话中查看助手的回复。",
+      "Sends a setup request directly to the current chat.": "点击后会直接向当前会话发送配置请求。",
+      "Describe what you did, what you expected, and what happened.": "请描述操作步骤、预期结果和实际情况。",
+      "Feedback file": "反馈文件",
+      "GitHub Issues is disabled for this repository. Review your description and diagnostics before sharing the file.": "当前仓库未开启 GitHub Issues。文件包含问题描述和诊断信息，请检查后再分享。",
+      "Save feedback": "保存反馈",
       "Plugin update approval": "插件更新安全审批",
       "Pause DSH plugins when their version or files change until you approve them again.": "开启后，版本或文件发生变化的 DSH 插件会被停用，重新批准后才能使用。",
       Run: "运行",
@@ -4402,6 +4439,39 @@ var JA, HOST_ERRORS_JA, DSH_JA;
 var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
+      "Lightflow is not yet supported on Windows": "Lightflow は現在 Windows に対応していません",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "このコンピューターでクラウドワークスペースを開くか、macOS または Linux で Lightflow をご利用ください。",
+      "Plan tasks in steps and track each step as it runs.": "タスクをステップに分け、それぞれの進捗を確認できます。",
+      "Download Lightflow": "Lightflow をダウンロード",
+      "Verify SHA-256": "SHA-256 を検証",
+      "Install Lightflow": "Lightflow をインストール",
+      "Lightflow setup failed": "Lightflow の設定に失敗しました",
+      "Check the log below before retrying.": "下のログを確認して再試行してください。",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH ホストの ~/.local/bin に Lightflow 0.5.0 をインストールし、現在のユーザーで起動します。",
+      "Installation log": "インストールログ",
+      "Lightflow setup requires a local workspace request.": "現在のワークスペースから Lightflow を設定してください。",
+      "Refresh the Lightflow panel and try again.": "Lightflow パネルを更新して、もう一度お試しください。",
+      "Add to draft": "入力欄に追加",
+      "One-click install": "ワンクリックでインストール",
+      "Set up Lightflow": "Lightflow を設定",
+      "Start Lightflow": "Lightflow を起動",
+      "Create your first workflow": "最初のワークフローを作成",
+      "Could not load Lightflow": "Lightflow を読み込めません",
+      "DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.": "DSH がエンジンを検出できません。クラウド版ではワークスペース内に Lightflow をインストールしてください。",
+      "The engine is installed. Listing workflows starts it without running any tasks.": "インストール済みです。ワークフロー一覧を取得すると、タスクを実行せずに起動します。",
+      "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "準備ができました。タイトルの作成と確認を行う 2 ステップの例を試せます。",
+      "Check the DSH connection and the Lightflow service, then refresh.": "DSH の接続と Lightflow サービスを確認し、更新してください。",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "DSH ホストで Lightflow を確認してください。未導入の場合はアーカイブを検証し、既存ファイルを上書きせず、現在のユーザーの ~/.local/bin/lightflow に Lightflow 0.5.0 をインストールしてください。ワークフローは実行せず、lightflow_workflow_list で確認して結果を報告してください。",
+      "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "lightflow_workflow_list で Lightflow を起動し、状態を確認してください。タスクは実行しないでください。",
+      "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "lightflow_workflow_define で春についてのタイトルを作成して確認する 2 ステップの例を作ってください。まだ実行しないでください。",
+      "Smart install": "スマートインストール",
+      "If one-click installation fails, try Smart install.": "ワンクリックインストールに失敗した場合は、スマートインストールをお試しください。",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "現在のチャットにリクエストを送り、エージェントに問題の解決とインストールの完了を依頼します。",
+      "Ask Bot to start": "Bot に起動を依頼",
+      "Try an example": "例を試す",
+      "Review the draft in chat and send it to continue.": "チャットの下書きを確認して送信してください。",
+      "Request sent to the current chat. Check there for the result.": "現在のチャットに依頼を送りました。返信をご確認ください。",
+      "Sends a setup request directly to the current chat.": "現在のチャットに設定依頼を直接送信します。",
       "Plugin update approval": "プラグイン更新の承認",
       "Pause DSH plugins when their version or files change until you approve them again.": "バージョンやファイルが変更された DSH プラグインは、再承認するまで無効になります。",
       Run: "実行",
@@ -9186,6 +9256,39 @@ var KO, HOST_ERRORS_KO, DSH_KO;
 var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
+      "Lightflow is not yet supported on Windows": "Lightflow는 아직 Windows를 지원하지 않습니다",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "이 컴퓨터에서 클라우드 작업 공간을 열거나 macOS 또는 Linux에서 Lightflow를 사용하세요.",
+      "Plan tasks in steps and track each step as it runs.": "작업을 단계별로 나누고 각 단계의 진행 상황을 확인하세요.",
+      "Download Lightflow": "Lightflow 다운로드",
+      "Verify SHA-256": "SHA-256 검증",
+      "Install Lightflow": "Lightflow 설치",
+      "Lightflow setup failed": "Lightflow 설정 실패",
+      "Check the log below before retrying.": "아래 로그를 확인하고 다시 시도하세요.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "DSH 호스트의 ~/.local/bin에 Lightflow 0.5.0을 설치하고 현재 사용자로 시작합니다.",
+      "Installation log": "설치 로그",
+      "Lightflow setup requires a local workspace request.": "현재 작업 공간에서 Lightflow를 설정하세요.",
+      "Refresh the Lightflow panel and try again.": "Lightflow 패널을 새로 고친 후 다시 시도하세요.",
+      "Add to draft": "입력창에 추가",
+      "One-click install": "원클릭 설치",
+      "Set up Lightflow": "Lightflow 설정",
+      "Start Lightflow": "Lightflow 시작",
+      "Create your first workflow": "첫 워크플로 만들기",
+      "Could not load Lightflow": "Lightflow를 불러올 수 없음",
+      "DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.": "DSH에서 엔진을 찾을 수 없습니다. 클라우드에서는 작업 공간 안에 Lightflow를 설치하세요.",
+      "The engine is installed. Listing workflows starts it without running any tasks.": "엔진이 설치되어 있습니다. 워크플로 목록을 불러오면 작업을 실행하지 않고 엔진이 시작됩니다.",
+      "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "준비되었습니다. 제목 작성과 검토로 구성된 두 단계 예제를 사용해 보세요.",
+      "Check the DSH connection and the Lightflow service, then refresh.": "DSH 연결 및 Lightflow 서비스를 확인하고 새로 고치세요.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "DSH 호스트에서 Lightflow를 확인하세요. 없다면 압축 파일을 검증하고 기존 파일을 덮어쓰지 말고 현재 사용자의 ~/.local/bin/lightflow에 Lightflow 0.5.0을 설치하세요. 워크플로를 실행하지 말고 lightflow_workflow_list로 확인한 결과를 알려 주세요.",
+      "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "lightflow_workflow_list로 Lightflow를 시작하고 상태를 확인하세요. 작업은 실행하지 마세요.",
+      "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "lightflow_workflow_define으로 봄에 대한 제목을 작성하고 검토하는 두 단계 예제를 만드세요. 아직 실행하지 마세요.",
+      "Smart install": "스마트 설치",
+      "If one-click installation fails, try Smart install.": "원클릭 설치에 실패하면 스마트 설치를 시도해 보세요.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "현재 채팅에 요청을 보내 에이전트가 문제를 해결하고 설치를 완료하도록 합니다.",
+      "Ask Bot to start": "봇에 시작 요청",
+      "Try an example": "예제 사용",
+      "Review the draft in chat and send it to continue.": "채팅 초안을 확인한 뒤 전송하세요.",
+      "Request sent to the current chat. Check there for the result.": "현재 대화에 요청을 보냈습니다. 대화에서 결과를 확인하세요.",
+      "Sends a setup request directly to the current chat.": "현재 대화로 설정 요청을 바로 보냅니다.",
       "Plugin update approval": "플러그인 업데이트 승인",
       "Pause DSH plugins when their version or files change until you approve them again.": "버전이나 파일이 변경된 DSH 플러그인은 다시 승인할 때까지 비활성화됩니다.",
       Run: "실행",
@@ -14015,6 +14118,39 @@ var ES, HOST_ERRORS_ES, DSH_ES;
 var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
+      "Lightflow is not yet supported on Windows": "Lightflow aún no es compatible con Windows",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Abre un espacio de trabajo en la nube en este equipo o usa Lightflow en macOS o Linux.",
+      "Plan tasks in steps and track each step as it runs.": "Divide las tareas en pasos y sigue su progreso.",
+      "Download Lightflow": "Descargar Lightflow",
+      "Verify SHA-256": "Verificar SHA-256",
+      "Install Lightflow": "Instalar Lightflow",
+      "Lightflow setup failed": "Error al configurar Lightflow",
+      "Check the log below before retrying.": "Revisa el registro antes de volver a intentarlo.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Se instalará Lightflow 0.5.0 en ~/.local/bin del servidor DSH y se iniciará para el usuario actual.",
+      "Installation log": "Registro de instalación",
+      "Lightflow setup requires a local workspace request.": "Configura Lightflow desde el espacio de trabajo actual.",
+      "Refresh the Lightflow panel and try again.": "Actualiza el panel de Lightflow e inténtalo de nuevo.",
+      "Add to draft": "Añadir al borrador",
+      "One-click install": "Instalar con un clic",
+      "Set up Lightflow": "Configurar Lightflow",
+      "Start Lightflow": "Iniciar Lightflow",
+      "Create your first workflow": "Crea tu primer flujo de trabajo",
+      "Could not load Lightflow": "No se pudo cargar Lightflow",
+      "DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.": "DSH no encontró el motor. Si usas un espacio en la nube, instala Lightflow allí.",
+      "The engine is installed. Listing workflows starts it without running any tasks.": "El motor está instalado. Consultar los flujos lo inicia sin ejecutar tareas.",
+      "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow está listo. Prueba un ejemplo de dos pasos para redactar y revisar un título.",
+      "Check the DSH connection and the Lightflow service, then refresh.": "Comprueba la conexión de DSH y el servicio Lightflow y actualiza el panel.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Comprueba si hay Lightflow en el servidor DSH. Si falta, verifica el archivo e instala Lightflow 0.5.0 para el usuario actual en ~/.local/bin/lightflow sin sobrescribir archivos. Comprueba el resultado con lightflow_workflow_list e informa sin ejecutar flujos.",
+      "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Usa lightflow_workflow_list para iniciar Lightflow y comprobar su estado sin ejecutar tareas.",
+      "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Usa lightflow_workflow_define para crear un ejemplo de dos pasos para redactar y revisar un título sobre la primavera. No lo ejecutes aún.",
+      "Smart install": "Instalación inteligente",
+      "If one-click installation fails, try Smart install.": "Si falla la instalación con un clic, prueba la instalación inteligente.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "Se enviará una solicitud al chat actual para que el agente resuelva el problema y complete la instalación.",
+      "Ask Bot to start": "Pedir inicio al Bot",
+      "Try an example": "Probar ejemplo",
+      "Review the draft in chat and send it to continue.": "Revisa el borrador del chat y envíalo para continuar.",
+      "Request sent to the current chat. Check there for the result.": "Solicitud enviada al chat actual. Consulta allí el resultado.",
+      "Sends a setup request directly to the current chat.": "Envía una solicitud de configuración directamente al chat actual.",
       "Plugin update approval": "Aprobación de actualizaciones de plugins",
       "Pause DSH plugins when their version or files change until you approve them again.": "Desactiva los plugins de DSH si cambia su versión o sus archivos hasta que vuelvas a aprobarlos.",
       Run: "Ejecución",
@@ -18844,6 +18980,39 @@ var FR, HOST_ERRORS_FR, DSH_FR;
 var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
+      "Lightflow is not yet supported on Windows": "Lightflow ne prend pas encore en charge Windows",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Ouvrez un espace de travail dans le cloud sur cet ordinateur ou utilisez Lightflow sous macOS ou Linux.",
+      "Plan tasks in steps and track each step as it runs.": "Découpez vos tâches en étapes et suivez leur progression.",
+      "Download Lightflow": "Télécharger Lightflow",
+      "Verify SHA-256": "Vérifier le SHA-256",
+      "Install Lightflow": "Installer Lightflow",
+      "Lightflow setup failed": "Échec de la configuration de Lightflow",
+      "Check the log below before retrying.": "Consultez le journal avant de réessayer.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 sera installé dans ~/.local/bin sur le serveur DSH et démarré pour l’utilisateur actuel.",
+      "Installation log": "Journal d’installation",
+      "Lightflow setup requires a local workspace request.": "Configurez Lightflow depuis votre espace de travail actuel.",
+      "Refresh the Lightflow panel and try again.": "Actualisez le panneau Lightflow et réessayez.",
+      "Add to draft": "Ajouter au brouillon",
+      "One-click install": "Installer en un clic",
+      "Set up Lightflow": "Configurer Lightflow",
+      "Start Lightflow": "Démarrer Lightflow",
+      "Create your first workflow": "Créer votre premier workflow",
+      "Could not load Lightflow": "Impossible de charger Lightflow",
+      "DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.": "DSH ne trouve pas le moteur. Si vous utilisez un espace cloud, installez Lightflow dans cet espace.",
+      "The engine is installed. Listing workflows starts it without running any tasks.": "Le moteur est installé. Afficher les workflows le démarre sans exécuter de tâche.",
+      "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow est prêt. Essayez un exemple en deux étapes pour rédiger puis relire un titre.",
+      "Check the DSH connection and the Lightflow service, then refresh.": "Vérifiez la connexion à DSH et le service Lightflow, puis actualisez.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Vérifie si Lightflow est installé sur l’hôte DSH. Si nécessaire, vérifie l’archive et installe Lightflow 0.5.0 pour l’utilisateur actuel dans ~/.local/bin/lightflow sans écraser de fichiers. Contrôle avec lightflow_workflow_list et indique le résultat sans exécuter de workflow.",
+      "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Appelle lightflow_workflow_list pour démarrer Lightflow et vérifier son état sans exécuter de tâche.",
+      "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Avec lightflow_workflow_define, crée un exemple en deux étapes pour rédiger puis relire un titre sur le printemps. Ne le lance pas encore.",
+      "Smart install": "Installation intelligente",
+      "If one-click installation fails, try Smart install.": "Si l’installation en un clic échoue, essayez l’installation intelligente.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "Une demande sera envoyée dans la conversation en cours pour que l’agent résolve le problème et termine l’installation.",
+      "Ask Bot to start": "Demander au Bot de démarrer",
+      "Try an example": "Essayer un exemple",
+      "Review the draft in chat and send it to continue.": "Vérifiez le brouillon dans le chat puis envoyez-le pour continuer.",
+      "Request sent to the current chat. Check there for the result.": "Demande envoyée dans la conversation en cours. Consultez la réponse dans cette conversation.",
+      "Sends a setup request directly to the current chat.": "Envoie une demande de configuration directement dans la conversation en cours.",
       "Plugin update approval": "Approbation des mises à jour des plugins",
       "Pause DSH plugins when their version or files change until you approve them again.": "Désactiver les plugins DSH dont la version ou les fichiers changent jusqu’à votre nouvelle approbation.",
       Run: "Exécution",
@@ -23628,6 +23797,39 @@ var DE, HOST_ERRORS_DE, DSH_DE;
 var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
+      "Lightflow is not yet supported on Windows": "Lightflow unterstützt Windows noch nicht",
+      "Open a cloud workspace on this computer, or use Lightflow on macOS or Linux.": "Öffne auf diesem Computer einen Cloud-Arbeitsbereich oder nutze Lightflow unter macOS oder Linux.",
+      "Plan tasks in steps and track each step as it runs.": "Teile Aufgaben in Schritte auf und verfolge deren Fortschritt.",
+      "Download Lightflow": "Lightflow herunterladen",
+      "Verify SHA-256": "SHA-256 prüfen",
+      "Install Lightflow": "Lightflow installieren",
+      "Lightflow setup failed": "Einrichtung von Lightflow fehlgeschlagen",
+      "Check the log below before retrying.": "Prüfe vor einem erneuten Versuch das Protokoll.",
+      "Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.": "Lightflow 0.5.0 wird auf dem DSH-Host in ~/.local/bin installiert und für den aktuellen Benutzer gestartet.",
+      "Installation log": "Installationsprotokoll",
+      "Lightflow setup requires a local workspace request.": "Richte Lightflow im aktuellen Arbeitsbereich ein.",
+      "Refresh the Lightflow panel and try again.": "Aktualisiere das Lightflow-Panel und versuche es erneut.",
+      "Add to draft": "Zum Entwurf hinzufügen",
+      "One-click install": "Mit einem Klick installieren",
+      "Set up Lightflow": "Lightflow einrichten",
+      "Start Lightflow": "Lightflow starten",
+      "Create your first workflow": "Ersten Workflow erstellen",
+      "Could not load Lightflow": "Lightflow konnte nicht geladen werden",
+      "DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.": "DSH findet die Engine nicht. Installiere Lightflow bei einem Cloud-Arbeitsbereich direkt dort.",
+      "The engine is installed. Listing workflows starts it without running any tasks.": "Die Engine ist installiert. Das Abrufen der Workflows startet sie, ohne Aufgaben auszuführen.",
+      "Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.": "Lightflow ist bereit. Probiere ein Beispiel aus, das einen Titel entwirft und anschließend prüft.",
+      "Check the DSH connection and the Lightflow service, then refresh.": "Prüfe die DSH-Verbindung und den Lightflow-Dienst und aktualisiere dann die Ansicht.",
+      "Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.": "Prüfe, ob Lightflow auf dem DSH-Host installiert ist. Falls es fehlt, prüfe das Archiv und installiere Lightflow 0.5.0 für den aktuellen Benutzer unter ~/.local/bin/lightflow. Überschreibe keine Dateien. Prüfe mit lightflow_workflow_list und melde das Ergebnis, ohne Workflows auszuführen.",
+      "Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.": "Starte Lightflow mit lightflow_workflow_list und prüfe den Status, ohne Aufgaben auszuführen.",
+      "Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.": "Erstelle mit lightflow_workflow_define ein Beispiel, das einen Titel zum Frühling entwirft und dann prüft. Starte es noch nicht.",
+      "Smart install": "Intelligente Installation",
+      "If one-click installation fails, try Smart install.": "Falls die Ein-Klick-Installation fehlschlägt, versuche die intelligente Installation.",
+      "This sends a request to the current chat asking the agent to fix the issue and complete the installation.": "Damit sendest du eine Anfrage an den aktuellen Chat. Der Agent soll das Problem beheben und die Installation abschließen.",
+      "Ask Bot to start": "Bot um Start bitten",
+      "Try an example": "Beispiel ausprobieren",
+      "Review the draft in chat and send it to continue.": "Prüfe den Entwurf im Chat und sende ihn ab, um fortzufahren.",
+      "Request sent to the current chat. Check there for the result.": "Anfrage im aktuellen Chat gesendet. Das Ergebnis findest du dort.",
+      "Sends a setup request directly to the current chat.": "Sendet die Einrichtungsanfrage direkt im aktuellen Chat.",
       "Plugin update approval": "Freigabe von Plugin-Updates",
       "Pause DSH plugins when their version or files change until you approve them again.": "DSH-Plugins bei Änderungen an Version oder Dateien bis zur erneuten Freigabe deaktivieren.",
       Run: "Lauf",
@@ -75728,6 +75930,9 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
       if (!inline && !copied) setPreview(true);
     }));
   };
+  const saveFeedback = () => run2(fetchReport().then((next) => {
+    download2("webots-feedback.txt", [what.trim(), next.markdown].filter(Boolean).join("\n\n"));
+  }));
   const downloadLog = () => run2(actions.diagnosticsLog().then((text2) => {
     download2("ds-bot-diagnostics.log", text2 || "No entries.\n");
     setNote(t("Downloaded the log. Keys, tokens, and your home folder are hidden in it."));
@@ -75748,7 +75953,7 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
           "label",
           { className: "bt-set-copy", htmlFor: "bt-fb-what" },
           (0, import_react65.createElement)("span", null, t("What happened?")),
-          (0, import_react65.createElement)("span", { className: "bt-set-hint" }, t("What you did, what you expected, and what happened instead. It goes into the issue."))
+          (0, import_react65.createElement)("span", { className: "bt-set-hint" }, t("Describe what you did, what you expected, and what happened."))
         ),
         (0, import_react65.createElement)("textarea", { id: "bt-fb-what", className: "bt-input bt-input-area", value: what, maxLength: WHAT_MAX, placeholder: t("For example: I asked Writer in the group chat and it showed an error."), onChange: (event) => setWhat(event.target.value) })
       ),
@@ -75759,10 +75964,14 @@ function FeedbackPage({ actions, run: run2, Section: Section2, Row: Row4 }) {
         (0, import_react65.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: copyReport }, t("Copy"))
       ),
       preview ? (0, import_react65.createElement)("div", { className: "bt-set-row bt-fb-preview" }, (0, import_react65.createElement)("pre", { tabIndex: 0, "aria-label": t("Diagnostics") }, report?.markdown || t("Loading…"))) : null,
-      (0, import_react65.createElement)(
+      report?.issuesEnabled === false ? (0, import_react65.createElement)(
+        Row4,
+        { label: t("Feedback file"), hint: t("GitHub Issues is disabled for this repository. Review your description and diagnostics before sharing the file.") },
+        (0, import_react65.createElement)("button", { type: "button", className: "bt-fb-primary", onClick: saveFeedback }, t("Save feedback"))
+      ) : (0, import_react65.createElement)(
         Row4,
         { label: t("GitHub issue"), hint: t("Opens a new issue in the WeBots repository with all of this filled in. Nothing is sent until you submit it there.") },
-        (0, import_react65.createElement)("button", { type: "button", className: "bt-fb-primary", onClick: openIssue }, t("Report on GitHub"))
+        (0, import_react65.createElement)("button", { type: "button", className: "bt-fb-primary", disabled: !report, onClick: openIssue }, t("Report on GitHub"))
       )
     ),
     note ? (0, import_react65.createElement)(
@@ -78321,7 +78530,7 @@ function AboutPage({ useUpdate, actions, run: run2, Section: Section2, Row: Row4
       Section2,
       { key: "links", title: t("Links") },
       onStartTour ? (0, import_react69.createElement)(Row4, { label: t("Settings guide") }, (0, import_react69.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm bt-with-icon", onClick: onStartTour }, (0, import_react69.createElement)(CompassIcon), t("Start"))) : null,
-      repo ? (0, import_react69.createElement)(Row4, { label: t("Source code"), hint: repo.replace(/^https:\/\//, "") }, (0, import_react69.createElement)("a", linkProps(repo), (0, import_react69.createElement)(GitHubMark), t("Open"))) : null,
+      repo ? (0, import_react69.createElement)(Row4, { label: t("Source code"), hint: repo.replace(/^https:\/\//, "") }, (0, import_react69.createElement)("a", linkProps(repo + "/tree/dev"), (0, import_react69.createElement)(GitHubMark), t("Open"))) : null,
       typeof actions.openReleaseNotes === "function" ? (0, import_react69.createElement)(Row4, { label: t("Release notes") }, (0, import_react69.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openReleaseNotes({ current: update.current ?? null, notesUrl: update.notesUrl ?? null }) }, t("Open"))) : update.notesUrl ? (0, import_react69.createElement)(Row4, { label: t("Release notes") }, (0, import_react69.createElement)("a", linkProps(update.notesUrl), t("Open"))) : null,
       inlineFeedback ? null : (0, import_react69.createElement)(Row4, { label: t("Report a problem") }, (0, import_react69.createElement)("button", { type: "button", className: "bt-soft bt-soft-sm", onClick: () => actions.openSettings("feedback") }, t("Open")))
     )
@@ -96748,6 +96957,80 @@ function SettingsDialog({ page, id, roster, actions: hostActions, useUpdate, lea
 // src/shared/release-notes-generated.js
 var RELEASE_NOTES = [
   {
+    "version": "0.5.0-dev.4",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "在 Lightflow 面板一键安装引擎，安装失败时可查看日志或选择智能安装。",
+          "直接运行工作流，或先把提示词填入对话框。运行进度自动刷新。",
+          "关于页可查看 WeBots 开发分支及本地更新说明，反馈页可保存问题描述和诊断信息。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Install Lightflow in the panel. If installation fails, review the log or ask your assistant for help.",
+          "Run workflows directly or add the prompt to a draft. Progress updates automatically.",
+          "Open the WeBots development branch and release notes in About. Save a local feedback file with diagnostics."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
+    "version": "0.5.0-dev.3",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "修复定时任务可能意外唤醒助手并产生多余消息的问题。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Fixed scheduled tasks that could wake assistants unexpectedly and generate extra messages."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
+    "version": "0.5.0-dev.2",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "插件更名为 WeBots，修复重装后助手列表未同步及中文输入时对话框跳动的问题。",
+          "可在插件页选择是否开启更新审批，默认关闭。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Renamed the plugin to WeBots. Fixed stale assistant lists after reinstalling and composer jumps during Chinese input.",
+          "Plugin update approval is available in settings and off by default."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
+    "version": "0.5.0-dev.1",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "在开发版中加入任务看板，可查看任务和执行进度。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Track tasks and progress on the board in the development build."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
     "version": "0.4.10",
     "date": "2026-12-11",
     "notes": {
@@ -97779,7 +98062,7 @@ init_i18n();
 init_icons();
 init_zh_tw();
 init_dialog();
-var DEFAULT_RELEASES_URL = "https://github.com/Fei-Craft/DS-Bot/releases";
+var DEFAULT_RELEASES_URL = "https://github.com/KonghaYao/DS-Bot/releases";
 function localizeBlock(entry, loc) {
   const picked = selectReleaseNotes(entry, loc);
   if (picked === null) return null;
@@ -103593,15 +103876,48 @@ var SIDE_APP_CSS = `
 /* Lightflow: a daemon state row, two dropdown rows (workflow, run), then the DAG or a
    node's detail. The DAG is a vertical flow with one measured rail, like the thread map. */
 .bt-lf{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0;background:var(--bt-main);color:var(--bt-ink)}
-.bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
+.bt-lf-windows{flex:1;min-height:0;overflow:auto;text-align:center;padding:clamp(36px,15vh,104px) 16px 32px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-lf-windows-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;margin:0 auto 17px;background:var(--bt-hover)}
+.bt-lf-windows-icon::before{content:'';width:10px;height:10px;margin:0 12px 12px 0;background:currentColor;box-shadow:12px 0,0 12px,12px 12px}
+.bt-lf-windows strong{display:block;color:var(--bt-ink);font-size:16px;line-height:1.5;font-weight:550}
+.bt-lf-windows p{max-width:290px;margin:9px auto 0;font-size:13px;line-height:1.75;text-wrap:balance}
+.bt-lf-setup{flex:1;min-height:0;overflow:auto;padding:28px 22px;line-height:1.6;font-size:13px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-lf-symbol{display:inline-flex;padding:10px;background:var(--bt-hover);color:var(--bt-accent);border-radius:12px}
+.bt-lf-symbol svg{width:22px;height:22px}
+.bt-lf-setup strong{display:block;margin:12px 0 6px;color:var(--bt-ink);font-size:17px;font-weight:600}
+.bt-lf-progress-info,.bt-lf-log{margin-top:16px;color:var(--bt-ink)}
+.bt-lf-progress-info progress{display:block;width:100%;height:8px;margin-top:10px;accent-color:var(--bt-accent)}
+.bt-lf-log code{color:var(--bt-danger);user-select:text}
+.bt-lf-intro{margin-bottom:10px}
+.bt-lf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
+.bt-lf-actions .bt-soft:first-child:hover{opacity:.86}
+.bt-lf-hint{margin-top:8px;font-size:12px;color:var(--bt-ink-2)}
+.bt-lf-install-hint{margin:0 0 12px;line-height:1.65;text-wrap:pretty}
+.bt-lf-install-hint span{display:block;margin-bottom:3px;color:color-mix(in srgb,var(--bt-ink) 60%,var(--bt-ink-2))}
+.bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
+.bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
+.bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
+.bt-lf-bar{gap:4px;padding:8px 10px 8px 14px;height:auto}
+.bt-lf-status{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-lf-dot[data-tone=ok]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 20%,transparent)}
 .bt-lf-dot[data-tone=bad]{background:var(--bt-danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-danger) 20%,transparent)}
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-warn) 20%,transparent)}
-.bt-lf-refresh{flex:none}
-.bt-lf-run{margin-left:auto;flex:none}
+.bt-lf-status .bt-lf-refresh{flex:none;width:26px;height:26px}
+.bt-lf-status .bt-lf-refresh svg{width:14px;height:14px}
+.bt-lf-run-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto;gap:6px}
+.bt-lf-run-actions .bt-soft{height:30px;gap:6px}
+.bt-lf-run-actions .bt-lf-draft{padding:0 8px;border-radius:8px;background:transparent;color:var(--bt-ink-2)}
+.bt-lf-run-actions .bt-lf-draft:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-lf-draft svg{width:15px;height:15px}
+.bt-lf-run-actions .bt-lf-run{padding:0 14px 0 12px;background:var(--bt-active)}
+.bt-lf-run-actions .bt-lf-run:hover{background:color-mix(in srgb,var(--bt-ink) 16%,var(--bt-main))}
+.bt-lf-run::before{content:'';width:9px;height:11px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
+@media (hover:none){.bt-lf-run-actions .bt-soft,.bt-lf-status .bt-lf-refresh{height:38px}.bt-lf-status .bt-lf-refresh{width:34px}}
+.bt-lf-run-error{color:var(--bt-danger);padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}
 .bt-lf-pick{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:32px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
@@ -110474,11 +110790,25 @@ async function postBoardTaskComment(text2, replyTo) {
   return data;
 }
 
+// src/shared/lightflow-release.js
+var LIGHTFLOW_RELEASE = "https://github.com/KonghaYao/lightflow/releases/tag/v0.5.0";
+var assets = {
+  "linux-x64": ["x86_64-unknown-linux-gnu", "fb621c2d0ab7807d6bc8b585e078dc629e573c5b9cc0bc8e35603d6baaf2e090"],
+  "linux-arm64": ["aarch64-unknown-linux-gnu", "58a28ca2c18b6e9097d4a59ca7a0cabd7addf9deb0ef52bfaeb19bf63b5191f1"],
+  "darwin-arm64": ["aarch64-apple-darwin", "5a5b12d3dca6fd23ba6a219264f0359e3fb3e8da81db4a16edaec138ca5051ff"]
+};
+function lightflowAsset(host) {
+  if (typeof host !== "string" || !Object.hasOwn(assets, host)) return null;
+  const [target, sha] = assets[host];
+  return { url: `https://github.com/KonghaYao/lightflow/releases/download/v0.5.0/lightflow-0.5.0-${target}.tar.gz`, sha };
+}
+
 // src/client/lightflow-app.js
 var import_react136 = require("react");
 init_icons();
 init_overlay_hooks();
 init_i18n();
+init_api();
 var LIGHTFLOW_POLL_MS = 5e3;
 var SUMMARY_ROUTE = "/lightflow/summary";
 var GRAPH_ROUTE = "/lightflow/graph";
@@ -110593,12 +110923,19 @@ function progressOfNodes(nodes) {
   const total = Object.values(counts2).reduce((sum, count) => sum + count, 0);
   return total === 0 ? null : { total, ...counts2 };
 }
-var shortIdOf = (id) => textOf2(id).slice(0, 8);
-function runLabelOf(run2, fallback = "") {
+function shortIdOf(id, runs = []) {
+  const value = textOf2(id);
+  let length = 8;
+  while (length < value.length && runs.some((row) => row.id !== value && textOf2(row.id).startsWith(value.slice(0, length)))) {
+    length += value[length] === "-" ? 5 : 4;
+  }
+  return value.slice(0, length);
+}
+function runLabelOf(run2, fallback = "", runs) {
   const description = oneLine(run2?.description);
   if (description !== "") return description;
   const inherited = oneLine(fallback);
-  return inherited !== "" ? inherited : shortIdOf(run2?.id);
+  return inherited !== "" ? inherited : shortIdOf(run2?.id, runs);
 }
 function clockOf(value) {
   const ms = createdOf(value);
@@ -110840,6 +111177,18 @@ async function readJson(url, signal) {
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return response.json();
 }
+function needsGraphRefresh(summary, selection, graph) {
+  if (!graph || graph.run?.status === "running") return true;
+  if (selection.run !== null) return false;
+  const workflow2 = listOf(summary?.workflows).find((row) => row?.name === selection.workflow);
+  if (!workflow2) return false;
+  if (workflow2.latest_version != null && workflow2.latest_version !== graph.workflow.latest_version) return true;
+  if (countOf(workflow2.run_counts?.running) > 0) return true;
+  const runs = runListOf(summary, selection.workflow);
+  const latest = runs.find((run2) => run2.status === "running") ?? runs[0] ?? workflow2.last_run;
+  if (!latest?.id) return !graph.run && runTotalOf(workflow2.run_counts) > 0;
+  return latest.id !== graph.run?.id || latest.status && latest.status !== graph.run?.status;
+}
 var graphUrlOf = (selection) => {
   const params = new URLSearchParams({ workflow: selection.workflow });
   if (typeof selection.run === "string" && selection.run !== "") params.set("run", selection.run);
@@ -110927,10 +111276,10 @@ function WorkflowPicker({ workflows, current: current2, onPick }) {
     )
   );
 }
-function RunOption({ run: run2, workflow: workflow2, selected, onPick }) {
+function RunOption({ run: run2, runs, workflow: workflow2, selected, onPick }) {
   const description = oneLine(run2?.description);
   const inherited = oneLine(workflow2?.description);
-  const label = runLabelOf(run2, inherited);
+  const label = runLabelOf(run2, inherited, runs);
   const named = description !== "" || inherited !== "";
   return (0, import_react136.createElement)(
     "button",
@@ -110951,7 +111300,7 @@ function RunOption({ run: run2, workflow: workflow2, selected, onPick }) {
       (0, import_react136.createElement)("span", { className: "bt-lf-run-time" }, clockOf(run2.created_at)),
       selected ? (0, import_react136.createElement)("span", { className: "bt-lf-opt-check", "aria-hidden": true }, (0, import_react136.createElement)(CheckIcon)) : null
     ),
-    named ? (0, import_react136.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id)) : null
+    named ? (0, import_react136.createElement)("span", { className: "bt-lf-opt-meta bt-lf-mono" }, shortIdOf(run2.id, runs)) : null
   );
 }
 function RunPicker({ runs, run: run2, workflow: workflow2, onPick }) {
@@ -110960,8 +111309,8 @@ function RunPicker({ runs, run: run2, workflow: workflow2, onPick }) {
   const description = run2 === null ? "" : oneLine(run2.description);
   const inherited = oneLine(workflow2?.description);
   const named = run2 !== null && (description !== "" || inherited !== "");
-  const label = run2 === null ? "" : runLabelOf(run2, inherited);
-  const hash = run2 === null ? "" : shortIdOf(run2.id);
+  const label = run2 === null ? "" : runLabelOf(run2, inherited, runs);
+  const hash = run2 === null ? "" : shortIdOf(run2.id, runs);
   const pick2 = (id) => {
     menu.close();
     menu.button.current?.focus?.({ preventScroll: true });
@@ -111000,6 +111349,7 @@ function RunPicker({ runs, run: run2, workflow: workflow2, onPick }) {
       runs.map((item) => (0, import_react136.createElement)(RunOption, {
         key: item.id,
         run: item,
+        runs,
         workflow: workflow2,
         selected: run2 !== null && item.id === run2.id,
         onPick: pick2
@@ -111285,14 +111635,144 @@ function Dag({ model, onOpen }) {
     )
   );
 }
-function LightflowView({ visible = true, onRun }) {
+function windowsHost(summary) {
+  return summary?.reason === "unsupported-windows" || textOf2(summary?.host).startsWith("win32-");
+}
+function setupPrompt(summary) {
+  if (summary.reason === "stopped") return t("Call lightflow_workflow_list to start Lightflow and check its status. Do not run tasks.");
+  const asset = lightflowAsset(summary.host);
+  const prompt = t("Check for Lightflow on the DSH host. If missing, install Lightflow 0.5.0 for the current user in ~/.local/bin/lightflow. Verify the archive before installing. Do not overwrite existing files. Check with lightflow_workflow_list and report the result without running workflows.");
+  return [prompt, asset?.url ?? LIGHTFLOW_RELEASE, asset ? "SHA-256: " + asset.sha : "SHA256SUMS"].join("\n");
+}
+function setupView(summary, error, onDraft, refresh, install, requestError, ask, delivery) {
+  const missing = summary?.running === false && summary.reason === "missing";
+  const stopped = summary?.running === false && summary.reason === "stopped";
+  const ready = summary?.running === true && !error;
+  const sending = delivery?.pending === true;
+  const sent = delivery?.sent === true;
+  const direct = onDraft && (summary?.canInstall || stopped);
+  const job = summary?.setup;
+  const failure = requestError || job?.error;
+  const busy = job?.busy && !failure;
+  const steps = {
+    download: t("Download Lightflow"),
+    verify: t("Verify SHA-256"),
+    install: t("Install Lightflow"),
+    start: t("Start Lightflow")
+  };
+  const title = failure ? t("Lightflow setup failed") : busy ? stopped ? t("Start Lightflow") : t("Installing…") : missing ? t("Set up Lightflow") : stopped ? t("Start Lightflow") : ready ? t("Create your first workflow") : t("Could not load Lightflow");
+  const note = failure ? t("Check the log below before retrying.") : missing && (busy || direct) ? t("Lightflow 0.5.0 will be installed in ~/.local/bin on the DSH host and started for the current user.") : missing ? t("DSH could not find the Lightflow engine. In a cloud workspace, install it inside the workspace.") : stopped ? t("The engine is installed. Listing workflows starts it without running any tasks.") : ready ? t("Lightflow is ready. Try a two-step workflow that drafts a title and then reviews it.") : t("Check the DSH connection and the Lightflow service, then refresh.");
+  const draft = ready ? t("Use lightflow_workflow_define to create a two-step example that drafts a title about spring and then reviews it. Do not start the run yet.") : "";
+  return (0, import_react136.createElement)(
+    "div",
+    { className: "bt-sapp bt-lf" },
+    (0, import_react136.createElement)(
+      "div",
+      { className: "bt-lf-setup" },
+      (0, import_react136.createElement)("span", { className: "bt-lf-symbol", "aria-hidden": true }, (0, import_react136.createElement)(ThreadMapIcon)),
+      (0, import_react136.createElement)("strong", { role: "status" }, title),
+      missing && !busy && !failure ? (0, import_react136.createElement)("div", { className: "bt-lf-intro" }, t("Plan tasks in steps and track each step as it runs.")) : null,
+      (0, import_react136.createElement)("div", null, note),
+      busy ? (0, import_react136.createElement)(
+        "div",
+        { className: "bt-lf-progress-info", role: "status" },
+        (0, import_react136.createElement)("span", null, steps[job.step] ?? t("Installing…"), job.percent != null ? ` · ${job.percent}%` : ""),
+        (0, import_react136.createElement)("progress", { max: 100, value: job.percent ?? void 0, "aria-label": steps[job.step] ?? t("Installing…") })
+      ) : null,
+      failure ? (0, import_react136.createElement)(
+        "div",
+        { className: "bt-lf-log", role: "alert" },
+        t("Installation log"),
+        (0, import_react136.createElement)("code", { tabIndex: 0 }, [...(job?.log ?? []).map((step) => (step === job.step ? "✗ " : "✓ ") + steps[step]), failure].join("\n"))
+      ) : null,
+      busy ? null : (0, import_react136.createElement)(
+        "div",
+        { className: "bt-lf-actions" },
+        direct ? (0, import_react136.createElement)(
+          "button",
+          { type: "button", className: "bt-soft", disabled: sending, onClick: install },
+          failure ? t("Retry") : stopped ? t("Start Lightflow") : t("One-click install")
+        ) : draft && onDraft ? (0, import_react136.createElement)(
+          "button",
+          { type: "button", className: "bt-soft", onClick: () => onDraft(draft, { keepPanel: false }) },
+          t("Try an example")
+        ) : null,
+        (0, import_react136.createElement)("button", { type: "button", className: "bt-soft", disabled: sending, onClick: refresh }, t("Refresh"))
+      ),
+      draft && onDraft ? (0, import_react136.createElement)("div", { className: "bt-lf-hint" }, t("Review the draft in chat and send it to continue.")) : null,
+      !busy && (missing || stopped) && ask ? (0, import_react136.createElement)(
+        "div",
+        { className: "bt-lf-assist" },
+        !sent && missing ? (0, import_react136.createElement)(
+          "div",
+          { className: "bt-lf-hint bt-lf-install-hint" },
+          direct ? (0, import_react136.createElement)("span", null, t("If one-click installation fails, try Smart install.")) : null,
+          t("This sends a request to the current chat asking the agent to fix the issue and complete the installation.")
+        ) : null,
+        sent ? (0, import_react136.createElement)("div", { role: "status" }, t("Request sent to the current chat. Check there for the result.")) : (0, import_react136.createElement)(
+          "button",
+          { type: "button", className: "bt-soft", onClick: ask, disabled: sending },
+          sending ? t("Sending…") : missing ? t("Smart install") : t("Ask Bot to start")
+        ),
+        !sent && stopped ? (0, import_react136.createElement)("div", { className: "bt-lf-hint" }, t("Sends a setup request directly to the current chat.")) : null,
+        delivery?.error ? (0, import_react136.createElement)("div", { role: "alert", className: "bt-lf-log" }, delivery.error) : null
+      ) : null,
+      error && !missing && !stopped ? (0, import_react136.createElement)("details", null, (0, import_react136.createElement)("summary", null, t("Details")), (0, import_react136.createElement)("code", null, error)) : null
+    )
+  );
+}
+function LightflowView({ visible = true, onDraft, onSend }) {
   const [summary, setSummary] = (0, import_react136.useState)(null);
   const [summaryError, setSummaryError] = (0, import_react136.useState)(null);
+  const [requestError, setRequestError] = (0, import_react136.useState)(null);
+  const [submitting, setSubmitting] = (0, import_react136.useState)(false);
+  const installing = Boolean(summary?.setup?.busy);
+  const [delivery, setDelivery] = (0, import_react136.useState)(null);
+  const sending = (0, import_react136.useRef)(false);
+  const ask = async () => {
+    if (sending.current || submitting || installing || !onSend) return;
+    sending.current = true;
+    setDelivery({ pending: true });
+    try {
+      await onSend(setupPrompt(summary));
+      setDelivery({ sent: true });
+    } catch (error) {
+      setDelivery({ error: messageOf(error) });
+    } finally {
+      sending.current = false;
+    }
+  };
+  const install = async () => {
+    if (submitting || installing || sending.current) return;
+    setDelivery(null);
+    setRequestError(null);
+    setSubmitting(true);
+    try {
+      const setup = await call("lightflow-install", { setupId: summary?.setupId });
+      setSummary((previous) => ({ ...previous, setup }));
+      setReload((value) => value + 1);
+    } catch (error) {
+      setRequestError(messageOf(error));
+      if (error.code === "bot/stale") setReload((value) => value + 1);
+    } finally {
+      setSubmitting(false);
+    }
+  };
   const [selection, setSelection] = (0, import_react136.useState)({ workflow: null, run: null });
+  const [runDelivery, setRunDelivery] = (0, import_react136.useState)(null);
+  const runLocked = (0, import_react136.useRef)(false);
+  (0, import_react136.useEffect)(() => {
+    if (!runDelivery?.sent) return void 0;
+    const timer3 = setTimeout(() => {
+      runLocked.current = false;
+      setRunDelivery(null);
+    }, 2e3);
+    return () => clearTimeout(timer3);
+  }, [runDelivery]);
   const [graph, setGraph] = (0, import_react136.useState)(null);
   const [graphError, setGraphError] = (0, import_react136.useState)(null);
   const [reload, setReload] = (0, import_react136.useState)(0);
-  const [graphTick, setGraphTick] = (0, import_react136.useState)(0);
+  const pollGraph = (0, import_react136.useRef)(null);
   const [detailId, setDetailId] = (0, import_react136.useState)(null);
   const picked = (0, import_react136.useRef)(false);
   const userPicked = (0, import_react136.useRef)(false);
@@ -111300,28 +111780,36 @@ function LightflowView({ visible = true, onRun }) {
     if (!visible) return void 0;
     const controller = new AbortController();
     let live = true;
+    let pending2 = false;
     const load = () => {
+      if (pending2) return;
+      pending2 = true;
       void readJson(SUMMARY_ROUTE, controller.signal).then(
         (body) => {
           if (!live) return;
-          const next = body !== null && typeof body === "object" ? body : null;
+          const next = body?.running === false || body?.running === true && Array.isArray(body.workflows) ? body : null;
+          if (windowsHost(next)) clearInterval(timer3);
           setSummary(next);
-          setSummaryError(next !== null && next.running === false ? messageOf(next.error ?? "offline") : null);
+          if (next?.running) pollGraph.current?.(next);
+          setSummaryError(next?.running === true && !next.error ? null : messageOf(next?.error ?? t("Offline")));
         },
         (error) => {
           if (!live || error?.name === "AbortError") return;
+          setSummary(null);
           setSummaryError(messageOf(error));
         }
-      );
+      ).finally(() => {
+        pending2 = false;
+      });
     };
+    const timer3 = setInterval(load, installing ? 600 : LIGHTFLOW_POLL_MS);
     load();
-    const timer3 = setInterval(load, LIGHTFLOW_POLL_MS);
     return () => {
       live = false;
       controller.abort();
       clearInterval(timer3);
     };
-  }, [visible, reload]);
+  }, [visible, reload, installing]);
   const workflows = workflowListOf(summary);
   const runs = runListOf(summary, selection.workflow);
   (0, import_react136.useEffect)(() => {
@@ -111339,43 +111827,68 @@ function LightflowView({ visible = true, onRun }) {
     if (!visible || selection.workflow === null) return void 0;
     const controller = new AbortController();
     let live = true;
+    let pending2 = false;
+    let latest = null;
     setGraphError(null);
-    const load = () => {
-      void readJson(graphUrlOf(selection), controller.signal).then(
-        (body) => {
-          if (!live) return;
-          if (body === null || typeof body !== "object" || body.workflow === null || body.workflow === void 0) {
-            setGraphError(typeof body?.error === "string" && body.error !== "" ? body.error : "no workflow");
-            return;
-          }
-          setGraph(body);
-          setGraphError(null);
-        },
-        (error) => {
-          if (!live || error?.name === "AbortError") return;
-          setGraphError(messageOf(error));
-        }
-      );
+    const load = async () => {
+      if (pending2) return;
+      pending2 = true;
+      try {
+        const body = await readJson(graphUrlOf(selection), controller.signal);
+        if (!live) return;
+        if (!body?.workflow) throw new Error(textOf2(body?.error) || "no workflow");
+        latest = body;
+        setGraph(body);
+        setGraphError(null);
+      } catch (error) {
+        if (!live || error?.name === "AbortError") return;
+        latest = null;
+        setGraphError(messageOf(error));
+      } finally {
+        pending2 = false;
+      }
     };
-    load();
+    pollGraph.current = (snapshot) => {
+      if (needsGraphRefresh(snapshot, selection, latest)) void load();
+    };
+    void load();
     return () => {
       live = false;
+      pollGraph.current = null;
       controller.abort();
     };
-  }, [visible, selection.workflow, selection.run, reload, graphTick]);
-  const running = textOf2(graph?.run?.status) === "running";
-  (0, import_react136.useEffect)(() => {
-    if (!visible || !running) return void 0;
-    const timer3 = setInterval(() => setGraphTick((tick) => tick + 1), LIGHTFLOW_POLL_MS);
-    return () => clearInterval(timer3);
-  }, [visible, running]);
+  }, [visible, selection.workflow, selection.run, reload]);
   const model = (0, import_react136.useMemo)(() => graph === null ? null : dagModelOf(graph), [graph]);
   const shownModel = model !== null && model.workflow?.name === selection.workflow ? model : null;
+  if (summary === null && summaryError === null) {
+    return (0, import_react136.createElement)("div", { className: "bt-sapp bt-lf" }, (0, import_react136.createElement)("div", { className: "bt-lf-state", role: "status" }, t("Checking…")));
+  }
+  if (windowsHost(summary)) {
+    return (0, import_react136.createElement)(
+      "div",
+      { className: "bt-sapp bt-lf" },
+      (0, import_react136.createElement)(
+        "div",
+        { className: "bt-lf-windows", role: "status" },
+        (0, import_react136.createElement)("span", { className: "bt-lf-windows-icon", "aria-hidden": true }),
+        (0, import_react136.createElement)("strong", null, t("Lightflow is not yet supported on Windows")),
+        (0, import_react136.createElement)("p", null, t("Open a cloud workspace on this computer, or use Lightflow on macOS or Linux."))
+      )
+    );
+  }
+  if (workflows.length === 0) {
+    const view = submitting ? { ...summary, setup: { busy: true } } : summary;
+    return setupView(view, summaryError, onDraft, () => {
+      setDelivery(null);
+      setRequestError(null);
+      setReload((value) => value + 1);
+    }, install, requestError, onSend ? ask : null, delivery);
+  }
   const runningCount = countOf(summary?.counts?.running);
   const totalRuns = countOf(summary?.counts?.runs);
   const offline = summaryError !== null;
   const status = offline ? t("Offline") : runningCount > 0 ? t("{count} running", { count: runningCount }) : totalRuns > 0 ? t("{count} runs", { count: totalRuns }) : "";
-  const tone = offline ? "bad" : summary === null ? "idle" : "ok";
+  const tone = offline ? "bad" : "ok";
   const pickWorkflow = (name) => {
     picked.current = true;
     userPicked.current = true;
@@ -111394,9 +111907,20 @@ function LightflowView({ visible = true, onRun }) {
   const briefRun = shownModel?.run ?? selectedRun;
   const briefProgress = progressOf(briefRun?.progress) ?? (shownModel === null ? null : progressOfNodes(shownModel.nodes));
   const detailNode = detailId === null || shownModel === null ? null : shownModel.nodes.find((node) => node.id === detailId) ?? null;
-  const runWorkflow = () => {
-    const text2 = currentWorkflow === null ? "" : runPromptOf(currentWorkflow);
-    if (text2 !== "" && typeof onRun === "function") onRun(text2);
+  const runPrompt = currentWorkflow === null ? "" : runPromptOf(currentWorkflow);
+  const runBusy = Boolean(runDelivery?.pending || runDelivery?.sent);
+  const runWorkflow = async () => {
+    if (!runPrompt || !onSend || runLocked.current) return;
+    runLocked.current = true;
+    setRunDelivery({ pending: true });
+    try {
+      await onSend(runPrompt);
+      setSelection((current2) => current2 === selection && current2.run !== null ? { workflow: current2.workflow, run: null } : current2);
+      setRunDelivery({ sent: true });
+    } catch (error) {
+      runLocked.current = false;
+      setRunDelivery({ error: messageOf(error) });
+    }
   };
   return (0, import_react136.createElement)(
     "div",
@@ -111405,26 +111929,42 @@ function LightflowView({ visible = true, onRun }) {
       "div",
       { className: "bt-sapp-bar bt-lf-bar" },
       (0, import_react136.createElement)(
-        "span",
-        { className: "bt-lf-daemon", title: summaryError ?? void 0 },
-        (0, import_react136.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
-        status === "" ? null : (0, import_react136.createElement)("span", null, status)
+        "div",
+        { className: "bt-lf-status" },
+        (0, import_react136.createElement)(
+          "span",
+          { className: "bt-lf-daemon", title: summaryError ?? void 0 },
+          (0, import_react136.createElement)("span", { className: "bt-lf-dot", "data-tone": tone }),
+          status === "" ? null : (0, import_react136.createElement)("span", null, status)
+        ),
+        (0, import_react136.createElement)("button", {
+          type: "button",
+          className: "bt-icon-btn bt-lf-refresh",
+          "aria-label": t("Refresh"),
+          title: t("Refresh"),
+          onClick: () => setReload((value) => value + 1)
+        }, (0, import_react136.createElement)(RefreshIcon))
       ),
-      (0, import_react136.createElement)("button", {
-        type: "button",
-        className: "bt-soft bt-soft-sm bt-lf-run",
-        "aria-label": t("Run"),
-        disabled: currentWorkflow === null || typeof onRun !== "function",
-        onClick: runWorkflow
-      }, t("Run")),
-      (0, import_react136.createElement)("button", {
-        type: "button",
-        className: "bt-icon-btn bt-lf-refresh",
-        "aria-label": t("Refresh"),
-        title: t("Refresh"),
-        onClick: () => setReload((value) => value + 1)
-      }, (0, import_react136.createElement)(RefreshIcon))
+      (0, import_react136.createElement)(
+        "div",
+        { className: "bt-lf-run-actions" },
+        (0, import_react136.createElement)("button", {
+          type: "button",
+          className: "bt-soft bt-soft-sm bt-lf-draft",
+          disabled: !runPrompt || !onDraft || runBusy,
+          onClick: () => onDraft(runPrompt)
+        }, (0, import_react136.createElement)(PencilIcon), t("Add to draft")),
+        (0, import_react136.createElement)("button", {
+          type: "button",
+          className: "bt-soft bt-soft-sm bt-lf-run",
+          "aria-label": t("Run"),
+          "aria-live": "polite",
+          disabled: !runPrompt || !onSend || runBusy,
+          onClick: runWorkflow
+        }, runDelivery?.pending ? t("Sending…") : runDelivery?.sent ? t("Sent") : t("Run"))
+      )
     ),
+    runDelivery?.error ? (0, import_react136.createElement)("div", { className: "bt-lf-run-error", role: "alert" }, runDelivery.error) : null,
     (0, import_react136.createElement)(
       "div",
       { className: "bt-lf-pickers" },
@@ -114373,8 +114913,10 @@ function ChatMapView({ subject, roster, actions, visible = true, useSessions = n
       "div",
       { className: "bt-cmap-lf" },
       (0, import_react137.createElement)(LightflowView, {
+        key: activeSessionId,
+        onSend: !readOnly && activeSessionId && typeof actions?.send === "function" ? (text2) => actions.send(activeSessionId, text2) : void 0,
         visible: visible && tab === "lightflow",
-        onRun: (text2) => insertDraft(text2, { keepPanel: true })
+        onDraft: readOnly || typeof actions?.draftInsert !== "function" ? void 0 : (text2, options = { keepPanel: true }) => insertDraft(text2, options)
       })
     ) : state.loading && !map ? (0, import_react137.createElement)(
       "div",

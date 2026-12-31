@@ -2,6 +2,80 @@
 // Generated from src/shared/release-notes.json and ../CHANGELOG.md by `npm run build` (scripts/build-client.mjs). Do not edit by hand.
 export const RELEASE_NOTES = [
   {
+    "version": "0.5.0-dev.4",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "在 Lightflow 面板一键安装引擎，安装失败时可查看日志或选择智能安装。",
+          "直接运行工作流，或先把提示词填入对话框。运行进度自动刷新。",
+          "关于页可查看 WeBots 开发分支及本地更新说明，反馈页可保存问题描述和诊断信息。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Install Lightflow in the panel. If installation fails, review the log or ask your assistant for help.",
+          "Run workflows directly or add the prompt to a draft. Progress updates automatically.",
+          "Open the WeBots development branch and release notes in About. Save a local feedback file with diagnostics."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
+    "version": "0.5.0-dev.3",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "修复定时任务可能意外唤醒助手并产生多余消息的问题。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Fixed scheduled tasks that could wake assistants unexpectedly and generate extra messages."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
+    "version": "0.5.0-dev.2",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "插件更名为 WeBots，修复重装后助手列表未同步及中文输入时对话框跳动的问题。",
+          "可在插件页选择是否开启更新审批，默认关闭。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Renamed the plugin to WeBots. Fixed stale assistant lists after reinstalling and composer jumps during Chinese input.",
+          "Plugin update approval is available in settings and off by default."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
+    "version": "0.5.0-dev.1",
+    "date": "2026-12-31",
+    "notes": {
+      "zh": {
+        "items": [
+          "在开发版中加入任务看板，可查看任务和执行进度。"
+        ]
+      },
+      "en": {
+        "items": [
+          "Track tasks and progress on the board in the development build."
+        ]
+      }
+    },
+    "manualOnly": true
+  },
+  {
     "version": "0.4.10",
     "date": "2026-12-11",
     "notes": {

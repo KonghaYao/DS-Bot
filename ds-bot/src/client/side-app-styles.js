@@ -344,15 +344,48 @@ export const SIDE_APP_CSS = `
 /* Lightflow: a daemon state row, two dropdown rows (workflow, run), then the DAG or a
    node's detail. The DAG is a vertical flow with one measured rail, like the thread map. */
 .bt-lf{flex:1;min-height:0;display:flex;flex-direction:column;min-width:0;background:var(--bt-main);color:var(--bt-ink)}
-.bt-lf-bar{gap:6px;padding:4px 6px 4px 10px}
+.bt-lf-windows{flex:1;min-height:0;overflow:auto;text-align:center;padding:clamp(36px,15vh,104px) 16px 32px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-lf-windows-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;margin:0 auto 17px;background:var(--bt-hover)}
+.bt-lf-windows-icon::before{content:'';width:10px;height:10px;margin:0 12px 12px 0;background:currentColor;box-shadow:12px 0,0 12px,12px 12px}
+.bt-lf-windows strong{display:block;color:var(--bt-ink);font-size:16px;line-height:1.5;font-weight:550}
+.bt-lf-windows p{max-width:290px;margin:9px auto 0;font-size:13px;line-height:1.75;text-wrap:balance}
+.bt-lf-setup{flex:1;min-height:0;overflow:auto;padding:28px 22px;line-height:1.6;font-size:13px;color:var(--bt-ink-2);overflow-wrap:anywhere}
+.bt-lf-symbol{display:inline-flex;padding:10px;background:var(--bt-hover);color:var(--bt-accent);border-radius:12px}
+.bt-lf-symbol svg{width:22px;height:22px}
+.bt-lf-setup strong{display:block;margin:12px 0 6px;color:var(--bt-ink);font-size:17px;font-weight:600}
+.bt-lf-progress-info,.bt-lf-log{margin-top:16px;color:var(--bt-ink)}
+.bt-lf-progress-info progress{display:block;width:100%;height:8px;margin-top:10px;accent-color:var(--bt-accent)}
+.bt-lf-log code{color:var(--bt-danger);user-select:text}
+.bt-lf-intro{margin-bottom:10px}
+.bt-lf-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.bt-lf-actions .bt-soft:first-child:not(:only-child){background:var(--bt-ink);color:var(--bt-main)}
+.bt-lf-actions .bt-soft:first-child:hover{opacity:.86}
+.bt-lf-hint{margin-top:8px;font-size:12px;color:var(--bt-ink-2)}
+.bt-lf-install-hint{margin:0 0 12px;line-height:1.65;text-wrap:pretty}
+.bt-lf-install-hint span{display:block;margin-bottom:3px;color:color-mix(in srgb,var(--bt-ink) 60%,var(--bt-ink-2))}
+.bt-lf-setup details,.bt-lf-assist{margin-top:20px;padding-top:14px;border-top:.5px solid var(--bt-line)}
+.bt-lf-setup summary{cursor:pointer;color:var(--bt-ink)}
+.bt-lf-setup code{display:block;max-height:168px;overflow:auto;margin:6px 0;padding:8px 10px;background:var(--bt-hover);font:12px/1.6 var(--bt-mono);border-radius:8px;user-select:all;white-space:pre-wrap}
+.bt-lf-bar{gap:4px;padding:8px 10px 8px 14px;height:auto}
+.bt-lf-status{display:flex;align-items:center;gap:4px;min-width:0}
 .bt-lf-daemon{display:inline-flex;align-items:center;gap:6px;min-width:0;font-size:11px;line-height:16px;color:var(--bt-ink-3);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bt-lf-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--bt-ink-3)}
 .bt-lf-dot[data-tone=ok]{background:var(--bt-green);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-green) 20%,transparent)}
 .bt-lf-dot[data-tone=bad]{background:var(--bt-danger);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-danger) 20%,transparent)}
 .bt-lf-dot[data-tone=live]{background:var(--bt-accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-accent) 22%,transparent)}
 .bt-lf-dot[data-tone=warn]{background:var(--bt-warn);box-shadow:0 0 0 2px color-mix(in srgb,var(--bt-warn) 20%,transparent)}
-.bt-lf-refresh{flex:none}
-.bt-lf-run{margin-left:auto;flex:none}
+.bt-lf-status .bt-lf-refresh{flex:none;width:26px;height:26px}
+.bt-lf-status .bt-lf-refresh svg{width:14px;height:14px}
+.bt-lf-run-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;margin-left:auto;gap:6px}
+.bt-lf-run-actions .bt-soft{height:30px;gap:6px}
+.bt-lf-run-actions .bt-lf-draft{padding:0 8px;border-radius:8px;background:transparent;color:var(--bt-ink-2)}
+.bt-lf-run-actions .bt-lf-draft:hover{background:var(--bt-hover);color:var(--bt-ink)}
+.bt-lf-draft svg{width:15px;height:15px}
+.bt-lf-run-actions .bt-lf-run{padding:0 14px 0 12px;background:var(--bt-active)}
+.bt-lf-run-actions .bt-lf-run:hover{background:color-mix(in srgb,var(--bt-ink) 16%,var(--bt-main))}
+.bt-lf-run::before{content:'';width:9px;height:11px;clip-path:polygon(0 0,100% 50%,0 100%);background:currentColor}
+@media (hover:none){.bt-lf-run-actions .bt-soft,.bt-lf-status .bt-lf-refresh{height:38px}.bt-lf-status .bt-lf-refresh{width:34px}}
+.bt-lf-run-error{color:var(--bt-danger);padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
 .bt-lf-pickers{display:flex;flex-direction:column;gap:4px;flex:none;min-width:0;padding:6px 10px;box-sizing:border-box;border-bottom:.5px solid var(--bt-line)}
 .bt-lf-pickrow{min-width:0}
 .bt-lf-pick{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:32px;padding:0 8px;border:.5px solid var(--bt-line-2);border-radius:8px;background:var(--bt-card);color:var(--bt-ink);font:inherit;font-size:12.5px;line-height:18px;text-align:left;cursor:pointer;transition:background-color .12s ease,border-color .12s ease}
