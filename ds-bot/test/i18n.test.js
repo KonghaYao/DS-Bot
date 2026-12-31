@@ -229,7 +229,7 @@ test('new team dialog copy is translated in every supported locale', async () =>
   assert.equal(DICTIONARY.zh['No Main Bot yet. Set one in Bots first.'], '还没有主 Bot，请先在 Bot 设置中指定一个主 Bot。')
   assert.equal(DICTIONARY['zh-TW']['New team'], '新建團隊')
   assert.equal(DICTIONARY.de['New team'], 'Neues Team')
-  for (const removed of ['Team template', 'AOS 公司 R&D team', 'Create from template']) {
+  for (const removed of ['Team template', 'WeBots R&D team', 'Create from template']) {
     assert.equal(Object.hasOwn(DICTIONARY.zh, removed), false, `removed settings template key stays gone: ${removed}`)
   }
 })
@@ -546,7 +546,7 @@ test('user-facing host errors translate across all non-English locales', () => {
   }
 })
 
-test('the visible product brand is AOS 公司 across every locale and host message', async () => {
+test('the visible product brand is WeBots across every locale and host message', async () => {
   await loadAllLocales()
   const oldBrand = /DS[ -]?Bot/u
   for (const loc of ['zh', 'zh-TW', 'ja', 'ko', 'es', 'fr', 'de']) {
@@ -555,11 +555,11 @@ test('the visible product brand is AOS 公司 across every locale and host messa
       assert.doesNotMatch(key, oldBrand, `${loc}: dictionary key still has the old brand: ${key}`)
       assert.doesNotMatch(String(value), oldBrand, `${loc}: dictionary value still has the old brand: ${String(value)}`)
     }
-    assert.equal(dict['AOS 公司'], 'AOS 公司', `${loc}: the brand name is not translated`)
+    assert.equal(dict['WeBots'], 'WeBots', `${loc}: the brand name is not translated`)
   }
-  assert.equal(t('AOS 公司'), 'AOS 公司')
-  assert.match(t('AOS 公司 settings'), /AOS 公司/)
-  assert.equal(hostText('DS Bot is still loading this chat.'), 'AOS 公司 is still loading this chat.')
+  assert.equal(t('WeBots'), 'WeBots')
+  assert.match(t('WeBots settings'), /WeBots/)
+  assert.equal(hostText('DS Bot is still loading this chat.'), 'WeBots is still loading this chat.')
 })
 
 // DSH's own locale runtime, loaded as its browser module would be; rendering

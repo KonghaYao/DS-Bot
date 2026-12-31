@@ -24,6 +24,7 @@ const react = {
   createElement: (type, props, ...children) => ({ type, props: { ...props, children } }), Fragment: Symbol('Fragment'),
   useRef: initial => hooks.ref(initial), useEffect: (run, deps) => hooks.effect(run, deps), useLayoutEffect() {},
   useMemo: make => make(), useCallback: fn => fn, useState: initial => [initial, () => {}], useId: () => 'id',
+  useSyncExternalStore: (_subscribe, snapshot) => snapshot(),
   // The bundled Deep View widgets make a React context when their module loads.
   createContext: value => ({ Provider: 'Provider', value }), useContext: context => context.value,
 }
@@ -159,14 +160,14 @@ test('the return button says where it goes, and a click goes back to the Bot sur
   const text = node => (typeof node === 'string' ? node : [node?.props?.children].flat().filter(Boolean).map(text).join(''))
   const modes = []
   const wide = mount(BotReturn)({ ...returnProps('agent', TEAM), actions: { setSurface: mode => modes.push(mode) } })
-  assert.equal(wide.props['aria-label'], 'Back to AOS 公司')
-  assert.equal(text(wide), 'Back to AOS 公司')
+  assert.equal(wide.props['aria-label'], 'Back to WeBots')
+  assert.equal(text(wide), 'Back to WeBots')
   wide.props.onClick()
   assert.deepEqual(modes, ['bot'])
   // The narrow footer keeps the whale alone; the name stays in the label and tooltip.
   const narrow = mount(BotReturn)({ ...returnProps('agent', TEAM), wide: false })
-  assert.equal(narrow.props['aria-label'], 'Back to AOS 公司')
-  assert.equal(narrow.props.title, 'Back to AOS 公司')
+  assert.equal(narrow.props['aria-label'], 'Back to WeBots')
+  assert.equal(narrow.props.title, 'Back to WeBots')
   assert.equal(text(narrow), '')
 })
 

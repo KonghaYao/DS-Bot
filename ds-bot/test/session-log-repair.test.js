@@ -613,7 +613,7 @@ test('host quarantine & guidance: corrupt session is quarantined read-only with 
       assert.equal(error.corruptSession?.repairable, true)
       assert.equal(error.corruptSession?.droppedOrphanToolResults, 2)
       assert.equal(error.corruptSession?.violations?.length, 2)
-      assert.match(error.message, /Quit AOS 公司/)
+      assert.match(error.message, /Quit WeBots/)
       assert.equal(error.message.includes('Quit DS Bot'), false)
       return true
     },

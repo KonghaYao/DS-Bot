@@ -1387,14 +1387,14 @@ test('X connector OAuth 2.0 PKCE completes callback, mounts all 14 tools, enforc
   const badCb = await fetch(`${redirectUri}?state=wrong&code=auth-code-123`)
   assert.equal(badCb.status, 400)
   const badCbHtml = await badCb.text()
-  assert.match(badCbHtml, /AOS 公司/)
+  assert.match(badCbHtml, /WeBots/)
   assert.equal(badCbHtml.includes('DS Bot'), false)
 
   // Valid loopback callback finishes PKCE exchange and mounts all 14 tools.
   const goodCb = await fetch(`${redirectUri}?state=${encodeURIComponent(stateParam)}&code=auth-code-123`)
   assert.equal(goodCb.status, 200)
   const goodCbHtml = await goodCb.text()
-  assert.match(goodCbHtml, /return to AOS 公司/)
+  assert.match(goodCbHtml, /return to WeBots/)
   assert.equal(goodCbHtml.includes('DS Bot'), false)
 
   const stateRes = await call(ctx, 'state')

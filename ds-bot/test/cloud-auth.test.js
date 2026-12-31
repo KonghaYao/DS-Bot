@@ -166,8 +166,8 @@ test('desktop cloud-auth loopback PKCE sign-in unlocks an auth-required Relay an
     const step3 = await fetch(loopbackUrl)
     assert.equal(step3.status, 200)
     const signedInHtml = await step3.text()
-    assert.ok(signedInHtml.includes('Signed in to AOS 公司'))
-    assert.ok(signedInHtml.includes('return to AOS 公司'))
+    assert.ok(signedInHtml.includes('Signed in to WeBots'))
+    assert.ok(signedInHtml.includes('return to WeBots'))
     assert.equal(signedInHtml.includes('DS Bot'), false)
 
     // 4. Refresh token is in secret store only (never in cloud-auth.json) and Relay comes online

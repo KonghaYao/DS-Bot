@@ -50,14 +50,14 @@ export function PrivacyPage({ actions, run, Section, Row, readOnly = false }) {
       ? h('div', { key: 'env', className: 'bt-note bt-priv-banner', role: 'status' },
           t('Data sharing is disabled by {env}.', { env: state.envReason }))
       : null,
-    h(Section, { key: 'dsbot', title: t('AOS 公司 data') },
+    h(Section, { key: 'dsbot', title: t('WeBots data') },
       h(Row, {
         label: t('Anonymous usage statistics'),
         hint: t('Daily active count, versions, OS, built-in features, and rough token totals.'),
       }, offStatus()),
       h(Row, {
         label: t('Anonymous error reports'),
-        hint: t('Error codes and AOS 公司 source frames only. No messages, file paths, or chats.'),
+        hint: t('Error codes and WeBots source frames only. No messages, file paths, or chats.'),
       }, offStatus()),
       h(Row, {
         label: t('Anonymous ID'),

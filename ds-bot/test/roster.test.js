@@ -456,7 +456,7 @@ test('a window holding live state gets fresh fields after the host restarts at t
   assert.equal(quiet.activity, undefined)
 })
 
-test('a new team starts with an AOS 公司 Main Bot carrying the built-in fenix avatar', async (t) => {
+test('a new team starts with an WeBots Main Bot carrying the built-in fenix avatar', async (t) => {
   const { call, stop } = start()
   t.after(stop)
   const team = (await call('state', {})).value

@@ -2365,7 +2365,7 @@ export const SIDEBAR_CSS = `
 .bt-sec-task .bt-row-task-title{flex:1 1 auto}
 .bt-sec-task-bot{flex:none;margin-left:auto;max-width:42%;color:var(--bt-ink-3);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* The update cloud springs in when a newer AOS 公司 shows up; its arrow drops in a
+/* The update cloud springs in when a newer WeBots shows up; its arrow drops in a
    loop while the install runs. */
 .bt-round.bt-update{position:relative;color:var(--bt-accent,#4D6BFE);animation:bt-update-in ${SPRING_SHAPE.duration}ms ${SPRING_SHAPE.easing}}
 .bt-round.bt-update svg{width:17px;height:17px}

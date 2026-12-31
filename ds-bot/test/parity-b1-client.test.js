@@ -82,7 +82,7 @@ test('persistPrefs caches light/dark appearance.mode for cold start and omits sy
   assert.equal(readSavedPrefs(storage).appearance, undefined)
 })
 
-test('clientFacts reports AOS 公司 Web when running standalone app/ui without Electron dsBotApp', () => {
+test('clientFacts reports WeBots Web when running standalone app/ui without Electron dsBotApp', () => {
   const prevApp = globalThis.dsBotApp
   const prevPlugins = globalThis.dsBotPlugins
   const prevWin = globalThis.window
@@ -94,10 +94,10 @@ test('clientFacts reports AOS 公司 Web when running standalone app/ui without 
     if (!globalThis.navigator) {
       Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'test-agent' }, configurable: true })
     }
-    assert.equal(clientFacts().surface, 'AOS 公司 Web')
+    assert.equal(clientFacts().surface, 'WeBots Web')
 
     globalThis.dsBotApp = {}
-    assert.equal(clientFacts().surface, 'AOS 公司 Desktop')
+    assert.equal(clientFacts().surface, 'WeBots Desktop')
 
     delete globalThis.dsBotApp
     delete globalThis.dsBotPlugins

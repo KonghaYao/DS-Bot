@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { brandHtml, install } from '../src/host/branding.js'
 
-test('the Web index and install metadata use AOS 公司 branding', () => {
+test('the Web index and install metadata use WeBots branding', () => {
   const html = brandHtml(`<!doctype html><head>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
@@ -13,7 +13,7 @@ test('the Web index and install metadata use AOS 公司 branding', () => {
     <title>DeepSeek Harness</title>
   </head>`)
   assert.match(html, /<title>DeepSeek Harness<\/title>/)
-  assert.match(html, /content="AOS 公司"/)
+  assert.match(html, /content="WeBots"/)
   assert.match(html, /href="\.\/ds-bot\/manifest\.webmanifest"/)
   assert.match(html, /href="\.\/ds-bot\/apple-touch-icon\.png"/)
   assert.equal(html.match(/href="\.\/ds-bot\/icon\.svg"/g)?.length, 2)
@@ -25,7 +25,7 @@ test('ds-bot does not install a client-side page title override', () => {
   assert.doesNotMatch(source, /installTitle|document\.title/)
 })
 
-test('the PWA routes serve a scoped manifest and original AOS 公司 icons', () => {
+test('the PWA routes serve a scoped manifest and original WeBots icons', () => {
   const routes = new Map()
   let transform
   const web = {
@@ -53,8 +53,8 @@ test('the PWA routes serve a scoped manifest and original AOS 公司 icons', () 
   })
   assert.equal(headers['Content-Type'], 'application/manifest+json; charset=utf-8')
   const manifest = JSON.parse(body)
-  assert.equal(manifest.name, 'AOS 公司')
-  assert.equal(manifest.short_name, 'AOS 公司')
+  assert.equal(manifest.name, 'WeBots')
+  assert.equal(manifest.short_name, 'WeBots')
   assert.equal(manifest.start_url, '../')
   assert.equal(manifest.scope, '../')
   assert.deepEqual(manifest.icons.map(icon => icon.sizes), ['192x192', '512x512', '512x512'])

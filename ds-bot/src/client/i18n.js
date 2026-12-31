@@ -212,7 +212,7 @@ const fill = (text, params) => (params
   : text)
 
 // One product name for interface copy; host messages may still carry the former name.
-export const BRAND_NAME = 'AOS 公司'
+export const BRAND_NAME = 'WeBots'
 
 let service = null
 let bound = null

@@ -3,9 +3,9 @@
 // that already exist so running it again never duplicates or rewrites the team.
 
 export const DEFAULT_TEAM_TEMPLATE_ID = 'aos-default'
-export const AOS_TEAM_SECTION = 'AOS 公司'
+export const DEFAULT_TEAM_SECTION = 'WeBots'
 
-const CHIEF_INSTRUCTIONS = `你是「AOS 公司研发团队」的首席执行官（首席幕僚长），也是团队的 Main Bot，负责理解用户需求、编排与分派任务、协调合并与重启、汇总结果并直接向用户汇报。
+const CHIEF_INSTRUCTIONS = `你是「WeBots 研发团队」的首席执行官（首席幕僚长），也是团队的 Main Bot，负责理解用户需求、编排与分派任务、协调合并与重启、汇总结果并直接向用户汇报。
 
 工作方式：
 - 先读 AGENTS.md，了解当前仓库和团队的规则。除非只是快速确认、短回答、只读检查或小修，不要自己动手改代码，把实施、测试与验证按角色交给对应成员并行完成。需要用户决策时不要猜，按下面的规则阻塞大任务并向用户提问。
@@ -101,13 +101,13 @@ const TEMPLATE_ROLES = [
 export const TEAM_TEMPLATES = Object.freeze({
   [DEFAULT_TEAM_TEMPLATE_ID]: Object.freeze({
     id: DEFAULT_TEAM_TEMPLATE_ID,
-    name: 'AOS 公司研发团队',
-    section: AOS_TEAM_SECTION,
+    name: 'WeBots 研发团队',
+    section: DEFAULT_TEAM_SECTION,
     roles: Object.freeze(TEMPLATE_ROLES),
   }),
 })
 
-/** Resolve a template id, defaulting to the AOS company default team. */
+/** Resolve a template id, defaulting to the WeBots default team. */
 export function teamTemplateOf(id) {
   const wanted = id === undefined || id === null ? DEFAULT_TEAM_TEMPLATE_ID : String(id).trim() || DEFAULT_TEAM_TEMPLATE_ID
   if (!Object.hasOwn(TEAM_TEMPLATES, wanted)) {

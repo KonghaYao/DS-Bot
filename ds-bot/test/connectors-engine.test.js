@@ -2545,7 +2545,7 @@ test('Google loopback catches a rejected sign-in callback instead of an unhandle
   const callback = new URL(view.pending[0].url).searchParams.get('redirect_uri')
   const failed = await fetch(callback) // No code: googleCode rejects.
   const failedHtml = await failed.text()
-  assert.match(failedHtml, /go back to AOS 公司/)
+  assert.match(failedHtml, /go back to WeBots/)
   assert.equal(failedHtml.includes('DS Bot'), false)
   await new Promise(resolve => setImmediate(resolve))
   assert.ok((await rt.diagnostics.entries()).some(row => /mail Google sign-in failed/.test(row.text)))

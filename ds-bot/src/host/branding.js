@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs'
 const asset = name => readFileSync(new URL(`../../assets/pwa/${name}`, import.meta.url))
 
 const MANIFEST = JSON.stringify({
-  name: 'AOS 公司',
-  short_name: 'AOS 公司',
+  name: 'WeBots',
+  short_name: 'WeBots',
   start_url: '../',
   scope: '../',
   display: 'standalone',
@@ -22,7 +22,7 @@ const MANIFEST = JSON.stringify({
 // The page title stays untouched: DSH and other plugins own it.
 export function brandHtml(html) {
   return html
-    .replace('content="DSH"', 'content="AOS 公司"')
+    .replace('content="DSH"', 'content="WeBots"')
     .replace('href="./manifest.webmanifest"', 'href="./ds-bot/manifest.webmanifest"')
     .replace('href="./apple-touch-icon.png"', 'href="./ds-bot/apple-touch-icon.png"')
     .replaceAll(/href="\.\/favicon(?:-dark)?\.svg"/g, 'href="./ds-bot/icon.svg"')

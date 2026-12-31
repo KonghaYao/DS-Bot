@@ -222,7 +222,7 @@ export function CloudAccountPage({ roster, actions, Section, Row }) {
   )
 
   return h('div', { className: 'bt-cloud-account' },
-    h(Section, { title: t('AOS 公司') },
+    h(Section, { title: t('WeBots') },
       signedIn
         ? h('div', { className: 'bt-set-row bt-cloud-profile' },
           h('div', { className: 'bt-cloud-identity' },

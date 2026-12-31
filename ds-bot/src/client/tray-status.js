@@ -300,10 +300,10 @@ export function trayLabels() {
     working: t('Working'),
     waiting: t('Waiting for you'),
     unread: t('Unread activity'),
-    open: t('Open AOS 公司'),
+    open: t('Open WeBots'),
     reloadTeam: t('Reload team view'),
     settings: t('Settings…'),
-    quit: t('Quit AOS 公司'),
+    quit: t('Quit WeBots'),
     stopAll: t('Stop all'),
   }
 }

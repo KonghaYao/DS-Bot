@@ -227,7 +227,7 @@ test('the account menu switches to classic Agent mode, and only where the surfac
   assert.equal(plain.item(plain.open(), 'Classic Agent mode'), undefined)
 })
 
-test('when AOS 公司 cloud auth is available, the account menu shows Sign in to AOS 公司 and opens Settings Account', () => {
+test('when WeBots cloud auth is available, the account menu shows Sign in to WeBots and opens Settings Account', () => {
   const opened = []
   const side = launcher({
     status: 'signed-out',
@@ -240,13 +240,13 @@ test('when AOS 公司 cloud auth is available, the account menu shows Sign in to
   })
   const menu = side.open()
   assert.equal(side.item(menu, 'Sign in to DeepSeek'), undefined)
-  const item = side.item(menu, 'Sign in to AOS 公司')
+  const item = side.item(menu, 'Sign in to WeBots')
   assert.ok(item !== undefined)
   item.props.onClick()
   assert.deepEqual(opened, ['account'])
 })
 
-test('when signed in to AOS 公司, the account menu shows Sign out with account hint and confirms before signing out', async () => {
+test('when signed in to WeBots, the account menu shows Sign out with account hint and confirms before signing out', async () => {
   const calls = []
   const rosterSnap = { cloudAuth: { signedIn: true, user: { displayName: 'Ada', email: 'ada@example.com' } } }
   const side = launcher({
@@ -264,7 +264,7 @@ test('when signed in to AOS 公司, the account menu shows Sign out with account
   signOutItem.props.onClick()
   tree = side.render()
   const [confirm] = walk(tree, node => node.props?.className === 'bt-confirm')
-  assert.match(textOf(confirm), /Sign out of your AOS 公司 account\?/)
+  assert.match(textOf(confirm), /Sign out of your WeBots account\?/)
   const [go] = walk(tree, node => node.props?.className === 'bt-confirm-go')
   assert.equal(go.props.disabled, false)
   go.props.onClick()

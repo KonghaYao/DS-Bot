@@ -2532,7 +2532,7 @@ function oversizedConsentMessage(hashError) {
         id: desc.id,
         name: desc.name,
         description: desc.description,
-        author: desc.author ?? 'AOS 公司',
+        author: desc.author ?? 'WeBots',
         version: desc.version ?? null,
         category: desc.category,
         slot,

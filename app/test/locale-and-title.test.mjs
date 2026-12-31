@@ -164,42 +164,42 @@ test('createLocale tracks revision across system changes and lazy register, refr
 })
 
 test('window title formatting covers Bot DM, group chat, classic sessions, and empty fallback', () => {
-  assert.equal(formatWindowTitle(''), 'AOS 公司')
-  assert.equal(formatWindowTitle('   '), 'AOS 公司')
-  assert.equal(formatWindowTitle('Chief'), 'Chief — AOS 公司')
-  assert.equal(formatWindowTitle('  Product Team  '), 'Product Team — AOS 公司')
+  assert.equal(formatWindowTitle(''), 'WeBots')
+  assert.equal(formatWindowTitle('   '), 'WeBots')
+  assert.equal(formatWindowTitle('Chief'), 'Chief — WeBots')
+  assert.equal(formatWindowTitle('  Product Team  '), 'Product Team — WeBots')
 
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: null, chat: { name: 'Chief' }, shownAgent: null, sessionTitle: '' })),
-    'AOS 公司',
+    'WeBots',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'bot-1', chat: { name: 'Chief' }, shownAgent: null, sessionTitle: '' })),
-    'Chief — AOS 公司',
+    'Chief — WeBots',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'room-1', chat: { name: 'Design Group' }, shownAgent: null, sessionTitle: '' })),
-    'Design Group — AOS 公司',
+    'Design Group — WeBots',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'sess-1', chat: undefined, shownAgent: { name: 'Coder' }, sessionTitle: 'Refactor auth' })),
-    'Refactor auth — AOS 公司',
+    'Refactor auth — WeBots',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'sess-2', chat: undefined, shownAgent: { name: 'Coder' }, sessionTitle: '' })),
-    'Coder — AOS 公司',
+    'Coder — WeBots',
   )
   assert.equal(
     formatWindowTitle(conversationTitleOf({ shown: 'sess-3', chat: undefined, shownAgent: undefined, sessionTitle: '' })),
-    'AOS 公司',
+    'WeBots',
   )
 })
 
-test('isAllowedWindowTitle accepts AOS 公司 titles and rejects blank, whitespace-only, control-char, or arbitrary page titles', () => {
-  assert.equal(formatWindowTitle('Chief\n\tOps\r'), 'Chief Ops — AOS 公司')
-  assert.equal(formatWindowTitle('\n\t\r'), 'AOS 公司')
-  assert.equal(isAllowedWindowTitle('AOS 公司'), true)
-  assert.equal(isAllowedWindowTitle('Chief — AOS 公司'), true)
+test('isAllowedWindowTitle accepts WeBots titles and rejects blank, whitespace-only, control-char, or arbitrary page titles', () => {
+  assert.equal(formatWindowTitle('Chief\n\tOps\r'), 'Chief Ops — WeBots')
+  assert.equal(formatWindowTitle('\n\t\r'), 'WeBots')
+  assert.equal(isAllowedWindowTitle('WeBots'), true)
+  assert.equal(isAllowedWindowTitle('Chief — WeBots'), true)
   assert.equal(isAllowedWindowTitle(''), false)
   assert.equal(isAllowedWindowTitle(' — DS Bot'), false)
   assert.equal(isAllowedWindowTitle('   — DS Bot'), false)

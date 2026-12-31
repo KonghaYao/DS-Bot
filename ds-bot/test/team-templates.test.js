@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { createRuntime } from '../index.js'
 import { COLORS } from '../src/host/constants.js'
 import { mimeOf } from '../src/host/avatar.js'
-import { AOS_TEAM_SECTION, DEFAULT_TEAM_TEMPLATE_ID, TEAM_TEMPLATES, teamTemplateOf } from '../src/host/team-templates.js'
+import { DEFAULT_TEAM_SECTION, DEFAULT_TEAM_TEMPLATE_ID, TEAM_TEMPLATES, teamTemplateOf } from '../src/host/team-templates.js'
 import { fakeContext } from './fake-ctx.js'
 
 function start(team, { models = [] } = {}) {
@@ -83,14 +83,14 @@ const baseTeam = () => ({
   rooms: {},
 })
 
-test('the default team template defines the six AOS company roles with usable instructions', () => {
+test('the default team template defines the six WeBots roles with usable instructions', () => {
   assert.equal(DEFAULT_TEAM_TEMPLATE_ID, 'aos-default')
   assert.deepEqual(Object.keys(TEAM_TEMPLATES), ['aos-default'])
   const template = teamTemplateOf()
   assert.equal(template.id, 'aos-default')
-  assert.equal(template.name, 'AOS 公司研发团队')
-  assert.equal(template.section, AOS_TEAM_SECTION)
-  assert.equal(template.section, 'AOS 公司')
+  assert.equal(template.name, 'WeBots 研发团队')
+  assert.equal(template.section, DEFAULT_TEAM_SECTION)
+  assert.equal(template.section, 'WeBots')
   // A missing or empty id means the default template.
   for (const id of [undefined, null, '', '  ', 'aos-default']) assert.equal(teamTemplateOf(id), template)
   assert.deepEqual(template.roles.map(role => role.name), ['首席执行官', 'Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
@@ -159,25 +159,25 @@ test('the default team template defines the six AOS company roles with usable in
   assert.throws(() => teamTemplateOf('constructor'), /Unknown team template/)
 })
 
-test('create-team-template creates the missing roles in the AOS company section and skips an existing Main Bot', async (t) => {
+test('create-team-template creates the missing roles in the WeBots section and skips an existing Main Bot', async (t) => {
   const { call, stop, rt, home } = start(baseTeam())
   t.after(stop)
   const response = await call('create-team-template', {})
   assert.equal(response.ok, true)
   const result = response.value
   assert.equal(result.ok, true)
-  assert.deepEqual(result.template, { id: 'aos-default', name: 'AOS 公司研发团队' })
+  assert.deepEqual(result.template, { id: 'aos-default', name: 'WeBots 研发团队' })
   assert.deepEqual(result.errors, [])
   assert.deepEqual(result.skipped, [{ name: '首席执行官', reason: 'A Bot with this name already exists', id: 'chief' }])
   assert.deepEqual(result.created.map(bot => bot.name), ['Explorer', 'Coder', 'Coder UI', 'Coder Core', 'Deploy'])
   assert.deepEqual(result.created.map(bot => bot.role), ['探索与诊断', '代码实现', '前端与面板实现', '宿主与引擎实现', '验证与合并'])
   assert.ok(result.section?.id)
-  assert.equal(result.section.name, 'AOS 公司')
+  assert.equal(result.section.name, 'WeBots')
 
   const state = (await call('state', {})).value
   assert.deepEqual(state.bots.map(bot => bot.name).sort(), ['Coder', 'Coder Core', 'Coder UI', 'Deploy', 'Explorer', '首席执行官'])
   assert.deepEqual(state.mainBotIds, ['chief'])
-  assert.deepEqual(state.sections.map(section => section.name), ['AOS 公司'])
+  assert.deepEqual(state.sections.map(section => section.name), ['WeBots'])
   const sectionId = state.sections[0].id
   assert.equal(result.section.id, sectionId)
   assert.equal(state.bots.find(bot => bot.name === '首席执行官').sectionId, undefined)
@@ -189,10 +189,10 @@ test('create-team-template creates the missing roles in the AOS company section 
     assert.ok(COLORS.includes(bot.color), name)
   }
   // The template passes a brief that says the Bot is a template member.
-  assert.match(rt.findBot('Explorer').kickoff.text, /AOS 公司研发团队/)
+  assert.match(rt.findBot('Explorer').kickoff.text, /WeBots 研发团队/)
   assert.match(rt.findBot('Explorer').kickoff.text, /Explorer/)
   const saved = JSON.parse(readFileSync(join(home, 'state.json'), 'utf8'))
-  assert.deepEqual(saved.sections.map(section => section.name), ['AOS 公司'])
+  assert.deepEqual(saved.sections.map(section => section.name), ['WeBots'])
   assert.equal(Object.values(saved.bots).filter(bot => bot.sectionId === sectionId).length, 5)
 })
 
@@ -247,15 +247,15 @@ test('create-team-template creates Chief as the Main Bot when the team has none'
   }
 })
 
-test('create-team-template reuses an existing AOS 公司 section and does not duplicate it', async (t) => {
+test('create-team-template reuses an existing WeBots section and does not duplicate it', async (t) => {
   const { call, stop } = start(baseTeam())
   t.after(stop)
-  const created = await call('section-save', { name: 'AOS 公司', color: 'blue' })
+  const created = await call('section-save', { name: 'WeBots', color: 'blue' })
   assert.equal(created.ok, true)
   const section = created.value
   const response = await call('create-team-template', {})
   assert.equal(response.ok, true)
-  assert.deepEqual(response.value.section, { id: section.id, name: 'AOS 公司' })
+  assert.deepEqual(response.value.section, { id: section.id, name: 'WeBots' })
   const state = (await call('state', {})).value
   assert.deepEqual(state.sections.map(entry => entry.id), [section.id])
   assert.equal(state.sections[0].color, 'blue')
@@ -368,7 +368,7 @@ test('create-team-template greets new Bots with the template brief when a model 
     const greeting = sent.find(entry => entry.sessionId === bot.id)
     assert.ok(greeting, bot.name)
     const text = greeting.message.content[0].text
-    assert.match(text, /AOS 公司研发团队/)
+    assert.match(text, /WeBots 研发团队/)
     assert.match(text, new RegExp(bot.name))
     assert.match(text, /Where your instructions say otherwise, follow them\./)
   }
