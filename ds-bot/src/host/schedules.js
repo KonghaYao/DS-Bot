@@ -505,15 +505,13 @@ export function install(rt) {
 
   async function projectScheduledStep(sessionId, decision, step, agent) {
     if (!decision?.messages?.some(message => message.source?.kind === 'schedule')) return decision
-    // A group chat's own Session is only the relay: it never reads its messages, but every
-    // admitted one commits as `user/message` and is forwarded to the group as a post from
-    // the user. A `[SCHEDULE CHANGE]` notice declares itself "not a delivery of the task",
-    // so it is dropped from admission here — before it can be logged, queued as a fake user
-    // post or invite the members ahead of the task's time. Genuine reminders always enter.
-    // Bots' and members' own chats keep the notice as informational context — but only
-    // when the batch carries genuine input for it to ride on (see the collapse below).
-    const relay = isRelaySession(sessionId)
-    const messages = relay ? decision.messages.filter(message => !isScheduleChangeNotice(message)) : decision.messages
+    // DSH can deliver a pending edit and a real reminder in the same step. In a
+    // Bot or member chat the model may answer the edit instead of the reminder;
+    // in a group relay it would become a fake user post. Filter before either
+    // reaches history. The pre-step hook also runs for unrelated DSH sessions.
+    const messages = rt.isTeamSession(sessionId)
+      ? decision.messages.filter(message => !isScheduleChangeNotice(message))
+      : decision.messages
     // A `[SCHEDULE CHANGE]` notice is never a reason to wake a model step: it declares
     // itself "not a delivery of the task and needs no action". The delivery path makes
     // it a waking kind ('schedule' is in parts.js' WAKING_KINDS — the genuine reminder
@@ -545,13 +543,7 @@ export function install(rt) {
     // turns and strand queued input (the reject path never re-reads the inbox), so the
     // bounded single clock step is the correct trade.
     //
-    // The gate is noise-driven, not relay-driven: on a relay Session notices are dropped
-    // outright above, while on a member's or Bot's own chat they stay as context — so the
-    // batch collapses only when the notices (dropped or merely present) were its every
-    // waking input. A genuine [SCHEDULE REMINDER] delivery or any other real input beside
-    // them never collapses, and there the notice rides along as the readable context it
-    // exists to be. What a pure notice wake loses is nothing: committed or not, the notice
-    // is identical noise, and anything it announces is visible in schedule_list.
+    // Check the original batch for notices, even after dropping them above.
     const noiseOnly = decision.messages.some(isScheduleChangeNotice)
       && !messages.some(message => !isContextOnlySource(message?.source) && !isScheduleChangeNotice(message))
     if (noiseOnly) {
@@ -1051,9 +1043,8 @@ export function install(rt) {
   // are dropped here; reminders and messages of any other kind are never touched.
   // A group relay Session drops the notice outright instead: its agent never reads it,
   // while any copy left pending in nextStep can be promoted into a waking followup when a
-  // folder switch moves the group on to a fresh part. Member sessions and Bot chats keep
-  // theirs — their agents genuinely read it — and a notice without a parseable task id is
-  // still a noise notice on a relay Session, so the immediate drop precedes the id check.
+  // folder switch moves the group on to a fresh part. Bot and member sessions filter
+  // at step admission. The relay purge also handles notices without a parseable task id.
   //
   // The relay purge sweeps the whole inbox on every insertion, not just the new arrival:
   // the event fires inside send() BEFORE the driver is woken, so notices persisted before

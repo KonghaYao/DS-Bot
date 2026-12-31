@@ -543,16 +543,16 @@ test('a group relay drops [SCHEDULE CHANGE] notices at step admission but relays
   ])
   assert.doesNotMatch(posts.map(post => post.text).join('\n'), /^\[SCHEDULE CHANGE\]$/m)
 
-  // A notice meant for a member's own session rides along as informational context when
-  // genuine input shares the batch — the awareness it exists for — and committing it there
-  // posts nothing into the group queue. Alone it collapses instead (the noise-only gate,
-  // covered in the collapse test above): an administrative sync is never a reason to wake
-  // a model step, since it declares itself "not a delivery of the task".
+  // A member's own session must admit ordinary input without the administrative notice.
   const memberNotice = scheduledMessage('notice-member', scheduleChangeNoticeText('schedule-1', 'Standup', 'created'))
   const memberUserInput = { id: 'member-user', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'Hi Chief' }] }
   const memberAdmitted = await admit('chief-in-launch', [memberNotice, memberUserInput])
-  assert.ok(memberAdmitted.messages.some(message => message.id === 'notice-member'), 'in a mixed batch a member session keeps the notice as informational context')
+  assert.ok(memberAdmitted.messages.some(message => message.id === 'member-user'))
+  assert.ok(!memberAdmitted.messages.some(message => message.id === 'notice-member'))
   assert.deepEqual(relay('chief-in-launch', memberAdmitted.messages), [])
+
+  const outside = await admit('outside-team', [memberNotice, memberUserInput])
+  assert.ok(outside.messages.some(message => message.id === 'notice-member'), 'leave native DSH mixed batches alone')
 })
 
 test('[SCHEDULE CHANGE] leaves a group relay inbox the moment it is inserted, but stays for members and Bots', async (t) => {
@@ -620,7 +620,7 @@ test('[SCHEDULE CHANGE] leaves a group relay inbox the moment it is inserted, bu
   assert.deepEqual(mixed.nextStep.map(msg => msg.id), ['u1', 'r1'], 'user text and genuine reminder deliveries stay in the relay inbox')
 
   // A member's own group session and a Bot's direct chat are not relay Sessions: the
-  // notice stays there for their agents to read, and only same-task coalescing runs.
+  // inbox coalesces pending edits and step admission filters them before the model runs.
   for (const sessionId of ['chief-in-launch', 'm1']) {
     const kept = insert(sessionId, notice(`n-${sessionId}`))
     assert.equal(kept.nextStep.length, 1, `${sessionId} keeps its notice`)
@@ -633,7 +633,7 @@ test('a relay agent resumed with pre-upgrade notices in its durable inbox is pur
   // The insertion sweep only sees arrivals. Notices a relay Session persisted before
   // the filter existed sit in the durable inbox of an agent resumed after upgrade, so
   // the creation announcement sweeps both pending lists once — before any wake,
-  // forward or promotion could read them. Members and Bots keep theirs as context.
+  // forward or promotion could read them. Member inboxes are filtered at step admission.
   const team = structuredClone(TEAM)
   team.rooms.g1.sessionId = 'launch-current'
   team.rooms.g1.parts = [{ sessionId: 'launch-old-part', endedAt: 9 }]
@@ -678,7 +678,7 @@ test('a relay agent resumed with pre-upgrade notices in its durable inbox is pur
   const member = inboxOf()
   member.nextTurn.push(notice('member-notice'))
   await ctx.emitAsync('agent/created', { agent: { id: 'chief-in-launch', session: { id: 'chief-in-launch' }, inbox: member }, source: 'resume' })
-  assert.equal(member.nextTurn.length, 1, 'a member session keeps its notice as readable context')
+  assert.equal(member.nextTurn.length, 1, 'a member session defers filtering to step admission')
 })
 
 test('a relay step that drops its only input as [SCHEDULE CHANGE] noise collapses without a model step', async (t) => {
@@ -764,11 +764,11 @@ test('a relay step that drops its only input as [SCHEDULE CHANGE] noise collapse
   assert.equal(memberMidTurn.kind, 'enter')
   assert.ok(!memberMidTurn.messages.some(message => message?.source?.kind === 'schedule'), 'the notice never survives the mid-turn collapse on a member session')
 
-  // …while in a mixed batch the notice rides along as readable context, exactly the
-  // awareness it exists for.
+  // In a mixed batch, keep both the user's input and the normal context injections.
   const memberMixed = await admit('chief-in-launch', [scheduledMessage('notice-6', scheduleChangeNoticeText('schedule-1', 'Standup', 'updated')), userInput], 1)
   assert.equal(memberMixed.kind, 'enter', 'real input never collapses the step on a member session')
-  assert.ok(memberMixed.messages.some(message => message.id === 'notice-6'), 'in a mixed batch the notice stays as readable context for the member')
+  assert.ok(!memberMixed.messages.some(message => message.id === 'notice-6'))
+  assert.deepEqual(memberMixed.messages.slice(-3).map(message => message.id), ['user-1', 'runtime-ctx', `clock-${clockInjections}`])
 
   // Control: a genuine [SCHEDULE REMINDER] delivery is never noise — alone it opens
   // its step exactly as before.
@@ -2175,6 +2175,22 @@ test('(real ReactLoopAgent) a notice claimed at a turn boundary collapses the no
   assert.equal(agent.inbox.nextTurn.length + agent.inbox.nextStep.length, 0, 'nothing remains queued or stranded')
   await realDelay(50)
   assert.equal(rig.eventsOf('g1').filter(ev => ev.type === 'turn/start').length, 3, 'exactly three turns: the re-drive fires once and terminates')
+})
+
+test('(real ReactLoopAgent) a queued edit never reaches the model alongside a Bot reminder', async (t) => {
+  const rig = await createRealRelayRig(t, { streamHandler: plainTextStream })
+  const agent = await rig.registerSession('m1')
+  // DSH injects a non-waking edit into next-step before the actual delivery wakes the Bot.
+  agent.inject(realNotice('schedule-1', 'private edit marker'))
+  agent.followup(realReminder('standup time'))
+  await settle(() => rig.eventsOf('m1').some(ev => ev.type === 'turn/end'), 5000, 'the reminder must settle')
+  const calls = rig.llmCalls.filter(call => call.sessionId === 'm1')
+  assert.equal(calls.length, 1)
+  const input = calls[0].options.messages.filter(m => m.role === 'user').map(m => textOf(m.content)).join('\n')
+  assert.match(input, /standup time/)
+  assert.doesNotMatch(input, /\[SCHEDULE CHANGE\]|private edit marker/)
+  assert.doesNotMatch(rig.userTexts('m1').join('\n'), /\[SCHEDULE CHANGE\]|private edit marker/)
+  assert.equal(agent.inbox.nextTurn.length + agent.inbox.nextStep.length, 0)
 })
 
 test('(real ReactLoopAgent) a [SCHEDULE CHANGE] notice alone never wakes a model step in a Bot chat, while a genuine reminder still opens its turn', async (t) => {
