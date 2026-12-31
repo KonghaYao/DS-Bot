@@ -4,7 +4,7 @@
 // mark that sits in refined grayscale when inactive and blooms into full brand
 // color with a light sweep (matching Connectors) when activated or enabled.
 import { createElement as h, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Switch } from './bot-settings.js'
+import { Switch, SwitchRow } from './ui/controls.js'
 import { writeClipboard } from './dsh-primitives.js'
 import { BotAvatar } from './mark.js'
 import { ExtensionsClusterMark, PluginMark, browserMetaFor } from './plugin-marks.js'
@@ -1016,6 +1016,14 @@ export function PluginsPage({ roster, actions, Section, Row, initialFilter = nul
         className: 'bt-plg-engine-link',
         onClick: openEnginePlugins,
       }, t('Engine plugins'), h(ChevronRightIcon)) : null),
+    view ? h(SwitchRow, {
+      className: 'bt-plg-approval',
+      label: t('Plugin update approval'),
+      hint: t('Pause DSH plugins when their version or files change until you approve them again.'),
+      on: view.updateApproval === true,
+      disabled: readOnly || busyId !== null,
+      onChange: enabled => { void exec('update-approval', actions.pluginsUpdateApproval(enabled)).catch(() => {}) },
+    }) : null,
     !searching && category === 'all' ? windowPlugins : null,
     loading && !view
       ? h(DelayedLoading, null, h('p', { className: 'bt-plg-empty' }, t('Loading…')))

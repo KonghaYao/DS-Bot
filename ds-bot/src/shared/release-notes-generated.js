@@ -13,13 +13,7 @@ export const RELEASE_NOTES = [
           "侧栏置顶支持拖拽排序，发消息秒清输入框且失败可无损重试，切聊更流畅",
           "桌面端支持第三方界面插件与授权确认，手机端支持选文档并优化传图"
         ],
-        "intro": "卡片与灵动岛全面统一，新增代码模式、X 连接器与实时预览。",
-        "sponsor": {
-          "title": "ModelGo 已内置",
-          "body": "一个 API Key 畅用主流顶尖模型，首充最高赠 $25。",
-          "provider": "modelgo",
-          "url": "https://modelgo.ai/?utm_source=dsbot&utm_medium=sponsorship&utm_content=release_notes&campaign_id=dsbot&ad_group_id=release_notes"
-        }
+        "intro": "卡片与灵动岛全面统一，新增代码模式、X 连接器与实时预览。"
       },
       "en": {
         "items": [
@@ -30,15 +24,10 @@ export const RELEASE_NOTES = [
           "Drag to reorder pinned chats, instant composer clear with safe retry, and smoother rendering",
           "Added desktop third-party UI plugins with consent checks, plus Android document picker and faster media"
         ],
-        "intro": "Unified cards and Dynamic Island, plus Code Mode, X connector, and Live Preview.",
-        "sponsor": {
-          "title": "ModelGo built in",
-          "body": "One API key for leading models. Up to $25 bonus on first top-up.",
-          "provider": "modelgo",
-          "url": "https://modelgo.ai/?utm_source=dsbot&utm_medium=sponsorship&utm_content=release_notes&campaign_id=dsbot&ad_group_id=release_notes"
-        }
+        "intro": "Unified cards and Dynamic Island, plus Code Mode, X connector, and Live Preview."
       }
-    }
+    },
+    "manualOnly": true
   },
   {
     "version": "0.4.9",

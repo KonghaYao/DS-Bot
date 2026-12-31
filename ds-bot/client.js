@@ -49,6 +49,8 @@ var ZH, HOST_ERRORS, HOST_ZH;
 var init_zh = __esm({
   "src/client/locales/zh.js"() {
     ZH = {
+      "Plugin update approval": "插件更新安全审批",
+      "Pause DSH plugins when their version or files change until you approve them again.": "开启后，版本或文件发生变化的 DSH 插件会被停用，重新批准后才能使用。",
       Run: "运行",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，并把这次运行的简短可读说明作为 description 参数传入；再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。",
       "v{version}, {count} nodes": "v{version}，{count} 个节点",
@@ -4399,6 +4401,8 @@ var JA, HOST_ERRORS_JA, DSH_JA;
 var init_ja = __esm({
   "src/client/locales/ja.js"() {
     JA = {
+      "Plugin update approval": "プラグイン更新の承認",
+      "Pause DSH plugins when their version or files change until you approve them again.": "バージョンやファイルが変更された DSH プラグインは、再承認するまで無効になります。",
       Run: "実行",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、この実行の短く読みやすい説明を description 引数として渡してください。lightflow_task_list をポーリングして待機中のタスクをすべて完了させ、実行結果を報告してください。",
       "v{version}, {count} nodes": "v{version}、{count} ノード",
@@ -9181,6 +9185,8 @@ var KO, HOST_ERRORS_KO, DSH_KO;
 var init_ko = __esm({
   "src/client/locales/ko.js"() {
     KO = {
+      "Plugin update approval": "플러그인 업데이트 승인",
+      "Pause DSH plugins when their version or files change until you approve them again.": "버전이나 파일이 변경된 DSH 플러그인은 다시 승인할 때까지 비활성화됩니다.",
       Run: "실행",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Lightflow 워크플로 "{name}"{meta}를 실행하세요. lightflow_run_start로 시작하며 이 실행에 대한 짧고 읽기 쉬운 설명을 description 인자로 전달하세요. lightflow_task_list를 폴링해 대기 중인 작업을 모두 완료한 다음 실행 결과를 보고하세요.',
       "v{version}, {count} nodes": "v{version}, {count}개 노드",
@@ -14008,6 +14014,8 @@ var ES, HOST_ERRORS_ES, DSH_ES;
 var init_es = __esm({
   "src/client/locales/es.js"() {
     ES = {
+      "Plugin update approval": "Aprobación de actualizaciones de plugins",
+      "Pause DSH plugins when their version or files change until you approve them again.": "Desactiva los plugins de DSH si cambia su versión o sus archivos hasta que vuelvas a aprobarlos.",
       Run: "Ejecución",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Ejecuta el flujo de trabajo de Lightflow «{name}»{meta}. Inícialo con lightflow_run_start pasando una breve descripción legible de esta ejecución como argumento description; consulta lightflow_task_list en bucle, completa todas las tareas en espera e informa del resultado de la ejecución.",
       "v{version}, {count} nodes": "v{version}, {count} nodos",
@@ -18835,6 +18843,8 @@ var FR, HOST_ERRORS_FR, DSH_FR;
 var init_fr = __esm({
   "src/client/locales/fr.js"() {
     FR = {
+      "Plugin update approval": "Approbation des mises à jour des plugins",
+      "Pause DSH plugins when their version or files change until you approve them again.": "Désactiver les plugins DSH dont la version ou les fichiers changent jusqu’à votre nouvelle approbation.",
       Run: "Exécution",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Exécute le workflow Lightflow « {name} »{meta}. Lance-le avec lightflow_run_start en passant une brève description lisible de cette exécution comme argument description ; interroge lightflow_task_list en boucle, termine toutes les tâches en attente et rends compte du résultat de l’exécution.",
       "v{version}, {count} nodes": "v{version}, {count} nœuds",
@@ -23617,6 +23627,8 @@ var DE, HOST_ERRORS_DE, DSH_DE;
 var init_de = __esm({
   "src/client/locales/de.js"() {
     DE = {
+      "Plugin update approval": "Freigabe von Plugin-Updates",
+      "Pause DSH plugins when their version or files change until you approve them again.": "DSH-Plugins bei Änderungen an Version oder Dateien bis zur erneuten Freigabe deaktivieren.",
       Run: "Lauf",
       'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': "Führe den Lightflow-Workflow „{name}“{meta} aus. Starte ihn mit lightflow_run_start und übergib eine kurze, lesbare Beschreibung dieses Laufs als Argument description; frage lightflow_task_list wiederholt ab, schließe alle wartenden Aufgaben ab und melde danach das Ergebnis des Laufs.",
       "v{version}, {count} nodes": "v{version}, {count} Knoten",
@@ -29936,7 +29948,7 @@ function runStatsOf(values) {
   }
   return shown;
 }
-var MENTION_ORIGIN, DRIVE_BACKSLASH_PATH, isEscaped, lineEnd, isBlankLine, WINDOWS_DRIVE_LINK_RE, MAX_DATE_MS, dateFormatters, clock, midnight, daysBefore, contentText, HEADER, currentPart, stripHeader, relaySummary, toolName, RELAY_ROLES, isRelayContext, stepShows, stepHasReasoning, relayPart, formatTokens;
+var MENTION_ORIGIN, DRIVE_BACKSLASH_PATH, isEscaped, lineEnd, isBlankLine, WINDOWS_DRIVE_LINK_RE, MAX_DATE_MS, dateFormatters, clock, midnight, daysBefore, contentText, HEADER, currentPart, SCHEDULE_CHANGE_FIRST_LINE, isScheduleChangeText, stripHeader, relaySummary, toolName, RELAY_ROLES, isRelayContext, stepShows, stepHasReasoning, relayPart, formatTokens;
 var init_text = __esm({
   "src/client/text.js"() {
     init_i18n();
@@ -29963,6 +29975,8 @@ var init_text = __esm({
     contentText = (content) => (content ?? []).filter((block) => block?.type === "text").map((block) => typeof block.text === "string" ? stripToolCallTags(block.text) : "").join("\n");
     HEADER = /^\[(Message from|Reply from|Work(?:\s+#W\d+)?(?:\s+from|\s+completed\s+by|\s+cancelled\s+by|\s+·)|Question from|Note from|Stopped by|Waiting given up|Group chat|Group post from|Bot team setup|Handoff · part|Secret card)(?:[^\r\n]*\]\r?\n|[^\]\r\n]*\])/;
     currentPart = (bot) => bot.sessionId ?? bot.id;
+    SCHEDULE_CHANGE_FIRST_LINE = /^\[SCHEDULE CHANGE\](?:\r?\n|$)/;
+    isScheduleChangeText = (text2) => SCHEDULE_CHANGE_FIRST_LINE.test(String(text2 ?? "").trimStart());
     stripHeader = (text2) => text2.replace(HEADER, "");
     relaySummary = (text2) => typeof text2 === "string" ? stripHeader(text2).replace(/\s+/g, " ").trim() : "";
     toolName = (root) => root.name || root.call?.name;
@@ -44801,6 +44815,7 @@ function teamActions({ call: call2, after, partFor, roster, ui, live, cards, hel
     pluginsToggle: (id, enabled) => after(call2("plugins-toggle", { id, enabled })),
     pluginsRemove: (id) => after(call2("plugins-remove", { id })),
     pluginsUpdate: (id, version2) => after(call2("plugins-update", { id, ...version2 ? { version: version2 } : {} })),
+    pluginsUpdateApproval: (enabled) => after(call2("plugins-update-approval", { enabled })),
     pluginsConsent: (id) => after(call2("plugins-consent", { id })),
     pluginsSlotSet: (slot, id) => after(call2("plugins-slot-set", { slot, id })),
     pluginsBotToggle: (id, botId, enabled) => after(call2("plugins-bot-toggle", { id, botId, enabled })),
@@ -48151,6 +48166,7 @@ button.bt-set-row:hover .bt-chevron{transform:translateX(2px);color:var(--bt-ink
 .bt-plg-refresh:disabled{opacity:.5;cursor:default}
 .bt-plg-refresh[data-spinning] svg{animation:bt-plg-spin .8s linear infinite}
 @keyframes bt-plg-spin{to{transform:rotate(360deg)}}
+.bt-plugins-page .bt-plg-approval{padding:4px 0;flex-direction:row;align-items:center}
 .bt-plg-cats-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bt-plg-cats{display:flex;flex-wrap:wrap;gap:6px}
 .bt-plg-cats button{height:28px;padding:0 12px;border:0;border-radius:999px;background:var(--bt-hover);color:var(--bt-ink);font:inherit;font-size:13px;cursor:pointer;transition:background-color .12s ease,color .12s ease}
@@ -49002,28 +49018,6 @@ body[data-bt-effects=off] :is([class^="bt-"],[class*=" bt-"]):not(.bt-spin):not(
 .bt-rn-dot{flex:none;width:6px;height:6px;margin-top:8px;border-radius:50%;corner-shape:round;background:var(--bt-accent)}
 .bt-rn-text{flex:1;min-width:0;overflow-wrap:anywhere}
 .bt-rn-outro{margin:2px 0 0;font-size:12px;line-height:18px;color:var(--bt-ink-3)}
-.bt-rn-sponsor{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:var(--bt-sidebar);border:.5px solid var(--bt-line-2)}
-.bt-rn-sponsor-head{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
-.bt-rn-sponsor-logo{flex:none;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
-.bt-rn-sponsor-logo .bt-pv-logo-img{display:block;object-fit:contain;flex:none}
-.bt-rn-sponsor-logo .bt-pv-logo-rounded{border-radius:4px}
-.bt-rn-sponsor-logo .bt-pv-logo-dual{display:inline-flex;align-items:center;justify-content:center;flex:none}
-.bt-rn-sponsor-logo .bt-pv-only-dark{display:none}
-body[data-ds-dark-theme] .bt-rn-sponsor-logo .bt-pv-only-light{display:none}
-body[data-ds-dark-theme] .bt-rn-sponsor-logo .bt-pv-only-dark{display:block}
-body[data-ds-dark-theme] .bt-rn-sponsor-logo .bt-pv-invert-dark{filter:invert(1)}
-.bt-rn-sponsor-title{font-size:13px;line-height:18px;font-weight:600;color:var(--bt-ink)}
-.bt-rn-sponsor-tag{flex:none;font-size:11px;font-weight:500;line-height:16px;padding:1px 6px;border-radius:4px}
-.bt-rn-sponsor-body{margin:0;font-size:12.5px;line-height:18px;color:var(--bt-ink-2);overflow-wrap:anywhere}
-.bt-rn-sponsor-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px}
-.bt-rn-sponsor-setup{border-radius:8px;border:.5px solid var(--bt-line-2);background:var(--bt-card);box-shadow:var(--bt-btn-shadow);padding:0 11px}
-.bt-rn-sponsor-setup:hover:not(:disabled){background:var(--bt-hover);border-color:color-mix(in srgb,var(--bt-ink) 22%,transparent)}
-body[data-ds-dark-theme] .bt-rn-sponsor-setup{background:color-mix(in srgb,var(--bt-ink) 6%,var(--bt-card))}
-body[data-ds-dark-theme] .bt-rn-sponsor-setup:hover:not(:disabled){background:color-mix(in srgb,var(--bt-ink) 11%,var(--bt-card))}
-.bt-rn-sponsor-link{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 8px;border-radius:6px;font-size:12px;line-height:16px;font-weight:500;color:var(--bt-accent);text-decoration:none;transition:background-color .12s ease,color .12s ease}
-.bt-rn-sponsor-link:hover{background:color-mix(in srgb,var(--bt-accent) 10%,transparent);color:var(--bt-accent)}
-.bt-rn-sponsor-link:focus-visible{outline:2px solid var(--bt-accent);outline-offset:1px}
-.bt-rn-sponsor-link svg{width:13px;height:13px;flex:none}
 .bt-rn-empty{margin:4px 0;font-size:13px;line-height:20px;color:var(--bt-ink-2)}
 .bt-rn-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 20px 16px;border-top:1px solid var(--bt-line)}
 .bt-rn-link{font-size:12px;line-height:16px;color:var(--bt-ink-2);text-decoration:none;transition:color .12s ease}
@@ -49184,6 +49178,10 @@ body[data-bt-layout=flat] .bt-think{max-width:calc(var(--bt-flat-w) * 100%)}
 @keyframes bt-fade-out{from{opacity:1}to{opacity:0}}
 [data-bt-composer]{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:0!important;min-height:44px!important;border-radius:22px!important;padding:7.5px!important;box-sizing:border-box;background:var(--bt-glass-bg)!important;border:.5px solid var(--bt-glass-rim)!important;box-shadow:var(--bt-glass-shadow),0 0 0 1px rgba(228,228,228,.04)!important;transition:border-color .15s ease,background-color .15s ease,${spring(SPRING_SHAPE, "border-radius")}!important}
 [data-bt-composer]:hover,[data-bt-composer]:focus-within{border-color:var(--bt-line-2)!important}
+/* DSH inserts drafts with literal trailing newlines. A CSS-only word joiner
+   gives the final empty line its height before the first IME keystroke.
+   Leave Lexical's managed BRs and non-text chips alone. */
+[data-bt-composer] [data-bt-composer-input]>p:last-child>[data-lexical-text]:last-child::after{content:"\\2060"}
 /* Embedded phone browsers may report zero safe-area insets even when the screen
    corners clip content. Keep a minimum gutter as well as honoring larger insets. */
 @media (max-width:${DSH_NARROW - 1}px) and (pointer:coarse){
@@ -71397,6 +71395,7 @@ function TriggerCell({ node, sessionId, openFile, useRoster, useSessions, useTur
       });
     }
     if (source.kind === "schedule") {
+      if (isScheduleChangeText(contentText(data.content))) return null;
       const prompts = reminderPrompts(contentText(data.content));
       return (0, import_react58.createElement)("div", { className: "bt-event" }, prompts.length > 0 ? t("Scheduled task: {text}", { text: prompts.join(" · ").slice(0, 80) }) : t("Routine started"));
     }
@@ -71855,6 +71854,7 @@ function RelayEvent({ reply, bot, room: room2, sessionId, actions, latestPaused 
     return (0, import_react58.createElement)("div", { className: "bt-event" }, reply.text);
   }
   if (reply.kind === "schedule") {
+    if (isScheduleChangeText(reply.text)) return null;
     return (0, import_react58.createElement)("div", { className: "bt-event" }, reply.text ? t("Scheduled task: {text}", { text: reply.text.slice(0, 80) }) : t("Routine started"));
   }
   if (reply.kind === "stopped") {
@@ -75046,6 +75046,13 @@ var RETURN_CSS = `
 .bt-return-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bt-return-swap{display:inline-flex;flex:none;line-height:0;opacity:.55}
 .bt-return-swap svg{width:16px;height:16px}
+
+/* DSH renders the slot as display:contents. Stack its flex parent only while
+   the Classic return action shares the Mothership footer with the account. */
+html[data-mothership-appearance] div:has(>[data-slot="sidebar.footer.action"]>.bt-return ~ .ms-dsh-footer){flex-direction:column;gap:4px}
+html[data-mothership-appearance] .bt-return{min-width:0;padding:0 8px;border-radius:10px;background:transparent}
+html[data-mothership-appearance] .bt-return:hover{background:var(--ms-forest-raised,var(--bt-return-fill-hover))}
+html[data-mothership-appearance] .bt-return-swap{margin-inline-start:auto}
 `;
 function BrandMark({ size = 24 }) {
   return h55("span", { className: "bt-brand-whale" }, h55(BotMark, { look: MAIN_LOOK, size }));
@@ -87412,6 +87419,17 @@ function PluginsPage({ roster, actions, Section: Section2, Row: Row4, initialFil
         onClick: openEnginePlugins
       }, t("Engine plugins"), (0, import_react86.createElement)(ChevronRightIcon)) : null
     ),
+    view ? (0, import_react86.createElement)(SwitchRow, {
+      className: "bt-plg-approval",
+      label: t("Plugin update approval"),
+      hint: t("Pause DSH plugins when their version or files change until you approve them again."),
+      on: view.updateApproval === true,
+      disabled: readOnly || busyId !== null,
+      onChange: (enabled) => {
+        void exec("update-approval", actions.pluginsUpdateApproval(enabled)).catch(() => {
+        });
+      }
+    }) : null,
     !searching && category === "all" ? windowPlugins : null,
     loading && !view ? (0, import_react86.createElement)(DelayedLoading, null, (0, import_react86.createElement)("p", { className: "bt-plg-empty" }, t("Loading…"))) : [
       showBrowserSection ? (0, import_react86.createElement)(
@@ -96741,13 +96759,7 @@ var RELEASE_NOTES = [
           "侧栏置顶支持拖拽排序，发消息秒清输入框且失败可无损重试，切聊更流畅",
           "桌面端支持第三方界面插件与授权确认，手机端支持选文档并优化传图"
         ],
-        "intro": "卡片与灵动岛全面统一，新增代码模式、X 连接器与实时预览。",
-        "sponsor": {
-          "title": "ModelGo 已内置",
-          "body": "一个 API Key 畅用主流顶尖模型，首充最高赠 $25。",
-          "provider": "modelgo",
-          "url": "https://modelgo.ai/?utm_source=dsbot&utm_medium=sponsorship&utm_content=release_notes&campaign_id=dsbot&ad_group_id=release_notes"
-        }
+        "intro": "卡片与灵动岛全面统一，新增代码模式、X 连接器与实时预览。"
       },
       "en": {
         "items": [
@@ -96758,15 +96770,10 @@ var RELEASE_NOTES = [
           "Drag to reorder pinned chats, instant composer clear with safe retry, and smoother rendering",
           "Added desktop third-party UI plugins with consent checks, plus Android document picker and faster media"
         ],
-        "intro": "Unified cards and Dynamic Island, plus Code Mode, X connector, and Live Preview.",
-        "sponsor": {
-          "title": "ModelGo built in",
-          "body": "One API key for leading models. Up to $25 bonus on first top-up.",
-          "provider": "modelgo",
-          "url": "https://modelgo.ai/?utm_source=dsbot&utm_medium=sponsorship&utm_content=release_notes&campaign_id=dsbot&ad_group_id=release_notes"
-        }
+        "intro": "Unified cards and Dynamic Island, plus Code Mode, X connector, and Live Preview."
       }
-    }
+    },
+    "manualOnly": true
   },
   {
     "version": "0.4.9",
@@ -97772,16 +97779,6 @@ init_icons();
 init_zh_tw();
 init_dialog();
 var DEFAULT_RELEASES_URL = "https://github.com/Fei-Craft/DS-Bot/releases";
-function localizeSponsor(sponsor) {
-  if (!sponsor) return void 0;
-  return {
-    ...sponsor,
-    title: toTraditional(sponsor.title),
-    body: toTraditional(sponsor.body),
-    ...sponsor.ctaLabel ? { ctaLabel: toTraditional(sponsor.ctaLabel) } : {},
-    ...sponsor.setupLabel ? { setupLabel: toTraditional(sponsor.setupLabel) } : {}
-  };
-}
 function localizeBlock(entry, loc) {
   const picked = selectReleaseNotes(entry, loc);
   if (picked === null) return null;
@@ -97791,8 +97788,7 @@ function localizeBlock(entry, loc) {
       ...picked,
       ...picked.intro ? { intro: toTraditional(picked.intro) } : {},
       items: picked.items.map(toTraditional),
-      ...picked.outro ? { outro: toTraditional(picked.outro) } : {},
-      ...picked.sponsor ? { sponsor: localizeSponsor(picked.sponsor) } : {}
+      ...picked.outro ? { outro: toTraditional(picked.outro) } : {}
     };
   }
   return picked;
@@ -97802,10 +97798,7 @@ function ReleaseNotesDialog({
   notesUrl = null,
   releases = RELEASE_NOTES,
   leaving = false,
-  readOnly = false,
-  actions = null,
-  onClose,
-  onSetupProvider
+  onClose
 }) {
   const titleId = (0, import_react100.useId)();
   const dialogRef = (0, import_react100.useRef)(null);
@@ -97822,47 +97815,6 @@ function ReleaseNotesDialog({
   const titleText = cleanCurrent ? t("What's new in v{version}", { version: cleanCurrent }) : t("Release notes");
   const subtitle = entry?.date || "";
   const changelogHref = safeHttpsUrl(notesUrl) ?? DEFAULT_RELEASES_URL;
-  const sponsor = block?.sponsor ?? null;
-  const sponsorProvider = sponsor?.provider ?? null;
-  const sponsorHref = sponsor ? safeHttpsUrl(sponsor.url) : void 0;
-  const canProbeProvider = !readOnly && Boolean(sponsorProvider) && typeof onSetupProvider !== "function" && typeof actions?.openSettings === "function" && typeof actions?.providers === "function" && typeof actions?.providerDetail === "function";
-  const [verifiedSetup, setVerifiedSetup] = (0, import_react100.useState)(null);
-  (0, import_react100.useEffect)(() => {
-    if (!canProbeProvider) return void 0;
-    let live = true;
-    void Promise.resolve(actions.providerDetail(sponsorProvider)).then((detail) => {
-      if (!live) return;
-      if (detail?.preset === true) {
-        setVerifiedSetup({
-          provider: sponsorProvider,
-          actions,
-          route: `${detail.isNew === true ? "new" : "provider"}:${sponsorProvider}`
-        });
-      } else {
-        setVerifiedSetup(null);
-      }
-    }).catch(() => {
-      if (live) setVerifiedSetup(null);
-    });
-    return () => {
-      live = false;
-    };
-  }, [canProbeProvider, sponsorProvider, actions]);
-  const hasVerifiedRoute = canProbeProvider && verifiedSetup !== null && verifiedSetup.provider === sponsorProvider && verifiedSetup.actions === actions;
-  const canSetupSponsor = !readOnly && Boolean(sponsorProvider) && (typeof onSetupProvider === "function" || hasVerifiedRoute);
-  const handleSetupSponsor = () => {
-    if (leaving || readOnly || !sponsorProvider) return;
-    if (typeof onSetupProvider === "function") {
-      onSetupProvider(sponsorProvider);
-      return;
-    }
-    if (!hasVerifiedRoute) return;
-    onClose?.();
-    actions?.openSettings?.("models", verifiedSetup.route);
-  };
-  const sponsorLinkLabel = sponsor?.ctaLabel || (sponsorProvider ? t("Get API key") : t("Learn more"));
-  const hasSponsorLogo = Boolean(sponsorProvider && matchProviderId({ provider: sponsorProvider }) !== null);
-  const sponsorLogo = hasSponsorLogo ? (0, import_react100.createElement)(ProviderLogo, { provider: sponsorProvider, size: 20 }) : null;
   return (0, import_react100.createElement)(
     Dialog,
     {
@@ -97919,34 +97871,7 @@ function ReleaseNotesDialog({
           ))
         ),
         block.outro ? (0, import_react100.createElement)("p", { className: "bt-rn-outro" }, block.outro) : null
-      ) : (0, import_react100.createElement)("p", { className: "bt-rn-empty" }, t("No release notes for this version yet.")),
-      entry && sponsor ? (0, import_react100.createElement)(
-        "aside",
-        { className: "bt-rn-sponsor", "aria-label": t("Sponsored") },
-        (0, import_react100.createElement)(
-          "div",
-          { className: "bt-rn-sponsor-head" },
-          sponsorLogo ? (0, import_react100.createElement)("span", { className: "bt-rn-sponsor-logo", "aria-hidden": true }, sponsorLogo) : null,
-          (0, import_react100.createElement)("span", { className: "bt-rn-sponsor-title" }, sponsor.title),
-          (0, import_react100.createElement)("span", { className: "bt-tag bt-rn-sponsor-tag" }, t("Sponsored"))
-        ),
-        (0, import_react100.createElement)("p", { className: "bt-rn-sponsor-body" }, sponsor.body),
-        canSetupSponsor || sponsorHref ? (0, import_react100.createElement)(
-          "div",
-          { className: "bt-rn-sponsor-actions" },
-          canSetupSponsor ? (0, import_react100.createElement)("button", {
-            type: "button",
-            className: "bt-soft bt-soft-sm bt-rn-sponsor-setup",
-            onClick: handleSetupSponsor
-          }, sponsor.setupLabel || t("Configure")) : null,
-          sponsorHref ? (0, import_react100.createElement)("a", {
-            className: "bt-rn-sponsor-link",
-            href: sponsorHref,
-            target: "_blank",
-            rel: "noopener noreferrer"
-          }, sponsorLinkLabel, (0, import_react100.createElement)(ArrowUpRightIcon)) : null
-        ) : null
-      ) : null
+      ) : (0, import_react100.createElement)("p", { className: "bt-rn-empty" }, t("No release notes for this version yet."))
     ),
     (0, import_react100.createElement)(
       "div",
@@ -99075,8 +99000,6 @@ function SettingsShell(props) {
       current: rnKept.current ?? roster.releaseNotes?.current ?? null,
       notesUrl: rnKept.notesUrl ?? updateNotesUrl,
       leaving: rnLeaving,
-      readOnly: Boolean(roster.readOnly),
-      actions,
       onClose: () => actions.closeReleaseNotes?.()
     }), document.body)) : null,
     step !== void 0 ? renderSlot("settings.onboarding", {
@@ -119361,7 +119284,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
   }, []);
   const rnState = roster.releaseNotes;
   const rnCurrent = typeof rnState?.current === "string" ? rnState.current : null;
-  const rnPending = Array.isArray(rnState?.pending) ? rnState.pending : [];
+  const rnPending = Array.isArray(rnState?.pending) && rnState.pending.length > 0 && !getReleaseEntry(rnCurrent)?.manualOnly;
   const manualReleaseNotes = shellHeld ? null : ui.releaseNotes;
   const releaseNotesTarget = manualReleaseNotes ?? autoReleaseNotes;
   const [releaseNotesOpen, releaseNotesLeaving] = useLinger(releaseNotesTarget, DIALOG_EXIT_MS2);
@@ -119369,7 +119292,7 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
     if (manualReleaseNotes) actions.closeReleaseNotes?.();
     else setAutoReleaseNotes(null);
   };
-  const canAutoRelease = roster.ready === true && !roster.readOnly && pageVisible && rnCurrent !== null && rnPending.length > 0 && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.inbox && !ui.palette && !ui.groupSearch && !ui.exchange && !ui.voice && !ui.shortcuts && !opening && !ui.releaseNotes && autoReleaseNotes === null && claimedVersionRef.current !== rnCurrent && typeof actions.claimReleaseNotes === "function";
+  const canAutoRelease = roster.ready === true && !roster.readOnly && pageVisible && rnCurrent !== null && rnPending && !settings && !ui.settings && !ui.signIn && !owner && !ui.newChat && !ui.inbox && !ui.palette && !ui.groupSearch && !ui.exchange && !ui.voice && !ui.shortcuts && !opening && !ui.releaseNotes && autoReleaseNotes === null && claimedVersionRef.current !== rnCurrent && typeof actions.claimReleaseNotes === "function";
   (0, import_react145.useEffect)(() => {
     if (!canAutoRelease) return void 0;
     const version2 = rnCurrent;
@@ -119540,8 +119463,6 @@ function Overlays({ useRoster, useUi, useSessions, useSessionStatus, useActivity
       current: releaseNotesOpen.current ?? rnCurrent,
       notesUrl: releaseNotesOpen.notesUrl ?? updateNotesUrl,
       leaving: releaseNotesLeaving,
-      readOnly: Boolean(roster.readOnly),
-      actions,
       onClose: closeReleaseNotes
     }), document.body)) : null
   );

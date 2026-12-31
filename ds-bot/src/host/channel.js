@@ -117,7 +117,7 @@ export const PREFIX_CHANNEL_ROUTES = Object.freeze([
     prefix: 'plugins-',
     names: Object.freeze([
       'list', 'catalog-refresh', 'install', 'toggle', 'remove', 'update',
-      'slot-set', 'bot-toggle', 'consent', 'custom-save', 'custom-remove',
+      'slot-set', 'bot-toggle', 'consent', 'update-approval', 'custom-save', 'custom-remove',
       'source-save', 'source-remove', 'retry', 'versions', 'detail',
     ]),
   }),

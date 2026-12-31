@@ -289,8 +289,6 @@ export function SettingsShell(props) {
       current: rnKept.current ?? roster.releaseNotes?.current ?? null,
       notesUrl: rnKept.notesUrl ?? updateNotesUrl,
       leaving: rnLeaving,
-      readOnly: Boolean(roster.readOnly),
-      actions,
       onClose: () => actions.closeReleaseNotes?.(),
     }), document.body)) : null,
     step !== undefined ? renderSlot('settings.onboarding', {

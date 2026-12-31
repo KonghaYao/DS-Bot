@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
@@ -13,7 +13,7 @@ import { normalizeExecution, validateExecutionCapabilities, tryNormalizeExecutio
 import { BROWSER_ALLOWED } from '../src/shared/browser-endpoints.js'
 import { fakeContext } from './fake-ctx.js'
 
-function startRuntime({ state, config = {}, services = {} } = {}) {
+function startRuntime({ updateApproval = false, state = updateApproval ? { version: 1, plugins: { updateApproval } } : undefined, config = {}, services = {} } = {}) {
   const home = mkdtempSync(join(tmpdir(), 'ds-bot-plugin-sec-'))
   if (state) writeFileSync(join(home, 'state.json'), JSON.stringify(state))
   const ctx = fakeContext({ services })
@@ -728,7 +728,7 @@ test('dsh bundle version drift breaks the fast path and invalidates consent', as
     overrides: [],
   }
   const fakePm = { async listBundles() { return [{ ...bundle }] } }
-  const { rt, call, stop } = startRuntime({ services: { pluginManager: fakePm } })
+  const { rt, call, stop } = startRuntime({ updateApproval: true, services: { pluginManager: fakePm } })
   t.after(stop)
   await rt.load()
 
@@ -1075,7 +1075,7 @@ test('content hashing binds the installed bundle directory and byte drift invali
     source: `link:${pluginDir}`,
   }
   const fakePm = { async listBundles() { return [{ ...bundle }] } }
-  const { rt, call, stop } = startRuntime({ services: { pluginManager: fakePm } })
+  const { rt, call, stop } = startRuntime({ updateApproval: true, services: { pluginManager: fakePm } })
   t.after(stop)
   await rt.load()
 
@@ -1128,7 +1128,7 @@ test('enforcement disables consent-invalid bundles in the profile and re-enables
       return { changed: true, application: 'applied', stage: 'enable', target: name, enabled }
     },
   }
-  const { rt, call, stop } = startRuntime({ services: { pluginManager: fakePm } })
+  const { rt, call, stop } = startRuntime({ updateApproval: true, services: { pluginManager: fakePm } })
   t.after(stop)
   await rt.load()
 
@@ -1422,7 +1422,7 @@ test('plugins-slot-set refuses drifted or unverifiable bundles before setBundleE
       return { changed: true, application: 'applied', stage: 'enable', target: name, enabled }
     },
   }
-  const { rt, call, stop } = startRuntime({ services: { pluginManager: fakePm } })
+  const { rt, call, stop } = startRuntime({ updateApproval: true, services: { pluginManager: fakePm } })
   t.after(stop)
   await rt.load()
 
@@ -1481,7 +1481,7 @@ test('plugins-toggle refuses drifted or unverifiable bundles before setBundleEna
       return { changed: true, application: 'applied', stage: 'enable', target: name, enabled }
     },
   }
-  const { rt, call, stop } = startRuntime({ services: { pluginManager: fakePm } })
+  const { rt, call, stop } = startRuntime({ updateApproval: true, services: { pluginManager: fakePm } })
   t.after(stop)
   await rt.load()
 
@@ -1945,6 +1945,7 @@ test('switched-out drifted browser plugin surfaces Approve after Use refusal and
     },
   }
   const { rt, call, stop } = startRuntime({
+    updateApproval: true,
     services: { pluginManager: fakePm },
     config: {
       pluginFetch: async () => new Response(JSON.stringify({
@@ -2049,7 +2050,7 @@ test('approving a drifted package-only non-slot bundle clears consentRequired so
       return { changed: true, application: 'applied', stage: 'enable', target: name, enabled }
     },
   }
-  const { rt, call, stop } = startRuntime({ services: { pluginManager: fakePm } })
+  const { rt, call, stop } = startRuntime({ updateApproval: true, services: { pluginManager: fakePm } })
   t.after(stop)
   await rt.load()
   await rt.plugins.reconcileAll()
@@ -2091,6 +2092,7 @@ test('approving an enforcement-stopped browser bundle after switching away does 
     },
   }
   const { rt, call, stop } = startRuntime({
+    updateApproval: true,
     services: { pluginManager: fakePm },
     config: {
       pluginFetch: async () => new Response(JSON.stringify({
@@ -2143,6 +2145,7 @@ test('catalog refresh detects declared capability drift on standalone package-on
     },
   }
   const { rt, call, stop } = startRuntime({
+    updateApproval: true,
     services: { pluginManager: fakePm },
     config: {
       pluginFetch: async () => new Response(JSON.stringify({
@@ -3083,6 +3086,7 @@ test('approving a native provider never deletes another provider:-prefixed provi
     },
   }
   const { rt, call, stop } = startRuntime({
+    updateApproval: true,
     services: { pluginManager: fakePm },
     config: {
       pluginContentHashLimits: TEST_OVERSIZED_LIMITS,
@@ -3296,4 +3300,45 @@ test('dsh:-prefixed native id is not conflated with an unrelated package of the 
   const approved = await call('plugins-consent', { id: 'dsh:unrelated-pkg' })
   assert.equal(approved.ok, true, 'revocation on unrelated package must not block dsh:-prefixed native id backed by a different package')
   assert.equal(bundles.get('own-native-pkg').enabled, true, 'own backing bundle must enable after approval')
+})
+
+test('DSH update approval defaults off, persists when enabled and respects disabled bundles', async (t) => {
+  const name = '@local/example'
+  const bundle = { name, installed: true, enabled: true, availability: 'profile', version: '1.0.0', rows: [], overrides: [] }
+  const changes = []
+  const services = { pluginManager: {
+    async listBundles() { return [{ ...bundle }] },
+    async setBundleEnabled(pkg, enabled) {
+      changes.push([pkg, enabled])
+      bundle.enabled = enabled
+      return { application: 'applied', changed: true }
+    },
+  } }
+  const first = startRuntime({ services })
+  t.after(first.stop)
+  await first.rt.load()
+  const retry = () => first.call('plugins-retry', {})
+  await retry()
+  assert.ok(first.rt.state.plugins.consent['dsh:' + name])
+  bundle.version = '1.1.0'
+  const updated = await retry()
+  assert.deepEqual(changes, [])
+  assert.equal(updated.value.updateApproval, false)
+  assert.equal(updated.value.plugins.find(p => p.packageName === name).consentRequired, false)
+  assert.equal((await first.call('plugins-update-approval', { enabled: 'false' })).ok, false)
+  const enabled = await first.call('plugins-update-approval', { enabled: true })
+  assert.equal(enabled.value.updateApproval, true)
+  assert.equal(enabled.value.plugins.find(p => p.packageName === name).consentRequired, true)
+  assert.deepEqual(changes, [[name, false]])
+  const reopened = startRuntime({ services, state: JSON.parse(readFileSync(join(first.home, 'state.json'), 'utf8')) })
+  t.after(reopened.stop)
+  await reopened.rt.load()
+  assert.equal((await reopened.call('plugins-list', {})).value.updateApproval, true)
+  const off = await reopened.call('plugins-update-approval', { enabled: false })
+  assert.equal(off.value.plugins.find(p => p.packageName === name).consentRequired, false)
+  assert.equal(bundle.enabled, false)
+  const result = await reopened.call('plugins-toggle', { id: 'dsh:' + name, enabled: true })
+  assert.equal(result.ok, true)
+  assert.equal(bundle.enabled, true)
+  assert.deepEqual(changes, [[name, false], [name, true]])
 })

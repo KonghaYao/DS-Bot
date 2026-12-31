@@ -1,6 +1,8 @@
 // Spanish (es) localization for DS Bot client and DSH settings namespaces.
 
 export const ES = {
+  "Plugin update approval": "Aprobación de actualizaciones de plugins",
+  "Pause DSH plugins when their version or files change until you approve them again.": "Desactiva los plugins de DSH si cambia su versión o sus archivos hasta que vuelvas a aprobarlos.",
   Run: 'Ejecución',
   'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Ejecuta el flujo de trabajo de Lightflow «{name}»{meta}. Inícialo con lightflow_run_start pasando una breve descripción legible de esta ejecución como argumento description; consulta lightflow_task_list en bucle, completa todas las tareas en espera e informa del resultado de la ejecución.',
   'v{version}, {count} nodes': 'v{version}, {count} nodos',

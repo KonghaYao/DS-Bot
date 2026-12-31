@@ -1122,10 +1122,18 @@ function oversizedConsentMessage(hashError) {
   return `Plugin files exceed the content hash limit (${detail}). Its files were not hashed; approve it in Settings → Plugins to run anyway, or remove and reinstall the plugin.`
 }
 
+  // Mothership and DSH also manage bundles outside this page. Only require
+  // a second approval for their updates when requested. Keep the original
+  // fingerprints so turning checks back on can detect changes made meanwhile.
+  function requiresUpdateApproval(inputs) {
+    const dshBundle = inputs.kind === 'dsh' || (inputs.kind === 'provider' && inputs.packageName)
+    return !dshBundle || inputs.oversized || pluginStore().updateApproval === true
+  }
+
   // The activation security gate: a resolved-but-unhashable executable tree first
   // (fail closed for symlink escapes / unreadable trees — never bind consent to them),
   // then the kill list (absolute refusal, circuit breaker), then the consent fingerprint
-  // (updated external plugins and oversized unhashed trees never run without explicit approval).
+  // (oversized trees still require explicit approval regardless of the update preference).
   // Returns null for clear-or-exempt activations, otherwise `{ blocked?, inputs, fingerprint?, consentState? }`.
   async function activationSecurityCheck(targetId, spec) {
     const store = pluginStore()
@@ -1185,7 +1193,7 @@ function oversizedConsentMessage(hashError) {
     }
     const fp = consentFingerprint(inputs)
     const consent = evaluateTargetConsent(consentRecords, fp)
-    if (consent.state === 'required') {
+    if (consent.state === 'required' && requiresUpdateApproval(inputs)) {
       return {
         blocked: {
           status: 'consent-required',
@@ -1934,15 +1942,17 @@ function oversizedConsentMessage(hashError) {
         kill: unverifiableError ? null : killHitForInputs(key, inputs),
       }))
       const killHit = evaluated.map(e => e.kill).find(Boolean) ?? null
-      const states = evaluated.map(({ key, fingerprint: fp }) => ({
+      const states = evaluated.map(({ key, inputs, fingerprint: fp }) => ({
         key,
+        checkUpdates: requiresUpdateApproval(inputs),
         state: fp ? evaluateConsent(own(store.consent, key), fp).state : 'baseline',
         fingerprint: fp,
       }))
       const consented = states.some(s => s.state === 'granted')
       const unverifiable = Boolean(unverifiableError)
       const oversizedUnconsented = Boolean(oversizedError) && !consented
-      const invalid = unverifiable || Boolean(killHit) || oversizedUnconsented || (!consented && states.some(s => s.state === 'required'))
+      const driftBlocked = !consented && states.some(s => s.state === 'required' && s.checkUpdates)
+      const invalid = unverifiable || Boolean(killHit) || oversizedUnconsented || driftBlocked
 
       if (invalid) {
         if (bundle.enabled) {
@@ -1983,11 +1993,10 @@ function oversizedConsentMessage(hashError) {
         continue
       }
 
-      // Bytes are consented (or never consented yet). Clear any prior blocked security
-      // status across non-native keys and consented native keys for this bundle; for
-      // unconsented native keys, clear stale `killed`/`unverifiable` (e.g. after a
-      // lifted revocation) while leaving `consent-required` untouched.
-      const keysToClear = matchedKeys.filter(k => !nativePlugins.has(k) || states.some(s => s.key === k && s.state === 'granted'))
+      // Clear stale update prompts when approval is off. Keep an individual
+      // provider's prompt if another key covered the bundle but not this provider.
+      const keysToClear = matchedKeys.filter(k => !nativePlugins.has(k)
+        || states.some(s => s.key === k && (s.state === 'granted' || !s.checkUpdates)))
       clearBlockedStatusForKeys(keysToClear)
       for (const k of matchedKeys) {
         if (!nativePlugins.has(k) || keysToClear.includes(k)) continue
@@ -2816,6 +2825,7 @@ function oversizedConsentMessage(hashError) {
 
     return {
       managerAvailable: pluginManager() !== null,
+      updateApproval: store.updateApproval === true,
       officialRegistryUrl: defaultRegistryUrl(),
       catalog: {
         fetchedAt: catalogSnapshot.fetchedAt,
@@ -3853,6 +3863,17 @@ function oversizedConsentMessage(hashError) {
         return setSlot(body.slot, body.id)
       case 'bot-toggle':
         return setBotPluginEnabled(body.id, body.botId, body.enabled !== false)
+      case 'update-approval': {
+        ensureWritable()
+        if (typeof body.enabled !== 'boolean') throw Object.assign(new Error('Expected a boolean.'), { code: 'bot/invalid' })
+        await rt.load()
+        const store = pluginStore()
+        store.updateApproval = body.enabled
+        lastSyncSignature = fingerprint(store)
+        await rt.save()
+        await reconcileAll()
+        return buildPluginsView()
+      }
       case 'consent':
         return grantPluginConsent(body.id)
       case 'custom-save':

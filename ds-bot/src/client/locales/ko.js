@@ -1,6 +1,8 @@
 // Korean (ko) localization for DS Bot client and DSH settings namespaces.
 
 export const KO = {
+  "Plugin update approval": "플러그인 업데이트 승인",
+  "Pause DSH plugins when their version or files change until you approve them again.": "버전이나 파일이 변경된 DSH 플러그인은 다시 승인할 때까지 비활성화됩니다.",
   Run: '실행',
   'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Lightflow 워크플로 "{name}"{meta}를 실행하세요. lightflow_run_start로 시작하며 이 실행에 대한 짧고 읽기 쉬운 설명을 description 인자로 전달하세요. lightflow_task_list를 폴링해 대기 중인 작업을 모두 완료한 다음 실행 결과를 보고하세요.',
   'v{version}, {count} nodes': 'v{version}, {count}개 노드',

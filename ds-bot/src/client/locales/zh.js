@@ -1,6 +1,8 @@
 // Simplified Chinese (zh) localization for DS Bot client and host messages.
 
 export const ZH = {
+  "Plugin update approval": "插件更新安全审批",
+  "Pause DSH plugins when their version or files change until you approve them again.": "开启后，版本或文件发生变化的 DSH 插件会被停用，重新批准后才能使用。",
   Run: '运行',
   'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': '运行 Lightflow 工作流「{name}」{meta}。先用 lightflow_run_start 启动，并把这次运行的简短可读说明作为 description 参数传入；再轮询 lightflow_task_list，完成所有等待中的任务，最后汇报运行结果。',
   'v{version}, {count} nodes': 'v{version}，{count} 个节点',

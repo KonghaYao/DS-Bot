@@ -370,3 +370,13 @@ Apache License, Version 2.0, Copyright 2026 KonghaYao
     contributors (https://github.com/vercel/board at
     5563ddc49268c58dbf550dcdd6ab8f14f083ab32). The original code, built-in
     avatars, protocol data and tests are distributed under Apache-2.0.
+
+Mothership offline distribution only
+------------------------------------
+The release build adapts the npm distributions of playwright-core (Apache-2.0),
+ws (MIT), real-require (MIT), saxes (ISC) and tlds (MIT) for offline loading.
+Original sources and package metadata are available at https://www.npmjs.com/
+under those package names and the versions pinned in ds-bot/package-lock.json.
+The adaptations are made in the staging directory by scripts/pack-mothership.mjs
+and scripts/lib/mothership-offline.mjs. The original license and notice files
+shipped with the npm packages are retained.

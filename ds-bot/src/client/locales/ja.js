@@ -1,6 +1,8 @@
 // Japanese (ja) localization for DS Bot client and DSH settings namespaces.
 
 export const JA = {
+  "Plugin update approval": "プラグイン更新の承認",
+  "Pause DSH plugins when their version or files change until you approve them again.": "バージョンやファイルが変更された DSH プラグインは、再承認するまで無効になります。",
   Run: '実行',
   'Run the Lightflow workflow "{name}"{meta}. Start it with lightflow_run_start, passing a short readable description of this run as the description argument; poll lightflow_task_list, complete every waiting task, and report the run result.': 'Lightflow ワークフロー「{name}」{meta}を実行してください。lightflow_run_start で開始し、この実行の短く読みやすい説明を description 引数として渡してください。lightflow_task_list をポーリングして待機中のタスクをすべて完了させ、実行結果を報告してください。',
   'v{version}, {count} nodes': 'v{version}、{count} ノード',
